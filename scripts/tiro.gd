@@ -26,6 +26,8 @@ const NA_REDE := ["vel", "raio", "atravessa", "quantos", "abre", "explode", "el"
 const PEITO := 1.05
 ## O voo mais longo possível (s): guarda contra número errado.
 const VIDA := 4.0
+## Acertos do mesmo golpe mais juntos que isto (ms) valem um tremor e um som só.
+const JUNTOS := 90
 
 var main
 var p = null            # quem atirou (pode sair da partida no meio do voo)
@@ -38,7 +40,7 @@ var fere := false       # anfitrião ou solo
 var meu := false        # atirado neste computador: quem sente o acerto
 var dir := Vector3.FORWARD
 var alcance := 10.0
-var leva := {}          # o que os projéteis do mesmo golpe dividem: {"acertou": bool}
+var leva := {}          # o que os projéteis do mesmo golpe dividem: {"acertou": bool, "quando": ms do último acerto}
 var _de := Vector3.ZERO
 var _alto := PEITO
 var _andou := 0.0
@@ -80,7 +82,7 @@ static func _leque(m, quem, id_arma: String, nome_golpe: String, dados: Dictiona
 	var pe: Vector3 = quem.global_position if existe else onde
 	var mao: Vector3 = VfxTiro.saida(quem, id_arma) if existe else pe + Vector3(0, 1.3, 0) + rumo * 0.6
 	var n := maxi(1, int(dados.get("quantos", 1)))
-	var junto := {"acertou": false}
+	var junto := {"acertou": false, "quando": -JUNTOS}
 	for i in n:
 		var t = load("res://scripts/tiro.gd").new()
 		t.name = "Tiro"
@@ -116,7 +118,7 @@ func _partir(pe: Vector3, mao: Vector3) -> void:
 	global_position = _lugar(0.0)
 	look_at(global_position + dir, Vector3.UP)
 	if fere:
-		_outros = feriveis(get_tree()).filter(func(h): return not h.is_in_group("enemies"))
+		_outros = feriveis(get_tree(), pe).filter(func(h): return not h.is_in_group("enemies"))
 	VfxTiro.voo(self)
 
 
@@ -175,15 +177,13 @@ func _no_trecho(de: Vector3, ate: Vector3) -> Array:
 	return l.map(func(par): return par[1])
 
 
-## Tudo o que leva golpe de luta: inimigos, fios-âncora, Sinos Mudos. Árvore e pedra não.
-static func feriveis(arvore: SceneTree) -> Array:
-	return arvore.get_nodes_in_group("hittable").filter(func(h): return not h.is_in_group("recursos"))
+## Tudo o que leva golpe de luta no andar de `onde`: inimigos, fios-âncora, Sinos Mudos. Árvore e pedra não.
+static func feriveis(arvore: SceneTree, onde: Vector3) -> Array:
+	return Util.no_andar(onde, arvore.get_nodes_in_group("hittable")).filter(func(h): return not h.is_in_group("recursos"))
 
 
 func _alvos() -> Array:
-	if Rede.cliente():
-		return main.player.inimigos()
-	return get_tree().get_nodes_in_group("enemies") + _outros
+	return Util.no_andar(_de, Util.inimigos_a_vista(main)) + _outros
 
 
 func _bater(t) -> void:
@@ -206,22 +206,36 @@ func _estourar(t) -> void:
 	if fere and float(g.get("empurra", 0.0)) > 0.0:
 		for e in ([t] if t != null else []) + volta:
 			empurrar(e, centro, float(g["empurra"]))
-	if fere and g.has("ao_estourar"):
+	if fere and _tem("ao_estourar"):
 		(g["ao_estourar"] as Callable).call(centro)
 	_sumir()
 
 
 func _ferir(alvos: Array, op: Dictionary = {}) -> void:
-	if fere and g.has("ao_acertar"):
-		(g["ao_acertar"] as Callable).call(alvos, dano, op)
-	elif fere:
-		if p != null and is_instance_valid(p) and p.is_inside_tree():
-			op["segue"] = bool(leva["acertou"])
-			if p._acertar(alvos, dano, g, forte, String(g.get("el", "")), op):
-				leva["acertou"] = true
-	elif meu and not bool(leva["acertou"]) and is_instance_valid(p):
+	if not is_instance_valid(p) or not p.is_inside_tree():
+		return  # quem atirou saiu da partida no meio do voo
+	if not fere:
+		if meu and not bool(leva["acertou"]):
+			leva["acertou"] = true
+			p._sentir_golpe(forte)
+		return
+	var agora := Time.get_ticks_msec()
+	op["segue"] = bool(leva["acertou"])
+	op["quieto"] = agora - int(leva["quando"]) < JUNTOS
+	op["onde"] = global_position
+	var acertou: bool = false
+	if _tem("ao_acertar"):
+		acertou = (g["ao_acertar"] as Callable).call(alvos, dano, op)
+	else:
+		acertou = p._acertar(alvos, dano, g, forte, String(g.get("el", "")), op)
+	if acertou:
 		leva["acertou"] = true
-		p._sentir_golpe(forte)
+		leva["quando"] = agora
+
+
+## O golpe traz esta função, e quem a emprestou ainda existe?
+func _tem(chave: String) -> bool:
+	return g.has(chave) and (g[chave] as Callable).is_valid()
 
 
 ## Joga o inimigo para longe de `centro` (colosso não sai do lugar, e os pesados saem metade). 12 m/s dão uns 3 m.

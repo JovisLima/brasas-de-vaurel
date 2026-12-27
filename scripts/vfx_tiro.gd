@@ -19,6 +19,8 @@ const CAUDA := {"fogo": 8.0, "gelo": 9.0, "agua": 7.0, "raio": 11.0, "terra": 5.
 const SOM := {"fogo": ["el_fogo", -13.0, 1.25], "gelo": ["el_gelo", -13.0, 1.3], "agua": ["el_agua", -13.0, 1.2], "raio": ["el_raio", -14.0, 1.35],
 	"terra": ["el_terra", -12.0, 1.2], "sombra": ["el_sombra", -13.0, 1.2]}
 const SOM_JUNTO := 70  # ms: três dardos no mesmo golpe tocam uma vez
+## Até onde vai a ponta da arma, à frente do corpo, com o braço esticado (m).
+const ESTICADA := 0.95
 
 static var _som_ms := 0
 
@@ -34,8 +36,10 @@ static func saida(quem, id_arma: String) -> Vector3:
 	if corpo != null and corpo.punho != null and is_instance_valid(corpo.punho) and corpo.punho.is_inside_tree():
 		var q: Vector3 = (corpo.punho as Node3D).global_transform * ponta(corpo)
 		# corpo sem o movimento do golpe (longe, prévia): a ponta pode estar para trás
-		if (q - quem.global_position).dot(frente) > 0.15:
-			return q
+		var d: float = (q - quem.global_position).dot(frente)
+		if d > 0.15:
+			# a pose é a do último quadro, com a arma ainda a caminho da frente
+			return q + frente * maxf(0.0, ESTICADA - d)
 	return quem.global_position + Vector3(0, 1.35, 0) + frente * 0.7
 
 
@@ -70,15 +74,17 @@ static func voo(t) -> void:
 		return
 	var el := elemento(t)
 	var r := float(t.g.get("cabeca", CABECA[clampi(_nivel(t), 0, 2)]))
-	var no := dardo(t, el, r, r * float(CAUDA.get(el, 7.0)))
+	var no := dardo(t, el, r, r * float(CAUDA.get(el, 7.0)), {"bola": smoothstep(0.35, 0.6, r)})
 	no.name = "Dardo"
 	# nasce pequeno na ponta da arma e abre
 	no.scale = Vector3.ONE * 0.35
 	no.create_tween().tween_property(no, "scale", Vector3.ONE, 0.07)
-	# a cauda cresce com o caminho andado: não pode começar atrás de quem atirou
+	# a cauda é o caminho andado: não pode começar atrás de quem atirou
 	var mat := no.material_override as ShaderMaterial
 	var cauda := r * float(CAUDA.get(el, 7.0))
-	no.create_tween().tween_method(func(c: float) -> void: mat.set_shader_parameter("cauda", c), r * 1.5, cauda, cauda / maxf(4.0, float(t.g.get("vel", 24.0))))
+	var de: Vector3 = t.global_position
+	no.create_tween().tween_method(func(_k: float) -> void: mat.set_shader_parameter("cauda", minf(cauda, no.global_position.distance_to(de))),
+			0.0, 1.0, (cauda + 2.0) / maxf(4.0, float(t.g.get("vel", 24.0))))
 	var pal := Elementos.paleta(el)
 	K.estrela(t.main, Vector3.ZERO, 0.55 + r, pal, {"dura": 0.13, "giro": randf() * PI}).global_position = t.global_position
 	if r > 0.3:
@@ -103,6 +109,7 @@ static func dardo(pai: Node, el: String, raio: float, cauda: float, op: Dictiona
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("ritmo", float(op.get("ritmo", 1.0)))
 	m.set_shader_parameter("brilho", float(op.get("brilho", 1.0)))
+	m.set_shader_parameter("bola", float(op.get("bola", 0.0)))
 	var mi := MeshInstance3D.new()
 	mi.mesh = M._quadro()
 	mi.material_override = m

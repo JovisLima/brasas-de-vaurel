@@ -413,7 +413,7 @@ static func _fita_reta() -> Mesh:
 ## Vector3). `lista`: um Array de Vector3 por linha. op: "largo" (0,05 m de meia largura), "risca" (0,3 s do começo ao
 ## fim), "segura" (0,4), "some" (0,35), "rabo" (0; > 0: só um trecho corre por ela), "corda" (1: corda fosca), "afina"
 ## (0,16), "ondula" (m), "gira" (voltas/s em volta do nó), "fecha" (m para o meio), "sobe" (m), "intervalo" (s entre uma e
-## outra). Para andar com alguém, `raiz` é ele.
+## outra), "segue" (true: riscada no chão, sobe e desce com o relevo). Para andar com alguém, `raiz` é ele.
 static func linhas(raiz: Node, onde, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz) or lista.is_empty():
 		return null
@@ -440,6 +440,8 @@ static func linhas(raiz: Node, onde, lista: Array, pal: Dictionary, op: Dictiona
 	for k in ["largo", "rabo", "corda", "fita", "afina", "ondula", "gira", "fecha", "sobe", "corpo", "risca", "segura", "some"]:
 		if op.has(k):
 			m.set_shader_parameter("voltas" if k == "gira" else k, float(op[k]))
+	if op.get("segue", false) and onde is Vector3 and M._segue(raiz, onde):
+		m.set_shader_parameter("segue", 1.0)
 	m.set_shader_parameter("semente", randf())
 	var mi := MeshInstance3D.new()
 	mi.name = "Linhas"

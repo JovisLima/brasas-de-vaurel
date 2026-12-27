@@ -248,6 +248,7 @@ var _aviso_esquiva := 0.0
 ## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
 var _mouse_t := -99.0
 var _mouse_ult := Vector2.ZERO
+var _clique_t := -99.0  # o último clique, para as armas de tiro
 ## Mira das habilidades de disparo: segurar a tecla mira, soltar dispara. `mira_acao` = tecla segurada ("" = não mira).
 var mira_acao := ""
 var _mira_no: MiraDisparo
@@ -1489,7 +1490,7 @@ func _passo_dos_golpes(delta: float, pode: bool) -> void:
 
 ## O ataque pesado está sendo preparado: segue a mira, avisa quando enche e bate quando o botão solta.
 func _preparar_pesado(delta: float, segura: bool) -> void:
-	_mirar(float(Game.WEAPONS[weapon_id]["alcance"]) + 1.0)
+	_mirar(alcance_da_mao() + 1.0)
 	_trava_t = maxf(_trava_t, 0.12)
 	var antes := carga
 	carga += delta
@@ -1612,7 +1613,8 @@ func _recarga_golpe(forte: bool, nome: String = "") -> float:
 
 
 ## Para onde vai o golpe: o cursor do mouse (se mexeu há pouco), o analógico direito do controle,
-## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado).
+## ou o inimigo mais perto na frente (ajuda de mira, até 70° para cada lado). Com arma de tiro, quem ataca pelo mouse
+## mira sempre no cursor, e a ajuda prefere quem está mais na linha: de longe, o mais perto pode estar bem de lado.
 func _mirar(reach_max: float) -> void:
 	if remoto:
 		return
@@ -1620,7 +1622,11 @@ func _mirar(reach_max: float) -> void:
 	if joy.length() > 0.3:
 		facing = Vector3(joy.x, 0, joy.y).normalized()
 		return
-	if Time.get_ticks_msec() / 1000.0 - _mouse_t < 3.0 and main != null and main.camera != null:
+	var tiro := Combos.de_tiro(arma_dos_golpes())
+	var agora := Time.get_ticks_msec() / 1000.0
+	if Input.get_mouse_button_mask() != 0:
+		_clique_t = agora
+	if (agora - _mouse_t < 3.0 or (tiro and agora - _clique_t < 3.0)) and main != null and main.camera != null:
 		var para := _para_o_cursor()
 		if para != Vector3.ZERO:
 			facing = para
@@ -1634,8 +1640,11 @@ func _mirar(reach_max: float) -> void:
 		var dist := to.length() - float(e.hit_radius)
 		if dist > reach_max + 1.5 or to.length() < 0.05:
 			continue
-		if facing.dot(to.normalized()) < 0.34:
+		var na_frente := facing.dot(to.normalized())
+		if na_frente < 0.34:
 			continue
+		if tiro:
+			dist *= 2.5 - 1.5 * na_frente
 		if dist < melhor_d:
 			melhor_d = dist
 			melhor = to
@@ -1643,11 +1652,9 @@ func _mirar(reach_max: float) -> void:
 		facing = melhor.normalized()
 
 
-## Inimigos que este jogo enxerga. No convidado eles são só o visual que chega do anfitrião e ficam fora do grupo.
+## Inimigos que este jogo enxerga no andar em que o jogador está (Util.no_andar).
 func inimigos() -> Array:
-	if Rede.cliente():
-		return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e))
-	return get_tree().get_nodes_in_group("enemies")
+	return Util.no_andar(global_position, Util.inimigos_a_vista(main))
 
 
 ## Medidas da mira da habilidade ligada a `acao`; vazio = não é disparo (sai na hora, como sempre).
@@ -1720,7 +1727,7 @@ func _passo_da_mira(delta: float, livre: bool, andar: Vector3) -> bool:
 		return Input.is_action_just_pressed("build_trap")
 	facing = _direcao_da_mira(dados, andar, delta)
 	if String(dados["forma"]) == "alvo":
-		mago.mira_dist = _distancia_da_mira(dados)
+		mago.mira_dist = _distancia_da_mira(dados, delta)
 		dados["dist"] = mago.mira_dist
 	if not is_instance_valid(_mira_no):
 		_mira_no = MiraDisparo.new()
@@ -1823,7 +1830,7 @@ func _direcao_da_mira(dados: Dictionary, andar: Vector3, delta: float) -> Vector
 		var para_joy := Vector3(joy.x, 0, joy.y).normalized()
 		return _girar_para(para_joy, 18.0 * delta) if is_instance_valid(_mira_no) else para_joy
 	if _mira_mouse:
-		var para := _para_o_cursor()
+		var para := _para_o_cursor(String(dados["forma"]) == "alvo")
 		return para if para != Vector3.ZERO else facing
 	if not is_instance_valid(_mira_no):
 		_mira_no_analogico = false  # mira nova: a ajuda volta a valer
@@ -1841,15 +1848,16 @@ func _direcao_da_mira(dados: Dictionary, andar: Vector3, delta: float) -> Vector
 	return _girar_para(frente, 14.0 * delta) if is_instance_valid(_mira_no) else frente
 
 
-## A que distância a mira de lugar ("alvo") cai: no cursor do mouse, no tanto que o analógico direito inclina ou, no
-## controle sem analógico, em cima do inimigo mais alinhado.
-func _distancia_da_mira(dados: Dictionary) -> float:
+## A que distância a mira de lugar ("alvo") cai: no cursor do mouse, no tanto que o analógico direito inclina (sem pular
+## quando o dedo solta e ele volta ao meio) ou, no controle sem analógico, em cima do inimigo mais alinhado.
+func _distancia_da_mira(dados: Dictionary, delta: float) -> float:
 	var longe := float(dados["alcance"])
 	var joy := Input.get_vector("mira_esq", "mira_dir", "mira_cima", "mira_baixo") if InputMap.has_action("mira_esq") else Vector2.ZERO
 	if joy.length() > 0.3:
-		return clampf(joy.length(), 0.0, 1.0) * longe
+		var quer := clampf(joy.length(), 0.0, 1.0) * longe
+		return move_toward(float(dados["dist"]), quer, 24.0 * delta) if is_instance_valid(_mira_no) else quer
 	if _mira_mouse:
-		return clampf(_ate_o_cursor().length(), 1.0, longe)
+		return clampf(_ate_o_cursor(true).length(), 1.0, longe)
 	if _mira_no_analogico:
 		return float(dados["dist"])
 	var vivos: Array = inimigos().filter(func(e): return e.health > 0.0 and String(e.get("bicho")) != "foge")
@@ -1866,12 +1874,14 @@ func _girar_para(alvo: Vector3, passo: float) -> Vector3:
 
 
 ## Direção do jogador ao ponto do chão embaixo do cursor (zero se o cursor está em cima dele).
-func _para_o_cursor() -> Vector3:
-	var para := _ate_o_cursor()
+func _para_o_cursor(no_relevo: bool = false) -> Vector3:
+	var para := _ate_o_cursor(no_relevo)
 	return para.normalized() if para.length() > 0.3 else Vector3.ZERO
 
 
-func _ate_o_cursor() -> Vector3:
+## Do jogador ao ponto embaixo do cursor, na altura do peito (assim o cursor em cima de um inimigo aponta para ele). Para a
+## direção basta o plano dos pés de quem mira; `no_relevo` procura no chão de lá: na ladeira, a distância muda metros.
+func _ate_o_cursor(no_relevo: bool = false) -> Vector3:
 	if main == null or main.camera == null:
 		return Vector3.ZERO
 	var cam: Camera3D = main.camera
@@ -1880,7 +1890,11 @@ func _ate_o_cursor() -> Vector3:
 	var d := cam.project_ray_normal(mp)
 	if absf(d.y) <= 0.01:
 		return Vector3.ZERO
-	return (o + d * ((global_position.y + 0.8 - o.y) / d.y) - global_position) * Vector3(1, 0, 1)
+	var q := o + d * ((global_position.y + 0.8 - o.y) / d.y)
+	if no_relevo and absf(global_position.y - main.altura(global_position)) < 1.2:
+		for i in 3:
+			q = o + d * ((main.altura(q) + 0.8 - o.y) / d.y)
+	return (q - global_position) * Vector3(1, 0, 1)
 
 
 func _input(event: InputEvent) -> void:
@@ -1890,6 +1904,8 @@ func _input(event: InputEvent) -> void:
 		_mira_mouse = false
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:
 		_mira_mouse = true
+		if event is InputEventMouseButton:
+			_clique_t = Time.get_ticks_msec() / 1000.0
 	if event is InputEventMouseMotion and event.position.distance_to(_mouse_ult) > 2.0:
 		_mouse_ult = event.position
 		_mouse_t = Time.get_ticks_msec() / 1000.0
@@ -1963,8 +1979,9 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 
 ## Um golpe da arma chegou nestes `alvos`: dano, passiva da arma, Suprema e a sensação do acerto. É o mesmo caminho para
 ## o corpo a corpo (_attack) e para o projétil (tiro.gd). Só no anfitrião ou solo. `el`: elemento, quando não é o da arma
-## na mão. `op`: "segue" = o mesmo golpe já acertou antes (não enche a Suprema outra vez), "fracao" = parte do dano,
-## "de" = onde o projétil bateu. Devolve true se acertou algum inimigo.
+## na mão. `op`, do projétil: "segue" = o mesmo golpe já acertou antes (não enche a Suprema outra vez), "quieto" = foi
+## agora mesmo (sem outro tremor e outro som), "extra" = já atravessou alguém, "fracao" = parte do dano, "onde" = onde
+## bateu. Devolve true se acertou algum inimigo.
 func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String = "", op: Dictionary = {}) -> bool:
 	var acertos: Array = []
 	for t in alvos:
@@ -1998,13 +2015,15 @@ func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String =
 			t.stun(float(g["tonto"]))
 	if acertos.is_empty():
 		return false
-	if remoto:
-		Fx.play_em("impacto", global_position, 0.0)
-	else:
-		Fx.play("impacto", -3.0 if forte else -8.0)
-	PaisagemSonora.acerto(acertos, forte, global_position, remoto)
-	if not remoto:
-		_sentir_golpe(forte)
+	if not bool(op.get("quieto", false)):
+		var onde: Vector3 = op.get("onde", global_position)
+		if remoto:
+			Fx.play_em("impacto", onde, 0.0)
+		else:
+			Fx.play("impacto", -3.0 if forte else -8.0)
+		PaisagemSonora.acerto(acertos, forte, onde, remoto)
+		if not remoto:
+			_sentir_golpe(forte)
 	if not bool(op.get("segue", false)):
 		_habilidade_depois(acertos, dmg)
 	baluarte.acertou(acertos, dmg)
@@ -2015,7 +2034,7 @@ func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String =
 
 ## Arma de tiro também junta material: o que estiver a até `alcance` metros na frente leva um golpe comum.
 func _colher_de_perto(alcance: float, forte: bool) -> void:
-	for t in get_tree().get_nodes_in_group("recursos"):
+	for t in Util.no_andar(global_position, get_tree().get_nodes_in_group("recursos")):
 		var to: Vector3 = (t.global_position - global_position) * Vector3(1, 0, 1)
 		if t.is_in_group("hittable") and Combos.acerta(Combos.SEM_NOME, facing, to, float(t.hit_radius), alcance):
 			t.take_hit(0.0, self)
@@ -2169,7 +2188,7 @@ const TRIADE_DANO := 0.6
 func _centelha(de: Node3D, ja_feridos: Array, dmg: float) -> void:
 	var melhor: Node3D = null
 	var md := TRIADE_PULO
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(de.global_position, get_tree().get_nodes_in_group("enemies")):
 		var d: float = Util.flat_dist(e.global_position, de.global_position) - float(e.hit_radius)
 		if d < md and e.health > 0.0 and not e in ja_feridos:
 			md = d
