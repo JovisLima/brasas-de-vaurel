@@ -126,7 +126,7 @@ const RECEITAS := {
 	"corte": "", "explosao": "", "escudo": "", "muralha": "", "afundar": "", "mare_lodo": "", "fio_curador": "", "tear": "", "coragem": "", "dobre": "", "chuva": "",
 	"onda_choque": "fogo", "pele_bigorna": "fogo", "funda": "pedra", "chuva_pedras": "pedra", "circulo_sal": "sal", "socorro": "agua", "nevoa": "nevoa",
 	"salto": "nevoa", "pouso": "nevoa", "badalada_classe": "ouro", "reparo": "ouro", "armar": "corda", "torre": "corda", "cancao": "verso", "refrao": "verso",
-	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal", "retorno": "ouro", "retorno_fim": "ouro",
+	"laco": "corda", "rede": "corda", "brilho_cura": "cura", "milagre": "sal",
 	"anel": "ouro", "impacto": "ouro", "critico": "", "chama": "", "tonto": "ouro", "gelo": "", "sal": "", "marca": "", "respingo": "", "fio": "", "onda_sal": "",
 	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "",
 }
@@ -669,36 +669,6 @@ static func _milagre(e: Efeito) -> void:
 	K.estrela(onde, CIMA * 1.4, 1.6, e.pal, {"dura": 0.4})
 	if q != null:
 		aura(q, "milagre", e.pal, 1.6, 0.5)
-
-
-## Retorno à vila: o sino se risca embaixo dos pés e fios sobem enquanto a volta não chega (`dur`).
-static func _retorno(e: Efeito) -> void:
-	var q = _jogador(e)
-	if q == null:
-		return
-	parar_retorno(q)
-	var no := Node3D.new()
-	no.name = "Retorno"
-	(q as Node).add_child(no)
-	K.circulo(no, e.pos, e.raio, "sino", e.pal, {"partes": 6.0, "abre": e.dur * 0.7, "segura": e.dur * 0.3, "some": 0.3, "gira": 0.12, "pulsa": 1.4})
-	var n := 7
-	var fios: Array = []
-	for i in n:
-		fios.append(K.helice(e.raio * 0.85, 0.25, 2.8, 0.6, TAU * i / n))
-	K.linhas(no, e.pos, fios, e.pal, {"largo": 0.045, "risca": 0.6, "rabo": 0.5, "segura": 0.0, "some": 0.2, "intervalo": maxf(0.05, (e.dur - 0.8) / n), "afina": 0.4})
-	no.get_tree().create_timer(e.dur + 0.3, false).timeout.connect(no.queue_free)
-
-
-static func parar_retorno(p: Node) -> void:
-	_solta_no(p, "Retorno")
-
-
-static func _retorno_fim(e: Efeito) -> void:
-	parar_retorno(_jogador(e) if _jogador(e) != null else e.main)
-	K.aro(e.main, _deitado(e.pos + CIMA * 0.3), 0.3, 2.2, e.pal, {"pontas": "onda", "fundo": 0.2, "largura": 0.5, "dupla": 1.0, "some": 0.45})
-	K.linhas(e.main, e.pos, [K.helice(0.8, 0.2, 3.2, 1.5), K.helice(0.8, 0.2, 3.2, 1.5, PI)], e.pal, {"largo": 0.12, "risca": 0.2, "rabo": 0.6, "segura": 0.0, "some": 0.25, "afina": 0.4})
-	K.estrela(e.main, Vector3.ZERO, 1.7, e.pal, {"dura": 0.3}).global_position = e.pos + CIMA * 1.2
-	M.faiscas(e.main, e.pos + CIMA, 0.8, e.pal, {"qtd": 16, "vel": 4.0, "vida": 0.8, "gravidade": -1.0})
 
 
 # ---------------------------------------------------------------- passivas das armas: pequenas, saem a toda hora

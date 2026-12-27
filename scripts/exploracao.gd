@@ -22,6 +22,9 @@ const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
+const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
 
 const ARTEFATOS := {
 	"sino": {"nome": "Coroa do Sino Velho", "do": "da Coroa do Sino Velho", "peca": "Lasca da Coroa", "cor": Color(1.0, 0.8, 0.4)},
@@ -110,6 +113,8 @@ const ESQUECE := 15.0
 const PISTA_RAIO := 22.0
 ## Raio do disco de pedra do Portal do Guardião.
 const PORTAL_RAIO := 4.6
+## Quanto o portal pode virar para os lados (radianos): a câmera olha sempre do sul e o vórtice tem de aparecer.
+const PORTAL_GIRO := 0.55
 const RECOMPENSA_SINO := {"brasa": 20, "sal": 10}
 ## Ilhotas (relevo.ilhotas, de bote): o baú do náufrago, o ninho (guardas e um baú) e o santuário
 ## (uma Bênção do Sino de graça, uma vez por temporada: "segredo:<ilhota>" em Game.unlocks).
@@ -129,7 +134,8 @@ var chefes := {}
 var entradas: Array = []
 var _vazia := {}
 ## Último estado mostrado ("?" = nada ainda: a primeira passada tem de apagar o fogo dos pilares e os véus).
-var _estado := "?"
+const NUNCA := "?"
+var _estado := NUNCA
 var _t := 0.0
 
 
@@ -677,7 +683,6 @@ func entrar(who, id: String) -> void:
 	if not portal_aberto(id) or arena_vencida(id):
 		return
 	var d: Dictionary = terras[id]
-	Fx.smoke(who.global_position + Vector3(0, 1.0, 0), 1.2)
 	_teleportar(who, d["arena"] + Vector3(0, 0.5, ARENA_RAIO - 4.0))
 	Fx.play("noite", -6.0, 0.0)
 	_acordar(id)
@@ -687,7 +692,6 @@ func sair(who, id: String) -> void:
 	var portal: Node3D = terras[id]["portal"]
 	var frente := portal.global_transform.basis.z
 	_teleportar(who, portal.global_position + frente * 3.0 + Vector3(0, 0.6, 0))
-	Fx.smoke(portal.global_position + Vector3(0, 1.0, 0), 1.2)
 
 
 func _teleportar(who, pos: Vector3) -> void:
@@ -795,6 +799,7 @@ func _atualizar() -> void:
 			e += s + ";"
 	if e == _estado:
 		return
+	var primeira := _estado == NUNCA  # o jogo acabou de montar: o que já estava aberto aparece aberto, sem festa
 	_estado = e
 	for id in terras:
 		var d: Dictionary = terras[id]
@@ -808,8 +813,7 @@ func _atualizar() -> void:
 			d["encaixes"][i].get_node("Peca").visible = encaixada(id, i)
 		if d.has("portal"):
 			var aberto := portal_aberto(id) and not arena_vencida(id)
-			d["portal"].get_node("Veu").visible = aberto
-			d["portal"].get_node("Luz").visible = aberto
+			d["portal"].get_node("Veu").abrir(aberto, not primeira)
 	for il in ilhotas:
 		if il["no"] != null:
 			il["no"].get_node("Luz").visible = not Game.unlocks.has("segredo:" + String(il["id"]))
@@ -1333,18 +1337,14 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 	var cor: Color = ARTEFATOS[id]["cor"]
 	Tripo.objeto(n, "rel_laje_a", Vector3(1.7, 0, 0), 0.0, 1500)
 	# a peça do artefato (Tripo) flutua sobre a pedra
-	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 0.75, 0), 0.6)
+	var lasca := Tripo.peca(n, "art_peca_" + id, 0.45, Vector3(0, 1.1, 0), 0.6)
 	lasca.rotation.x = 0.25
 	var t := lasca.create_tween().set_loops()
-	t.tween_property(lasca, "position:y", 0.95, 1.2).set_trans(Tween.TRANS_SINE)
-	t.tween_property(lasca, "position:y", 0.75, 1.2).set_trans(Tween.TRANS_SINE)
-	var luz := OmniLight3D.new()
-	luz.light_color = cor
-	luz.light_energy = 1.2
-	luz.omni_range = 4.0
-	luz.position = Vector3(0, 1.0, 0)
-	n.add_child(luz)
-	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 1.8, 0)).modulate = cor
+	t.tween_property(lasca, "position:y", 1.24, 1.2).set_trans(Tween.TRANS_SINE)
+	t.tween_property(lasca, "position:y", 1.1, 1.2).set_trans(Tween.TRANS_SINE)
+	# dentro da bolha das orbes, na cor da terra; a peça é o símbolo
+	OrbeVfx.criar(n, "", {"cor": cor, "pos": Vector3(0, 1.4, 0), "escala": 1.7, "miolo": false})
+	Util.sign_label(n, ARTEFATOS[id]["peca"], Vector3(0, 2.2, 0)).modulate = cor
 	return n
 
 
@@ -1352,20 +1352,13 @@ func _peca(id: String, i: int, pos: Vector3) -> Ponto:
 func _portal(id: String, pos: Vector3) -> Ponto:
 	var n := _no(id, "portal", pos)
 	n.hit_radius = 3.2
-	n.rotation.y = Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized())
-	Util.mesh(n, Util.cyl(4.2, 4.6, 0.3, 24), Color(0.4, 0.36, 0.34), Vector3(0, 0.05, 0))
+	# de frente para a câmera (que olha sempre do sul), só um pouco virado para a vila: de lado o vórtice sumia
+	n.rotation.y = clampf(wrapf(Util.yaw_for(Vector3(-pos.x, 0, -pos.z).normalized()), -PI, PI), -PORTAL_GIRO, PORTAL_GIRO)
+	VilaArteScript.largo_no_relevo(n, 4.8, main.relevo.altura_malha)
 	# portal do Tripo: o arco olha para +Z (para os encaixes); o bloco é fundo, então vai um pouco para trás
 	Tripo.objeto(n, "are_portal", Vector3(0, 5.0, 0), 0.0, 8000).position += Vector3(0, 0, -1.7)
-	var cor: Color = ARTEFATOS[id]["cor"]
-	var veu := Util.veu_portal(n, Vector2(2.3, 3.3), cor, Vector3(0, 1.75, 1.25))
-	veu.name = "Veu"
-	var luz := OmniLight3D.new()
-	luz.name = "Luz"
-	luz.light_color = cor
-	luz.light_energy = 2.5
-	luz.omni_range = 9.0
-	luz.position = Vector3(0, 2.4, 1.5)
-	n.add_child(luz)
+	# o vórtice enche o vão do arco, na cor do artefato da terra (portal_vfx.gd); nasce fechado
+	PortalVfx.criar(n, {"forma": PortalVfx.ARCO, "meio": Vector2(0.97, 1.44), "cor": ARTEFATOS[id]["cor"], "pos": Vector3(0.03, 1.93, 0.52), "piso": -1.73, "alcance": 5.0})
 	for i in 3:
 		var e := Node3D.new()
 		n.add_child(e)
@@ -1434,6 +1427,6 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 	s.global_position = c + Vector3(0, 0, ARENA_RAIO - 1.5)
 	for lado in [-1.0, 1.0]:
 		Tripo.objeto(s, "ru_rocha_caverna", Vector3(0, 2.8, 0), lado * 0.6 + (PI if lado < 0.0 else 0.0), 4000).position += Vector3(1.8 * lado, 0, 0)
-	Util.veu_portal(s, Vector2(2.5, 3.6), cor, Vector3(0, 1.6, 0))
+	PortalVfx.criar(s, {"forma": PortalVfx.SOLTO, "meio": Vector2(1.25, 1.75), "cor": cor, "pos": Vector3(0, 1.85, 0.2), "piso": -1.85, "tras": 1.0}).abrir(true, false)
 	Util.sign_label(s, "Saída da Arena  (F)", Vector3(0, 3.4, 0)).modulate = cor
 	d["saida"] = s

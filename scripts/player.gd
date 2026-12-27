@@ -183,6 +183,7 @@ var retorno_left := 0.0
 var retorno_cd := 0.0
 var _retorno_vida := 0.0
 var _retorno_pos := Vector3.ZERO
+var _retorno_fx: Node3D
 var facing := Vector3(0, 0, -1)
 var attack_cd := 0.0
 var skill_cd := 0.0
@@ -1198,7 +1199,7 @@ func pedir_retorno() -> void:
 	velocity = Vector3.ZERO
 	Fx.play("sino", -6.0, 0.0, 1.4)
 	main.hud.toast("Voltando para a vila... fique parado.")
-	HabArma.visual(main, ["retorno", global_position, 1.7, Color.WHITE, RETORNO_CANAL])
+	_retorno_fx = main.portais.partida(global_position, RETORNO_CANAL)
 
 
 ## Andar (tecla) ou levar dano cancela. Escorregar numa encosta ou ser empurrado para fora de uma rocha
@@ -1212,21 +1213,26 @@ func _canalizar_retorno(delta: float, input: Vector2) -> void:
 		return
 	retorno_left = 0.0
 	retorno_cd = RETORNO_RECARGA
-	HabArma.visual(main, ["retorno_fim", global_position, 1.7, Color.WHITE, 0.0])
+	_apagar_retorno_fx()
 	var destino: Vector3 = spawn_point
 	destino.y = main.altura(destino) + 0.5
 	global_position = destino
 	velocity = Vector3.ZERO
 	main.camera.global_position = global_position + main.CAMERA_OFFSET
+	main.portais.chegada(destino)
 	Fx.play("sino", -2.0, 0.0)
-	HabArma.visual(main, ["retorno_fim", global_position, 1.7, Color.WHITE, 0.0])
 	main.hud.toast("De volta à vila. Próximo retorno em %d min." % int(RETORNO_RECARGA / 60.0))
 
 
 func _cancelar_retorno(aviso: String) -> void:
 	retorno_left = 0.0
-	VfxHabilidades.parar_retorno(self)
+	_apagar_retorno_fx()
 	main.hud.toast(aviso)
+
+
+func _apagar_retorno_fx() -> void:
+	main.portais.encerrar(_retorno_fx)
+	_retorno_fx = null
 
 
 func _construir(kind: String, ahead: Vector3) -> void:

@@ -6,6 +6,7 @@ Geradas pelo usuário numa IA de imagem, limpas (alfa pelo brilho). Tamanho em p
 - 1024: `anel_choque`, `casco`, `circulo_cura`, `onda_sino`, `ondinhas`, `rachadura`, `rastro`; com o meio vazio, para áreas grandes não taparem o chão (`tools/gerar_circulos_fx.py`): `cura_borda`, `sino_borda`, `tear_chao`, `chuva_chao`; folhas 4×4: `chama_4x4`, `explosao_brasa_4x4`, `fumaca_4x4`, `impacto_4x4`, `jorro_agua_4x4`, `respingo_lodo_4x4`.
 - 512: `corte_arco`, `feixe_luz`, `onda_sal`.
 - 256: `bolha`, `brasa`, `brilho`, `cristal_sal`, `estrela`, `faisca`, `fio`, `floco_gelo`, `fumaca`, `gota`, `lodo`, `marca_pinca`, `tontura`.
+- Feitas por código (`tools/gerar_texturas_energia.py`, método do guia de texturas do usuário: desenhar, achar as beiras, borrar, somar): `energia` (sem emenda; R nuvem, G fios, B raios; ler por `PortalVfx.energia()`, que cria os níveis de detalhe) e `centelha` (fagulha de quatro pontas).
 - Originais e prompts (fora do repo, pasta do projeto): `arte-efeitos/originais/`, `arte-efeitos/prompts-efeitos.md`.
 - **Faltam** para magia sombria: máscara de erosão/ruído, textura de distorção, flipbook de energia escura. Tons roxo/negro podem tingir `brilho`, `faisca`, `fumaca_4x4`, `impacto_4x4`, `anel_choque`, `rachadura`.
 
@@ -28,4 +29,5 @@ Ver lista em VFX_ARCHITECTURE.md. Materiais são criados por código (`Efeitos.m
 
 ## Áudio de combate
 `assets/sons/` + `Fx.ARQUIVOS`/`Fx.CAMADAS` em `scripts/fx.gd` ("golpe", "acerto", "habilidade", "sino", "estrondo"...).
+Sons das orbes pegas e dos portais: `assets/sons/orbe_*.ogg` e `portal_*.ogg` (ElevenLabs, mono, nivelados; o sininho da XP e os tinidos do cristal no mesmo dó).
 Sons das magias das armas: `assets/sons/mg_*.ogg` (CC0, créditos em `assets/sons/CREDITOS.md`). Ligados por tipo de efeito em `HabArma.SONS` (`scripts/hab_arma.gd`); `HabArma.visual` chama `som(a)`, então toca no anfitrião e nos convidados. Efeito novo = nova linha em `SONS` + arquivo em `Fx.ARQUIVOS`.
