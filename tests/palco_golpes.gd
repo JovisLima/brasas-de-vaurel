@@ -17,6 +17,7 @@ const Movimentos = preload("res://scripts/movimentos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const TiroCena = preload("res://scripts/tiro.gd")
 
 ## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
 ## "frente", "alvo" e "alvos" viram a direção, o primeiro inimigo e a lista deles.
@@ -43,6 +44,8 @@ const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
 const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada", "transborda", "ceifa", "vigilia", "eco"]
 
+## Efeitos que correm para longe: o quadro do jogo anda junto (m).
+const LONGE := {"flecha_da_sentinela": 5.0, "chuva_de_vigilia": 3.0}
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]
 var zoom := 0.56
@@ -74,6 +77,13 @@ class Dono extends CharacterBody3D:
 	var facing := Vector3(0, 0, -1)
 	var remoto := false
 	var dead := false
+	var peer_id := 1
+
+	func inimigos() -> Array:
+		return get_tree().get_nodes_in_group("enemies")
+
+	func _sentir_golpe(_forte: bool) -> void:
+		pass
 
 	func evento_do_golpe(nome: String, ev: Array) -> void:
 		VfxGolpes.evento(self, nome, ev)
@@ -100,6 +110,7 @@ var alvo: Alvo
 var cam := Camera3D.new()
 var _q := 0
 var _ligado := true
+var _adiante := 0.0
 
 
 func _ready() -> void:
@@ -199,7 +210,7 @@ void fragment() {
 
 
 func _enquadrar() -> void:
-	var o := p.global_position + p.facing * 1.4
+	var o := p.global_position + p.facing * (1.4 + _adiante)
 	match camera_de:
 		"jogo", "jogo_costas", "jogo_lado":
 			# a do jogo (main._update_camera): 14,5 de alto por 11 de fundo, mais perto para ver o desenho
@@ -330,6 +341,8 @@ func _soltar(ef: Array) -> void:
 			extra = [p.global_position]
 		"passo_eco_volta":
 			extra = [p.facing]
+		"chuva_vigilia":
+			extra = [p.global_position]
 		"flecha_estoura":
 			onde = p.global_position + p.facing * 5.0
 	var cor: Color = Game.OFICIOS["baluarte"]["cor"] if p.weapon_id.begins_with("espada_") else Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE)
@@ -393,7 +406,12 @@ func _rodar(pedidos: Array) -> void:
 			if not so_efeito and not Movimentos.tem(g):
 				print("PALCO sem movimento: ", g)
 				continue
+			var tiro := not so_efeito and Combos.eh_tiro(g)
+			_adiante = float(LONGE.get(g, 3.4 if tiro else 0.0))
 			await _novo(arma)
+			if _adiante > 0.0:
+				alvo.global_position = p.global_position + p.facing * 6.0
+				_boneco("enemies", p.facing * 8.6 + Vector3(-0.4, 0, 0))
 			var ef: Array = Array(String(g).substr(1).split("/")) if so_efeito else EFEITOS.get(g, [])
 			if not ef.is_empty() or g in ["orbe_profano", "eclipse_profano"]:
 				_roda_de_gente()
@@ -414,6 +432,11 @@ func _rodar(pedidos: Array) -> void:
 			var i := 0
 			for s in instantes:
 				var t := maxf(0.0, acerto + float(s))
+				if tiro and t >= acerto:
+					await _passar(acerto - agora)
+					agora = maxf(agora, acerto)
+					tiro = false
+					TiroCena.soltar(p, g, Combos.golpe(g).duplicate(), float(Game.WEAPONS[arma]["alcance"]) + float(Combos.golpe(g)["alcance"]), Combos.nivel(g) > 0, 0.0)
 				if not ef.is_empty() and t >= acerto:
 					await _passar(acerto - agora)
 					agora = maxf(agora, acerto)

@@ -242,7 +242,7 @@ static func _chuva(p, dmg: float) -> void:
 	var main = p.main
 	var onde := _alvo_da_chuva(p)
 	var vezes := int(CHUVA["vezes"])
-	_visual(p, "chuva_vigilia", onde, float(CHUVA["raio"]), float(CHUVA["dura"]))
+	_visual(p, "chuva_vigilia", onde, float(CHUVA["raio"]), float(CHUVA["dura"]), [p.global_position])
 	for i in vezes:
 		if not await _espera(main, float(CHUVA["dura"]) / vezes):
 			return

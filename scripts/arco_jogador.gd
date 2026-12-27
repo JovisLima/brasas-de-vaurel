@@ -13,6 +13,14 @@ const Util = preload("res://scripts/util.gd")
 const ARCOS := {
 	"arco_sentinela": {"cima": Vector2(-0.005, 0.735), "baixo": Vector2(-0.005, -0.565), "solta": -0.085, "corda": Color(0.72, 0.93, 1.0), "luz": Color(0.45, 0.85, 1.0)},
 }
+## Flechas encaixadas em cada golpe: [quantas, abertura entre elas (graus), quanto a flecha engrossa com a corda toda puxada].
+const NO_ARCO := {
+	"arco_leque": [3, 9.0, 1.2],
+	"arco_perfura": [1, 0.0, 2.2],
+	"arco_perfura_forte": [1, 0.0, 3.0],
+	"flecha_da_sentinela": [1, 0.0, 3.4],
+	"chuva_de_vigilia": [1, 0.0, 2.4],
+}
 ## Quanto as duas metades do arco dobram para trás com a corda toda puxada.
 const DOBRA := deg_to_rad(8.0)
 ## Do punho até a mão que puxa, com a corda no queixo (m).
@@ -20,6 +28,8 @@ const PUXADA := 0.62
 
 var mao: Node3D
 var flecha: Node3D
+## As flechas dentro de `flecha`: a do meio e as duas do leque.
+var _flechas: Array[Node3D] = []
 var _dados := {}
 ## As duas metades do arco, cada uma dobrando em volta do punho.
 var _laminas: Array[Node3D] = []
@@ -71,8 +81,12 @@ func montar(id: String, direita) -> void:
 		var c := Util.mesh(self, Util.cyl(0.0035, 0.0035, 1.0, 4), cor, Vector3.ZERO, 1.2)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_cordas.append(c)
-	flecha = _nova_flecha()
+	flecha = Node3D.new()
 	add_child(flecha)
+	for i in 3:
+		_flechas.append(_nova_flecha())
+		flecha.add_child(_flechas[i])
+		_flechas[i].visible = i == 0
 	flecha.visible = false
 	_esticar(Vector3(float(_dados["solta"]), 0, 0), 0.0)
 
@@ -145,6 +159,7 @@ func _process(delta: float) -> void:
 		_esticar(m, quanto)
 		var d := (Vector3(0.0, 0.02, 0.0) - m).normalized()
 		flecha.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, d)), m)
+		_encaixar(NO_ARCO.get(String(c.coreo.nome), [1, 0.0, 1.0]), quanto)
 	elif _puxa > 0.0 or _treme > 0.0:
 		# soltou: a corda volta e vibra
 		if _puxa > 0.2:
@@ -152,6 +167,16 @@ func _process(delta: float) -> void:
 		_puxa = 0.0
 		_treme = move_toward(_treme, 0.0, delta * 4.0)
 		_esticar(solto + Vector3(sin(_treme * 70.0) * 0.035 * _treme * _treme, 0, 0), 0.0)
+
+
+## Põe na corda as flechas do golpe: o leque abre deitado e as pesadas engrossam enquanto a mão puxa.
+func _encaixar(como: Array, puxa: float) -> void:
+	var cima := (flecha.global_basis.inverse() * Vector3.UP).normalized()
+	var grossa := lerpf(1.0, float(como[2]), smoothstep(0.3, 1.0, puxa))
+	for i in 3:
+		_flechas[i].visible = i < int(como[0])
+		var lado: float = [0.0, 1.0, -1.0][i]
+		_flechas[i].basis = Basis(cima, deg_to_rad(float(como[1])) * lado) * Basis.from_scale(Vector3(lerpf(1.0, 1.15, (grossa - 1.0) * 0.5), grossa, grossa))
 
 
 ## A corda vai de uma ponta à outra passando por `meio`; as lâminas cedem com ela.

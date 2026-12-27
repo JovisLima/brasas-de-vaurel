@@ -86,11 +86,12 @@ static func gesto(p, nome: String, ev: Array) -> void:
 
 
 static func _acende_arma(p, acerto: float) -> void:
-	var punho: Node3D = p.corpo.punho
+	var no_arco: bool = p.corpo.tipo == "arco"
+	var punho: Node3D = p.corpo.punho_esq if no_arco else p.corpo.punho
 	if punho == null or not punho.is_inside_tree():
 		return
 	var pal := G.paleta(String(p.weapon_id))
-	var ponta := Vector3(0, float(p.corpo.comprimento) * 0.9, 0)
+	var ponta := Vector3(0.3, 0, 0) if no_arco else Vector3(0, float(p.corpo.comprimento) * 0.9, 0)
 	K.junta(punho, ponta, 1.15, maxf(0.18, acerto * 0.85), pal, {"qtd": 20})
 	var luz := K.acesa(punho, pal, {"brilho": 1.8})
 	if luz == null:
