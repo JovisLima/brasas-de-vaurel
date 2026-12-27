@@ -85,8 +85,8 @@ static func nasce(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0, corp
 	if corpo != null:
 		corpo.position.y = -1.5 * tam
 		corpo.create_tween().tween_property(corpo, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	K.redemoinho(raiz, piso, 1.25 * tam, M._com(pal, {"nucleo": pal["energia"], "energia": nevoa.lightened(0.12), "borda": nevoa.darkened(0.72)}),
-			{"abre": 0.16, "segura": 0.42, "some": 0.42, "voltas": 1.5, "torce": 1.9, "corpo": 0.92})
+	K.redemoinho(raiz, piso, 1.25 * tam, M._com(pal, {"nucleo": (pal["energia"] as Color).lerp(pal["nucleo"], 0.18), "energia": nevoa.lightened(0.12), "borda": nevoa.darkened(0.72)}),
+			{"abre": 0.16, "segura": 0.42, "some": 0.42, "voltas": 1.5, "torce": 1.9, "corpo": 0.92, "brilho": 1.7})
 	var inteiro := _cabe("nasce") or tam > 1.5
 	_fecha(raiz, piso + CIMA * 0.3 * tam, 1.9 * tam, nevoa, 16 if inteiro else 8, 0.6)
 	if not inteiro:
@@ -219,8 +219,9 @@ static func _resto(raiz: Node, piso: Vector3, pal: Dictionary, tam: float, intei
 			M.poca(raiz, piso, 0.85 * tam, LODO, {"vida": 2.6, "seca": 1.3, "bolhas": 0.4, "abre": 0.3})
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, LODO, M._com(cacos, {"forma": "gota", "materia": "lodo", "cor_a": corpo.darkened(0.65), "cor_b": corpo}))
 		"agua":
-			M.poca(raiz, piso, 0.8 * tam, pal, {"vida": 2.2, "seca": 1.2, "bolhas": 0.1, "abre": 0.3, "materia": "agua"})
-			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, {"forma": "gota", "materia": "agua", "qtd": 9 if inteiro else 5, "tam": 0.1 * tam, "vel": 3.6, "vida": 1.1})
+			M.poca(raiz, piso, 0.8 * tam, pal, {"vida": 2.2, "seca": 1.2, "bolhas": 0.1, "abre": 0.3, "materia": "agua", "cor_a": Color(0.015, 0.06, 0.085), "cor_b": Color(0.1, 0.27, 0.34)})
+			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, {"forma": "gota", "materia": "agua", "qtd": 9 if inteiro else 5, "tam": 0.1 * tam, "vel": 3.6, "vida": 1.1,
+					"cor_a": Color(0.04, 0.13, 0.17), "cor_b": Color(0.3, 0.52, 0.6)})
 		"brasa":
 			M.estilhacos(raiz, piso + CIMA * 0.6 * tam, 0.4 * tam, pal, M._com(cacos, {"materia": "magma"}))
 			M.clarao(raiz, piso, 0.5 * tam, pal, {"dura": 0.7, "escurece": 0.5, "tinge": 0.15, "brilho": 0.45, "luz": 0.0})
