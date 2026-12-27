@@ -5,6 +5,7 @@
 ## fim tombam para fora e racham o chão. Peças de vfx_malhas.gd (M) e vfx_cortes.gd (K).
 extends RefCounted
 
+const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const M = preload("res://scripts/vfx_malhas.gd")
 const K = preload("res://scripts/vfx_cortes.gd")
@@ -77,7 +78,7 @@ static func escudada(main: Node, pos: Vector3, cor: Color) -> void:
 	M.faiscas(main, o, 1.0, METAL, {"qtd": 14, "vida": 0.42})
 	M.clarao(main, pos, 1.4, pal, M._com(G.CHAO, {"dura": 0.3, "luz": 0.0}))
 	var perto: Node3D = null
-	for e: Node3D in main.get_tree().get_nodes_in_group("enemies"):
+	for e: Node3D in Util.inimigos_a_vista(main):
 		if e.global_position.distance_to(pos) < 1.0 and (perto == null or e.global_position.distance_to(pos) < perto.global_position.distance_to(pos)):
 			perto = e
 	if perto != null:

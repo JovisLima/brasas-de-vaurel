@@ -285,8 +285,9 @@ func _preencher() -> void:
 
 func _meu_jogador() -> Dictionary:
 	var jog: Array = _pacote.get("jogadores", [])
+	var eu := int(_pacote.get("meu_peer", Rede.meu_id()))
 	for j in jog:
-		if int(j.get("peer", -1)) == Rede.meu_id():
+		if int(j.get("peer", -1)) == eu:
 			return j
 	return jog[0] if jog.size() > 0 else {}
 

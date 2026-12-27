@@ -123,8 +123,7 @@ func _dano(vezes: float) -> float:
 
 ## C: a nota voa até o inimigo mais na mira; sem ninguém, some no ar.
 func _nota() -> void:
-	var alvos := MiraDisparo.no_leque(p.get_tree().get_nodes_in_group("enemies").filter(func(e): return e.health > 0.0),
-		p.global_position, p.facing, NOTA_ALCANCE, NOTA_COS, 1)
+	var alvos := MiraDisparo.no_leque(_inimigos(), p.global_position, p.facing, NOTA_ALCANCE, NOTA_COS, 1)
 	var de: Vector3 = p.global_position + Vector3(0, 1.2, 0)
 	var alvo = null if alvos.is_empty() else alvos[0]
 	var ate: Vector3 = de + p.facing * NOTA_ALCANCE * 0.8 if alvo == null else alvo.global_position + Vector3(0, 1.0, 0)
@@ -141,7 +140,7 @@ func _nota_chega(alvo, dano: float) -> void:
 ## D: quem está perto recupera um pouco de vida.
 func _toque() -> void:
 	HabArma.visual(p.main, ["acorde_d", p.global_position, TOQUE_RAIO, Color.WHITE, 0.0, p.facing], true)
-	for q in _grupo(TOQUE_RAIO):
+	for q in HabArma.aliados(p, TOQUE_RAIO):
 		q.curar(TOQUE_CURA)
 
 
@@ -149,18 +148,19 @@ func _toque() -> void:
 func _onda() -> void:
 	HabArma.visual(p.main, ["acorde_e", p.global_position, ONDA_ALCANCE, Color.WHITE, 0.0, p.facing], true)
 	var dano := _dano(ONDA_DANO)
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in _inimigos():
 		var para: Vector3 = (e.global_position - p.global_position) * Vector3(1, 0, 1)
 		var d := para.length()
-		if e.health <= 0.0 or d - float(e.hit_radius) > ONDA_ALCANCE or (d > 1.0 and p.facing.dot(para / d) < ONDA_COS):
+		if d - float(e.hit_radius) > ONDA_ALCANCE or (d > 1.0 and p.facing.dot(para / d) < ONDA_COS):
 			continue
 		e.take_hit(dano, p)
 		if is_instance_valid(e) and e.health > 0.0:
 			e.lentidao(ONDA_LENTO)
 
 
-func _grupo(raio: float) -> Array:
-	return p.get_tree().get_nodes_in_group("players").filter(func(q): return not q.dead and Util.flat_dist(q.global_position, p.global_position) < raio)
+## Os vivos que estão no mesmo andar que ele: a Fenda e as Arenas ficam embaixo do mapa.
+func _inimigos() -> Array:
+	return Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")).filter(func(e): return e.health > 0.0)
 
 
 # ---------------------------------------------------------------- Harmonias
@@ -193,7 +193,7 @@ func seguintes() -> Dictionary:
 func _harmonia(nome: String) -> void:
 	var raio: float = p.raio_cancao()
 	p.get_tree().create_timer(FECHA, false).timeout.connect(_harmonia_soa.bind(nome, raio))
-	for q in _grupo(raio):
+	for q in HabArma.aliados(p, raio):
 		match nome:
 			"ataque":
 				q.bardo.ataque_left = DURA

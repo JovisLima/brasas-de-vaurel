@@ -225,7 +225,7 @@ func _process(delta: float) -> void:
 func _procurar() -> void:
 	for j in get_tree().get_nodes_in_group("players"):
 		_seguir(j, "")
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.inimigos_a_vista(main):
 		if e.get("is_colossus") == true and COLOSSOS.has(String(e.kind)):
 			_seguir(e, String(e.kind))
 

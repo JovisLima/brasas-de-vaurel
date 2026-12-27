@@ -414,6 +414,10 @@ func _physics_process(delta: float) -> void:
 		estados.passo(delta)
 		if health <= 0.0:
 			return
+	if queima_left > 0.0:
+		_queimar(delta)
+		if health <= 0.0:
+			return
 	if kind == "boneco":
 		# se recompõe sozinho depois de um tempo sem apanhar
 		retarget_cd -= delta
@@ -637,7 +641,7 @@ func _alvo_do_bicho() -> Node3D:
 		return null
 	var best: Node3D = null
 	var best_d := 16.0 if bravo_left > 0.0 else aggro_range
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if p.dead or Util.flat_dist(p.global_position, home) > LEASH + 10.0:
 			continue
 		var d := Util.flat_dist(p.global_position, global_position)
@@ -730,7 +734,7 @@ func _pick_target() -> Node3D:
 	var best_d := aggro_range
 	if main != null and main.tempo != null and not main.is_night:
 		best_d *= main.tempo.aggro()  # na neblina eles enxergam pouco
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if p.dead:
 			continue
 		if is_guard and Util.flat_dist(p.global_position, home) > LEASH:
@@ -798,12 +802,18 @@ func _piscar(delta: float) -> void:
 	destino.y = global_position.y
 	if main != null and (main.em_lago(destino, 0.5) or _dentro_da_vila(destino) != _dentro_da_vila(global_position)):
 		return
-	Fx.smoke(global_position + Vector3(0, 1.0, 0), 0.9)
+	desenhar_piscar(global_position, destino)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["piscar", global_position, [destino]])
 	global_position = destino
 	velocity = Vector3.ZERO
-	Fx.smoke(destino + Vector3(0, 1.0, 0), 0.9)
-	Fx.play_em("sombra", destino, -4.0)
 	attack_cd = minf(attack_cd, 0.35)
+
+
+static func desenhar_piscar(de: Vector3, ate: Vector3) -> void:
+	Fx.smoke(de + Vector3(0, 1.0, 0), 0.9)
+	Fx.smoke(ate + Vector3(0, 1.0, 0), 0.9)
+	Fx.play_em("sombra", ate, -4.0)
 
 
 ## Muro (trecho da muralha ou muro erguido pelos jogadores): os monstros não batem neles.
@@ -888,6 +898,8 @@ func _soltar_preso(delta: float, andando: bool) -> void:
 	_marca = global_position
 	if not parou or target.is_in_group("players") or _na_fila() or main == null or main.relevo == null:
 		return
+	if main.masmorra != null and main.masmorra.dentro(global_position):
+		return  # na Fenda e nas Arenas não há relevo para seguir: solto, ele subia para a superfície
 	if _perto_de_alguem:
 		_solto_left = PRESO_SOLTO
 	else:
@@ -1002,12 +1014,20 @@ func _passo_no_preparo() -> Vector3:
 
 
 func _telegraph() -> void:
-	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4
+	mostrar_preparo()
+
+
+var _tw_preparo: Tween
+
+## O gesto e o brilho que avisam o golpe (o convidado chama pela foto, main._aplicar_inimigos).
+func mostrar_preparo() -> void:
+	Modelos.tocar_monstro(modelo, "atacar")
 	Combate.brilho_preparo(body_mesh, windup_time, 0.35)
 	if not (modelo != null and modelo.has_method("animado") and modelo.animado()):
 		# só quem não tem animação de golpe se encolhe; pedra e casco não amassam
-		visual.create_tween().tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
+		_tw_preparo = visual.create_tween()
+		_tw_preparo.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
 
 
 func _strike() -> void:
@@ -1035,7 +1055,7 @@ func _strike() -> void:
 		if "portao" in target and target.portao:
 			onde = target.ponto_de_ataque(global_position)
 		var d: float = Util.flat_dist(onde, global_position) - float(target.hit_radius)
-		if d < reach + 0.6:
+		if d < reach + 0.6 and absf(onde.y - global_position.y) < Util.ANDAR:
 			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
 				target.extinguish(15.0)
 				retarget_cd = 0.0
@@ -1062,33 +1082,40 @@ func kind_fx() -> String:
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
 func _spit(at: Vector3) -> void:
-	Fx.play("cuspe", -4.0)
-	var cor_bola: Color = KINDS[kind].get("cuspe", Color(1.0, 0.45, 0.15))
-	# caroço pequeno na cor da criatura, com halo e rastro (a esfera acesa estourava numa bola branca)
-	var ball := Util.mesh(main, Util.sphere(0.15), cor_bola, Vector3.ZERO, 0.9)
-	Fx.rastro_cuspe(ball, cor_bola)
 	var from := global_position + Vector3(0, 1.1, 0)
-	ball.global_position = from
 	var land := at + Vector3(0, 0.3, 0)
+	var cor: Color = KINDS[kind].get("cuspe", Color(1.0, 0.45, 0.15))
+	desenhar_cuspe(main, from, land, cor, _spit_land.bind(land, damage, float(KINDS[kind].get("lento", 0.0))))
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["cuspe", from, [land, cor]])
+
+
+## A bola em arco, com rastro e som, em cada máquina. Ela mesma estoura no chão e some, mesmo que quem cuspiu já tenha
+## morrido. `ao_cair`: o dano (só no anfitrião).
+static func desenhar_cuspe(raiz: Node, from: Vector3, land: Vector3, cor: Color, ao_cair := Callable()) -> void:
+	Fx.play_em("cuspe", from, 0.0)
+	# caroço pequeno na cor da criatura, com halo e rastro (a esfera acesa estourava numa bola branca)
+	var ball := Util.mesh(raiz, Util.sphere(0.15), cor, Vector3.ZERO, 0.9)
+	Fx.rastro_cuspe(ball, cor)
+	ball.global_position = from
 	var peak := (from + land) / 2.0 + Vector3(0, 3.0, 0)
 	var tw := ball.create_tween()
 	tw.tween_property(ball, "global_position", peak, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(ball, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(_spit_land.bind(ball, land, damage, cor_bola, float(KINDS[kind].get("lento", 0.0))))
+	tw.tween_callback(func() -> void: Util.ring(raiz, land, cor, 1.2))
+	if ao_cair.is_valid():
+		tw.tween_callback(ao_cair)
+	tw.tween_callback(ball.queue_free)
 
 
-func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0, 0.45, 0.15), lento: float = 0.0) -> void:
-	if is_instance_valid(ball):
-		var root: Node3D = ball.get_parent()
-		Util.ring(root, land, cor, 1.2)
-		ball.queue_free()
-		for group in ["players", "village"]:
-			for n in ball.get_tree().get_nodes_in_group(group):
-				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
-				if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
-					n.take_damage(dmg, self if n.is_in_group("players") else null)
-					if lento > 0.0 and n.is_in_group("players") and "slow_left" in n:
-						n.slow_left = maxf(float(n.slow_left), lento)
+func _spit_land(land: Vector3, dmg: float, lento: float = 0.0) -> void:
+	for group in ["players", "village"]:
+		for n in Util.no_andar(land, get_tree().get_nodes_in_group(group)):
+			var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
+			if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
+				n.take_damage(dmg, self if n.is_in_group("players") else null)
+				if lento > 0.0 and n.is_in_group("players") and "slow_left" in n:
+					n.slow_left = maxf(float(n.slow_left), lento)
 
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
@@ -1097,8 +1124,33 @@ func lentidao(seconds: float, fator: float = 0.7) -> void:
 	lento_left = maxf(lento_left, seconds)
 
 
-func burn(_seconds: float) -> void:
-	pass
+## Vida por segundo do fogo que a arma, a torre ou o sino deixa. É pouco: a queimadura forte é a da medida de fogo
+## (estados_elementais.gd). Quem é de fogo não queima.
+const QUEIMA_PASSIVA := 3.0
+var queima_left := 0.0
+var _queima_tique := 0.0
+var _queima_de: WeakRef = null
+
+
+## `de`: o jogador que pôs fogo (o abate conta para ele).
+func burn(seconds: float, de = null) -> void:
+	if health <= 0.0 or elemento == "fogo":
+		return
+	if queima_left <= 0.0:
+		_queima_tique = 1.0
+	queima_left = maxf(queima_left, seconds)
+	_queima_de = weakref(de) if de != null else _queima_de
+
+
+func _queimar(delta: float) -> void:
+	queima_left -= delta
+	_queima_tique -= delta
+	if _queima_tique <= 0.0:
+		_queima_tique += 1.0
+		var de = _queima_de.get_ref() if _queima_de != null else null
+		take_hit(QUEIMA_PASSIVA, de if health <= QUEIMA_PASSIVA else null, Elementos.NEUTRO)
+	if queima_left <= 0.0:
+		_queima_de = null
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
@@ -1115,7 +1167,18 @@ func stun(seconds: float, origem: String = "") -> void:
 		parado_left = 0.0
 		modelo.largar_gesto("rugido")
 	visual.position = Vector3.ZERO
+	_fim_do_preparo()
+
+
+## Tonto ou interrompido no preparo: o corpo volta ao tamanho, o brilho apaga e o gesto do golpe para onde está.
+func _fim_do_preparo() -> void:
+	if _tw_preparo != null and _tw_preparo.is_valid():
+		_tw_preparo.kill()
 	visual.scale = Vector3.ONE
+	Combate.apagar_preparo(body_mesh)
+	if not is_colossus and acao_left > 0.0:
+		acao_left = 0.0
+		Modelos.tocar_monstro(modelo, "parado")
 
 
 ## Colosso ou chefe (chefinho da noite, guardiões e os grandes de cada terra).
@@ -1159,7 +1222,7 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 		main.combos_feitos += 1
 	match id:
 		"sal_na_ferida":
-			from.health = minf(from.max_health, from.health + 12.0)
+			from.receber_cura(12.0)
 		"badalada":
 			Util.ring(main, global_position, Color(1.0, 0.75, 0.3), 4.0)
 			for e in get_tree().get_nodes_in_group("enemies"):
@@ -1170,7 +1233,7 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 		"contraponto":
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, from.global_position) < 6.0:
-					p.health = minf(p.max_health, p.health + 6.0)
+					p.receber_cura(6.0)
 	return float(c["mult"])
 
 
@@ -1480,9 +1543,7 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 		return
 	windup_left = 0.0
 	attack_cd = maxf(attack_cd, attack_interval * 0.6)
-	acao_left = 0.0
-	Combate.apagar_preparo(body_mesh)
-	visual.scale = Vector3.ONE
+	_fim_do_preparo()
 	Fx.float_text(global_position + Vector3(0, 1.8 * (1.6 if pesado else 1.0), 0), "Interrompido!", Color(0.75, 0.9, 1.0))
 
 

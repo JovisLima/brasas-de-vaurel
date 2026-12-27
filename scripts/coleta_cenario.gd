@@ -94,6 +94,8 @@ func alvo(de: Vector3, frente: Vector3, alcance: float, forte: bool) -> int:
 
 ## Golpe de um jogador (só no anfitrião). Devolve true se colheu algo.
 func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
+	if quem.global_position.y < -100.0:
+		return false  # Fenda e Arenas: as árvores do mapa ficam 150 m acima
 	var id := alvo(quem.global_position, quem.facing, alcance, forte)
 	if id < 0:
 		return false

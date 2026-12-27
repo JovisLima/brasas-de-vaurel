@@ -173,7 +173,7 @@ func _meteoros(alvo: Node3D, furia: bool) -> float:
 	var qtd := 11 if furia else 7
 	var pontos: Array = []
 	for i in qtd:
-		_depois(0.35 + 0.28 * i, func() -> void:
+		_ainda_vem(0.35 + 0.28 * i, func() -> void:
 			var p := _um_jogador(alvo, i)
 			if p == null:
 				return
@@ -196,7 +196,7 @@ func _erupcoes(alvo: Node3D, furia: bool) -> float:
 	_gesto("pisar", 0.8, alvo)
 	var qtd := 5 if furia else 4
 	for i in qtd:
-		_depois(0.5 + 0.7 * i, func() -> void:
+		_ainda_vem(0.5 + 0.7 * i, func() -> void:
 			for p in _jogadores(2):
 				var pos := _perto_de(p, 0.3, 0.0)
 				_ver(pos, ["erupcao", 3.0, 0.9, 1.4])
@@ -210,7 +210,7 @@ func _erupcoes(alvo: Node3D, furia: bool) -> float:
 func _convergir(alvo: Node3D, furia: bool) -> float:
 	_plantar("cravar", 0.95, alvo)
 	for vez in 2 if furia else 1:
-		_depois(1.5 * vez, func() -> void:
+		_ainda_vem(1.5 * vez, func() -> void:
 			var p := _um_jogador(alvo, vez)
 			if p == null:
 				return
@@ -236,7 +236,7 @@ func _lancas(alvo: Node3D, furia: bool) -> float:
 		var r := 1.6 + 7.6 * sqrt((i + 0.2) / qtd)
 		var longe := meio + Vfx._dir(g + i * 2.39996) * r
 		var quando := 0.3 + 0.13 * i
-		_depois(quando, func() -> void:
+		_ainda_vem(quando, func() -> void:
 			# uma em cada quatro procura quem está jogando: ficar parado no meio não salva
 			var p := _um_jogador(alvo, i >> 2) if i % 4 == 0 else null
 			var pos := _perto_de(p, 0.3, 0.0) if p != null else longe
@@ -264,7 +264,7 @@ func _mare(alvo: Node3D, furia: bool) -> float:
 	var g: float = _rumo(pos, alvo.global_position) + randf_range(0.5, 1.0) * (1.0 if randf() < 0.5 else -1.0)
 	for vez in 2 if furia else 1:
 		var vaos := [g + vez * 1.1, g + vez * 1.1 + PI * randf_range(0.85, 1.15)]
-		_depois(1.35 * vez, func() -> void:
+		_ainda_vem(1.35 * vez, func() -> void:
 			_ver(pos, ["mare", 19.0, 8.5, tempo, vaos, 0.3, 3.3])
 			_ondas.append({"pos": pos, "t0": _t + tempo, "r0": 2.6, "vel": 8.5, "ate": 19.0, "vaos": vaos, "meia": 0.3, "pegos": []}))
 	return 2.6 if furia else 1.5
@@ -274,7 +274,7 @@ func _geisers(alvo: Node3D, furia: bool) -> float:
 	_gesto("pisar", 0.5, alvo)
 	var qtd := 9 if furia else 6
 	for i in qtd:
-		_depois(0.3 + 0.42 * i, func() -> void:
+		_ainda_vem(0.3 + 0.42 * i, func() -> void:
 			var p := _um_jogador(alvo, i)
 			if p != null:
 				var pos := _perto_de(p, 0.35, 0.0)
@@ -301,7 +301,7 @@ func _raios(alvo: Node3D, furia: bool) -> float:
 	_gesto("lancar", 0.6, alvo)
 	var qtd := 9 if furia else 6
 	for i in qtd:
-		_depois(0.3 + 0.38 * i, func() -> void:
+		_ainda_vem(0.3 + 0.38 * i, func() -> void:
 			var p := _um_jogador(alvo, i)
 			if p != null:
 				var pos := _perto_de(p, 0.3, 0.0)
@@ -317,7 +317,7 @@ func _rachas(alvo: Node3D, furia: bool) -> float:
 	var g := _rumo(pos, alvo.global_position)
 	_golpear("bater", tempo, 0.85, 3 if furia else 2, alvo)
 	for vez in 3 if furia else 2:
-		_depois(0.85 * vez, func() -> void:
+		_ainda_vem(0.85 * vez, func() -> void:
 			var rumos := _roda(6, g + (TAU / 12.0 if vez % 2 == 1 else 0.0))
 			_ver(pos, ["rachas", rumos, 16.0, 1.1, tempo])
 			for r in rumos:
@@ -330,7 +330,7 @@ func _orbes(alvo: Node3D, furia: bool) -> float:
 	_gesto("soltar", 0.6, alvo)
 	var pos := _centro()
 	for vez in 2 if furia else 1:
-		_depois(0.6 + 1.4 * vez, func() -> void:
+		_ainda_vem(0.6 + 1.4 * vez, func() -> void:
 			var rumos := _roda(8, randf() * TAU)
 			var giro := 0.5 if vez == 0 else -0.5
 			var r0 := float(boss.hit_radius) + 0.8
@@ -367,7 +367,7 @@ func _pancadas(alvo: Node3D, furia: bool) -> float:
 	if furia and randf() < 0.5:
 		aneis.reverse()  # de fora para dentro
 	for i in 3:
-		_depois(0.75 * i, func() -> void:
+		_ainda_vem(0.75 * i, func() -> void:
 			_ver(pos, ["pancada", aneis[i][0], aneis[i][1], tempo])
 			_na_hora(tempo, pos, aneis[i][1], DANO["pancada"], "", aneis[i][0]))
 	return 1.8
@@ -377,7 +377,7 @@ func _rochedos(alvo: Node3D, furia: bool) -> float:
 	_gesto("lancar", 1.0, alvo)
 	var qtd := 4 if furia else 3
 	for i in qtd:
-		_depois(0.6 * i, func() -> void:
+		_ainda_vem(0.6 * i, func() -> void:
 			var p := _um_jogador(alvo, i)
 			if p == null:
 				return
@@ -395,7 +395,7 @@ func _rastro(alvo: Node3D, furia: bool) -> float:
 	for q in 2 if furia else 1:
 		var estado := {"pos": _centro() + Vfx._dir(_rumo(_centro(), alvo.global_position) + q * 0.9) * float(boss.hit_radius)}
 		for i in 4:
-			_depois(0.4 + 0.5 * i, func() -> void:
+			_ainda_vem(0.4 + 0.5 * i, func() -> void:
 				var p := _um_jogador(alvo, q)
 				if p == null:
 					return
@@ -420,7 +420,7 @@ func _almas(alvo: Node3D, furia: bool) -> float:
 	_gesto("soltar", 0.6, alvo)
 	var todos := _jogadores(3)
 	var cada := maxi(2, (6 if furia else 4) / maxi(1, todos.size()))
-	_depois(0.6, func() -> void:
+	_ainda_vem(0.6, func() -> void:
 		for p in todos:
 			if not is_instance_valid(p):
 				continue
@@ -631,6 +631,17 @@ func _depois(s: float, faz: Callable) -> void:
 	_agenda.append([_t + s, faz])
 
 
+## O que ainda depende dele: a próxima leva de marcas, o próximo gesto. Atordoado no meio do ataque, ele não solta
+## mais nada disso; o que já está marcado no chão cai do mesmo jeito.
+func _ainda_vem(s: float, faz: Callable) -> void:
+	_agenda.append([_t + s, faz, true])
+
+
+func interromper() -> void:
+	_agenda = _agenda.filter(func(a): return a.size() < 3)
+	_giro = {}
+
+
 ## Parado no lugar, o corpo todo no golpe e virado para o alvo, com a pancada em `tempo` s.
 func _plantar(gesto: String, tempo: float, alvo: Node3D) -> void:
 	Fx.play_em("colosso", boss.global_position, 2.0, 0.05, 0.6)
@@ -649,7 +660,7 @@ func _golpear(gesto: String, tempo: float, passo_s: float, vezes: int, alvo: Nod
 	if not _tem_kit():
 		return
 	for i in range(1, vezes):
-		_depois(tempo + passo_s * (i - 1) + 0.06, func() -> void: _do_kit(gesto, passo_s - 0.06, null))
+		_ainda_vem(tempo + passo_s * (i - 1) + 0.06, func() -> void: _do_kit(gesto, passo_s - 0.06, null))
 
 
 ## O gesto de quem ataca de longe: por cima da passada e virado para o alvo; quem tem kit para e faz de corpo inteiro.
@@ -687,7 +698,7 @@ func _do_kit(gesto: String, tempo: float, alvo: Node3D) -> bool:
 	if alvo != null:
 		_virar_para(alvo, espera + ate)
 	if espera > 0.0:
-		_depois(espera, func() -> void: boss._animar(clipe, ate, 0.0, momento, true, solta))
+		_ainda_vem(espera, func() -> void: boss._animar(clipe, ate, 0.0, momento, true, solta))
 	else:
 		boss._animar(clipe, ate, 0.0, momento, true, solta)
 	return true
@@ -710,7 +721,12 @@ func _virar_corpo() -> void:
 
 
 func _centro() -> Vector3:
-	return Vector3(boss.global_position.x, 0.0, boss.global_position.z)
+	return Vector3(boss.global_position.x, _andar(), boss.global_position.z)
+
+
+## As posições vão sem altura (cada máquina põe no chão dela). Na Arena, que fica embaixo do mapa, vai a do chão de lá.
+func _andar() -> float:
+	return boss.global_position.y if main.masmorra != null and main.masmorra.dentro(boss.global_position) else 0.0
 
 
 static func _rumo(de: Vector3, ate: Vector3) -> float:
@@ -725,7 +741,7 @@ static func _roda(qtd: int, de: float) -> Array:
 
 
 func _vivos() -> Array:
-	return get_tree().get_nodes_in_group("players").filter(func(p): return not p.dead)
+	return Util.no_andar(boss.global_position, get_tree().get_nodes_in_group("players")).filter(func(p): return not p.dead)
 
 
 ## Até `max_n` jogadores ao alcance, do mais perto para o mais longe.
@@ -750,7 +766,7 @@ func _perto_de(p: Node3D, s: float, longe: float) -> Vector3:
 	var v: Vector3 = p.velocity if "velocity" in p else Vector3.ZERO
 	var r := p.global_position + Vector3(v.x, 0, v.z).limit_length(6.0) * s
 	r += Vfx._dir(randf() * TAU) * longe
-	r.y = 0.0
+	r.y = _andar()
 	return r
 
 

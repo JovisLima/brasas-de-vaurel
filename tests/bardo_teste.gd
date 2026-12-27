@@ -167,6 +167,23 @@ func _run() -> void:
 	b._nota()
 	await espera(0.35)
 	quase(perdeu(e1), 0.0, "quem está atrás não leva a nota")
+	com([])
+	e1 = alvo(4.0)
+	e1.global_position.y -= 150.0
+	b._nota()
+	b._onda()
+	await espera(0.35)
+	quase(perdeu(e1), 0.0, "quem está na Fenda, embaixo do mapa, não leva nada")
+
+	# ---------- montado: o botão do meio desce da sela e o acorde sai
+	com([])
+	main.montarias.carregar_salvos(["brasalisco"], p)
+	main.montarias.alternar(p)
+	await espera(0.6)
+	var na_sela: bool = p.montado
+	await clique_do_meio()
+	await espera(1.0)
+	check(na_sela and not p.montado and b.tocados == "c", "montado, o botão do meio desce da sela e toca")
 
 	# ---------- outra classe: o botão do meio continua marcando
 	com([], "batedor")
@@ -305,6 +322,11 @@ func _run() -> void:
 	check(Game.tecla_principal("frasco") == -MOUSE_BUTTON_MIDDLE and Game.tecla_principal("acorde") == KEY_CTRL, "quem pôs o frasco no botão do meio fica com ele, e o acorde vai para a tecla que sobrou")
 	Game.restaurar_teclas()
 	check(Game.tecla_principal("acorde") == -MOUSE_BUTTON_MIDDLE, "o padrão do acorde é o botão do meio")
+	Game.remapear("dash", KEY_SPACE, false)
+	check(InputMap.action_get_events("ping").any(func(ev): return Game._codigo(ev) == -MOUSE_BUTTON_MIDDLE), "trocar outra tecla não tira a marca no mapa do botão do meio")
+	Game.settings["teclas"] = {}
+	Game._aplicar_teclas()
+	Game.restaurar_teclas()
 	const Idioma = preload("res://scripts/idioma.gd")
 	Idioma.aplicar("en")
 	var ing: String = b.explica()
