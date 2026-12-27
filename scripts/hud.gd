@@ -53,6 +53,8 @@ const COR_COLOSSO := {
 const COBRE := Color(0.78, 0.45, 0.22)
 const COBRE_ESCURO := Color(0.36, 0.19, 0.1)
 const PEDRA := Color(0.1, 0.09, 0.1, 0.86)
+## Largura da barra de vida do colosso; o texto embaixo dela quebra de linha aí.
+const LARGURA_COLOSSO := 370.0
 
 var raiz: Control
 var fase_label: Label
@@ -90,6 +92,7 @@ var objetivo_padrao: Label
 var _objetivo_titulo_pedido := ""
 # colosso
 var boss_box: Control
+var boss_card: PanelContainer
 var boss_retrato: Anel
 var boss_nome: Label
 var boss_fase: Label
@@ -471,16 +474,15 @@ func _montar_colosso() -> void:
 	boss_box.offset_bottom = 110.0
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(boss_box)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", faixa(Vector2(12, 6)))
-	card.position = Vector2(48, 12)
-	card.custom_minimum_size = Vector2(440, 0)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boss_box.add_child(card)
+	boss_card = PanelContainer.new()
+	boss_card.add_theme_stylebox_override("panel", faixa(Vector2(12, 6)))
+	boss_card.position = Vector2(48, 12)
+	boss_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_box.add_child(boss_card)
 	var margem := MarginContainer.new()
 	margem.add_theme_constant_override("margin_left", 46)
 	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(margem)
+	boss_card.add_child(margem)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 3)
 	margem.add_child(vb)
@@ -496,17 +498,18 @@ func _montar_colosso() -> void:
 	boss_nome = _label(21, linha, 4)
 	boss_nome.add_theme_color_override("font_color", Color(1.0, 0.86, 0.7))
 	boss_barra = Tema.barra(Tema.VIDA, 22.0)
-	boss_barra.custom_minimum_size = Vector2(360, 22)
+	boss_barra.custom_minimum_size = Vector2(LARGURA_COLOSSO, 22)
 	(boss_barra.get_node("Texto") as Label).add_theme_font_size_override("font_size", 15)
 	vb.add_child(boss_barra)
-	var pe := HBoxContainer.new()
-	pe.add_theme_constant_override("separation", 6)
+	# o estado dele e, ao lado, o que o machuca mais; sem lugar para os dois, a fraqueza desce para a linha de baixo
+	var pe := HFlowContainer.new()
+	pe.add_theme_constant_override("h_separation", 12)
+	pe.add_theme_constant_override("v_separation", 0)
 	pe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(pe)
 	boss_extra = _label(15, pe, 3)
 	boss_extra.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	boss_extra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boss_extra.clip_text = true
 	# o que funciona contra ele: os dois elementos que batem mais forte
 	boss_fraco = HBoxContainer.new()
 	boss_fraco.add_theme_constant_override("separation", 3)
@@ -670,6 +673,19 @@ func _label(size: int, pai: Node, contorno: int = 6) -> Label:
 	return l
 
 
+## Põe o texto no rótulo, em quantas linhas precisar para não passar de `largura` (até lá, ele fica do tamanho do texto).
+func _escrever(l: Label, texto: String, largura: float) -> void:
+	if l.text == texto and float(l.get_meta("largura", 0.0)) == largura:
+		return
+	l.set_meta("largura", largura)
+	l.text = texto
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = 0.0
+	if l.get_minimum_size().x > largura:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = largura
+
+
 # ---------------------------------------------------------------- atualização
 
 func _process(delta: float) -> void:
@@ -682,7 +698,7 @@ func _process(delta: float) -> void:
 			var prox: Array = _fila.pop_front()
 			_por_mensagem(prox[0], prox[1])
 	message_box.visible = message.text != ""
-	message_box.offset_top = 128.0 if boss_box != null and boss_box.visible else 22.0
+	message_box.offset_top = boss_box.offset_top + boss_card.get_rect().end.y + 8.0 if boss_box.visible else 22.0
 	if toast_left > 0.0:
 		toast_left -= delta
 		if toast_left <= 0.0:
@@ -949,7 +965,7 @@ func set_colosso(info: Dictionary) -> void:
 	for t in [extra, onde]:
 		if t != "":
 			partes.append(t)
-	boss_extra.text = "  ·  ".join(partes)
+	_escrever(boss_extra, "  ·  ".join(partes), LARGURA_COLOSSO)
 	var kind := String(info.get("kind", ""))
 	var el := String(info.get("elemento", ""))
 	_mostrar_fraquezas(el)
