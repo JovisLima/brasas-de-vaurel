@@ -59,7 +59,7 @@ func _sala(lobby) -> void:
 		_fim()
 		return
 	var id: int = Rede.sala.membros.keys().filter(func(i): return i != 1)[0]
-	check(lobby.palco.bonecos.has(id) and lobby.palco.bonecos[id].personagem == "f;cabelo_09;loiro;pele4" and lobby.palco.bonecos[id].oficio == "batedor", "o personagem dele aparece no palco, com a classe")
+	check(lobby.palco.bonecos.has(id) and lobby.palco.bonecos[id].personagem == "f;cabelo_09;loiro;pele4;barba_06;bigode_08;marca_06;rosto_08;cabeca_07;olhos_05;orelhas_06;pescoco_04;ametista;bronze" and lobby.palco.bonecos[id].oficio == "batedor", "o personagem dele aparece no palco, com os adornos e a classe")
 	check(Rede.sala.faltam() == [id], "a sala espera o convidado se preparar")
 	check(await ate(func(): return lobby.palco.bonecos[id].capa == "capa_vinho", 20.0), "a capa que o convidado veste aparece ao vivo")
 	check(await ate(func(): return [id, 1] in gestos and falas.has("fala|Convidado Teste: vamos!"), 20.0), "o gesto e a fala do convidado chegam")
@@ -108,7 +108,7 @@ func _run() -> void:
 	if main.remotos.is_empty():
 		_fim()
 		return
-	check(await ate(func(): return not main.remotos.is_empty() and String(main.remotos.values()[0].personagem) == "f;cabelo_09;loiro;pele4", 20.0), "convidado aparece com o personagem criado dele (corpo, cabelo, cores)")
+	check(await ate(func(): return not main.remotos.is_empty() and String(main.remotos.values()[0].personagem) == "f;cabelo_09;loiro;pele4;barba_06;bigode_08;marca_06;rosto_08;cabeca_07;olhos_05;orelhas_06;pescoco_04;ametista;bronze", 20.0), "convidado aparece com o personagem criado dele (corpo, cabelo, cores, bigode e adornos)")
 	var c = main.remotos.values()[0]
 	check(await ate(func(): return c.oficio == "batedor" and c.nivel == 5, 20.0), "o convidado chega com o ofício e o nível da conta dele")
 	check(await ate(func(): return Util_dist(c.alvo_pos, c.spawn_point) > 1.5, 20.0), "posição do convidado chega ao anfitrião")

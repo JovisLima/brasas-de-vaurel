@@ -11,6 +11,8 @@ const PlayerScript_ref = preload("res://scripts/player.gd")
 const PilotoDoma = preload("res://tests/piloto_doma.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const PalcoLobby = preload("res://scripts/palco_lobby.gd")
+const Adornos = preload("res://scripts/adornos.gd")
+const EquipamentoTeste = preload("res://scripts/equipamento.gd")
 var main
 var failures: PackedStringArray = []
 var _dia_visto := 0
@@ -335,6 +337,7 @@ func _lobby() -> void:
 	ap._mudar("pele", "pele4")
 	var eu = cena.palco.bonecos[1]
 	check(String(eu.personagem).begins_with("f;cabelo_08;ruivo") and eu.find_child("Cabelo", true, false) != null, "o personagem do palco muda com sexo, cabelo e cor")
+	_adornos(cena, ap)
 	ap.ir("nome")
 	ap._nome.text = "Testadora"
 	ap._nome.text_changed.emit("Testadora")
@@ -468,6 +471,71 @@ func _lobby() -> void:
 	await get_tree().process_frame
 
 
+## Bigodes e adornos: tudo o que se pode escolher existe nos dois corpos, veste no personagem e cabe no código do coop.
+func _adornos(cena, ap) -> void:
+	var antes: Dictionary = ap.escolha.duplicate()
+	var faltam := []
+	for campo in Adornos.PECAS + ["marca", "rosto"]:
+		var tabela: Dictionary = VisualJogador.BARBAS if campo == "barba" else Adornos.CAMPOS[campo]
+		for id in tabela:
+			for sexo in VisualJogador.SEXOS:
+				var corpo := String(VisualJogador.SEXOS[sexo]["arquivo"])
+				var arq: String = Adornos.PASTA + (id if campo in ["marca", "rosto"] else "%s__%s" % [corpo, id]) + ".res"
+				var leve_falta: bool = campo in Adornos.PECAS and id != "" and Adornos._malha(corpo, id, true) == null
+				if Adornos.miniatura(sexo, campo, id) == null or (id != "" and not ResourceLoader.exists(arq)) or leve_falta:
+					faltam.append("%s %s" % [sexo, id])
+	check(faltam.is_empty(), "cada bigode e adorno tem a peça e a miniatura nos dois corpos" + ("" if faltam.is_empty() else ": falta " + ", ".join(faltam)))
+	ap._mudar("barba", "barba_02")
+	check(ap.escolha["bigode"] == "bigode_02", "a barba traz o bigode dela")
+	ap._mudar("bigode", "bigode_07")
+	ap._mudar("barba", "barba_01")
+	check(ap.escolha["bigode"] == "bigode_07", "trocar a barba não troca o bigode escolhido")
+	var corpo_eu: Node = cena.palco.bonecos[1].corpo
+	for p in [["marca", "marca_02"], ["rosto", "rosto_03"], ["cabeca", "cabeca_06"], ["olhos", "olhos_01"], ["orelhas", "orelhas_02"], ["pescoco", "pescoco_01"], ["tinta", "ocre"], ["metal", "prata"]]:
+		ap._mudar(p[0], p[1])
+	check(cena.palco.bonecos[1].corpo == corpo_eu, "trocar um adorno não monta o personagem de novo")
+	var postas := corpo_eu.find_children("Adorno_*", "MeshInstance3D", true, false)
+	check(postas.size() == 8 and postas.all(func(m): return m.visible and m.mesh != null and m.skin != null), "as 8 peças aparecem no personagem do palco (%d)" % postas.size())
+	var cod := VisualJogador.codigo(ap.escolha)
+	check(VisualJogador.codigo(VisualJogador.de_codigo(cod)) == cod and Rede.sala.limpar({"personagem": cod})["personagem"] == cod, "os adornos vão e voltam no código do coop")
+	check(VisualJogador.codigo(VisualJogador.de_codigo("m;cabelo_03;castanho;pele2;barba_04")) == "m;cabelo_03;castanho;pele2;;bigode_03", "o bigode das contas antigas continua sendo um bigode")
+	check(VisualJogador.normalizar({"barba": "barba_01"})["bigode"] == "bigode_02" and VisualJogador.normalizar({"barba": "barba_01", "bigode": ""})["bigode"] == "", "a barba das contas antigas mantém o bigode, e dá para tirar")
+	var eu = cena.palco.bonecos[1]
+	var no_corpo := func(nome: String) -> MeshInstance3D: return eu.corpo.find_child(nome, true, false)
+	var a_vista := func(campo: String) -> bool: return no_corpo.call("Adorno_" + campo).visible
+	var feitas := EquipamentoTeste.armadura(corpo_eu, "couraca_ferro")
+	check(not a_vista.call("cabeca") and not a_vista.call("orelhas") and not a_vista.call("pescoco") and a_vista.call("barba") and a_vista.call("olhos"), "o elmo e o peitoral escondem a tiara, os brincos e o colar")
+	for f in feitas:
+		f.free()
+	EquipamentoTeste.armadura(corpo_eu, "nenhuma")
+	check(a_vista.call("cabeca") and a_vista.call("orelhas") and a_vista.call("pescoco"), "sem a armadura, eles voltam")
+	var solto := func() -> bool: return no_corpo.call("Cabelo").mesh == no_corpo.call("Cabelo").get_meta("solto")
+	check(not solto.call(), "a tiara e a tira do tapa-olho apertam o cabelo")
+	ap._mudar("cabeca", "")
+	ap._mudar("olhos", "")
+	check(solto.call(), "sem elas o cabelo volta ao normal")
+	# a barba comprida cai por cima do peitoral
+	ap._mudar("barba", "barba_05")
+	ap._mudar("cabeca", "cabeca_01")
+	var dobra := func() -> float: return no_corpo.call("Adorno_barba").get_blend_shape_value(0)
+	check(dobra.call() == 0.0, "sem armadura a barba trançada cai reta")
+	feitas = EquipamentoTeste.armadura(eu.corpo, "gibao_la")
+	check(dobra.call() > 0.2, "por cima do peitoral ela dobra para a frente")
+	check(a_vista.call("orelhas") and not a_vista.call("cabeca"), "o chapéu do gibão deixa os brincos à mostra")
+	for f in feitas:
+		f.free()
+	# com o elmo escondido, o cabelo e os adornos da cabeça aparecem
+	ap._mudar("elmo", "escondido")
+	feitas = EquipamentoTeste.armadura(eu.corpo, "couraca_ferro")
+	var malha_armadura: Mesh = no_corpo.call("Pele_couraca_ferro").mesh
+	var com_elmo := range(malha_armadura.get_surface_count()).any(func(i): return malha_armadura.surface_get_name(i).begins_with("elmo"))
+	check(not com_elmo and a_vista.call("cabeca") and a_vista.call("orelhas") and no_corpo.call("Cabelo").visible and not a_vista.call("pescoco"), "com o elmo escondido, o cabelo, a tiara e os brincos ficam à mostra")
+	for f in feitas:
+		f.free()
+	for campo in antes:
+		ap._mudar(campo, antes[campo])
+
+
 func _run() -> void:
 	# o nome do jogo mudou, mas a conta e os saves continuam na pasta de sempre
 	check(OS.get_user_data_dir().ends_with("app_userdata/Brasas de Vaurel"), "a pasta dos saves continua a mesma com o nome novo")
@@ -475,6 +543,16 @@ func _run() -> void:
 	var p = main.player
 	check(Fx.sounds.size() >= 14, "sons sintetizados")
 	check(p.personagem == VisualJogador.codigo_da_conta() and String(p.personagem).begins_with("f;"), "a partida começa com o personagem criado no lobby")
+	# barba e adornos: as malhas leves na partida, as cheias no modo foto
+	var do_lobby: String = p.personagem
+	p.personagem = VisualJogador.codigo(VisualJogador.de_codigo(do_lobby).merged({"barba": "barba_05", "orelhas": "orelhas_01"}, true))
+	p.adornos_de_perto(false)
+	var malhas := func() -> Array: return ["barba", "orelhas"].map(func(c): return (p.modelo.find_child("Adorno_" + c, true, false) as MeshInstance3D).mesh.resource_path.ends_with("_leve.res"))
+	var na_partida: Array = malhas.call()
+	p.adornos_de_perto(true)
+	check(na_partida == [true, true] and malhas.call() == [false, false], "barba e brincos com a malha leve na partida e a cheia no modo foto")
+	p.personagem = do_lobby
+	p.adornos_de_perto(false)
 	check(main.carregando == null and not main.montando and main.hud.visible, "sem tela de carregamento quando a cena não é a principal")
 	# cabelo comprido: a mola roda depois dos outros modificadores
 	var dc := VisualJogador.dados_da_conta()
