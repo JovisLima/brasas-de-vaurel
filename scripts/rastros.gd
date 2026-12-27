@@ -293,7 +293,13 @@ func _vale(p: Pes) -> bool:
 	var longe := float(_n["longe"]) * (2.0 if p.colosso != "" else 1.0)
 	if cam != null and cam.global_position.distance_to(q.global_position) > longe + 10.0:
 		return false
-	return absf(q.global_position.y - float(main.altura(q.global_position))) < 0.6
+	return absf(q.global_position.y - float(main.altura(q.global_position))) < 0.6 or _ponte(p, q.global_position) != null
+
+
+## A ponte de magia (ponte_magica.gd) em que este colosso está pisando em `pos`, ou null.
+func _ponte(p: Pes, pos: Vector3) -> Node3D:
+	var ponte = p.quem._ponte if p.colosso != "" else null
+	return ponte if ponte != null and is_instance_valid(ponte) and ponte.altura_em(pos) > float(main.altura(pos)) else null
 
 
 ## Velocidade e metros andados. Sem pés no esqueleto (ou se o passo se perdeu num quadro lento),
@@ -412,6 +418,10 @@ func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> 
 	var colosso := p.colosso != ""
 	if colosso:
 		VfxGolpes.passo(main, p.colosso, pos)
+		var ponte := _ponte(p, pos)
+		if ponte != null:
+			ponte.pisada(pos)  # na laje não fica marca: ela acende
+			return
 	var tipo := tipo_em(pos, colosso)
 	if tipo < 0:
 		return
