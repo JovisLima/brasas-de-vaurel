@@ -87,6 +87,8 @@ static func _ajudas(l: Array, main, p) -> void:
 		_por(l, "coragem", true, "Coragem", "Você causa %d%% mais dano." % _pct(p.BELL_BUFF - 1.0), "icones/arvore/sineiro_o4", p.buff_left)
 	if p.pele_left > 0.0:
 		_por(l, "pele", true, "Pele de Bigorna", "Você leva %d%% menos dano." % _pct(p.protecao), "icones/arvore/fundidor_o10", p.pele_left)
+	elif p.baluarte.muralha_left > 0.0:
+		_por(l, "muralha", true, "Muralha Viva", "Você e os aliados por perto levam %d%% menos dano." % _pct(p.protecao), "icones/arvore/sineiro_o9", p.baluarte.muralha_left)
 	elif p.protecao_left > 0.0 and p.protecao > 0.0:
 		_por(l, "protecao", true, "Proteção", "Você leva %d%% menos dano." % _pct(p.protecao), "icones/escudo", p.protecao_left)
 	if p.escudo_left > 0.0:
@@ -102,6 +104,10 @@ static func _ajudas(l: Array, main, p) -> void:
 		_por(l, "refrao", true, "Refrão de Guerra", "Você causa %d%% mais dano." % 15, "icones/arvore/bardo_o9", p.refrao_guerra_left)
 	if p.revide_left > 0.0 and p.talento("revide") > 0.0:
 		_por(l, "revide", true, "Rolar e Revidar", "Você causa %d%% mais dano." % _pct(p.talento("revide")), "icones/arvore/combate_c7", p.revide_left)
+	if p.baluarte.contra_left > 0.0:
+		_por(l, "contragolpe", true, "Contragolpe", "Seu próximo golpe causa %d%% mais dano." % _pct(p.talento("contragolpe")), "icones/arvore/combate_c3", p.baluarte.contra_left)
+	if p.baluarte.danca_left > 0.0 and p.baluarte.danca > 0:
+		_por(l, "danca", true, "Dança de Aço", "Você causa %d%% mais dano. Continue acertando para aumentar." % _pct(p.talento("danca") * p.baluarte.danca), "icones/arvore/andarilho_o10", p.baluarte.danca_left, "", "x%d" % p.baluarte.danca)
 	if p.abates_left > 0.0 and p.abates_seguidos > 0 and p.talento("furia_abate") > 0.0:
 		_por(l, "furia", true, "Fúria de Vaurel", "Você causa %d%% mais dano. Derrube mais inimigos para aumentar." % _pct(p.talento("furia_abate") * p.abates_seguidos), "icones/arvore/combate_c10", p.abates_left, "", "x%d" % p.abates_seguidos)
 	if p.pouso_left > 0.0 and p.talento("pouso_dano") > 0.0:

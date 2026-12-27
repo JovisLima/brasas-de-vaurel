@@ -26,7 +26,7 @@ var confirmar: Button
 var voltar: Button
 ## Escolhas da tela (só vão para a conta ao confirmar).
 var escolha := {}
-var oficio := "fundidor"
+var oficio: String = Save.Classes.PADRAO
 var editando := false
 
 
@@ -261,16 +261,16 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if not Save.is_unlocked(id):
-		main.hud.toast("%s ainda está bloqueado: abre com o renome." % Game.OFICIOS[id]["nome"])
+		main.hud.toast("%s ainda está bloqueado. %s: %s." % [Game.OFICIOS[id]["nome"], Save.Classes.OBJETIVOS[id]["texto"], Save.Classes.falta(id)])
 		return
 	oficio = id
 	Fx.play("clique", -12.0, 0.08)
 	_aplicar()
 
 
-## Só as classes liberadas pelo renome.
+## Só as classes liberadas.
 func _classes() -> Array:
-	return Game.OFICIOS.keys().filter(func(id): return Save.is_unlocked(id))
+	return Save.Classes.ordem().filter(func(id): return Save.is_unlocked(id))
 
 
 func _girar_classe(passo: int) -> void:

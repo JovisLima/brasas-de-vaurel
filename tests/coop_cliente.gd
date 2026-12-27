@@ -23,9 +23,11 @@ func _ready() -> void:
 	Save.account["pintura"] = "pintura_cobre"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
-	# o personagem do convidado vem da conta dele: Batedor nível 5, escolhido na tela principal
+	# o personagem do convidado vem da conta dele: Batedor. O nível é o desta partida, em que ele já esteve
+	# (nível 5); a partida só é conhecida na segunda vez, quando o anfitrião já mandou o id
 	Save.account["oficio"] = "batedor"
-	Save.account["progresso"] = {"batedor": {"xp": load("res://scripts/progressao.gd").xp_total(5), "arvore": []}}
+	var P0 = load("res://scripts/progressao.gd")
+	Save.account["partidas"] = {} if Rede.partida == "" else {Rede.partida: {"oficio": "batedor", "progresso": {"batedor": {"xp": P0.xp_total(5), "arvore": []}}}}
 	get_tree().create_timer(560.0, true, false, true).timeout.connect(func():
 		print("COOP CLIENTE FALHOU: tempo esgotado")
 		get_tree().quit(2))
@@ -276,7 +278,7 @@ func _run() -> void:
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Árvore de habilidades", 10.0), "Altar abre a árvore do convidado")
 	check(apertar("aprender Braço Firme"), "aprender o primeiro nó")
-	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado")
+	check(await ate(func(): return p.arvore == ["c1"] and Array(Save.account["partidas"][Rede.partida]["progresso"]["batedor"]["arvore"]) == ["c1"], 10.0), "a árvore fica na conta do convidado, na partida")
 	main.menu.close()
 	p.skill2_cd = 1000.0  # conferido no fim, depois que o anfitrião adiantar a R
 	# Serraria do anfitrião aparece aqui e rende para o estoque de todos
@@ -357,7 +359,8 @@ func _run() -> void:
 	check(await ate(func(): return main.bencaos.size() == 1, 15.0), "bênção escolhida chega ao convidado")
 	check(await ate(func(): return main.sem_fim and main.day == 21 and main.state == "playing", 15.0), "Modo Sem Fim chega ao convidado")
 	check(main.texto_dia().contains("Sem Fim"), "convidado vê o Modo Sem Fim no topo")
-	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text == "Carapaçu" and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
+	# o tempo do dia é sorteado: pode ser "Carapaçu de Água", "de Gelo"...
+	check(await ate(func(): return main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.hud.boss_barra.max_value > 1.0, 10.0), "barra do colosso (nome e vida) aparece no convidado")
 	check(await ate(func(): return main.hud.boss_nome.text == "O Silêncio" and main.hud.boss_fase.text == "ATO 2/3" and get_tree().get_nodes_in_group("anchors").filter(func(an): return an.tipo == "mudo").size() == 3, 20.0), "Silêncio no ato 2 e os três Sinos Mudos aparecem no convidado")
 	check(await ate(func(): return get_tree().get_nodes_in_group("players").any(func(j): return j != p and j.corpo != null and j.corpo.acao.begins_with("reergue")), 35.0), "o convidado vê o anfitrião ajoelhado reerguendo")
 	check(await ate(func(): return p.revivido_n == 1 and not p.dead, 35.0), "o anfitrião levanta o convidado e ele volta onde caiu")

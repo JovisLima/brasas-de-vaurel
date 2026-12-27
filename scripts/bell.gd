@@ -212,4 +212,4 @@ func _physics_process(delta: float) -> void:
 	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
 	for e in targets:
 		e.burn(2.0)
-		e.take_hit(PULSE_DAMAGE, null)
+		e.take_hit(PULSE_DAMAGE, null, "fogo")

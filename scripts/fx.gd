@@ -5,7 +5,7 @@ extends Node
 const RATE := 22050
 const VOICES := 12
 
-## Sons gravados (CC0, ver assets/sons/CREDITOS.md): nome -> quantas variações há (nome_1.ogg, nome_2.ogg...).
+## Sons gravados (quase todos CC0, ver assets/sons/CREDITOS.md): nome -> quantas variações há (nome_1.ogg, nome_2.ogg...).
 const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3, "estrondo": 1, "forja": 1, "golpe": 3,
 	"lodo": 3, "madeira": 3, "metal": 1, "moedas": 1, "monstro": 5, "pano": 1, "passo_pedra": 6, "passo_terra": 6,
 	"pedra": 3, "portao_abre": 1, "portao_golpe": 1, "sino_gongo": 1, "sombra": 2,
@@ -13,6 +13,8 @@ const ARQUIVOS := {"acerto": 4, "agua": 1, "bruto": 3, "clique": 2, "colosso": 3
 	"passo_agua": 2, "impacto_carne": 5, "impacto_pesado": 4,
 	# bichos da vila e do caminho (bichos_vila.gd, enemy.gd) e o mato que mexe (natureza_viva.gd)
 	"galinha": 2, "galinha_susto": 1, "corvo": 2, "asas": 1, "gato": 1, "cao": 2, "carneiro": 1, "mato": 1,
+	# trovoada (tempo.gd)
+	"trovao": 2,
 	# magias das armas (mg_*): Especiais, Supremas e passivas; tocadas por HabArma.visual (ver HabArma.SONS)
 	"mg_corte_brasa": 1, "mg_explosao_brasa": 1, "mg_casco": 1, "mg_muralha": 1, "mg_afundar": 1, "mg_mare_lodo": 1,
 	"mg_fio_curador": 1, "mg_tear": 1, "mg_coragem": 1, "mg_dobre": 1, "mg_chuva": 1, "mg_fonte": 1,
@@ -561,7 +563,7 @@ var _numeros_recentes: Array = []
 
 
 ## Número de dano que pula do alvo (só na tela de quem vê; não vai pela rede).
-func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
+func numero(pos: Vector3, valor: float, forte: bool = false, eficacia: int = 0, cor: Color = Color.WHITE, nota: String = "") -> void:
 	if not bool(Game.settings.get("numeros", true)):
 		return
 	var root := _scene()
@@ -570,9 +572,15 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	var l := Label3D.new()
 	l.text = str(int(round(valor)))
 	l.modulate = Color(1.0, 0.85, 0.35) if forte else Color(1.0, 0.97, 0.9)
+	l.font_size = 52 if forte else 36
+	if eficacia > 0:
+		l.modulate = cor.lightened(0.15)
+		l.font_size = 60 if forte else 46
+	elif eficacia < 0:
+		l.modulate = Color(0.66, 0.64, 0.62)
+		l.font_size = 40 if forte else 30
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	l.font_size = 52 if forte else 36
 	l.outline_size = 12
 	l.pixel_size = 0.01
 	l.font = load("res://scripts/tema.gd").fonte(true, 700)
@@ -593,6 +601,15 @@ func numero(pos: Vector3, valor: float, forte: bool = false) -> void:
 	var lado := (0.95 + 0.25 * (faixa / 2 % 2)) * (1.0 if faixa % 2 == 0 else -1.0)
 	l.global_position = pos + Vector3(lado, 1.3 + 0.62 * (faixa / 2), 0)
 	l.scale = Vector3.ONE * 1.6
+	if nota != "":
+		var n := l.duplicate() as Label3D
+		n.text = nota
+		n.font_size = 26
+		n.position = Vector3.ZERO
+		n.scale = Vector3.ONE
+		n.offset = Vector2(0, 40)
+		l.add_child(n)
+		n.create_tween().tween_property(n, "modulate:a", 0.0, 0.3).set_delay(0.4)
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12)
 	tw.parallel().tween_property(l, "global_position", l.global_position + Vector3(lado * 0.35, 0.9, 0), 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
