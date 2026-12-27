@@ -104,6 +104,7 @@ const MarcosScript = preload("res://scripts/marcos.gd")
 const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
 const CarregandoScript = preload("res://scripts/carregando.gd")
@@ -3503,7 +3504,7 @@ func _pegar_arma(who, d) -> void:
 		return
 	who.equipar(id)
 	Fx.play("forja")
-	Fx.burst(d.global_position + Vector3(0, 1.0, 0), Equipamento.COR_RARIDADE["lendario"], 20, 5.0, 0.1, 0.6)
+	Festa.lendaria(self, d.global_position, Equipamento.COR_RARIDADE.get(String(w.get("raridade", "lendario")), Equipamento.COR_RARIDADE["lendario"]))
 	hud.toast("Você pegou: %s. %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
 	d.queue_free()
 
@@ -3860,7 +3861,6 @@ func interact(who) -> void:
 		var found: String = st.open_chest(who)
 		if found != "":
 			Fx.play("bau")
-			Fx.burst(st.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.4), 14, 3.5, 0.1)
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
@@ -4237,7 +4237,7 @@ func _treinar_vigia(v) -> void:
 		return
 	v.set_nivel(int(v.nivel) + 1)
 	Fx.play("construir")
-	Fx.burst(v.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.45), 16, 3.5, 0.12)
+	Festa.treino(self, v)
 	hud.toast("%s agora é %s." % [v.nome, prox["nome"]])
 
 
@@ -4664,7 +4664,6 @@ func levantar_caido(quem, alvo) -> void:
 	alvo.levantar()
 	diario.anotar(quem, "salvos", 1)
 	Fx.play("sal")
-	Fx.burst(alvo.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 22, 3.5, 0.1)
 	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
 
 

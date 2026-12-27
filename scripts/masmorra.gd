@@ -10,6 +10,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
 const CENTRO := Vector3(0, -150, -70)
@@ -310,8 +311,13 @@ func abrir_bau(who) -> void:
 		d.global_position = bau.global_position + Vector3(0, 0, 2.0)
 		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	Fx.play("bau")
-	Fx.burst(bau.global_position + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 24, 4.0, 0.12, 0.7)
+	_festa_do_bau(who)
 	main.aviso_para_todos(txt, false)
+
+
+## O baú raro abre em luz roxa e as orbes do prêmio vão para quem o abriu.
+func _festa_do_bau(quem = null) -> void:
+	Festa.bau(main, bau.global_position, {"cor": Color(0.74, 0.52, 1.0), "tipos": RECOMPENSA.keys(), "quem": quem, "alto": 0.75})
 
 
 ## Uma arma rara ou lendária (das que o Ivo forja) que o grupo ainda não tem.
@@ -394,7 +400,7 @@ func _mexer_boca(sobe: bool) -> void:
 	if sobe:
 		boca.position.y = y - 1.4
 	Fx.play_em("pedra", entrada.global_position, -2.0, 0.05, 0.6)
-	Fx.smoke(entrada.global_position + Vector3(0, 0.4, 0), 1.6)
+	Festa.fenda(main, entrada.global_position, sobe)
 	var tw := boca.create_tween()
 	tw.tween_property(boca, "position:y", y if sobe else y - 1.6, 0.8 if sobe else 0.7).set_trans(Tween.TRANS_BACK if sobe else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if sobe else Tween.EASE_IN)
 	if not sobe:
@@ -414,6 +420,8 @@ func aplicar_rede(d: Array) -> void:
 	estado = String(d[0])
 	entrada_pos = d[1]
 	resta = float(d[2])
+	if bool(d[3]) and not bau_aberto and bau.visible:
+		_festa_do_bau()
 	bau_aberto = bool(d[3])
 	regiao = String(d[4])
 	if mudou:

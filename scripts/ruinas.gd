@@ -10,6 +10,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const RUINAS := {
 	"gelo": {"nome": "Santuário de Gelo", "lume": "Lume de Gelo-Azul", "ninho": 2, "cor": Color(0.55, 0.8, 1.0),
@@ -176,7 +177,6 @@ func acender(id: String, i: int) -> void:
 		return
 	d["acesos"][i] = true
 	Fx.play("forja")
-	Fx.burst(d["lumes"][i].global_position + Vector3(0, 1.3, 0), RUINAS[id]["cor"], 16, 3.0, 0.1)
 	if d["estado"] == "quieta":
 		d["estado"] = "acesa"
 		d["resta"] = TEMPO
@@ -199,7 +199,7 @@ func _acordar_guardas(id: String) -> void:
 		e.home = pos
 		e.max_health *= 1.5
 		e.health = e.max_health
-		Fx.smoke(pos + Vector3(0, 0.8, 0), 1.0)
+		Festa.surge(main, Vector3(pos.x, main.altura(pos), pos.z))
 		d["guardas"].append(e)
 
 
@@ -242,7 +242,6 @@ func abrir_relicario(id: String) -> void:
 		Game.add("brasa", 10)
 		txt += "\nE mais 10 de brasa."
 	Fx.play("bau")
-	Fx.burst(d["relicario"].global_position + Vector3(0, 1.0, 0), RUINAS[id]["cor"], 24, 4.0, 0.12, 0.7)
 	main.aviso_para_todos(txt, false)
 
 
@@ -281,7 +280,10 @@ func _aplicar_visual(id: String) -> void:
 		var chama: Node3D = l.get_node("Chama")
 		if d["acesos"][i] and not chama.visible:
 			chama.nascer()
+			Festa.lume(main, l.global_position + Vector3(0, 1.3, 0), RUINAS[id]["cor"])
 		chama.visible = d["acesos"][i]
+	if d["estado"] == "saqueada" and d["relicario"].visible:
+		Festa.relicario(main, d["relicario"].global_position, RUINAS[id]["cor"])
 	d["relicario"].visible = d["estado"] == "vencida"
 
 

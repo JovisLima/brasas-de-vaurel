@@ -19,6 +19,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const Combos = preload("res://scripts/combos.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
 const Util = preload("res://scripts/util.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const CIMA := Vector3.UP
 ## Quantos aliados ou inimigos ganham efeito próprio numa habilidade de área.
@@ -907,7 +908,7 @@ static func _cura(e: Efeito) -> void:
 
 
 static func _brilho_cura(e: Efeito) -> void:
-	_cura_em(e.main, _jogador(e), 0.0)
+	Festa.cura(e.main, _jogador(e))
 
 
 # ---------------------------------------------------------------- peças

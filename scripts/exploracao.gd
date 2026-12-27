@@ -24,6 +24,8 @@ const Elementos = preload("res://scripts/elementos.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const VfxColossos = preload("res://scripts/vfx_colossos.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 
 const ARTEFATOS := {
@@ -643,8 +645,6 @@ func acender(id: String, i: int) -> void:
 		return
 	Game.unlocks["pilar:%s:%d" % [id, i]] = true
 	Fx.play("forja")
-	var n: Node3D = terras[id]["pilares"][i]
-	Fx.burst(n.global_position + Vector3(0, 3.5, 0), Color(1.0, 0.6, 0.25), 24, 4.0, 0.15, 0.8)
 	var txt := "Um Pilar de Brasa de %s acendeu (%d de 3): o minimapa marca onde procurar uma peça %s." % [terras[id]["nome"], pilares_acesos(id), ARTEFATOS[id]["do"]]
 	if pilares_acesos(id) >= 3:
 		txt = "Os três Pilares de Brasa de %s ardem! O minimapa mostra o Portal do Guardião, a %s da vila." % [terras[id]["nome"], main.rumo(Vector3.ZERO, terras[id]["portal"].global_position)]
@@ -656,9 +656,7 @@ func pegar(id: String, i: int) -> void:
 	if peca_achada(id, i):
 		return
 	Game.unlocks["peca:%s:%d" % [id, i]] = true
-	var n: Node3D = terras[id]["pecas"][i]
 	Fx.play("bau")
-	Fx.burst(n.global_position + Vector3(0, 1.0, 0), ARTEFATOS[id]["cor"], 20, 3.5, 0.12, 0.7)
 	var achadas := 0
 	for k in 3:
 		if peca_achada(id, k):
@@ -675,9 +673,7 @@ func encaixar(id: String) -> void:
 			n += 1
 	if n == 0:
 		return
-	var portal: Node3D = terras[id]["portal"]
 	Fx.play("construir")
-	Fx.burst(portal.global_position + Vector3(0, 1.0, 2.0), ARTEFATOS[id]["cor"], 16, 3.0, 0.12, 0.6)
 	if portal_aberto(id):
 		Fx.play("sino", 0.0, 0.0)
 		Fx.shake(0.4)
@@ -735,7 +731,7 @@ func _acordar(id: String) -> void:
 	e.died.connect(_chefe_caiu.bind(id))
 	chefes[id] = e
 	_vazia[id] = 0.0
-	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
+	Festa.desperta(main, d["arena"] + Vector3(0, 0, -6.0), VfxColossos.paleta(e.kind_fx()), 5.5)
 	main.aviso_para_todos("%s acordou na Arena (%s)!" % [e.boss_name(), d["nome"]], true)
 
 
@@ -805,7 +801,7 @@ func _sumir_chamados(id: String, morrem: bool) -> void:
 		if String(n.get_meta("da_arena", "")) != id or n.health <= 0.0:
 			continue
 		if morrem:
-			Fx.smoke(n.global_position + Vector3(0, 0.8, 0), 1.0)
+			Festa.levado(main, n.global_position, clampf(float(n.hit_radius) * 1.4, 0.7, 1.6))
 		n.queue_free()
 
 
@@ -821,22 +817,40 @@ func _atualizar() -> void:
 		return
 	var primeira := _estado == NUNCA  # o jogo acabou de montar: o que já estava aberto aparece aberto, sem festa
 	_estado = e
+	var festa := not primeira
 	for id in terras:
 		var d: Dictionary = terras[id]
 		for n in d["pilares"]:
 			var aceso := pilar_aceso(id, int(n.get_meta("i")))
+			if aceso and not n.get_node("Fogo").visible and festa and _de_perto(n):
+				Festa.pilar(main, n.global_position)
 			n.get_node("Fogo").visible = aceso
 			n.get_node("Luz").visible = aceso
 		for n in d["pecas"]:
-			n.visible = not peca_achada(id, int(n.get_meta("i")))
+			var pega := peca_achada(id, int(n.get_meta("i")))
+			if pega and n.visible and festa and _de_perto(n):
+				Festa.artefato(main, n.global_position, ARTEFATOS[id]["cor"], id)
+			n.visible = not pega
 		for i in d["encaixes"].size():
-			d["encaixes"][i].get_node("Peca").visible = encaixada(id, i)
+			var no_vao: Node3D = d["encaixes"][i].get_node("Peca")
+			if encaixada(id, i) and not no_vao.visible and festa and _de_perto(no_vao):
+				var frente: Vector3 = d["portal"].global_basis.z
+				Festa.encaixe(main, no_vao.global_position + frente * 2.6 - Vector3(0, 0.2, 0), no_vao.global_position, ARTEFATOS[id]["cor"])
+			no_vao.visible = encaixada(id, i)
 		if d.has("portal"):
 			var aberto := portal_aberto(id) and not arena_vencida(id)
 			d["portal"].get_node("Veu").abrir(aberto, not primeira)
 	for il in ilhotas:
 		if il["no"] != null:
-			il["no"].get_node("Luz").visible = not Game.unlocks.has("segredo:" + String(il["id"]))
+			var mudo: bool = Game.unlocks.has("segredo:" + String(il["id"]))
+			if mudo and il["no"].get_node("Luz").visible and festa and _de_perto(il["no"]):
+				Festa.badalada(main, il["no"].global_position, Color(1.0, 0.78, 0.4), 4.5, 1.6)
+			il["no"].get_node("Luz").visible = not mudo
+
+
+## Festa só para quem está por perto: ao continuar um jogo salvo, muita coisa muda de uma vez longe daqui.
+func _de_perto(n: Node3D) -> bool:
+	return main.player != null and Util.flat_dist(n.global_position, main.player.global_position) < 45.0
 
 
 # ---------------------------------------------------------------- minimapa

@@ -4,6 +4,7 @@ extends StaticBody3D
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 ## Faixas de loot [mínimo, máximo] por material.
 var loot := {"madeira": Vector2i(4, 10), "pedra": Vector2i(3, 8), "brasa": Vector2i(2, 5)}
@@ -38,6 +39,7 @@ func open_chest(quem = null) -> String:
 	t.tween_property(lid, "position:y", 0.4, 0.12)
 	t.tween_property(lid, "position:y", 0.0, 0.15)
 	Modelos.tingir(lid, Color(0.6, 0.6, 0.6))
+	_festa(quem)
 	var parts: PackedStringArray = []
 	for k in loot:
 		var r: Vector2i = loot[k]
@@ -46,6 +48,14 @@ func open_chest(quem = null) -> String:
 			Game.coletar(quem, k, n)
 			parts.append("%d %s" % [n, k])
 	return ", ".join(parts)
+
+
+## A luz sai pela fresta e as orbes do que havia dentro vão para quem abriu. Só para quem está por perto: ao continuar um
+## jogo salvo, os baús já abertos longe daqui ficam quietos.
+func _festa(quem = null) -> void:
+	var p = Fx.world.get("player") if Fx.world != null else null
+	if p is Node3D and Util.flat_dist(p.global_position, global_position) < 45.0:
+		Festa.bau(get_parent(), global_position, {"tipos": loot.keys(), "quem": quem})
 
 
 func refill() -> void:
@@ -60,4 +70,6 @@ func set_aberto(aberto: bool) -> void:
 		return
 	opened = aberto
 	glow.visible = not aberto
+	if aberto:
+		_festa()
 	Modelos.tingir(lid, Color(0.6, 0.6, 0.6) if aberto else Color.WHITE)

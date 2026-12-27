@@ -8,6 +8,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const POSICAO := preload("res://scripts/planta_vila.gd").PIRA
 ## Pontos de oferenda por unidade de cada material.
@@ -30,6 +31,7 @@ var no: Node3D
 var _luz: OmniLight3D
 var _chama: Node3D
 var _placa: Label3D
+var _sincronizada := false  # convidado: a primeira foto só conta como estava, sem festa
 
 
 class Ponto extends Node3D:
@@ -125,7 +127,7 @@ func oferecer(k: String, qtd: int) -> void:
 		return
 	pontos += qtd * int(VALOR.get(k, 1))
 	Fx.play("forja")
-	Fx.burst(no.global_position + Vector3(0, 1.4, 0), Color(1.0, 0.6, 0.2), 10, 3.0, 0.1)
+	Festa.oferta(main, no.global_position + Vector3(0, 1.4, 0))
 	var acendeu := false
 	if pontos >= meta() and ativas.size() < MAX_ATIVAS:
 		acendeu = acender()
@@ -151,6 +153,8 @@ func acender() -> bool:
 	var texto := "A Pira de Oferenda acendeu!\n%s: %s (dois dias)" % [b["nome"], b["desc"]]
 	Fx.play("sino", 0.0, 0.0)
 	Fx.shake(0.15)
+	if no != null:
+		Festa.pira(main, no.global_position)
 	main.aviso_para_todos(texto, true)
 	return true
 
@@ -192,6 +196,11 @@ func aplicar_rede(f: Array) -> void:
 	if f.size() < 3:
 		return
 	var antes := ativas.duplicate(true)
+	if _sincronizada and no != null and Array(f[2]).size() > ativas.size():
+		Festa.pira(main, no.global_position)
+	elif _sincronizada and no != null and int(f[0]) > pontos:
+		Festa.oferta(main, no.global_position + Vector3(0, 1.4, 0))
+	_sincronizada = true
 	pontos = int(f[0])
 	acesas = int(f[1])
 	ativas = Array(f[2]).duplicate(true)

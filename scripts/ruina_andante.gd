@@ -8,6 +8,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const NOME := "Ruína Andante"
 const CHANCE := 0.15
@@ -253,8 +254,7 @@ func _mostrar(sim: bool) -> void:
 		if _modelo == null:
 			_montar()
 		_t = 0.0
-	if DisplayServer.get_name() != "headless":
-		Fx.burst(global_position + Vector3(0, 2.0, 0), Color(0.62, 0.55, 0.47, 0.8), 26, 3.5, 0.8, 1.6, 0.6)
+	Festa.pedras_se_juntam(main, global_position, COR, 2.8, 4.2)
 	visible = sim
 	process_mode = Node.PROCESS_MODE_INHERIT
 
@@ -284,13 +284,13 @@ func _pisada(andou: bool) -> void:
 	if Util.flat_dist(pe, main.player.global_position) > 60.0:
 		return
 	Fx.play_em("impacto_pesado", pe, -8.0, 0.06, 0.6)
-	Fx.burst(pe, Color(0.6, 0.53, 0.45, 0.6), 7, 1.6, 0.4, 0.9, 0.4)
+	Festa.pisada(main, pe - Vector3(0, 0.2, 0))
 
 
 func _badalar() -> void:
 	var peito := global_position + Vector3(0, _modelo.altura * 0.55, 0) - global_basis.z * 1.6
 	Fx.play_em("sino", peito, 3.0, 0.02, 0.62)
-	Fx.burst(peito, COR, 30, 4.5, 0.11, 1.1, -3.0)
+	Festa.badalada(main, global_position, COR, 6.0, _modelo.altura * 0.55)
 
 
 # ---------------------------------------------------------------- E e rede

@@ -6,6 +6,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const PESSOAS := {
 	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(4.9, 0, -15.4), "giro": -2.6,
@@ -212,12 +213,12 @@ func sumir() -> void:
 	if perdido == "":
 		return
 	var nome: String = PESSOAS[perdido]["nome"]
-	Fx.burst(perdido_pos + Vector3(0, 1.0, 0), Color(0.7, 0.75, 0.8), 14, 3.0, 0.1)
+	Festa.levado(main, perdido_pos, 1.1)
 	perdido = ""
 	# a névoa leva também quem a cercava: antes ficavam para sempre em volta de um lugar vazio
 	for g in guardas:
 		if is_instance_valid(g) and g.is_in_group("enemies"):
-			Fx.smoke(g.global_position + Vector3(0, 0.8, 0), 0.8)
+			Festa.levado(main, g.global_position, 0.8)
 			g.queue_free()
 	guardas = []
 	_aplicar_visual()
@@ -228,7 +229,7 @@ func resgatar(_who = null) -> void:
 	if perdido == "":
 		return
 	var id := perdido
-	Fx.burst(perdido_pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.45), 18, 3.5, 0.1)
+	Festa.resgate(main, perdido_pos)
 	perdido = ""
 	na_vila.append(id)
 	var lista: Array = Save.account.get("resgatados", [])
@@ -305,6 +306,12 @@ func aplicar_rede(d: Array) -> void:
 	var vila: Array = Array(d[0])
 	var mudou_vila := vila != na_vila
 	var mudou := mudou_vila or String(d[1]) != perdido or Vector3(d[2]) != perdido_pos
+	if perdido != "" and String(d[1]) == "":
+		# foi para a vila (alguém o resgatou) ou a névoa levou
+		if vila.has(perdido):
+			Festa.resgate(main, perdido_pos)
+		else:
+			Festa.levado(main, perdido_pos, 1.1)
 	na_vila = vila
 	perdido = String(d[1])
 	perdido_pos = d[2]

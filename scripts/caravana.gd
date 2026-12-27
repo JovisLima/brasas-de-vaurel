@@ -5,6 +5,7 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 ## Ensaio de balanceamento (21/12): a pé ela nunca chegava (1,3 m/s, ~255 m, emboscadas). Agora 2,0 m/s a pé
 ## e mais vida; montado continua o dobro do normal.
@@ -166,13 +167,13 @@ func ferir(dano: float) -> void:
 		return
 	vida -= dano
 	main.tobias.health = vida
-	Fx.burst(main.tobias.global_position + Vector3(0, 2.5, 0), Color(0.95, 0.9, 0.85), 6, 3.0, 0.1, 0.4)
+	Festa.carga(main, main.tobias.global_position + Vector3(0, 2.5, 0))
 	if vida <= 0.0:
 		vida = 0.0
 		estado = "fugiu"
 		main.tobias.visible = false
 		main.tobias.get_child(0).disabled = true
-		Fx.smoke(main.tobias.global_position + Vector3(0, 2.0, 0), 2.0)
+		Festa.levado(main, main.tobias.global_position, 1.8)
 		main.aviso_para_todos("Tobias largou a carga e fugiu de volta para a névoa.\nSem Caravana do Sal hoje.", false)
 
 
@@ -195,6 +196,7 @@ func _chegar() -> void:
 	if estado == "chegou" and main.state == "playing":
 		main.progressao.dar_xp_todos(main.ProgressaoScript.XP["caravana"])
 	Fx.play("bau")
+	Festa.chegada(main, tobias.global_position, Color(0.8, 0.9, 1.0))
 	main.aviso_para_todos("A Caravana do Sal chegou à vila!\nTobias trouxe itens raros para vender.", true)
 
 
