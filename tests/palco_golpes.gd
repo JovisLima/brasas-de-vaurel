@@ -2,9 +2,10 @@
 ## fotografa os instantes que importam. É o jeito rápido de conferir animação + efeito juntos.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --resolution 640x480 \
 ##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima] [zoom=0.56] \
-##     [chao=vila] [qualidade=alta] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
+##     [chao=vila] [qualidade=alta] [segura=0.9] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
+## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -86,6 +87,7 @@ var filme := false
 var qualidade := "alta"
 var sexo := "m"
 var com_alvo := true
+var segura := 0.0
 var palco: Palco
 var p: Dono
 var alvo: Alvo
@@ -115,6 +117,8 @@ func _ready() -> void:
 			sexo = a.substr(5)
 		elif a.begins_with("alvo="):
 			com_alvo = a.substr(5) == "1"
+		elif a.begins_with("segura="):
+			segura = float(a.substr(7))
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
 		elif a.begins_with("depois="):
@@ -365,8 +369,14 @@ func _rodar(pedidos: Array) -> void:
 				_roda_de_gente()
 			await _passar(0.35)
 			var acerto := 0.1
+			var preso := segura if Combos.nivel(g) > 0 else 0.0
+			if preso > 0.0:
+				p.corpo.preparar(Combos.nome(arma, 1))  # como no jogo: só ao soltar se sabe se encheu
+				for k in 3:
+					await _passar(preso / 3.0)
+					await _foto("%s-%s_-%d" % [arma, g, 3 - k])
 			if not so_efeito:
-				p.corpo.golpear(false, false, g)
+				p.corpo.golpear(false, false, g, preso)
 				acerto = p.corpo.golpe_dur * p.corpo.fracao_acerto()
 			if g in ["orbe_profano", "eclipse_profano"]:
 				_orbe(g == "eclipse_profano")

@@ -699,26 +699,34 @@ static func _prepara(p) -> void:
 		return
 	var c := Carga.new()
 	c.name = "Carga"
+	c.p = p
 	c.corpo = p.corpo
 	c.pal = paleta(String(p.weapon_id))
-	var soco: bool = p.corpo.tipo == "soco"
+	c.pal_chao = com_chao(c.pal, p.main, p.global_position)
+	c.soco = p.corpo.tipo == "soco"
 	punho.add_child(c)
-	c.position = Vector3(0, 0.05 if soco else p.corpo.comprimento * 0.86, 0)
-	if not soco:
+	c.position = Vector3(0, 0.05 if c.soco else p.corpo.comprimento * 0.86, 0)
+	if not c.soco:
 		c.luz = K.acesa(punho, c.pal, {"brilho": 1.6})
 	c.som = SonsGolpes.preparo(p, c)
 
 
-## A arma acende aos poucos e riscos de luz caem para a ponta dela; quando enche, uma estrela avisa. Some sozinha quando
-## o jogador solta, rola ou cai. Fica pendurada no punho e lê corpo.preparo, que a rede também acerta no convidado.
+## A arma acende aos poucos, riscos de luz caem para a ponta dela e fios correm pelo chão para os pés do jogador; quando
+## enche, uma estrela na ponta e um aro no chão avisam. Some sozinha quando o jogador solta, rola ou cai. Fica pendurada
+## no punho e lê corpo.preparo, que a rede também acerta no convidado.
 class Carga extends Node3D:
 	const CHEIO := 0.75
+	const PULSO := 0.26
+	var p
 	var corpo
 	var pal := {}
+	var pal_chao := {}
 	var luz
 	var som
+	var soco := false
 	var _t := 0.0
 	var _prox := 0.0
+	var _n := 0
 	var _encheu := false
 
 	func _process(delta: float) -> void:
@@ -737,9 +745,34 @@ class Carga extends Node3D:
 			luz.forca(k * k * 0.75 + (0.25 + 0.1 * sin(_t * 22.0) if _encheu else 0.0))
 		_prox -= delta
 		if _prox <= 0.0:
-			_prox = 0.26
-			K.junta(self, Vector3.ZERO, lerpf(0.9, 0.6, k), 0.42, pal, {"qtd": 9, "bola": false, "viagem": 0.34, "largo": 0.035})
+			_prox = PULSO
+			_n += 1
+			K.junta(self, Vector3.ZERO, lerpf(0.9, 0.6, k), 0.42, pal, {"qtd": 9, "bola": soco, "viagem": 0.34, "largo": 0.035})
+			_fios(k)
 		if not _encheu and _t >= CHEIO:
 			_encheu = true
 			K.estrela(self, Vector3.ZERO, 0.95, pal, {"dura": 0.3})
-			K.aro(self, Transform3D(Basis.IDENTITY, global_position), 0.15, 0.8, pal, {"largura": 0.25, "some": 0.25})
+			if _tem_chao():
+				K.aro(p.main, Transform3D(Basis.IDENTITY, p.global_position + CIMA * 0.12), 0.35, 1.7, pal, {"largura": 0.4, "some": 0.3, "pontas": "agulha", "dentes": 0.7})
+				M.poeira(p.main, p.global_position, 1.3, pal_chao, {"qtd": 10, "sobe": 0.4, "alfa": 0.45})
+
+	func _tem_chao() -> bool:
+		return is_instance_valid(p) and p.is_inside_tree() and C.ok(p.main)
+
+	## Três fios em espiral que correm da roda até os pés.
+	func _fios(k: float) -> void:
+		if not _tem_chao():
+			return
+		var lista: Array = []
+		var de := lerpf(1.1, 1.65, k)
+		for j in 3:
+			var a := _n * 0.9 + TAU * j / 3.0
+			var fio: Array = []
+			for i in 11:
+				var u := i / 10.0
+				var ang := a + u * 1.7
+				var r := lerpf(de, 0.38, u)
+				fio.append(Vector3(sin(ang) * r, 0.1, cos(ang) * r))
+			lista.append(fio)
+		K.linhas(p.main, p.global_position, lista, pal, {"largo": lerpf(0.025, 0.05, k), "risca": 0.26, "segura": 0.0, "some": 0.16, "rabo": 0.55, "gira": 0.25,
+			"brilho": lerpf(0.7, 1.15, k)})

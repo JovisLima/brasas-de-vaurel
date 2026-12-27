@@ -150,13 +150,14 @@ func _combos_e_troca(p) -> void:
 	await wait(0.5)
 	check(is_equal_approx(saco.health, h1) and p.corpo.golpe == "", "rolar no meio do preparo cancela o golpe e o dano")
 	saco.queue_free()
+	p.furia = 3
 	p.equipar("lanca_sal")
 	check(p.weapon_id == "lanca_sal" and p.arma_b == "martelo_pedra" and is_instance_valid(p._nas_costas), "arma nova na mão, a antiga vai para o cinto e aparece nas costas")
 	p.furia = 5
 	p.trocar_arma()
 	while p._troca_t >= 0.0:
 		await wait(0.02)
-	check(p.weapon_id == "martelo_pedra" and p.arma_b == "lanca_sal" and p.furia == 0 and p.furia_b == 5, "Tab troca a arma da mão com a do cinto, cada uma com a sua fúria")
+	check(p.weapon_id == "martelo_pedra" and p.arma_b == "lanca_sal" and p.furia == 3 and p.furia_b == 5, "Tab troca a arma da mão com a do cinto, cada uma com a sua fúria (%s/%d, %s/%d)" % [p.weapon_id, p.furia, p.arma_b, p.furia_b])
 	p.trocar_arma()
 	while p._troca_t >= 0.0:
 		await wait(0.02)
@@ -448,10 +449,11 @@ func _run() -> void:
 	await wait(0.1)
 	check(tut.passo == 2, "aula: golpear")
 	check(main.phase_left == fase_t, "o Dia 1 espera a aula")
-	Input.action_press("attack")
+	Input.action_press("ataque_pesado")
 	await wait(p.CARGA_MIN + 0.4)
-	Input.action_release("attack")
-	check(tut.passo == 3, "aula: golpe carregado")
+	check(p.carga >= p.CARGA_MIN, "segurar o ataque pesado carrega o golpe")
+	Input.action_release("ataque_pesado")
+	check(tut.passo == 3, "aula: ataque pesado")
 	await wait(0.5)
 	p.rolar(Vector3.FORWARD)
 	await wait(0.1)
