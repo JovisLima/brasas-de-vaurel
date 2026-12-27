@@ -1,5 +1,5 @@
 ## Conquistas e títulos: ficam na conta e valem para todas as temporadas. Cada conquista libera um título,
-## que aparece no quadro do lobby e em cima do personagem no coop (escolha no menu principal).
+## que aparece embaixo do nome no lobby e na partida em grupo (escolha no lobby, em Personagem).
 ## Quase todas são conferidas no fim da temporada, pelo diário de quem jogou (cada um confere as suas).
 extends Node
 

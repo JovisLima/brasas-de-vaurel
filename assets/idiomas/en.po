@@ -3202,6 +3202,9 @@ msgstr "%s is at level %d%s."
 msgid " (%d/%d XP)"
 msgstr " (%d/%d XP)"
 
+msgid "\nNovo título de renome: %s!"
+msgstr "\nNew renown title: %s!"
+
 msgid "\nNovo título de renome: %s! Na vila: %s."
 msgstr "\nNew renown title: %s! In the village: %s."
 
@@ -3951,6 +3954,9 @@ msgstr "Season saved."
 
 msgid "Renome %d: %s  ·  temporadas: %d  ·  vitórias: %d  ·  melhor noite: %d"
 msgstr "Renown %d: %s  ·  seasons: %d  ·  victories: %d  ·  best night: %d"
+
+msgid "\nPróximo título: %s com renome %d."
+msgstr "\nNext title: %s at renown %d."
 
 msgid "\nPróximo título: %s com renome %d (enfeite na vila: %s)."
 msgstr "\nNext title: %s at renown %d (village decoration: %s)."
@@ -5262,6 +5268,9 @@ msgstr "Achievement: %s (title \"%s\")"
 msgid "Mascote raro: %s!"
 msgstr "Rare pet: %s!"
 
+msgid "Novo título de renome: %s"
+msgstr "New renown title: %s"
+
 msgid "Novo título de renome: %s (na vila: %s)"
 msgstr "New renown title: %s (in the village: %s)"
 
@@ -6485,9 +6494,6 @@ msgstr "banners on the gates"
 
 msgid "Lenda da Névoa"
 msgstr "Mist Legend"
-
-msgid "uma estátua de brasa na vila"
-msgstr "an ember statue in the village"
 
 msgid "leste"
 msgstr "east"

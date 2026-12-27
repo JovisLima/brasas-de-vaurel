@@ -109,7 +109,7 @@ func resumo_agora() -> Dictionary:
 
 # ---------------------------------------------------------------- abrir e fechar
 
-## Abre a tela. `voltar` válido = veio do menu principal (só revendo, sem animação longa).
+## Abre a tela. `voltar` válido = veio do lobby (só revendo, sem animação longa).
 func abrir(pacote: Dictionary, voltar: Callable = Callable()) -> void:
 	_pacote = pacote
 	_voltar = voltar
@@ -333,7 +333,10 @@ static func conquistas_da_temporada(pacote: Dictionary, meu: Dictionary) -> Arra
 			r.append(["coracao", "Mascote raro: %s!" % MascScript.MASCOTES[id]["nome"], Color(0.8, 0.75, 1.0)])
 	if int(meu.get("titulo_fim", 0)) > int(meu.get("titulo_ini", 0)):
 		var t: Dictionary = Save.RENOME[int(meu["titulo_fim"]) - 1]
-		r.append(["sino", "Novo título de renome: %s (na vila: %s)" % [t["titulo"], t["enfeite"]], Tema.BRASA_CLARA])
+		var novo := "Novo título de renome: %s" % t["titulo"]
+		if t["enfeite"] != "":
+			novo = "Novo título de renome: %s (na vila: %s)" % [t["titulo"], t["enfeite"]]
+		r.append(["sino", novo, Tema.BRASA_CLARA])
 	var col := int(pacote.get("colossos", 0))
 	if col > 0:
 		r.append(["espada", "%d colosso%s derrubado%s" % [col, "" if col == 1 else "s", "" if col == 1 else "s"], Tema.TEXTO])
