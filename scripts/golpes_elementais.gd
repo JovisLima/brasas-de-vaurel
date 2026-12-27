@@ -487,7 +487,7 @@ func _zona(lugar: Dictionary, dura: float, tique: float, fator: float) -> void:
 	_zonas.append(z)
 
 
-## Em que altura da faixa (0–1) o ponto está, ou -1 se está fora dela. A mesma conta do aviso.gdshader.
+## Em que altura da faixa (0–1) o ponto está, ou -1 se está fora dela. A mesma conta do aviso_elemento.gdshader.
 static func na_faixa(p: Vector3, de: Vector3, ate: Vector3, meia: float, curva: float, folga: float) -> float:
 	var d := ate - de
 	d.y = 0.0
