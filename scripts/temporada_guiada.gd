@@ -104,7 +104,7 @@ func _id() -> String:
 func cumprida(id: String) -> bool:
 	match id:
 		"ferramenta":
-			return main.player.weapon_id != "maos"
+			return int(Game.WEAPONS[main.player.weapon_id]["coleta"]) >= 2  # a espada do Baluarte não conta: lenha é com machado
 		"coleta":
 			return COLETA.keys().all(func(k): return Game.total(k) >= int(COLETA[k])) or cumprida("defesa")
 		"defesa":
@@ -152,7 +152,7 @@ func _texto(id: String) -> String:
 			return "Defenda os portões até o amanhecer. %s rola, %s usa a habilidade e %s bebe o Frasco de Brasa." % [
 				Game.tecla("dash"), Game.tecla("skill"), Game.tecla("frasco")]
 		"arvore":
-			return "Aperte %s e escolha uma habilidade na árvore do seu ofício." % Game.tecla("arvore")
+			return "Aperte %s e escolha uma habilidade na árvore da sua classe." % Game.tecla("arvore")
 		"pilar":
 			return "Siga uma estrada para fora da muralha, ache um Pilar de Brasa e acenda (%s). Custa %s, que sai dos Enfumados e dos baús." % [
 				e, Game.cost_str(main.exploracao.CUSTO_PILAR)]

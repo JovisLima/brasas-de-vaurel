@@ -8,6 +8,7 @@ const FonteScript = preload("res://scripts/fonte_cura.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxLendarias = preload("res://scripts/vfx_lendarias.gd")
+const VfxBaluarte = preload("res://scripts/vfx_baluarte.gd")
 
 ## Cetro de Brasa Negra (magia profana). [0] = Especial "Orbe Profano", [1] = Suprema "Eclipse Profano".
 ## acumulo/alcance/vel em s, m, m/s; raio e dano do golpe; escala e raio do visual (conceito); desintegra = s.
@@ -38,7 +39,10 @@ const SONS := {
 	# passivas (comuns, raras e lendárias): mais baixas, porque saem a toda hora
 	"chama": ["mg_chama", -9.0, 1.0], "gelo": ["mg_gelo", -6.0, 1.0], "sal": ["mg_sal", -6.0, 1.0],
 	"critico": ["mg_critico", -4.0, 1.0], "fio": ["mg_fio", -7.0, 1.0], "respingo": ["mg_respingo", -5.0, 1.0],
-	"badalada": ["mg_badalada", -3.0, 1.0], "onda_sal": ["mg_onda_sal", -4.0, 1.0],
+	"badalada": ["mg_badalada", -3.0, 1.0], "onda_sal": ["mg_onda_sal", -4.0, 1.0], "estilhacos": ["mg_sal", -3.0, 0.9],
+	# Baluarte (escudo de bronze)
+	"aparo": ["metal", -7.0, 1.25], "investida": ["golpe", 0.0, 0.75], "escudada": ["impacto_pesado", -2.0, 1.1],
+	"muralha_viva": ["mg_casco", 0.0, 0.8], "pancada_escudo": ["mg_muralha", 0.0, 1.15],
 }
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
 static var _som_ms := {}
@@ -373,6 +377,20 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 				if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < raio:
 					Efeitos.folha(main, e.global_position + Vector3(0, 1.0, 0), "impacto_4x4", 2.0, 0.3, Color(claro, 0.6), true)
 					visual(main, ["tonto", e.global_position, 1.0, cor, dur])
+		"estilhacos":
+			Efeitos.particulas(main, pos + Vector3(0, 0.8, 0), "cristal_sal", claro, 14, 6.0, 0.4, 0.55, -10.0)
+			Efeitos.chao(main, pos, "anel_choque", raio, 0.45, Color(claro, 0.55), true, 0.2, 0.0, 0.7)
+		# --- Baluarte (scripts/baluarte.gd e vfx_baluarte.gd) ---
+		"aparo":
+			VfxBaluarte.aparo(main, pos, a[5])
+		"investida":
+			VfxBaluarte.investida(main, pos, a[5], raio, cor, dur)
+		"escudada":
+			VfxBaluarte.escudada(main, pos, cor)
+		"muralha_viva":
+			VfxBaluarte.muralha(main, _jogador_perto(main, pos), raio, cor, dur)
+		"pancada_escudo":
+			VfxBaluarte.pancada(main, pos, raio, cor)
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
 		"chama_profana":
 			var alvo4 = _perto(main, pos)

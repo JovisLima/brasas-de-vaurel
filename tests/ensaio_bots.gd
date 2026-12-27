@@ -51,7 +51,8 @@ func _ready() -> void:
 	Save.season_path = "user://ensaio_temporada_%d.json" % semente
 	Save.account_path = "user://ensaio_conta_%d.json" % semente
 	Save.delete_season()
-	Save.account["progresso"] = {}
+	for k in ["partidas", "feitos", "classes", "xp_conta"]:
+		Save.account.erase(k)
 	Save.account["oficio"] = "fundidor"
 	Save.account["mods_ativos"] = []
 	Save.account["tutorial"] = true
