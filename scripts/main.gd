@@ -5951,8 +5951,9 @@ func _build_walls() -> void:
 			pil.rotation.y = Util.yaw_for(dp)
 			pil.set_meta("fogo_vila", true)
 			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
-			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
-			Fx.fogo(pil, Vector3(0, 3.55, 0), 0.6)
+			# o cesto de ferro fica num dos ombros do pilar, não no meio (medido na malha)
+			Fx.embers(pil, Vector3(0.55, 3.6, 0.03), 0.25, 5)
+			Fx.fogo(pil, Vector3(0.55, 3.32, 0.03), 0.75)
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
