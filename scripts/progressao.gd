@@ -1,10 +1,14 @@
-## Progressão do personagem: cada ofício é um personagem com nível (1 a 30) guardado na conta.
+## Progressão do personagem: a classe (ofício) tem nível de 1 a 30 e uma árvore, e os dois são DA PARTIDA: toda
+## partida nova começa no nível 1 com a árvore vazia. As últimas partidas ficam na conta (Save.account["partidas"])
+## para quem continua a temporada salva, ou volta para a sala de um amigo, retomar a classe, o nível e a árvore.
 ## Quase tudo o que se faz na temporada dá XP (coletar, construir, orbes de XP dos Enfumados, pescar, cozinhar,
 ## pedidos dos moradores, Fenda, escolta da Caravana, resgates, amanhecer, colossos e o fim da temporada).
 ## Cada nível dá 1 ponto para a árvore de habilidades do ofício: 3 galhos (Combate, Ofício e Vila) de
-## até 10 nós, ligados como nas árvores dos MMORPGs (REQ: o 1º abre o 2º e o 3º; o 10º, o final, pede o galho inteiro). A árvore é desenhada em scripts/arvore_tela.gd. O 3º nó do galho do Ofício libera a segunda habilidade (R). Refazer a árvore é grátis fora da temporada.
-## Renome = soma dos níveis ganhos em todos os ofícios. Ele libera ofícios novos, cores, itens e dificuldades.
-## Quem decide o XP é o anfitrião (ou o jogo solo); cada convidado guarda o XP na própria conta e manda
+## até 10 nós, ligados como nas árvores dos MMORPGs (REQ: o 1º abre o 2º e o 3º; o 10º, o final, pede o galho inteiro). A árvore é desenhada em scripts/arvore_tela.gd. O 3º nó do galho do Ofício libera a segunda habilidade (R). Refazer a árvore é grátis antes de o sino tocar.
+## Renome = o nível do jogador, que fica na conta e nunca se perde: sobe com todo o XP ganho, em qualquer partida e
+## com qualquer classe (xp_conta). Ele libera cores, itens iniciais e dificuldades. As classes novas se ganham por
+## objetivos (classes.gd), contados aqui por feito().
+## Quem decide o XP é o anfitrião (ou o jogo solo); cada convidado guarda o seu no próprio computador e manda
 ## para o anfitrião o ofício, o nível e a árvore (o anfitrião calcula a vida e o dano de todos).
 extends Node
 
@@ -16,6 +20,7 @@ const CUSTO_NO := [1, 1, 2, 2, 3, 2, 2, 3, 3, 4]
 ## menores que o dele (limpar() percorre os nós em ordem).
 const REQ := {1: [], 2: [1], 3: [1], 4: [2], 5: [3, 4], 6: [4], 7: [3], 8: [6], 9: [7], 10: [5, 8, 9]}
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
+const Classes = preload("res://scripts/classes.gd")
 ## XP por coisa feita. "coleta" é por unidade de material; os outros, por vez.
 const XP := {
 	"abates": 0, "coleta": 1, "obras": 8, "salvos": 30,
@@ -23,7 +28,7 @@ const XP := {
 	"amanhecer": 40, "colosso": 150, "pagina": 15,
 	"noite_fim": 15, "colosso_fim": 50, "vitoria": 300,
 }
-const NOMES_GALHO := {"combate": "Combate", "oficio": "Ofício", "vila": "Vila"}
+const NOMES_GALHO := {"combate": "Combate", "oficio": "Classe", "vila": "Vila"}
 const COR_GALHO := {"combate": Color(1.0, 0.55, 0.35), "oficio": Color(1.0, 0.85, 0.45), "vila": Color(0.6, 0.9, 0.55)}
 
 ## Galhos iguais para todos os ofícios. "mods": dano/vida/vel/defesa em fração, coleta em unidades,
@@ -54,8 +59,43 @@ const VILA := [
 	{"id": "v9", "nome": "Defensor da Vila", "desc": "dentro da muralha, você causa 12% mais dano e leva 12% menos", "mods": {"defensor": 0.12}},
 	{"id": "v10", "nome": "Coração da Vila", "desc": "enquanto você estiver de pé, as torres causam 15% mais dano, e torres, muros e portões levam 15% menos", "mods": {"coracao": 0.15}},
 ]
+## Classes com um galho de luta só delas no lugar do Combate (mesmos ids, custos e pré-requisitos).
+## Baluarte: um caminho de dano (Lâmina) e um de tanque (Muralha, em OFICIO). As regras estão em baluarte.gd.
+const COMBATE_PROPRIO := {
+	"baluarte": [
+		{"id": "c1", "nome": "Fio Novo", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+		{"id": "c2", "nome": "Olho na Brecha", "desc": "+10% de chance de golpe crítico, que causa o dobro do dano", "mods": {"critico": 0.10}},
+		{"id": "c3", "nome": "Estocada Funda", "desc": "o golpe carregado causa 25% mais dano", "mods": {"carregado": 0.25}},
+		{"id": "c4", "nome": "Talho Largo", "desc": "o golpe normal acerta com força cheia todos os inimigos na frente, e não só o primeiro", "mods": {"arco_cheio": 1}},
+		{"id": "c5", "nome": "Espadachim", "desc": "+10% de dano e +6% de vida", "mods": {"dano": 0.10, "vida": 0.06}},
+		{"id": "c6", "nome": "Contragolpe", "desc": "depois de aparar um golpe com o escudo, seu próximo acerto em até 3 s causa 50% mais dano", "mods": {"contragolpe": 0.5}},
+		{"id": "c7", "nome": "Rolar e Revidar", "desc": "ao esquivar de um golpe com o rolamento, você causa 25% mais dano por 3 s", "mods": {"revide": 0.25}},
+		{"id": "c8", "nome": "Quebra-Carapaça", "desc": "+15% de dano em colossos e chefes", "mods": {"dano_chefe": 0.15}},
+		{"id": "c9", "nome": "Sede de Luta", "desc": "seus golpes devolvem 6% do dano que causam em vida", "mods": {"roubo": 0.06}},
+		{"id": "c10", "nome": "Dança de Aço", "desc": "cada golpe que acerta dá +4% de dano, até 8 vezes (+32%); acaba se você passar 3 s sem acertar", "mods": {"danca": 0.04}},
+	],
+}
+## Nome e cor dos galhos dessas classes, no lugar de "Combate" e "Ofício (...)".
+const GALHO_PROPRIO := {
+	"baluarte": {"combate": "Lâmina (dano)", "oficio": "Muralha (tanque)"},
+}
+const COR_PROPRIA := {
+	"baluarte": {"oficio": Color(0.52, 0.76, 0.95)},
+}
 ## Galho do Ofício: o 3º nó ("q2") libera a segunda habilidade, na tecla R.
 const OFICIO := {
+	"baluarte": {"nome": "Muralha", "nos": [
+		{"id": "o1", "nome": "Passada Firme", "desc": "a Investida de Escudo volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o2", "nome": "Peito de Bronze", "desc": "+12% de vida", "mods": {"vida": 0.12}},
+		{"id": "o3", "nome": "Muralha Viva", "desc": "libera a segunda habilidade: por 5 s, você e os aliados a até 6 m levam 35% menos dano e os Enfumados em volta vêm atrás de você; no fim, uma pancada fere e atordoa em 4 m", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Escudo Largo", "desc": "o escudo segura 32% do dano que vem da frente em vez de 20%", "mods": {"bloqueio": 0.12}},
+		{"id": "o5", "nome": "Raiz de Pedra", "desc": "a Muralha Viva volta 30% mais rápido e +8% de defesa", "mods": {"recarga2": -0.30, "defesa": 0.08}},
+		{"id": "o6", "nome": "Arremetida", "desc": "a Investida de Escudo vai 2,5 m mais longe e fere 50% mais", "mods": {"investida_longe": 2.5, "investida_dano": 0.5}},
+		{"id": "o7", "nome": "Muralha Larga", "desc": "a Muralha Viva protege aliados a até 9 m em vez de 6 m", "mods": {"muralha_raio": 3.0}},
+		{"id": "o8", "nome": "Provocação", "desc": "quem leva a Investida de Escudo vem atrás de você por 5 s", "mods": {"investida_provoca": 5.0}},
+		{"id": "o9", "nome": "Escudo de Espinhos", "desc": "quem bate de perto no seu escudo leva 12 de dano", "mods": {"espinhos": 12}},
+		{"id": "o10", "nome": "Último de Pé", "desc": "a Muralha Viva dura 8 s em vez de 5 s; uma vez por noite, um golpe que derrubaria você deixa você com 40% da vida", "mods": {"muralha_tempo": 3.0, "milagre": 0.40}},
+	]},
 	"fundidor": {"nome": "Bigorna Viva", "nos": [
 		{"id": "o1", "nome": "Onda Curta", "desc": "onda de choque (Q) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Couro de Bigorna", "desc": "+10% de vida", "mods": {"vida": 0.10}},
@@ -154,12 +194,23 @@ const OFICIO := {
 	]},
 }
 ## Recarga da segunda habilidade (R) de cada ofício, em segundos.
-const RECARGA_Q2 := {"fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0}
-const NOME_Q2 := {"fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça"}
+const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0}
+const NOME_Q2 := {"baluarte": "Muralha Viva", "fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça"}
+
+## Quantas partidas a conta guarda (as mais velhas saem).
+const PARTIDAS_GUARDADAS := 4
+## Quem entra com a partida andando recebe de uma vez esta parte do XP do anfitrião, para não ficar no nível 1
+## no meio dos Enfumados do dia 8.
+const XP_ATRASADO := 0.75
+
+## Partida em andamento ("" fora dela, no lobby: aí todo nível é 1).
+static var partida_id := ""
+static var _fora := {"oficio": "", "progresso": {}}
 
 var main
-## Anfitrião: XP que ainda vai para cada convidado (junta um pouco para não mandar a cada golpe).
+## Anfitrião: XP e feitos que ainda vão para cada convidado (junta um pouco para não mandar a cada golpe).
 var _pendente := {}
+var _feitos_pendentes := {}
 var _envio_t := 0.0
 var _salvar_t := 0.0
 var _sujo := false
@@ -207,13 +258,19 @@ static func pontos_do_nivel(nivel: int) -> int:
 ## Os três galhos do ofício: {"combate": [...], "oficio": [...], "vila": [...]}.
 static func galhos(oficio: String) -> Dictionary:
 	var of: Dictionary = OFICIO.get(oficio, OFICIO["fundidor"])
-	return {"combate": COMBATE, "oficio": of["nos"], "vila": VILA}
+	return {"combate": COMBATE_PROPRIO.get(oficio, COMBATE), "oficio": of["nos"], "vila": VILA}
 
 
 static func nome_galho(oficio: String, g: String) -> String:
+	if GALHO_PROPRIO.get(oficio, {}).has(g):
+		return GALHO_PROPRIO[oficio][g]
 	if g == "oficio":
 		return "%s (%s)" % [NOMES_GALHO[g], OFICIO.get(oficio, OFICIO["fundidor"])["nome"]]
 	return NOMES_GALHO[g]
+
+
+static func cor_galho(oficio: String, g: String) -> Color:
+	return COR_PROPRIA.get(oficio, {}).get(g, COR_GALHO[g])
 
 
 ## Nó pelo id ("c3", "o2", "v1") ou {} se não existir.
@@ -281,15 +338,82 @@ static func tem_q2(oficio: String, arvore: Array) -> bool:
 	return arvore.has("o3") and OFICIO.has(oficio)
 
 
-# ---------------------------------------------------------------- conta (deste computador)
+# ---------------------------------------------------------------- partida e conta (deste computador)
+
+## Entra numa partida: sem `id`, uma nova (nível 1, árvore vazia); com o id de uma guardada, retoma a classe, o nível
+## e a árvore dela.
+static func abrir_partida(id: String = "") -> void:
+	partida_id = id if id != "" else "%08x%08x" % [randi(), randi()]
+	var guardadas = Save.account.get("partidas")
+	if not guardadas is Dictionary:
+		guardadas = {}
+		Save.account["partidas"] = guardadas
+	# as que nem começaram (o jogo foi aberto e fechado) não ocupam lugar
+	for vazia in guardadas.keys():
+		if vazia != partida_id and String(guardadas[vazia].get("oficio", "")) == "":
+			guardadas.erase(vazia)
+	if not guardadas.has(partida_id):
+		guardadas[partida_id] = {"oficio": "", "progresso": {}}
+	guardadas[partida_id]["quando"] = Time.get_unix_time_from_system()
+	var ids: Array = guardadas.keys()
+	ids.sort_custom(func(x, y): return float(guardadas[x].get("quando", 0)) > float(guardadas[y].get("quando", 0)))
+	for velha in ids.slice(PARTIDAS_GUARDADAS):
+		guardadas.erase(velha)
+
+
+## Saiu para o lobby: nenhum nível vale até a próxima partida começar.
+static func fechar_partida() -> void:
+	partida_id = ""
+	_fora = {"oficio": "", "progresso": {}}
+
+
+static func _partida() -> Dictionary:
+	var guardadas = Save.account.get("partidas")
+	if partida_id != "" and guardadas is Dictionary and guardadas.has(partida_id):
+		return guardadas[partida_id]
+	return _fora
+
 
 static func _dados(oficio: String) -> Dictionary:
-	if not Save.account.has("progresso") or not Save.account["progresso"] is Dictionary:
-		Save.account["progresso"] = {}
-	var pr: Dictionary = Save.account["progresso"]
+	var pr: Dictionary = _partida()["progresso"]
 	if not pr.has(oficio) or not pr[oficio] is Dictionary:
 		pr[oficio] = {"xp": 0, "arvore": []}
 	return pr[oficio]
+
+
+## Classe com que este jogador está nesta partida ("" se ainda não começou). Vale até o fim dela.
+static func oficio_da_partida() -> String:
+	return String(_partida().get("oficio", ""))
+
+
+static func travar_oficio(oficio: String) -> void:
+	_partida()["oficio"] = oficio
+
+
+## Nível e árvore para o salvamento da temporada, e de volta: voltam os do momento em que ela foi salva. Salvamentos
+## de antes de o nível ser da partida não têm isto: continuam com o nível que a classe tinha na conta.
+static func xp_e_arvore(oficio: String) -> Dictionary:
+	return _dados(oficio).duplicate(true)
+
+
+static func retomar(salvo: Dictionary) -> void:
+	abrir_partida(String(salvo.get("partida", "")))
+	var of := String(salvo.get("oficio", Classes.PADRAO))
+	travar_oficio(of)
+	var d = salvo.get("progresso")
+	if not d is Dictionary:
+		if xp_de(of) > 0:
+			return
+		d = Dictionary(Save.account.get("progresso", {})).get(of)
+	if d is Dictionary:
+		_dados(of)["xp"] = int(d.get("xp", 0))
+		_dados(of)["arvore"] = Array(d.get("arvore", [])).duplicate()
+
+
+## Testes e fotos: a classe com este XP e esta árvore na partida aberta.
+static func definir(oficio: String, xp: int, arvore: Array = []) -> void:
+	_dados(oficio)["xp"] = xp
+	_dados(oficio)["arvore"] = arvore.duplicate()
 
 
 static func xp_de(oficio: String) -> int:
@@ -305,22 +429,54 @@ static func arvore_de(oficio: String) -> Array:
 	return limpar(oficio, Array(d.get("arvore", [])), nivel(oficio))
 
 
-## Renome: níveis ganhos somando todos os ofícios (cada ofício começa no 1).
+## XP do renome `r` para o seguinte: os primeiros vêm rápido, e uma temporada inteira rende uns 28.
+static func xp_do_renome(r: int) -> int:
+	return mini(300 + 60 * r, 1200)
+
+
+## Todo o XP que este jogador já ganhou. As contas de antes começam com o que dá o renome que tinham
+## (a soma dos níveis ganhos em cada ofício).
+static func xp_conta() -> int:
+	if not Save.account.has("xp_conta"):
+		var antes := 0
+		var pr = Save.account.get("progresso")
+		if pr is Dictionary:
+			for o in pr:
+				antes += nivel_de_xp(int(pr[o].get("xp", 0))) - 1
+		var soma := 0
+		for r in antes:
+			soma += xp_do_renome(r)
+		Save.account["xp_conta"] = soma
+	return int(Save.account["xp_conta"])
+
+
 static func renome() -> int:
-	var s := 0
-	var pr = Save.account.get("progresso", {})
-	if pr is Dictionary:
-		for o in pr:
-			if Game.OFICIOS.has(o):
-				s += nivel(o) - 1
-	return s
+	return renome_de_xp(xp_conta())
 
 
-## Ofício escolhido na tela principal (o personagem que entra na próxima temporada).
+static func renome_de_xp(xp: int) -> int:
+	var r := 0
+	while xp >= xp_do_renome(r):
+		xp -= xp_do_renome(r)
+		r += 1
+	return r
+
+
+## [XP dentro do renome atual, XP até o próximo], para a barra.
+static func barra_renome() -> Vector2i:
+	var xp := xp_conta()
+	var r := 0
+	while xp >= xp_do_renome(r):
+		xp -= xp_do_renome(r)
+		r += 1
+	return Vector2i(xp, xp_do_renome(r))
+
+
+## Classe escolhida na conta (a que entra na próxima partida).
 static func oficio_escolhido() -> String:
-	var o := String(Save.account.get("oficio", "fundidor"))
+	var o := String(Save.account.get("oficio", Classes.PADRAO))
 	if not Game.OFICIOS.has(o) or not Save.is_unlocked(o):
-		o = "fundidor"
+		o = Classes.PADRAO
 	return o
 
 
@@ -352,16 +508,42 @@ func xp_local(qtd: float) -> void:
 		ganhar(n)
 
 
-## XP igual para todos os jogadores da partida.
-func dar_xp_todos(qtd: float) -> void:
+## XP igual para todos os jogadores da partida. `campo`: o feito que vem junto ("colossos", "fendas", "pedidos"...).
+func dar_xp_todos(qtd: float, campo: String = "", quanto: int = 1) -> void:
 	for p in main.get_tree().get_nodes_in_group("players"):
 		dar_xp(p, qtd)
+		if campo != "":
+			feito(p, campo, quanto)
 
 
 ## Vindo do diário (abates, coleta, obras, aliados levantados).
 func anotado(p, campo: String, valor: float) -> void:
 	if XP.has(campo):
 		dar_xp(p, float(XP[campo]) * valor)
+	if campo == "abates":
+		feito(p, campo, int(valor))
+
+
+## Conta um feito para os objetivos das classes (classes.gd). No anfitrião, o de um convidado vai pela rede.
+func feito(p, campo: String, n: int = 1) -> void:
+	if Rede.cliente() or n <= 0 or p == null or not is_instance_valid(p) or not p.is_in_group("players"):
+		return
+	if main.state == "lost" or main.preparo:
+		return
+	if p == main.player:
+		receber_feito(campo, n)
+	elif p.remoto:
+		var d: Dictionary = _feitos_pendentes.get_or_add(p.peer_id, {})
+		d[campo] = maxi(int(d.get(campo, 0)), n) if campo in Classes.MAIOR else int(d.get(campo, 0)) + n
+
+
+## Guarda o feito na conta deste computador e comemora a classe que ele liberou.
+func receber_feito(campo: String, n: int) -> void:
+	_sujo = true
+	for id in Classes.somar(campo, n):
+		_salvar(true)
+		Fx.play("sino", -2.0, 0.0)
+		main.hud.show_message("Classe nova liberada: %s!\n%s: feito. Ela está na seleção de classes da próxima partida." % [Game.OFICIOS[id]["nome"], Classes.OBJETIVOS[id]["texto"]], 6.0)
 
 
 ## Dificuldade e modificadores multiplicam o XP.
@@ -382,6 +564,10 @@ func fim_de_temporada(venceu: bool, noites: int, colossos: int) -> void:
 	main.state = "playing"
 	main.preparo = false
 	dar_xp_todos(total)
+	if venceu:
+		for p in main.get_tree().get_nodes_in_group("players"):
+			feito(p, "noites", noites)
+			feito(p, "colossos")
 	main.state = antes_estado
 	main.preparo = antes_preparo
 	_enviar_pendentes()
@@ -390,8 +576,10 @@ func fim_de_temporada(venceu: bool, noites: int, colossos: int) -> void:
 
 # ---------------------------------------------------------------- XP (cada computador guarda o seu)
 
-## Soma XP ao ofício atual deste computador e avisa quando sobe de nível.
-func ganhar(n: int) -> void:
+## Soma XP à classe atual (e à conta: é o que faz o renome subir) e avisa quando sobe de nível.
+func ganhar(n: int, na_conta: bool = true) -> void:
+	if na_conta:
+		Save.account["xp_conta"] = xp_conta() + n
 	var of: String = main.player.oficio
 	var antes := nivel(of)
 	var d := _dados(of)
@@ -419,10 +607,10 @@ func _salvar(agora := false) -> void:
 		Save.save_account()
 
 
-## Convidado: chegou XP do anfitrião.
-func receber_xp(n: int) -> void:
+## Convidado: chegou XP do anfitrião. `atrasado`: o de quem entrou no meio da partida (só vale nela, não no renome).
+func receber_xp(n: int, atrasado: bool = false) -> void:
 	if n > 0:
-		ganhar(n)
+		ganhar(n, not atrasado)
 
 
 func _enviar_pendentes() -> void:
@@ -431,6 +619,10 @@ func _enviar_pendentes() -> void:
 		if n > 0 and Rede.host():
 			Rede.sinal.rpc_id(int(peer), "xp", int(peer), [n])
 	_pendente.clear()
+	for peer in _feitos_pendentes:
+		if Rede.host() and Rede.prontos.has(int(peer)):
+			Rede.sinal.rpc_id(int(peer), "feitos", int(peer), [_feitos_pendentes[peer]])
+	_feitos_pendentes.clear()
 
 
 func _process(delta: float) -> void:
@@ -450,19 +642,21 @@ func _process(delta: float) -> void:
 		p.nivel = nivel(p.oficio)
 
 
-## Convidado: o ofício, o nível e a árvore vão para o anfitrião quando mudam. Se o anfitrião trocou o ofício
-## (na Sala dos Ofícios), a escolha passa a ser a da conta.
+## Convidado: o ofício, o nível e a árvore vão para o anfitrião quando mudam. Quem já esteve nesta partida volta com
+## a classe que tinha nela. Se o anfitrião trocou o ofício (na Sala dos Ofícios), a escolha passa a ser a da conta.
 func _sincronizar_convidado(p) -> void:
 	if not main.pronto_na_rede:
 		return
 	if _confirmado and p.oficio != _oficio_enviado and Game.OFICIOS.has(p.oficio):
 		Save.account["oficio"] = p.oficio
+		travar_oficio(p.oficio)
 		_sujo = true
 		carregar(p)
 	elif not _confirmado and p.oficio == _oficio_enviado and _oficio_enviado != "":
 		_confirmado = true
 	if _oficio_enviado == "":
-		p.oficio = oficio_escolhido()
+		p.oficio = oficio_da_partida() if Game.OFICIOS.has(oficio_da_partida()) else oficio_escolhido()
+		travar_oficio(p.oficio)
 		carregar(p)
 	var sig := "%s|%d|%s" % [p.oficio, p.nivel, ",".join(p.arvore)]
 	if sig != _enviado:
@@ -471,19 +665,26 @@ func _sincronizar_convidado(p) -> void:
 		Rede.acao.rpc_id(1, "progresso", [p.oficio, p.nivel, p.arvore])
 
 
-## Põe no jogador deste computador o nível e a árvore do ofício dele (da conta).
+## Põe no jogador deste computador o nível e a árvore que a classe dele tem nesta partida.
 func carregar(p) -> void:
 	p.nivel = nivel(p.oficio)
 	p.arvore = arvore_de(p.oficio)
 	p.apply_loadout()
 
 
-## Anfitrião: o convidado mandou ofício, nível e árvore.
+## Anfitrião: o convidado mandou ofício, nível e árvore. A classe só muda antes de o sino tocar.
 func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
 	nv = clampi(nv, 1, NIVEL_MAX)
-	if Game.OFICIOS.has(oficio) and oficio != p.oficio and (main.preparo or not p.has_meta("progresso_ok")):
+	var chegou: bool = not p.has_meta("progresso_ok")
+	if Game.OFICIOS.has(oficio) and oficio != p.oficio and (main.preparo or chegou):
 		p.oficio = oficio
 		p.skill_cd = 0.0
+	if main.preparo or chegou:
+		main.arma_da_classe(p)
+	if chegou and nv == 1 and not main.preparo:
+		var n := int(xp_de(main.player.oficio) * XP_ATRASADO)
+		if n > 0:
+			Rede.sinal.rpc_id(p.peer_id, "xp", p.peer_id, [n, true])
 	p.set_meta("progresso_ok", true)
 	p.nivel = nv
 	p.arvore = limpar(p.oficio, arvore, nv)
@@ -492,7 +693,7 @@ func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
 
 # ---------------------------------------------------------------- menus
 
-## Árvore do jogador deste computador. Refazer é grátis fora da temporada (tela principal e preparação).
+## Árvore do jogador deste computador. Refazer é grátis, uma vez por partida.
 ## Na tela: a árvore desenhada (arvore_tela.gd), com nós que se clicam. Nos testes sem tela (menu.desvio),
 ## vira uma lista de botões, um por nó que dá para aprender.
 func abrir_arvore(voltar: Callable = Callable(), foco: String = "") -> void:
@@ -509,14 +710,14 @@ func abrir_arvore(voltar: Callable = Callable(), foco: String = "") -> void:
 				if pode_aprender(of, arv, nv, nn["id"]):
 					ops.append(main._opt("%s  ·  aprender %s (%d pt): %s" % [nome_galho(of, g), nn["nome"], custo_no(nn["id"]), nn["desc"]],
 						true, _aprender.bind(nn["id"], voltar), COR_GALHO[g]))
-		ops.append(main._opt("Refazer a árvore (grátis: os pontos voltam)", fora_da_temporada() and not arv.is_empty(), _refazer.bind(voltar)))
+		ops.append(main._opt("Refazer a árvore (uma vez por partida: os pontos voltam)", pode_refazer() and not arv.is_empty(), _refazer.bind(voltar)))
 		ops.append(main._opt("Voltar" if voltar.is_valid() else "Fechar", true, voltar))
 		main.menu.open("Árvore de habilidades", "%s  ·  nível %d" % [Game.OFICIOS[of]["nome"], nv], ops, true)
 		return
 	main.menu.open("Árvore de habilidades", "", [], true)
 	var tela: Array = ArvoreTela.criar(get_script(), of, arv, nv, xp_de(of),
 		func(id): _aprender(id, voltar),
-		_refazer.bind(voltar), fora_da_temporada(), voltar, fechar, foco)
+		_refazer.bind(voltar), pode_refazer(), voltar, fechar, foco)
 	main.menu.list.add_child(tela[0])
 	main.menu.call_deferred("_ajustar_altura")
 	# a árvore inteira cabe sem rolar (o menu comum para em 62% da altura da tela)
@@ -529,8 +730,8 @@ func abrir_arvore(voltar: Callable = Callable(), foco: String = "") -> void:
 		(tela[1] as Control).call_deferred("grab_focus")
 
 
-func fora_da_temporada() -> bool:
-	return main.preparo or (main.tela_principal != null and main.tela_principal.ativo) or main.state != "playing"
+func pode_refazer() -> bool:
+	return main.preparo or not bool(_partida().get("refez", false))
 
 
 func _aprender(id: String, voltar: Callable) -> void:
@@ -551,26 +752,27 @@ func _aprender(id: String, voltar: Callable) -> void:
 func _refazer(voltar: Callable) -> void:
 	var p = main.player
 	_dados(p.oficio)["arvore"] = []
+	if not main.preparo:
+		_partida()["refez"] = true
 	_salvar(true)
 	carregar(p)
 	main.hud.toast("Árvore refeita. Os pontos voltaram.")
 	abrir_arvore(voltar)
 
 
-## Escolha do personagem (tela principal): cada ofício com o nível e o que libera.
+## Escolha da classe (tela principal): o que cada uma faz e o que falta para liberar as outras.
 func abrir_escolha(voltar: Callable) -> void:
 	var ops: Array = []
 	var atual := oficio_escolhido()
-	for id in Game.OFICIOS:
+	for id in Classes.ordem():
 		var of: Dictionary = Game.OFICIOS[id]
 		if not Save.is_unlocked(id):
-			ops.append(main._opt("%s  (%s)  ·  bloqueado: precisa de renome %d" % [of["nome"], of["papel"], main._unlock_cost(id)], false, Callable()))
+			ops.append(main._opt("%s  (%s)  ·  bloqueado\n    %s: %s" % [of["nome"], of["papel"], Classes.OBJETIVOS[id]["texto"], Classes.falta(id)], false, Callable()))
 			continue
-		var nv := nivel(id)
-		var label := "%s  (%s)  ·  nível %d%s\n    %s\n    R: %s" % [of["nome"], of["papel"], nv, "  ·  escolhido" if id == atual else "", of["desc"], NOME_Q2[id] if tem_q2(id, arvore_de(id)) else "%s (aprenda o 3º nó do galho do Ofício)" % NOME_Q2[id]]
+		var label := "%s  (%s)%s\n    %s\n    Segunda habilidade: %s (o 3º nó do galho da Classe libera)" % [of["nome"], of["papel"], "  ·  escolhido" if id == atual else "", of["desc"], NOME_Q2[id]]
 		ops.append(main._opt(label, id != atual, _escolher.bind(id, voltar), of["cor"]))
 	ops.append(main._opt("Voltar", true, voltar))
-	main.menu.open("Escolha seu personagem", "O ofício escolhido entra na temporada e fica até o fim dela. Cada ofício tem seu próprio nível e sua árvore.\nRenome %d (%s): a soma dos níveis de todos os ofícios libera ofícios novos." % [renome(), Save.titulo_renome()], ops, true)
+	main.menu.open("Escolha sua classe", "A classe entra na partida no nível 1 e fica até o fim dela. As bloqueadas se ganham cumprindo o objetivo de cada uma, em qualquer partida.", ops, true)
 
 
 func _escolher(id: String, voltar: Callable) -> void:
