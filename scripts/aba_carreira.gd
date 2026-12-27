@@ -3,6 +3,7 @@
 extends "res://scripts/aba.gd"
 
 const ProgressaoScript = preload("res://scripts/progressao.gd")
+const DesafioScript = preload("res://scripts/desafio.gd")
 
 const LARGURA := 420.0
 
@@ -75,9 +76,22 @@ func _mostrar_portas() -> void:
 	_porta("Classes", tr("%d de %d liberadas") % [classes.filter(Save.is_unlocked).size(), classes.size()], tela.ir_para.bind("classes"))
 	_porta("Renome e recompensas", "cores, itens da bagagem e modificadores", cena._open_memories.bind(fechar_menu))
 	_porta("Conquistas e títulos", tr("%d de %d") % [cena.conquistas.ganhas().size(), cena.conquistas.LISTA.size()], cena.conquistas.abrir.bind(fechar_menu))
+	var pontos: Array = DesafioScript.placar(DesafioScript.semana_atual())
+	_porta("Desafio da Semana", tr("seu melhor: %d pontos") % int(pontos[0]["pontos"]) if not pontos.is_empty() else "ainda sem pontos nesta semana", _abrir_desafio)
 	_porta("Bestiário", tr("%d de %d páginas") % [cena.bestiario.liberadas(), cena.bestiario.PAGINAS.size()], cena.bestiario.abrir.bind(fechar_menu))
 	_porta("Diário da última partida", "quem fez o quê" if cena.diario.tem_ultimo() else "nenhuma partida terminada ainda", cena.diario.abrir.bind(fechar_menu), cena.diario.tem_ultimo())
 	_porta("Rever a abertura", "a história do Sino-Mãe", cena.rever_abertura)
+
+
+## Regras e placar da semana. A partida se escolhe no lobby.
+func _abrir_desafio() -> void:
+	var sem := DesafioScript.semana_atual()
+	cena.menu.open("Desafio da Semana", "Semana %s. Mapa e regras iguais para todo mundo nesta semana, sempre em Chama Firme e sem salvamento.\n\nRegras:\n%s\n\nPontos: 100 por noite, 400 por colosso, 1500 pela vitória e até 500 pelo sino inteiro.\n\nSeu placar:\n%s" % [sem, DesafioScript.texto_regras(DesafioScript.regras_de(sem)), DesafioScript.texto_placar(sem)], [
+		cena._opt("Escolher esta partida", cena.mando(), func():
+			cena.escolher_tipo("desafio")
+			tela.ir_para("lobby")),
+		cena._opt("Voltar", true, Callable()),
+	], false)
 
 
 func _porta(nome: String, linha: String, acao: Callable, pode: bool = true) -> void:

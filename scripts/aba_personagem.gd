@@ -41,7 +41,7 @@ func montar() -> void:
 	_titulo = Pecas.texto("Personagem", 27, Tema.BRASA_CLARA, true, 700)
 	v.add_child(_titulo)
 	_faixa = HFlowContainer.new()
-	_faixa.add_theme_constant_override("h_separation", 6)
+	_faixa.add_theme_constant_override("h_separation", 5)
 	_faixa.add_theme_constant_override("v_separation", 6)
 	v.add_child(_faixa)
 	_rolagem = ScrollContainer.new()
@@ -101,8 +101,8 @@ func _mostrar_previa() -> void:
 		p["personagem"] = VJ.codigo(escolha)
 	if provando != "":
 		p[secao] = provando
-	if secao in ["corpo", "cabelo"]:
-		p.merge({"arma": "maos", "armadura": "nenhuma"})  # chapéu e escudo tapariam o que se escolhe aqui
+	if tela.criando or secao in ["corpo", "cabelo"]:
+		p.merge({"arma": "maos", "armadura": "nenhuma", "escudo": false})  # chapéu e escudo tapariam o que se escolhe
 	elif secao == "pintura" and String(cena.meu_cartao()["arma"]) == "maos":
 		p["arma"] = "machado_pedra"  # de mãos vazias não dá para ver a pintura
 	cena.experimentar(p)
@@ -113,7 +113,7 @@ func _refazer() -> void:
 	for s in secoes:
 		var b := Pecas.botao_chato(Vector2(0, 38), ir.bind(s), s == secao)
 		b.text = SECOES[s][0]
-		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_font_size_override("font_size", 16)
 		_faixa.add_child(b)
 	Pecas.esvaziar(_corpo)
 	Pecas.esvaziar(_pe)
@@ -302,6 +302,10 @@ func _comprar() -> void:
 
 # ---------------------------------------------------------------- mascote, nome e título
 
+func _de_onde_vem(id: String) -> String:
+	return ("Presente da %s, muito raramente." if id == "ruina" else "Cai do %s, muito raramente.") % cena.mascotes._nome_colosso(id)
+
+
 func _secao_mascote() -> void:
 	_corpo.add_child(Pecas.paragrafo("Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida.", 16))
 	var g := _grade(2)
@@ -320,7 +324,7 @@ func _secao_mascote() -> void:
 		b.add_child(v)
 		v.add_child(Pecas.texto(d["nome"], 18, Color(d["brilho"]).lerp(Color.WHITE, 0.4) if tenho else Tema.TEXTO_APAGADO, true, 600))
 		if d["desc"] != "":
-			v.add_child(Pecas.paragrafo(d["desc"] if tenho else "Ainda não apareceu para você.", 14, Tema.TEXTO_SUAVE if tenho else Tema.TEXTO_APAGADO))
+			v.add_child(Pecas.paragrafo(d["desc"] if tenho else _de_onde_vem(id), 14, Tema.TEXTO_SUAVE if tenho else Tema.TEXTO_APAGADO))
 		g.add_child(b)
 
 

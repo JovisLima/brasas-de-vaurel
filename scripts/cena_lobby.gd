@@ -87,7 +87,6 @@ func _montar_luz() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.12, 0.1, 0.13)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -107,6 +106,8 @@ func _montar_conta() -> void:
 	add_child(menu)
 	cenas = _parte(CenasScript)
 	vizinhos = _parte(Vizinhos)
+	if Save.account.get("usou_coop", false):
+		vizinhos.ligar()
 
 
 func _parte(script) -> Node:
@@ -187,7 +188,23 @@ func escolha() -> Dictionary:
 		"tipo": tipo, "dia": int(salva.get("dia", 1)), "semana": DesafioScript.semana_atual(),
 		"dificuldade": String(salva.get("dificuldade", dificuldade)) if tipo == "continuar" else (Game.DIFICULDADE_PADRAO if tipo == "desafio" else dificuldade),
 		"itens": itens if tipo == "nova" else [],
+		"partida": String(salva.get("partida", "")) if tipo == "continuar" else "",
+		"atrasado": ProgressaoScript.nivel_atrasado(int(Dictionary(salva.get("progresso", {})).get("xp", 0))) if tipo == "continuar" else 1,
 	}
+
+
+## A classe e o nível com que este jogador entra na partida escolhida. Quem já esteve na temporada salva volta como
+## estava nela ("volta"), sem poder trocar.
+func entrada() -> Dictionary:
+	var e := escolha()
+	if String(e.get("tipo", "nova")) != "continuar":
+		return {"oficio": ProgressaoScript.oficio_escolhido(), "nivel": 1, "volta": false}
+	if mando():
+		return {"oficio": String(salva.get("oficio", Save.Classes.PADRAO)), "nivel": ProgressaoScript.nivel_salvo(salva), "volta": true}
+	var antes := ProgressaoScript.guardado(String(e.get("partida", "")))
+	if antes.is_empty():
+		return {"oficio": ProgressaoScript.oficio_escolhido(), "nivel": int(e.get("atrasado", 1)), "volta": false}
+	return antes.merged({"volta": true})
 
 
 func _cenario() -> String:
@@ -201,14 +218,17 @@ func tipos() -> Array:
 ## Meu cartão na sala: a conta, a classe e o que a partida escolhida me põe nas mãos e no corpo.
 func meu_cartao() -> Dictionary:
 	var c: Dictionary = Rede.sala.cartao_da_conta()
-	if mando():
-		if tipo == "continuar":
-			c.merge({"oficio": salva.get("oficio", c["oficio"]), "arma": salva.get("arma", "maos"), "armadura": salva.get("armadura", "nenhuma")}, true)
-		elif tipo == "nova":
-			for id in itens:
-				for parte in ["arma", "armadura"]:
-					if Game.ITENS_INICIAIS[id].has(parte):
-						c[parte] = Game.ITENS_INICIAIS[id][parte]
+	var como := entrada()
+	if como["volta"]:
+		c["oficio"] = como["oficio"]
+		c["arma"] = Game.OFICIOS[como["oficio"]].get("arma", "maos")
+	if mando() and tipo == "continuar":
+		c.merge({"arma": salva.get("arma", "maos"), "armadura": salva.get("armadura", "nenhuma")}, true)
+	elif mando() and tipo == "nova":
+		for id in itens:
+			for parte in ["arma", "armadura"]:
+				if Game.ITENS_INICIAIS[id].has(parte):
+					c[parte] = Game.ITENS_INICIAIS[id][parte]
 	c["pronto"] = pronto and not mando()
 	return Rede.sala.limpar(c)
 

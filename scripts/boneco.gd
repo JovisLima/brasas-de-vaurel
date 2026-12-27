@@ -1,6 +1,7 @@
 ## Personagem vestido fora do mapa: corpo, armadura, capa, arma e escudo, na pose parada do jogo. Serve à prévia 3D
 ## dos menus (previa_3d.gd) e aos personagens do lobby (boneco_lobby.gd). `v` é o Dictionary de main._visual_de:
-## arma, armadura, pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd).
+## arma, armadura, pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd). Com
+## "escudo": false, a classe de escudo sai sem ele.
 extends RefCounted
 
 const Modelos = preload("res://scripts/modelos.gd")
@@ -14,8 +15,8 @@ const Escudo = preload("res://scripts/escudo.gd")
 const ALTURA := 1.85
 
 
-## Monta em `pivo`. Devolve {"corpo": o modelo, "pose": o Corpo que o anima (null no boneco da Kenney)}.
-## O modelo do Tripo olha para -Z: quem quer ver o rosto vira o pivô.
+## Monta em `pivo`. Devolve {"corpo": o modelo, "pose": o Corpo que o anima (null no boneco da Kenney), "tripo"}.
+## Com "tripo", o modelo olha para -Z: quem quer ver o rosto vira o pivô.
 static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 	# o mesmo modelo do jogo: o personagem criado (corpo, pele e cabelo) ou, sem ele, o do Tripo do ofício
 	# (ofc_<ofício>); sem o arquivo, o boneco da Kenney com a pele escolhida
@@ -47,11 +48,12 @@ static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 		Equipamento.armadura(corpo, armadura)
 	Equipamento.capa(corpo, String(v.get("capa", "")))
 	if not VisualJogador.disponivel(criado) and not tem_ofc:
-		return {"corpo": corpo, "pose": null}
+		return {"corpo": corpo, "pose": null, "tripo": false}
 	var arma_id := String(v.get("arma", ""))
 	var pose = _de_pe(pivo, corpo, arma_id)
-	Escudo.vestir(corpo, pose, oficio, arma_id, String(v.get("pintura", "")))
-	return {"corpo": corpo, "pose": pose}
+	if v.get("escudo", true):
+		Escudo.vestir(corpo, pose, oficio, arma_id, String(v.get("pintura", "")))
+	return {"corpo": corpo, "pose": pose, "tripo": true}
 
 
 static func _arma(corpo: Node3D, v: Dictionary) -> void:

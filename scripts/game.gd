@@ -354,7 +354,7 @@ const ITENS_INICIAIS := {
 ## Quantos itens dá para levar: 2, e 3 a partir de renome 8.
 const ITENS_RENOME_3 := 8
 
-## Personalização (Espelho d'Água, na preparação). Ficam salvas na conta.
+## Personalização (aba Personagem do lobby). Ficam salvas na conta.
 const PELES := {
 	"adventurer": "Viajante",
 	"criminal-masculine": "Contrabandista",

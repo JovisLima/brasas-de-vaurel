@@ -2,12 +2,13 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 // O fundo pintado do lobby (scripts/palco_lobby.gd): a arte da cinemática de abertura com vida própria.
 // A névoa da pintura escorre devagar, o que é brasa respira e uma pintura vira outra quando muda o tipo de partida.
+#include "res://scripts/lobby_tom.gdshaderinc"
 
-uniform sampler2D arte : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D outra : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D arte : filter_linear_mipmap, repeat_disable;
+uniform sampler2D outra : filter_linear_mipmap, repeat_disable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform float troca : hint_range(0.0, 1.0) = 0.0;  // 0 = arte, 1 = outra
-uniform vec4 nevoa : source_color = vec4(0.86, 0.72, 0.68, 0.5);
+uniform vec4 nevoa = vec4(0.86, 0.72, 0.68, 0.5);
 uniform float nevoa_topo = 0.42;  // altura da pintura em que a névoa que passa começa (0 = topo)
 uniform float calor = 0.35;       // quanto as partes acesas respiram
 uniform float claro = 1.0;
@@ -34,5 +35,5 @@ void fragment() {
 	cor += cor * quente * calor * respiro;
 	float veu = smoothstep(0.38, 0.9, n1 * 0.65 + n2 * 0.45) * smoothstep(nevoa_topo, 1.0, UV.y + (n1 - 0.5) * 0.25);
 	cor = mix(cor, nevoa.rgb, veu * nevoa.a);
-	ALBEDO = cor * claro;
+	ALBEDO = cor_pintada(cor * claro, OUTPUT_IS_SRGB);
 }

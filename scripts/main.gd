@@ -3032,7 +3032,7 @@ func texto_chegada_silencio() -> String:
 
 
 ## O Silêncio apaga as luzes e abafa o som enquanto vive.
-## Qual música deve tocar agora: vila no menu e na preparação, o tema do colosso vivo,
+## Qual música deve tocar agora: vila no lobby e até o sino tocar, o tema do colosso vivo,
 ## noite ou dia. Fim de temporada fica em silêncio.
 func faixa_desejada() -> String:
 	if cenas.em_historia():
@@ -4130,8 +4130,8 @@ func melhorar(who) -> void:
 	Fx.burst(n.global_position + Vector3(0, 2.0, 0), Color(1.0, 0.75, 0.4), 22, 4.5, 0.14, 0.6)
 
 
-## Altar dos Ofícios: na temporada o ofício fica travado (a escolha é na tela principal ou na Sala dos
-## Ofícios, na preparação). Aqui se vê o nível e se abre a árvore de habilidades.
+## Altar dos Ofícios: a classe se escolhe no lobby e não muda durante a partida. Aqui se vê o nível e se abre a
+## árvore de habilidades.
 func _open_altar(who, first_time: bool = false) -> void:
 	if first_time:
 		_choose_oficio(who, who.oficio if who != player else ProgressaoScript.oficio_escolhido(), true)
@@ -4522,11 +4522,7 @@ func _update_hud() -> void:
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
 	var chips: Array = []
-	if preparo:
-		tempo_txt = "preparação"
-		chips.append(["Baú da Partida, depois o sino", Color(1.0, 0.8, 0.45)])
-		chips.append([String(dif()["nome"]), Color(0.8, 0.7, 0.6)])
-	elif evento != "" and Game.EVENTOS.has(evento):
+	if evento != "" and Game.EVENTOS.has(evento):
 		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
 	if caravana.a_caminho():
 		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
@@ -4604,8 +4600,6 @@ func _objetivo_da_vez() -> Array:
 		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
 	if state == "won":
 		return ["Vitória!", "O Silêncio foi calado. Aperte %s para jogar de novo." % Game.tecla("restart")]
-	if preparo:
-		return ["Prepare a partida", "Pegue o que precisar no Baú da Partida e toque o Sino-Brasa para começar."]
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
 	var guia: Array = guiada.objetivo() if guiada != null else []
@@ -4995,20 +4989,6 @@ func _new_season() -> void:
 		escolher_item(String(id))
 
 
-## Desafio da Semana: regras da semana, placar local e o botão de começar.
-func _open_desafio(voltar: Callable) -> void:
-	var sem := DesafioScript.semana_atual()
-	var txt := "Semana %s. Mapa e regras iguais para todo mundo nesta semana, sempre em Chama Firme e sem salvamento.\n\nRegras:\n%s\n\nPontos: 100 por noite, 400 por colosso, 1500 pela vitória e até 500 pelo sino inteiro.\n\nSeu placar:\n%s" % [sem, DesafioScript.texto_regras(DesafioScript.regras_de(sem)), DesafioScript.texto_placar(sem)]
-	menu.open("Desafio da Semana", txt, [
-		_opt("Começar o desafio", true, _comecar_desafio),
-		_opt("Voltar", true, voltar),
-	], false)
-
-
-func _comecar_desafio() -> void:
-	Rede.iniciar({"tipo": "desafio"})
-
-
 func _apply_cosmetic() -> void:
 	var cor := String(Save.account.get("cor", ""))
 	var tinta := Color.WHITE
@@ -5129,7 +5109,6 @@ func _apply_save(data: Dictionary) -> void:
 			s.health = minf(float(c["vida"]), s.max_health)
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
-	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(data.get("meio", false)) else ""], 4.0)
 
 
 # ---------------------------------------------------------------- salvar no meio da temporada
@@ -5586,7 +5565,7 @@ func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> vo
 	_open_caravan(false)
 
 
-# ---------------------------------------------------------------- muralha, vigias e preparação
+# ---------------------------------------------------------------- muralha, vigias e começo da partida
 
 ## Muralha em volta da vila, com um portão onde sai cada trilha, duas bases de torre
 ## ao lado de cada portão e um vigia em cada um.
@@ -5856,8 +5835,11 @@ func _esperar_sala(delta: float) -> void:
 			carregando.esperar(tr("Esperando %s...") % Rede.sala.nomes(faltam), "Enter: começar sem esperar. Quem faltar entra com a partida andando.")
 		return
 	if String(Game.partida["tipo"]) == "continuar":
-		_apply_save(Dictionary(Game.partida.get("dados", {})))
-		_badalar()
+		var dados := Dictionary(Game.partida.get("dados", {}))
+		_apply_save(dados)
+		for p in remotos.values():
+			progressao.alcancar(p)
+		_badalar(func(): hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(dados.get("meio", false)) else ""], 4.0))
 	else:
 		if desafio.ativo:
 			_choose_oficio(player, ProgressaoScript.oficio_escolhido(), true)
@@ -5938,28 +5920,6 @@ func receber_badalada() -> void:
 ## Quem está agindo agora: o convidado cuja ação o anfitrião executa, ou o jogador desta tela.
 func ator():
 	return ator_rede if ator_rede != null else player
-
-
-## Mascotes dos colossos que a conta já ganhou; escolhe qual acompanha nas próximas temporadas.
-func _open_mascotes(voltar: Callable = _open_title) -> void:
-	var ops: Array = []
-	var atual: String = mascotes.ativo()
-	for id in mascotes.MASCOTES:
-		var m: Dictionary = mascotes.MASCOTES[id]
-		if not mascotes.tem(id):
-			ops.append(_opt(("???  ·  presente da %s, muito raramente" if id == "ruina" else "???  ·  cai do %s, muito raramente") % mascotes._nome_colosso(id), false, Callable()))
-		elif id == atual:
-			ops.append(_opt("%s  (acompanhando)\n      %s" % [m["nome"], m["desc"]], false, Callable(), m["brilho"]))
-		else:
-			ops.append(_opt("%s  ·  levar este\n      %s" % [m["nome"], m["desc"]], true, func():
-				mascotes.escolher(id)
-				_open_mascotes(voltar), m["brilho"]))
-	if atual != "":
-		ops.append(_opt("Não levar mascote", true, func():
-			mascotes.escolher("")
-			_open_mascotes(voltar)))
-	ops.append(_opt("Voltar", true, voltar))
-	menu.open("Mascotes", "Quando um colosso cai, cada jogador tem uma chance muito pequena de ganhar a versão mascote dele. Quem toca o sino da Ruína Andante, a andarilha rara, também tem. Os mascotes ficam na sua conta e acompanham você em todas as temporadas.\nVocê tem %d de %d." % [mascotes.donos().size(), mascotes.MASCOTES.size()], ops, true)
 
 
 func anfitriao_saiu() -> void:
@@ -6408,11 +6368,13 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			p.anim_rede = String(d[2])
 			if p.pele != String(d[9]) or p.cor != String(d[10]):
 				p.vestir(String(d[9]), String(d[10]))
-		var mudou: bool = p.weapon_id != String(d[6]) or p.armor_id != String(d[7]) or p.oficio != String(d[8])
+		# a classe deste jogador quem diz é ele (progressao.gd): a do anfitrião pode ainda ser a de antes do aviso
+		var classe: String = p.oficio if p == player else String(d[8])
+		var mudou: bool = p.weapon_id != String(d[6]) or p.armor_id != String(d[7]) or p.oficio != classe
 		if mudou:
 			p.weapon_id = String(d[6])
 			p.armor_id = String(d[7])
-			p.oficio = String(d[8])
+			p.oficio = classe
 			p.apply_loadout()
 		if float(d[3]) < p.health - 0.5 and not bool(d[5]):
 			Util.flash(p.body_mesh, p.base_color)

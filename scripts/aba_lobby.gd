@@ -108,12 +108,11 @@ func _mostrar_classe() -> void:
 	var of: String = cena.meu_cartao()["oficio"]
 	var renome := Save.renome()
 	var cheio: bool = cena.palco.bonecos.size() >= tela.CHEIO
-	var continua: bool = cena.mando() and cena.tipo == "continuar"
-	if _igual("classe", [of, renome, cheio, continua, Classes.feitos(), cena.classes_novas(), Game.settings.get("tudo_liberado", false)]):
+	var nv := int(cena.entrada()["nivel"])
+	if _igual("classe", [of, renome, cheio, nv, Classes.feitos(), cena.classes_novas(), Game.settings.get("tudo_liberado", false)]):
 		return
 	Pecas.esvaziar(_classe)
 	var d: Dictionary = Game.OFICIOS[of]
-	var nv := ProgressaoScript.nivel_de_xp(int(Dictionary(cena.salva.get("progresso", {})).get("xp", 0))) if continua else 1
 	var h := Pecas.linha(12)
 	h.add_child(Pecas.emblema(of, 60 if cheio else 80))
 	var v := Pecas.coluna(0)
@@ -266,13 +265,20 @@ func convidar() -> void:
 	if Rede.cliente():
 		tela.toast(tr("Quem convida é o anfitrião da sala."))
 		return
-	cena.vizinhos.ligar()
-	Save.account["usou_coop"] = true
+	_ligar_vizinhos()
 	if Rede.host():
 		if Rede.upnp_estado != "procurando":
 			copiar_convite()
 		return
 	cena.abrir_sala()
+
+
+## Daqui em diante, o lobby já abre vendo quem está na mesma rede.
+func _ligar_vizinhos() -> void:
+	cena.vizinhos.ligar()
+	if not Save.account.get("usou_coop", false):
+		Save.account["usou_coop"] = true
+		Save.save_account()
 
 
 func copiar_convite() -> void:
@@ -281,8 +287,7 @@ func copiar_convite() -> void:
 
 
 func _digitar_convite() -> void:
-	cena.vizinhos.ligar()
-	Save.account["usou_coop"] = true
+	_ligar_vizinhos()
 	cena.menu.pedir_texto("Entrar com um convite", "Cole aqui o convite que você recebeu ou digite o código da sala (como K7PA-4XQM) ou o IP do anfitrião.", "", func(t: String):
 		var onde: Array = cena.enderecos_de(t, true)
 		if onde.is_empty():

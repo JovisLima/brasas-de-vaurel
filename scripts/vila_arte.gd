@@ -3,7 +3,7 @@
 ## casas de pedra e reboco com telhado de terracota em volta da praça, torres de pedra com braseiro na
 ## muralha e, no portão principal, uma estrada calçada com mureta, tochas e névoa rasteira.
 ## É tudo cenário: não muda regra nenhuma. As casas desviam sozinhas de tudo o que já tem lugar
-## (forja, altar, mercadores, moradores resgatados, Sala dos Ofícios, bases de torre...).
+## (forja, altar, mercadores, moradores resgatados, bases de torre...).
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")

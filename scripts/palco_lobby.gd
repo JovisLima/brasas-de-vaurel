@@ -50,6 +50,9 @@ const SOBRA := 1.24
 const PINTURA := Vector2(0.03, -0.1)
 const PARALAXE := 0.012
 const ASPECTO_ARTE := 1.7778
+## Luz que vira branco puro na tela: pele clara e cabelo loiro ficam abaixo disso (ver lobby_tom.gdshaderinc).
+const BRANCO := 1.7
+const SOMBRA_DO_PE := Color(0.13, 0.12, 0.14)
 
 var main
 ## peer_id -> boneco. O meu está sempre em `bonecos[eu]`.
@@ -83,6 +86,9 @@ func montar() -> void:
 	camera.near = 0.1
 	camera.far = LONGE + 20.0
 	add_child(camera)
+	if env != null:
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_white = BRANCO
 	_montar_fundo()
 	_montar_luzes()
 	_montar_terraco()
@@ -139,7 +145,8 @@ func _montar_luzes() -> void:
 	# de frente e da esquerda, quente: é a que desenha o rosto e faz a sombra no chão
 	sol = DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-38, -34, 0)
-	sol.shadow_enabled = true
+	# no renderizador de compatibilidade, a luz com sombra é somada por cima da imagem pronta e a pele clara estoura
+	sol.shadow_enabled = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	sol.directional_shadow_max_distance = 24.0
 	sol.shadow_bias = 0.04
 	sol.shadow_normal_bias = 1.2
@@ -264,6 +271,7 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 			var b := BonecoLobby.new()
 			b.main = main
 			add_child(b)
+			Util.buraco(b, 0.46, SOMBRA_DO_PE, Vector3(0, 0.008, 0))
 			bonecos[id] = b
 		var bn = bonecos[id]
 		bn.position = LUGARES[i] + Vector3(0, PEDESTAL, 0)

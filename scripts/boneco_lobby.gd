@@ -7,7 +7,7 @@ const Boneco = preload("res://scripts/boneco.gd")
 const Gestos = preload("res://scripts/gestos_lobby.gd")
 
 ## O que muda o visual: só com uma destas diferente o personagem é montado de novo.
-const VISUAL := ["oficio", "personagem", "pele", "cor", "capa", "pintura", "arma", "armadura"]
+const VISUAL := ["oficio", "personagem", "pele", "cor", "capa", "pintura", "arma", "armadura", "escudo"]
 
 var main
 var peer_id := 1
@@ -20,6 +20,7 @@ var cor := ""
 var capa := ""
 var pintura := ""
 var personagem := ""
+var com_escudo := true
 var mascote := ""
 var titulo := ""
 var nome_lobby := ""
@@ -52,6 +53,7 @@ func vestir(id: int, c: Dictionary) -> bool:
 	pintura = String(c.get("pintura", ""))
 	weapon_id = String(c.get("arma", "maos"))
 	armor_id = String(c.get("armadura", "nenhuma"))
+	com_escudo = bool(c.get("escudo", true))
 	var chave := ""
 	for k in VISUAL:
 		chave += "%s|" % c.get(k, "")
@@ -70,7 +72,7 @@ func _montar() -> void:
 	add_child(visual)
 	var r := Boneco.montar(visual, {
 		"oficio": oficio, "personagem": personagem, "pele": pele, "tinta": main.tinta_de(cor), "capa": capa,
-		"pintura": pintura, "arma": weapon_id, "armadura": armor_id,
+		"pintura": pintura, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo,
 	})
 	corpo = r["corpo"]
 	pose = r["pose"]

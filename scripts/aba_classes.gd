@@ -50,10 +50,9 @@ func _atual() -> String:
 func atualizar() -> void:
 	_mostrar_cartoes()
 	_mostrar_ficha()
-	var continua: bool = cena.mando() and cena.tipo == "continuar"
-	_aviso.visible = continua
-	if continua:
-		_aviso.text = tr("A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova.") % tr(Game.OFICIOS[_atual()]["nome"])
+	_aviso.visible = cena.entrada()["volta"]
+	if _aviso.visible:
+		_aviso.text = tr("A temporada salva segue com %s. Escolher outra classe troca a partida para Temporada nova." if cena.mando() else "Você já esteve nesta temporada com %s: é com essa classe que volta.") % tr(Game.OFICIOS[_atual()]["nome"])
 
 
 ## Mostra a classe `id` no palco e na ficha.
@@ -69,13 +68,18 @@ func _confirmar() -> void:
 	if foco == _atual():
 		tela.ir_para("lobby")
 		return
-	if not Save.is_unlocked(foco):
+	if not Save.is_unlocked(foco) or _presa():
 		return
 	Fx.play("sino", -8.0, 0.0, 1.2)
 	cena.escolher_classe(foco)
 	cena.palco.acenar(cena.palco.eu, 3)
 	tela.toast(tr("Classe escolhida: %s.") % tr(Game.OFICIOS[foco]["nome"]))
 	atualizar()
+
+
+## Convidado de volta a uma temporada em que já esteve: a classe é a de antes.
+func _presa() -> bool:
+	return not cena.mando() and bool(cena.entrada()["volta"])
 
 
 # ---------------------------------------------------------------- os cartões
@@ -162,7 +166,7 @@ func _mostrar_ficha() -> void:
 		_ficha.add_child(_arma(String(d["arma"])))
 	if livre:
 		var atual := foco == _atual()
-		_escolher.definir("ESCOLHIDA" if atual else "ESCOLHER", "voltar ao lobby" if atual else d["nome"], atual)
+		_escolher.definir("ESCOLHIDA" if atual else "ESCOLHER", "voltar ao lobby" if atual else ("só em outra partida" if _presa() else d["nome"]), atual, _presa() and not atual)
 	else:
 		_ficha.add_child(Pecas.secao("Para liberar"))
 		_ficha.add_child(Pecas.paragrafo(Classes.OBJETIVOS[foco]["texto"], 18, Tema.TEXTO))
