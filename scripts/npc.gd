@@ -240,7 +240,7 @@ func _ready() -> void:
 			# o poço de pedra (2,2 m de largura) e a criança de névoa flutuando sobre a água (modelos do Tripo)
 			Tripo.personagem(visual, "npc_voz_poco", 1.45)
 			var crianca := Tripo.personagem(visual, "npc_voz_crianca", 1.0)
-			crianca.position.y = 1.15
+			crianca.position.y = 1.45  # acima da trave e da corda do poço
 			var mc := Modelos.malha(crianca)
 			if mc != null and mc.material_override is StandardMaterial3D:
 				var m := mc.material_override as StandardMaterial3D
@@ -250,14 +250,14 @@ func _ready() -> void:
 				m.emission = Color(0.6, 0.5, 0.95)
 				m.emission_energy_multiplier = 0.6
 			var flutua := crianca.create_tween().set_loops()
-			flutua.tween_property(crianca, "position:y", 1.3, 1.8).set_trans(Tween.TRANS_SINE)
-			flutua.tween_property(crianca, "position:y", 1.15, 1.8).set_trans(Tween.TRANS_SINE)
+			flutua.tween_property(crianca, "position:y", 1.6, 1.8).set_trans(Tween.TRANS_SINE)
+			flutua.tween_property(crianca, "position:y", 1.45, 1.8).set_trans(Tween.TRANS_SINE)
 			var light := OmniLight3D.new()
 			light.light_color = Color(0.5, 0.7, 1.0)
 			light.omni_range = 5.0
 			light.position = Vector3(0, 1.2, 0)
 			add_child(light)
-			Util.sign_label(self, "A Voz do Poço  (F)", Vector3(0, 2.0, 0))
+			Util.sign_label(self, "A Voz do Poço  (F)", Vector3(0, 2.85, 0))
 			hit_radius = 1.1
 
 
