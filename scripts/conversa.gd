@@ -16,7 +16,7 @@
 ##   "grupo": título em cima do primeiro de cada grupo, com "grupo_nota" à direita · "imagem": foto da vitrine
 ##   "elemento": id de elementos.gd · "selo": diz que já é do jogador (na mão, no cinto, grátis), então não apaga
 ##   "ficha": {"titulo", "tipo", "stats": [[rótulo, novo, atual (ou null), menor_melhor, sufixo, máximo da barra]],
-##             "compara": nome do que está em uso, "elemento": id (em quem bate mais e menos), "texto": [[rótulo, texto]],
+##             "compara": nome do que está em uso, "elemento": id (em quem bate mais e menos), "forte": quanto bate mais, "texto": [[rótulo, texto]],
 ##             "visual": {...} (prévia 3D do personagem; {"vigia": nível} e {"obras": [modelos]} mostram o resto da vila), "aviso", "nota"}
 extends Control
 
@@ -796,7 +796,7 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	if niv.size() == 2:
 		f_niveis.add_child(Quadro.bolinhas(int(niv[0]), int(niv[1])))
 	f_niveis.visible = niv.size() == 2
-	_mostrar_elemento(String(f.get("elemento", "")))
+	_mostrar_elemento(String(f.get("elemento", "")), float(f.get("forte", Elementos.FORTE)))
 	_esvaziar(f_stats)
 	var com_barra := false
 	for s in f.get("stats", []):
@@ -885,12 +885,12 @@ static func _esvaziar(n: Node) -> void:
 
 
 ## Embaixo do nome, em quem a arma do elemento `el` bate mais e em quem rende menos, com os ícones de cada um.
-func _mostrar_elemento(el: String) -> void:
+func _mostrar_elemento(el: String, forte: float) -> void:
 	_esvaziar(f_elemento)
 	f_elemento.visible = el != ""
 	if el == "":
 		return
-	for l in [["+%d%% contra" % roundi((Elementos.FORTE - 1.0) * 100.0), Elementos.DADOS[el]["forte"], VERDE],
+	for l in [["+%d%% contra" % roundi((forte - 1.0) * 100.0), Elementos.DADOS[el]["forte"], VERDE],
 			["−%d%% contra" % roundi((1.0 - Elementos.FRACO) * 100.0), Elementos.resistem_a(el), VERMELHO]]:
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 4)

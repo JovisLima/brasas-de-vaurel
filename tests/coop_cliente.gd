@@ -339,6 +339,16 @@ func _run() -> void:
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_t): return s_t.kind == "torre" and s_t.nivel_torre == 2), 10.0), "o nível da torre chega no convidado")
+	# munição: o convidado vê o que há na torre e põe outra pela tela dela
+	var tor_c = get_tree().get_nodes_in_group("structures").filter(func(s_t): return s_t.kind == "torre")[0]
+	check(await ate(func(): return tor_c.mun_tipo == "raio" and tor_c.municao == 7, 10.0), "a munição da torre chega no convidado")
+	p.global_position = tor_c.global_position + Vector3(0, 0.5, 1.7)
+	await wait(0.8)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Torre-brasa", 10.0), "a tela da torre abre no convidado")
+	check(apertar("Carregar: Munição de gelo"), "o convidado põe munição de gelo")
+	check(await ate(func(): return tor_c.mun_tipo == "gelo" and tor_c.municao == 12 and int(Game.stock.get("mun_raio", 0)) == 7, 10.0), "a torre troca de munição e a de raio volta para o baú")
+	main.menu.close()
 	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele)
 	check(await ate(func(): return int(Game.mochila(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")

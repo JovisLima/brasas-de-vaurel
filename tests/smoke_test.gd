@@ -67,6 +67,15 @@ func check(cond: bool, what: String) -> void:
 		failures.append(what)
 
 
+## Aperta a opção do menu aberto que tem `trecho` no texto.
+func _press(trecho: String) -> bool:
+	for b in main.menu.list.get_children():
+		if b is Button and String(b.get_meta("rotulo", "")).contains(trecho) and not b.disabled:
+			b.pressed.emit()
+			return true
+	return false
+
+
 func _count_kind(kind: String) -> int:
 	var n := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -2560,8 +2569,21 @@ func _run() -> void:
 	main.melhorar(p)
 	Game.fragments = frag_ob
 	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
-	# conserto da torre com material (F), só quando está ferida
-	check(main._nearest_station(p) != tor_n, "torre inteira não pede conserto")
+	# munição (o resto está em municao_teste.tscn): o F abre a tela da torre e, sem munição, ela não atira
+	check(main._nearest_station(p) == tor_n and tor_n.municao == 30, "o F pega a torre, que nasce com 30 tiros")
+	Game.add("mun_gelo", 20)
+	await wait(0.1)
+	main.interact(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Torre-brasa" and _press("Carregar: Munição de gelo"), "pôr munição de gelo na torre")
+	check(tor_n.mun_tipo == "gelo" and tor_n.municao == 20 and Game.total("mun_comum") == 30, "a munição entra na torre e a que estava volta para o baú")
+	main.menu.close()
+	tor_n.definir_municao("comum", 0)
+	var en_seco = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 9.0))
+	await wait(1.2)
+	check(is_instance_valid(en_seco) and en_seco.health == en_seco.max_health, "torre sem munição não atira")
+	en_seco._remove()
+	tor_n.definir_municao("comum", 100)
+	# conserto da torre com material, na mesma tela
 	tor_n.health = tor_n.max_health * 0.5
 	var custo_t: Dictionary = main.custo_conserto_torre(tor_n)
 	check(int(custo_t["pedra"]) == 6 and int(custo_t["madeira"]) == 3, "metade da vida no nível 3 custa metade do conserto")
@@ -2569,7 +2591,7 @@ func _run() -> void:
 	check(main.avisos_obras.lista.any(func(a_t): return a_t["no"] == tor_n and a_t["conserto"] and a_t["pode"]), "martelo em cima da torre ferida")
 	var ped_t := Game.total("pedra")
 	main.menu.close()
-	check(main._nearest_station(p) == tor_n, "E perto da torre ferida é o conserto")
+	check(main._nearest_station(p) == tor_n, "F perto da torre ferida abre a tela dela")
 	main._consertar_torre(tor_n)
 	check(tor_n.health == tor_n.max_health and Game.total("pedra") == ped_t - 6, "conserto enche a vida da torre e gasta o material")
 	var en_tor = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 15.5))

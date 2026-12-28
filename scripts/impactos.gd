@@ -186,8 +186,8 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			# bola do cuspidor no convidado (enemy._spit): [onde cai, cor]
 			main.EnemyScript.desenhar_cuspe(main, pos, args[0], args[1])
 		"tiro_torre":
-			# tiro da torre-brasa no convidado (structure._shoot): [até onde, sem fogo]
-			preload("res://scripts/structure.gd").desenhar_tiro(main, pos, args[0], bool(args[1]))
+			# tiro da torre-brasa no convidado (structure._shoot): [até onde, sem fogo, munição]
+			preload("res://scripts/structure.gd").desenhar_tiro(main, pos, args[0], bool(args[1]), String(args[2]))
 		"armadilha":
 			# espinhos que subiram, no convidado (structure._trap_process): [id, alcance]
 			var arm = main.estruturas_rede.get(int(args[0]))

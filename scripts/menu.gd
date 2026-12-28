@@ -29,6 +29,7 @@ const CONVERSAS := {
 	# obras e lugares da vila: no medalhão vai a figura deles (o terceiro campo)
 	"Sino-Brasa": ["sino", "Sino-Brasa", "sino"],
 	"Muralha da vila": ["muralha", "Muralha", "arvore/vila_v9"],
+	"Torre-brasa": ["torre", "Torre-brasa", "torre_1"],
 	"Fogueira da Vila": ["fogueira", "Fogueira", "arvore/vila_v5"],
 	"Pira de Oferenda": ["pira", "Pira", "brasa"],
 	"Quadro de Pedidos": ["pedidos", "Pedidos", "mapa"],

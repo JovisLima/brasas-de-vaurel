@@ -68,6 +68,7 @@ const PedrasScript = preload("res://scripts/pedras.gd")
 const DestaquesScript = preload("res://scripts/destaques.gd")
 const PortaisScript = preload("res://scripts/portais.gd")
 const AvisosObrasScript = preload("res://scripts/avisos_obras.gd")
+const MunicaoScript = preload("res://scripts/municao.gd")
 const AcampSolidoScript = preload("res://scripts/acampamento_solido.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
 var pedras
@@ -474,6 +475,8 @@ var destaques
 var portais
 ## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
 var avisos_obras
+## Munição das torres-brasa: receitas do Ivo, tela da torre e avisos (municao.gd).
+var municao
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
 var marcos
 ## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
@@ -767,6 +770,10 @@ func _ready() -> void:
 	portais.main = self
 	add_child(portais)
 	portais.abrir_vista()
+	municao = MunicaoScript.new()
+	municao.name = "Municao"
+	municao.main = self
+	add_child(municao)
 	avisos_obras = AvisosObrasScript.new()
 	avisos_obras.name = "AvisosObras"
 	avisos_obras.main = self
@@ -3728,6 +3735,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	Fx.play("construir")
 	if not is_free:
 		diario.anotar(who, "obras", 1)
+		if kind == "torre":
+			hud.toast("Torre-brasa de pé, com %d tiros. O Ivo fabrica mais munição." % s.municao)
 	return true
 
 
@@ -3797,7 +3806,7 @@ func _nearest_station(who) -> Node3D:
 	for m in get_tree().get_nodes_in_group("muralha"):
 		stations.append(m)
 	for s in get_tree().get_nodes_in_group("structures"):
-		if torre_ferida(s):
+		if s.kind == "torre" and s.health > 0.0:
 			stations.append(s)
 	for v in get_tree().get_nodes_in_group("vigias"):
 		stations.append(v)
@@ -3874,8 +3883,8 @@ func interact(who) -> void:
 		return
 	if st != null and abrigo.dentro(st):
 		Fx.play_em("bate_porta", st.global_position + Vector3(0, 1.0, 0), -3.0, 0.05)
-	if torre_ferida(st):
-		_consertar_torre(st)
+	if e_torre(st):
+		municao.abrir(st)
 		return
 	if st != null and st.is_in_group("portoes") and st.caido():
 		_open_muralha()  # é ali que se conserta
@@ -3991,14 +4000,15 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var nivel: int = oficinas[dono]
 	var options: Array = []
 	if modo == "arma":
+		options = municao.opcoes_da_forja(who)
 		# comuns, raras e lendárias, nesta ordem
 		var armas: Array = []
 		for rar in GRUPO_DE:
-			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar)
+			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar and not Game.WEAPONS[k].get("oculta", false))
 		for id in armas:
-			if Game.WEAPONS[id].get("oculta", false):
-				continue
 			var o_a := _opcao_arma(who, id, nivel)
+			if id == armas[0]:
+				o_a["foco"] = true  # a munição vem antes na vitrine, mas é das armas que a loja trata primeiro
 			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
 			var rar_a := String(Game.WEAPONS[id].get("raridade", "comum"))
@@ -4961,8 +4971,8 @@ func _update_hud() -> void:
 		hud.set_prompt("F: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
 		hud.set_prompt("F: chamar Ivo Malho (está em casa, na chuva)" if abrigo.dentro(ivo) else "F: comprar armas com Ivo Malho")
-	elif torre_ferida(st):
-		hud.set_prompt("F: consertar a torre (%s)" % Game.cost_str(custo_conserto_torre(st)) + "  (%d%%)" % int(100.0 * st.health / st.max_health))
+	elif e_torre(st):
+		hud.set_prompt(municao.texto_prompt(st))
 	elif st != null and st.is_in_group("muralha"):
 		if st.portao:
 			if st.caido():
@@ -5150,6 +5160,9 @@ func _objetivo_normal() -> Array:
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
 	if livres > 0:
 		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte {arvore}." % [livres, "s" if livres > 1 else ""]]
+	var sem_tiro: Array = municao.objetivo()
+	if not sem_tiro.is_empty():
+		return sem_tiro
 	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level].duplicate() if bell.level < Game.BELL_LEVELS.size() else {}
 	if not prox_sino.is_empty():
 		prox_sino["custo"] = custo_vila(prox_sino["custo"])
@@ -5693,6 +5706,11 @@ func _apply_save(data: Dictionary) -> void:
 		s.nivel_torre = clampi(int(c.get("nivel", data.get("torres", 1))), 1, Game.TORRES.size())
 		s.bonus_dono = Dictionary(c.get("bonus", {})).duplicate()
 		s.de_bolso = bool(c.get("bolso", false))
+		if s.kind == "torre":
+			# salvamento de antes da munição: as torres voltam cheias da comum, para a vila não amanhecer sem defesa
+			municao.avisar_novidade = municao.avisar_novidade or not c.has("tiros")
+			s.mun_tipo = String(c.get("municao", "comum"))
+			s.municao = clampi(int(c.get("tiros", s.mun_max())), 0, s.mun_max())
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])
@@ -6491,9 +6509,13 @@ func custo_conserto() -> Dictionary:
 	return custo_vila(c)
 
 
+func e_torre(s) -> bool:
+	return s != null and s.is_in_group("structures") and s.kind == "torre" and s.health > 0.0
+
+
 ## Torre estragada o bastante para o conserto (o mesmo limite do martelo em cima dela).
 func torre_ferida(s) -> bool:
-	return s != null and s.is_in_group("structures") and s.kind == "torre" and s.health > 0.0 and avisos_obras.estragado(s)
+	return e_torre(s) and avisos_obras.estragado(s)
 
 
 ## Conserto de uma torre: conforme o nível e o quanto falta de vida (e os jogadores).
@@ -6505,8 +6527,11 @@ func custo_conserto_torre(s) -> Dictionary:
 	return custo_vila(c)
 
 
-## E perto de uma torre ferida: a vida dela volta inteira.
+## O conserto na tela da torre (municao.abrir): a vida dela volta inteira.
 func _consertar_torre(s) -> void:
+	if not is_instance_valid(s) or s.health <= 0.0:
+		hud.toast("A torre caiu.")
+		return
 	var custo := custo_conserto_torre(s)
 	if not Game.pay_cost(custo):
 		hud.toast("Falta material: %s." % Game.cost_str(custo))
@@ -6539,8 +6564,7 @@ func _repair_muralha() -> void:
 
 func _build_on_base(who, base) -> void:
 	var dir: Vector3 = base.global_position.normalized()
-	if try_build("torre", base.global_position, dir, who):
-		hud.toast("Torre-brasa erguida ao lado do portão.")
+	try_build("torre", base.global_position, dir, who)
 
 
 ## As bases somem enquanto há uma torre em cima; o terreno parado some quando a produtora é ativada.
@@ -6646,6 +6670,7 @@ func _dia_1() -> void:
 
 func _retomada(meio: bool) -> void:
 	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if meio else ""], 4.0)
+	municao.contar_novidade()
 
 
 ## O Sino-Brasa toca e a partida começa, na tela de todos ao mesmo tempo, com a câmera nele. De noite (temporada salva
@@ -7086,7 +7111,7 @@ func foto_lenta() -> Dictionary:
 		port.append([g.level, g.aberto])
 	var est: Array = []
 	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"):
-		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health, float(s.get("extinguished_left") if s.get("extinguished_left") != null else 0.0) > 0.0])
+		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health, float(s.get("extinguished_left") if s.get("extinguished_left") != null else 0.0) > 0.0, s.mun_tipo, s.municao])
 	var rec: Array = []
 	for r in get_tree().get_nodes_in_group("recursos"):
 		rec.append(r.hits_left)
@@ -7510,6 +7535,8 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			n.max_health = float(d[6])
 		if d.size() > 7 and n.kind == "torre":
 			n.mostrar_apagada(bool(d[7]))
+		if d.size() > 9 and n.kind == "torre":
+			n.definir_municao(String(d[8]), int(d[9]))
 		var vida := float(d[4])
 		if vida < n.health - 0.5 - incendios.perda_por_foto(n):
 			n.mostrar_golpe()
