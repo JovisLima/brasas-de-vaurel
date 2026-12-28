@@ -323,26 +323,6 @@ func _basico() -> GDScript:
 	return _vfx_basico
 
 
-var _macia: GradientTexture2D
-
-
-func _textura_macia() -> GradientTexture2D:
-	if _macia != null:
-		return _macia
-	_macia = GradientTexture2D.new()
-	_macia.fill = GradientTexture2D.FILL_RADIAL
-	_macia.fill_from = Vector2(0.5, 0.5)
-	_macia.fill_to = Vector2(1.0, 0.5)
-	_macia.width = 64
-	_macia.height = 64
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.5, Color(1, 1, 1, 0.55))
-	_macia.gradient = g
-	return _macia
-
-
 ## Algo ou alguém que some ou aparece: pó do chão, fumaça, cinza e brasas. Até 0,6 é só o pó do chão.
 func smoke(pos: Vector3, scale_factor: float = 1.0) -> void:
 	_basico().fumaca(_scene(), pos, scale_factor)
