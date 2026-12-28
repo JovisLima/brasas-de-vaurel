@@ -1102,10 +1102,10 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
 			Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.0), 0.0)
 			# o totem da terra guarda a entrada
-			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0)
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0, 0)
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 1.0
-				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0)
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0, 0)
 			_saque(raiz, rng, n_tam, raio - 3.0)
 		"circulo":
 			# pedras em pé em roda (as de cada terra), fogo roxo de névoa no meio
@@ -1119,7 +1119,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 					Tripo.tom(em_pe, 1.0, Color(2.0, 1.9, 1.9))  # o obelisco negro sumia no chão escuro
 			# laje redonda de pedras (kit do Meshy) e o fogo de névoa pintado em cima
 			Tripo.objeto(raiz, "kit_disco_pedra", Vector3(3.6, 0, 3.6), rng.randf() * TAU)
-			Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))
+			Fx.fogo(raiz, Vector3(0, 0.5, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))
 			_luz(raiz, Color(0.65, 0.5, 1.0), 2.0, 11.0)
 			_estacas(raiz, rng, 2 + n_tam, 9.0, 11.0)
 		"brasa":
@@ -1167,9 +1167,10 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_luz(raiz, Color(1.0, 0.6, 0.3), 1.6, 9.0)
 			Tripo.objeto(raiz, "ag_barraca", Vector3(3.6, 0, 0), PI * 0.5).position += Vector3(-3.6, 0, -2.4)
 			Tripo.objeto(raiz, "ag_caixotes", Vector3(2.0, 0, 0), PI * 0.3).position += Vector3(-2.8, 0, 3.0)
+			# os sacos de dormir enrolados ficam junto da barraca (o arquivo se chama "muro de gelo", mas é a trouxa do kit)
+			Tripo.objeto(raiz, "ag_muro_gelo", Vector3(1.0, 0, 0), PI * 0.42).position += Vector3(-3.1, 0, 0.35)
 			for i in 1 + n_tam:
-				var a := PI * 0.75 + i * 0.6
-				Tripo.objeto(raiz, "ag_muro_gelo", Vector3(3.2, 0, 0), -a + PI / 2.0).position += Vector3(cos(a), 0, sin(a)) * 10.0
+				_muro_de_gelo(raiz, PI * 0.75 + i * 0.6, 10.0, i)
 			# a luz azulada das runas no gelo
 			_luz(raiz, Color(0.5, 0.8, 1.0), 1.0, 12.0)
 			for i in 2 + n_tam:
@@ -1194,8 +1195,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 0.6
 				var tp := Vector3(cos(a), 0, sin(a)) * 6.0
-				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0)
-			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI)
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0, 0)  # 0: malha cheia, a leve perde a entrada
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI, 0)
 			_saque(raiz, rng, n_tam, 4.0)
 			_estacas(raiz, rng, 2 + n_tam * 2, 8.0, 10.0)
 			if tam == "grande":
@@ -1214,6 +1215,23 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 		if c is Node3D and (c as Node3D).position.length() > 1.5:
 			var g: Vector3 = (c as Node3D).global_position
 			(c as Node3D).position.y += main.altura(g) - raiz.global_position.y
+
+
+## Trecho de muro do santuário da Geleira, na direção `a` do meio: três blocos de gelo com neve em cima, juntos e em
+## alturas diferentes. Um nó só, para os blocos não se separarem quando o acampamento abre (ABRE); enterrado um pouco
+## porque o chão ali não é plano.
+func _muro_de_gelo(raiz: Node3D, a: float, dist: float, i: int) -> void:
+	var no := Node3D.new()
+	no.name = "MuroDeGelo%d" % i
+	raiz.add_child(no)
+	no.position = Vector3(cos(a) * dist, -0.25, sin(a) * dist)
+	no.rotation.y = -a + PI / 2.0
+	for k in 3:
+		# altura e lado virado para fora trocam de bloco para bloco e de muro para muro
+		var alto: float = [1.55, 2.0, 1.4][(k + i) % 3]
+		var torto: float = [0.09, -0.05, 0.07][k]
+		var b := Tripo.objeto(no, "rec_bloco_gelo", Vector3(1.22, alto, 1.15), PI / 2.0 * (k + i * 2) + torto, 1500)
+		b.position += Vector3((k - 1) * 1.1, 0, torto)
 
 
 ## Acampamento do Campo de Cinzas (kit acampss.fbx): cerca de estacas com espinhos em roda (no forte, com
@@ -1256,8 +1274,14 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 		if i % 2 == 0:
 			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.5, 7.5) * k, 0), -a - PI / 2.0, 3000).position += p
 		else:
-			Tripo.objeto(raiz, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), -a - PI / 2.0, 3000).position += p
-			Fx.fogo(raiz, p + Vector3(0, 3.0 * k, 0) - p.normalized() * 0.6, 0.8, false, 4.0, Color(1.0, 0.5, 0.15))
+			# pilar e fogo num nó só: cada filho da raiz pousa no relevo do lugar dele, e a chama saía da bacia na encosta
+			var pilar := Node3D.new()
+			raiz.add_child(pilar)
+			pilar.position = p
+			pilar.rotation.y = -a - PI / 2.0
+			Tripo.objeto(pilar, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), 0.0, 3100)
+			# a bacia fica na frente do pilar, virada para o meio (medida na malha)
+			Fx.fogo(pilar, Vector3(0.04, 0.549, 0.155) * 4.6 * k + Vector3(0, 0.07, 0), 0.75, false, 4.0, Color(1.0, 0.5, 0.15))
 	for i in 1 + n_tam / 2:
 		var a := rng.randf() * TAU
 		Tripo.objeto(raiz, "cz_pedra_correntes", Vector3(0, 2.8 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * (raio - 4.5)
@@ -1337,12 +1361,12 @@ func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
 	n.set_meta("i", i)
 	n.hit_radius = 2.0
 	# pilar do Tripo com o braseiro no alto (o fogo acende por cima dele)
-	Tripo.peca(n, "are_pilar_brasa", 3.4, Vector3.ZERO, float(i))
+	Tripo.peca(n, "are_pilar_brasa", 3.138, Vector3.ZERO, float(i))
 	var fogo := Node3D.new()
 	fogo.name = "Fogo"
 	n.add_child(fogo)
 	# chama pintada e animada no braseiro (antes eram três cones lisos)
-	Fx.fogo(fogo, Vector3(0, 3.45, 0), 1.0)
+	Fx.fogo(fogo, Vector3(0.116, 2.98, 0).rotated(Vector3.UP, float(i)), 1.1)
 	var luz := OmniLight3D.new()
 	luz.name = "Luz"
 	luz.light_color = Color(1.0, 0.55, 0.25)
@@ -1422,15 +1446,18 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8) - Vector3(0, 0.1, 0)
 		if i == 4:
 			continue  # a saída, ao sul
-		Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)
-		if i % 4 == 2:
+		if i % 4 != 2:
+			Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)
+		else:
+			# pilar com bacia: a tocha precisa de onde arder (boiava ao lado da coluna do sino)
+			Tripo.peca(chao, "are_pilar_brasa", 3.9, pos, -a + PI / 2.0)
 			var luz := OmniLight3D.new()
 			luz.light_color = cor
 			luz.light_energy = 2.0
 			luz.omni_range = 14.0
 			luz.position = pos * 0.9 + Vector3(0, 4.0, 0)
 			chao.add_child(luz)
-			Fx.fogo(chao, pos * 0.95 + Vector3(0, 3.3, 0), 1.0, false, 6.0, cor)
+			Fx.fogo(chao, pos + Vector3(0.14, 3.7, 0).rotated(Vector3.UP, -a + PI / 2.0), 1.3, false, 6.0, cor)
 	for i in 28:
 		var a := TAU * i / 28.0
 		var parede := BoxShape3D.new()

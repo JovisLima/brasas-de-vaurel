@@ -25,12 +25,12 @@ func _ready() -> void:
 		fire.light_color = Color(1.0, 0.5, 0.2)
 		fire.omni_range = 6.0
 		fire.light_energy = 1.5
-		fire.position = Vector3(0, 1.6, 0)
+		fire.position = Vector3(0, 1.4, 0)
 		add_child(fire)
 		Util.sign_label(self, "Forja  (F)", Vector3(0, 3.9, 0))
-		Fx.embers(self, Vector3(-0.2, 1.2, 0), 0.5, 10)
-		# fogo da fornalha
-		Fx.fogo(self, Vector3(-0.2, 0.95, 0.55), 0.75)
+		# fogo da fornalha: sai pela boca dela (soleira a 0,88 m, vão de 0,5 m), mais largo que alto
+		Fx.embers(self, Vector3(0, 1.05, -0.35), 0.2, 10)
+		Fx.fogo(self, Vector3(-0.02, 0.91, -0.46), 0.42).scale.x = 1.5
 	elif kind == "bau_vila":
 		# Baú da Vila: o estoque da partida inteira, em quadradinhos (inventario.gd). No coop é de todos.
 		shape.size = Vector3(1.7, 1.3, 1.2)
@@ -124,6 +124,6 @@ func set_oficina(n: int) -> void:
 		Tripo.peca(melhorias, "pr_bancada", 0.9, Vector3(2.4, 0, 0.6), -0.6)
 	if n >= 3:
 		# braseiro de brasa viva
-		Tripo.peca(melhorias, "pr_fogareiro", 0.8, Vector3(-2.6, 0, -0.6), 0.3)
-		Fx.embers(melhorias, Vector3(-2.6, 0.8, -0.6), 0.3, 10)
-		Fx.fogo(melhorias, Vector3(-2.6, 0.7, -0.6), 0.6, true, 5.0)
+		Tripo.peca(melhorias, "pr_fogareiro", 0.551, Vector3(-2.6, 0, -0.6), 0.3)
+		Fx.embers(melhorias, Vector3(-2.6, 0.6, -0.6), 0.2, 10)
+		Fx.fogo(melhorias, Vector3(-2.6, 0.5, -0.6), 0.65, true, 5.0)

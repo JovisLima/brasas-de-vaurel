@@ -169,10 +169,28 @@ func _subir(pe: Vector3, dir: Vector3, alto: float, nome: String) -> bool:
 		if pasta != "":
 			await _filmar(dir)
 	if not chegou:
+		var cerca := _cerca(dir)
+		if cerca != "":
+			print("%s: parou na cerca do alto (%s), como deve ser, em %s" % [nome, cerca, pl.global_position.snapped(Vector3.ONE * 0.1)])
+			return true
 		print("   saiu de ", pe, " para ", dir, " ", pl._saiu_por, " sem ", pl._escala_sem)
 	print("%s: %s em %.1f s, escalando %.1f s, %d trocas, em %s (y %.1f, alvo %.1f)" % [nome, "chegou" if chegou else "NÃO CHEGOU", t, escalou / 60.0, trocas,
 		pl.global_position.snapped(Vector3.ONE * 0.1), pl.global_position.y, alto])
 	return chegou
+
+
+## O que segura o jogador lá em cima é uma cerca, como a paliçada de um acampamento? Cerca não se escala.
+func _cerca(dir: Vector3) -> String:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = pl._capsula_escala()
+	q.collision_mask = pl.collision_mask & ~32
+	q.exclude = [pl.get_rid()]
+	for alto in [0.9, 1.3]:
+		q.transform.origin = pl.global_position + Vector3(0, alto, 0) + dir * 0.5
+		for c in pl.get_world_3d().direct_space_state.intersect_shape(q, 8):
+			if not pl._da_para_escalar(c["collider"]):
+				return String((c["collider"] as Node).name)
+	return ""
 
 
 func _andar(dir: Vector3) -> void:

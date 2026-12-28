@@ -136,7 +136,6 @@ func _process_modification() -> void:
 		var coxa: float = (_rp[l + "Leg"] - _rp[l + "UpLeg"]).length()
 		var canela: float = (_rp[l + "Foot"] - _rp[l + "Leg"]).length()
 		var j := _ik(raiz, pe, coxa, canela, frente)
-		_apontar(sk, l + "UpLeg", l + "Leg", j[0] - raiz, frente, Vector3.FORWARD)
-		_apontar(sk, l + "Leg", l + "Foot", j[1] - j[0], frente, Vector3.FORWARD)
+		_por_membro(sk, [l + "UpLeg", l + "Leg", l + "Foot"], raiz, j, frente, Vector3.FORWARD)
 		_por(sk, l + "Foot", b * _rb[l + "Foot"])
 		_por(sk, l + "ToeBase", b * _rb[l + "ToeBase"])

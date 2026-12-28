@@ -4,8 +4,6 @@
 extends "res://scripts/pose_oficio.gd"
 
 const Flecha = preload("res://scripts/flecha_fogo.gd")
-const Equipamento = preload("res://scripts/equipamento.gd")
-const Vista = preload("res://scripts/vista.gd")
 ## Momentos de cada flechada (s): pano aceso, corda solta e fim.
 const ACENDE := 0.34
 const SOLTA := 1.1
