@@ -90,8 +90,7 @@ func _rodar(pedidos: Array) -> void:
 			_nos = {"conj_puxa": 1.0} if g == "r_puxa" else {}
 			for golpe in ([g] if poder else _golpes(arma, g)):
 				await _um(arma, golpe, poder)
-	print("PALCO FIM")
-	get_tree().quit()
+	_sair()
 
 
 func _um(arma: String, g: String, poder: bool) -> void:

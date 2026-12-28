@@ -36,7 +36,8 @@ void fragment() {
 	float quente = smoothstep(0.55, 1.0, luz * auge * 1.15);
 	vec3 cor = mix(cor_luz, cor_miolo, quente);
 	float some = 1.0 - smoothstep(dura * 0.6, dura * 1.6, t);
-	float escuro = escurece * smoothstep(0.02, 0.5, cai + (risco - 0.5) * 0.4) * some * 0.7;
+	// os riscos passam da roda: apagam antes da beira do quadro, que os cortaria em linha reta
+	float escuro = escurece * smoothstep(0.02, 0.5, cai + (risco - 0.5) * 0.4) * (1.0 - smoothstep(0.72, 1.0, d)) * some * 0.7;
 	float pinta = min(tinge * luz * auge * 0.75, 0.8);
 	ALBEDO = cor * luz * auge * brilho * 0.8 * (1.0 - 0.75 * tinge) + cor_borda * 0.35 * escuro + cor_luz * pinta;
 	ALPHA = clamp(escuro + pinta, 0.0, 1.0);
