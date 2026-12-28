@@ -11,6 +11,7 @@ const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const AsasAbertas := preload("res://scripts/asas_abertas.gd")
 const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const PatasVivas := preload("res://scripts/patas_vivas.gd")
+const PesVivos := preload("res://scripts/pes_vivos.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
@@ -57,11 +58,13 @@ const TIPOS := {
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
 		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
 		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
+	# Eco-de-Pedra: gigante de lajes do cânion, com um arco de pedra nas costas e a brasa na fenda delas. Corpo e clipes de
+	# tools/blender/chefes (corpo_eco.py, rig_eco.py) e golpes_eco.py. "pes": a bola do pé e o calcanhar do lado "d", em descanso
+	"eco": {"arquivo": "col_eco", "marcha": Vector2(0.173, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+		"ritmo": 3.0, "olhos": 3, "forca_olhos": 2.6, "contraluz": 0.14, "pesado": true,
+		"brasa": Vector3(0.0, 0.68, -0.2), "brasa_pintada": true, "brasa_osso": "peito", "luz_furia": Vector3(0.0, 0.6, 0.05), "luz_osso": "peito", "cor_furia": Color(1.0, 0.42, 0.14), "furia_forca": 0.7,
+		"pes": [Vector3(0.172, 0.0, 0.085), Vector3(0.145, 0.0, -0.09)]},
 	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"eco": {"clarear": 0.6, "tinta": Color(0.84, 0.62, 0.38, 0.8), "arquivo": "col_eco", "marcha": Vector2(0.257, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
-		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.2, 0.66),
-		"balanco_braco": 0.25, "quadril": 0.3, "passo": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 2.5,
-		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.12)},
 	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.343, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
@@ -293,7 +296,7 @@ var _ap: AnimationPlayer
 var _acao_rig := ""
 ## Golpes da cintura para cima, com as pernas andando (colossos). Criado no primeiro golpe.
 var _por_cima: SkeletonModifier3D
-## Patas que pisam no mapa (scripts/patas_vivas.gd), em quem tem "patas".
+## Patas ou pés que pisam no mapa (scripts/patas_vivas.gd em quem tem "patas", scripts/pes_vivos.gd em quem tem "pes").
 var patas: SkeletonModifier3D
 ## Golpe de corpo inteiro tocando (golpe_inteiro): quanto falta para ele poder sair andando e para destravar.
 var _inteiro := false
@@ -347,7 +350,7 @@ static func criar(parent: Node3D, k: String, escala: float, tempo_preparo: float
 	n.kind = k
 	n._d = dados(k)
 	n.altura = float(n._d["altura"]) * escala
-	n.cor_furia = n._d.get("cor_brilho", Color.WHITE)
+	n.cor_furia = n._d.get("cor_furia", n._d.get("cor_brilho", Color.WHITE))
 	n.preparo = tempo_preparo
 	n.name = "Tripo_" + k
 	parent.add_child(n)
@@ -398,8 +401,12 @@ func _montar() -> void:
 		_chamine(_d["chamine"])
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
-	if _d.has("patas") and _ap != null and malha != null and not Vista.em_previa(self):
-		patas = PatasVivas.prender(malha.get_node(malha.skeleton) as Skeleton3D, "corpo", _d["patas"])
+	if _ap != null and malha != null and not Vista.em_previa(self):
+		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
+		if _d.has("patas"):
+			patas = PatasVivas.prender(esq, "corpo", _d["patas"])
+		elif _d.has("pes"):
+			patas = PesVivos.prender_pes(esq, _d["pes"][0], _d["pes"][1])
 	if _d.get("brasa") != null:
 		# a brasa fica nas costas: a luz dela mostra de longe onde bater
 		_luz = OmniLight3D.new()
@@ -711,13 +718,15 @@ func _process(delta: float) -> void:
 		if _luz != null:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 		if _luz_furia != null:
-			_luz_furia.light_energy = _furia * (5.0 + 1.2 * sin(_t * 5.0) + 0.8 * sin(_t * 13.0))
+			_luz_furia.light_energy = _furia * float(_d.get("furia_forca", 1.0)) * (5.0 + 1.2 * sin(_t * 5.0) + 0.8 * sin(_t * 13.0))
 		if malha != null:
 			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
 		if _rachada != _rachada_quer:
 			_abrir_fendas(delta)
 		if _inteiro:
 			_cuidar_do_golpe(delta)
+		if patas != null:
+			patas.golpe = _acao_rig != ""
 		if _d.has("marcha"):
 			_acertar_passada(delta)
 		if not _gestos.is_empty():

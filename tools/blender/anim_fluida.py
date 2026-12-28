@@ -440,11 +440,12 @@ def esq_ponta_repouso(esq, n):
     return esq.rep[n] @ Vector((0, esq.comp[n], 0))
 
 
-def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True, antes=None, chao=None, rente=False):
+def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True, antes=None, chao=None, rente=False, fim=None):
     """Como rig_lib.amostrar, com pés presos e molas.
     pes(t) -> ({pé: desvio ou None (solto)}, {pé: inclinação da sola}); None = todos parados no lugar.
     antes(po, t): acerto na pose pronta, antes de prender os pés (cabeça até o chão).
-    chao: {membro: folga}, o que não pode entrar no chão (levantar); rente: nem a barriga e os cotovelos (erguer)."""
+    chao: {membro: folga}, o que não pode entrar no chão (levantar); rente: nem a barriga e os cotovelos (erguer).
+    fim(poses): última palavra sobre o clipe pronto (as pedras do Eco que desabam)."""
     esq = esq or Esqueleto(arm)
     poses = []
     for f in range(quadros + 1):
@@ -468,6 +469,11 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
         levantar(esq, Pele(arm, esq), poses, chao, laco)
     if nome == "morrer" and cai:
         assentar(arm, esq, poses)
+    if hasattr(esq, "acabar"):  # o que segue o corpo pronto (o monte do ombro do Eco atrás do braço)
+        for po in poses:
+            esq.acabar(po)
+    if fim:
+        fim(poses)
     act = bpy.data.actions.new(nome)
     if arm.animation_data is None:
         arm.animation_data_create()

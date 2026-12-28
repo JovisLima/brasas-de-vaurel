@@ -2142,11 +2142,11 @@ msgstr "The shell absorbs damage until it cracks. Heavy blows crack it faster, a
 msgid "Eco-de-Pedra"
 msgstr "Stone Echo"
 
-msgid "Gigante de rocha da Garganta dos Ecos. Os paredões do cânion repetem tudo, e ele aprendeu a gritar de volta: cada rugido dele ainda ecoa nas pedras dias depois."
-msgstr "Rock giant of the Echo Gorge. The canyon walls repeat everything, and it learned to shout back: each of its roars still echoes in the stones days later."
+msgid "Gigante de rocha da Garganta dos Ecos, com um arco do cânion nas costas e pinheiros que ainda crescem nele. Os paredões repetem tudo, e ele aprendeu a gritar de volta: cada rugido ainda ecoa nas pedras dias depois."
+msgstr "Rock giant of the Echo Gorge, with a canyon arch on its back and pines still growing on it. The walls repeat everything, and it learned to shout back: each roar still echoes in the stones days later."
 
-msgid "Saia dos círculos no chão: é onde os pedregulhos dele caem. Quando ele parar para puxar o ar, acerte as costas dele: o rugido volta para dentro e ele fica tonto, levando dano em dobro."
-msgstr "Get out of the circles on the ground: that's where its boulders land. When it stops to draw breath, hit its back: the roar goes back inside and it gets dizzy, taking double damage."
+msgid "Saia dos círculos no chão: é onde os pedregulhos dele caem. Quando ele parar para puxar o ar, acerte a fenda acesa nas costas dele: o rugido volta para dentro e ele fica tonto, levando dano em dobro."
+msgstr "Get out of the circles on the ground: that's where its boulders land. When it stops to draw breath, hit the glowing cleft in its back: the roar goes back inside and it gets dizzy, taking double damage."
 
 msgid "Mãe-Lodo"
 msgstr "Mudmother"

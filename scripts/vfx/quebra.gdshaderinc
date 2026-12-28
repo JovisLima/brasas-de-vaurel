@@ -17,6 +17,7 @@ uniform vec3 quebra_vai = vec3(2.0, 1.0, 2.0);  // para fora e para cima (m/s), 
 uniform vec3 quebra_tomba = vec3(0.0);   // m/s por metro de altura: o corpo cai para um lado, como uma torre
 uniform float quebra_grosso = 0.36;      // quanto a beira do bloco entra no corpo, em blocos; perto de 0 = chapa oca
 uniform float quebra_some = 3.2;         // s em que os blocos começam a afundar
+uniform float quebra_mingua = 0.0;       // s que a casca de um bloco solto leva para encolher sobre a pedra maciça e sumir; 0 = ela fica
 uniform float quebra_calor = 0.0;        // brilho nas rachas e por dentro
 uniform float quebra_esfria = 1.2;       // s que ele leva para apagar
 uniform vec3 quebra_cor : source_color = vec3(1.0, 0.4, 0.1);
@@ -135,6 +136,9 @@ void partir(inout vec3 v, inout vec3 n, mat4 modelo, out vec3 lugar, out float s
 	vec3 lado = p - meio;
 	lado -= nm * dot(lado, nm);
 	nm = normalize(nm + lado / max(0.05, length(lado)) * longe * 1.5 * fecha);
+	if (quebra_mingua > 0.0) {
+		p = mix(p, meio, smoothstep(0.12, 1.0, ida / (quebra_mingua * (0.7 + 0.6 * r.y))));
+	}
 	vec3 eixo;
 	float ang;
 	p = _voo(p, meio, r, ida, eixo, ang);

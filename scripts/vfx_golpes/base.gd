@@ -252,8 +252,9 @@ class Cena extends RefCounted:
 		t.tween_method(func(v: float) -> void: pele(nome, v), de, ate, dura).set_trans(jeito).set_ease(Tween.EASE_IN_OUT)
 
 	## O corpo racha a partir de `t` s e vira blocos de `tam` m. `op`: os uniforms quebra_* sem o prefixo ("de", "corre",
-	## "racha", "acaso", "vai", "tomba", "some", "calor", "esfria", "cor", "grosso"), "dentro" (Color do avesso da casca) e
-	## "miolo" (Dictionary: "cor_a"/"cor_b" das pedras de dentro, "materia"; {} = as da paleta). Sem "miolo", é oco.
+	## "racha", "acaso", "vai", "tomba", "some", "calor", "esfria", "cor", "grosso", "mingua"), "dentro" (Color do avesso da
+	## casca) e "miolo" (Dictionary: "cor_a"/"cor_b" das pedras de dentro, "materia", "achata" = quanto elas são baixas; {} = as
+	## da paleta). Sem "miolo", é oco.
 	func quebra(t: float, tam: float, op: Dictionary = {}) -> void:
 		var some := float(op.get("some", 3.2))
 		if op.has("miolo"):
@@ -285,12 +286,13 @@ class Cena extends RefCounted:
 			var n := pts.size() / 5
 			var mm := Malhas._multi(Malhas._malha("pedregulho"), maxi(40, n / 2) if C.baixa() else n)
 			var esc := esq.global_transform.basis.get_scale().x
+			var chato := float(op.get("achata", 1.0))
 			for i in mm.instance_count:
 				var o := esq.find_bone(dado["ossos"][int(pts[i * 5])])
 				var p := esq.global_transform * esq.get_bone_global_pose(o) * Vector3(pts[i * 5 + 1], pts[i * 5 + 2], pts[i * 5 + 3])
 				var r := float(pts[i * 5 + 4]) * esc
 				var giro := Basis(Quaternion.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU)))
-				mm.set_instance_transform(i, Transform3D(giro * Basis.from_scale(Vector3(randf_range(0.85, 1.2), randf_range(0.85, 1.1), randf_range(0.85, 1.2)) * r), p))
+				mm.set_instance_transform(i, Transform3D(giro * Basis.from_scale(Vector3(randf_range(0.85, 1.2), randf_range(0.85, 1.1) * chato, randf_range(0.85, 1.2)) * r), p))
 				mm.set_instance_custom_data(i, Color(randf(), 0, 0))
 			var no := Malhas._no_multi(mundo, mm, m, AABB(chefe.global_position - Vector3(25, 10, 25), Vector3(50, 40, 50)))
 			no.name = "Miolos"
@@ -387,7 +389,10 @@ class EntreMaos extends Node3D:
 			queue_free()
 			return
 		var a := cena.osso(um)
-		var p := a.origin + a.basis.y * ao_longo if outro == "" else (a.origin + cena.osso(outro).origin) * 0.5
+		var p := a.origin + a.basis.y * ao_longo
+		if outro != "":
+			var b := cena.osso(outro)
+			p = (p + b.origin + b.basis.y * ao_longo) * 0.5
 		global_position = p + Vector3(0, acima, 0)
 		rotation.y = cena.chefe.visual.rotation.y
 

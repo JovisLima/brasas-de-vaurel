@@ -108,7 +108,7 @@ class Pes extends RefCounted:
 	var vel := 0.0
 	var lado := 0
 	var cb: Callable
-	var patas: Node              # patas_vivas.gd: avisa cada toque
+	var patas: Node              # patas_vivas.gd ou pes_vivos.gd: avisa cada toque
 	var pancada := -9.0          # quando soou a última pancada, o último toque leve e a última poeira das patas
 	var toque := -9.0
 	var poeira := -9.0
@@ -259,7 +259,7 @@ func _seguir(quem: Node3D, colosso: String) -> void:
 		return
 	if modelo.get("patas") != null:
 		p.patas = modelo.patas
-		p.cb = _pata.bind(id)
+		p.cb = (_pe if p.patas.has_method("aponta") else _pata).bind(id)
 		p.patas.pisou.connect(p.cb)
 		return
 	var pares := [["LeftFoot", "LeftToeBase"], ["RightFoot", "RightToeBase"]] if colosso == "" else [["pe_e", ""], ["pe_d", ""]]
@@ -438,6 +438,20 @@ func _pata(onde: Vector3, qual: int, id: int) -> void:
 		_levantar(onde, _frente(p), tipo, 2.4, 0.7)
 
 
+## Um pé de colosso de duas pernas pousou (pes_vivos.gd). Virando depressa ele troca os pés sem parar: a pancada funda tem
+## descanso, a marca não.
+func _pe(onde: Vector3, qual: int, id: int) -> void:
+	var p: Pes = _pes.get(id)
+	if p == null or not is_instance_valid(p.quem) or not _vale(p):
+		return
+	var forte := _t - p.pancada > 0.45
+	if forte:
+		p.pancada = _t
+	else:
+		VfxGolpes.toque(main, p.colosso, onde)
+	_marcar(p, onde, p.patas.aponta(qual), qual, int(COLOSSOS[p.colosso][0]), forte)
+
+
 # ---------------------------------------------------------------- o chão
 
 ## Tipo de chão que guarda marca neste ponto, ou -1 (pedra, grama, madeira, água, estrada calçada ou de gelo).
@@ -460,10 +474,11 @@ func tipo_em(pos: Vector3, colosso: bool = false) -> int:
 	return TERRA if colosso else -1
 
 
-func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> void:
+func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int, forte: bool = true) -> void:
 	var colosso := p.colosso != ""
 	if colosso:
-		VfxGolpes.passo(main, p.colosso, pos)
+		if forte:
+			VfxGolpes.passo(main, p.colosso, pos)
 		var ponte := _ponte(p, pos)
 		if ponte != null:
 			ponte.pisada(pos)  # na laje não fica marca: ela acende
