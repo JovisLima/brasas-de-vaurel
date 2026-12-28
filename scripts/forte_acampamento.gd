@@ -38,8 +38,8 @@ const PORTAL_LARGURA := 10.0
 ## Passagem entre as duas torres de pedra do portal (m) e onde fica o meio dela (ao longo do muro).
 const PORTAL_VAO := 1.7
 const PORTAL_MEIO := 0.2
-## Altura da passarela do portal (m), onde ficam os dois fogos de cima.
-const ALTURA_PASSARELA := 3.35
+## Altura do piso de tábuas da passarela do portal (m), onde ficam os dois braseiros de cima.
+const ALTURA_PASSARELA := 3.07
 ## As peças afundam um pouco no chão (o relevo não é plano).
 const AFUNDA := 0.25
 ## Quanto as caixas de colisão descem abaixo do pé da peça (m).
@@ -110,17 +110,14 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 		var p_torre := Vector3(raio, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
 		_caixa(main, corpo, "Portal_%s" % ("E" if lado < 0.0 else "D"), p_torre, COL_PORTAL_TORRE, g)
 		_caixa(main, corpo, "PortalAla_%s" % ("E" if lado < 0.0 else "D"), Vector3(raio, 0, lado * 4.2), Vector3(1.6, 2.4, 0.7), g)
-		# braseiros no pé do portal, por dentro, e fogo nos dois braseiros da passarela
+		# braseiros no pé do portal, por dentro
 		var p_bras := Vector3(raio - 2.6, 0, lado * 2.3)
 		var b := _peca(main, raiz, "acf_braseiro", p_bras, g)
 		_fogo(raiz, b, Vector3(0, 0.62, 0), 0.75, LUZ_BRASEIRO, "LuzBraseiro%s" % ("E" if lado < 0.0 else "D"))
-		# fogo em cima das duas torres de pedra (na passarela)
-		var topo := Vector3(raio - 0.9, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
-		var t := Node3D.new()
-		raiz.add_child(t)
-		t.position = topo
-		t.position.y = _y(main, raiz, topo) - AFUNDA + ALTURA_PASSARELA
-		Fx.fogo(t, Vector3.ZERO, 0.8, false)
+		# e um em cima de cada torre de pedra, no piso da passarela
+		var alto := _peca(main, raiz, "acf_braseiro", p_portal + Vector3(0.55, 0, lado * 2.0), g)
+		alto.position.y = _y(main, raiz, p_portal) - AFUNDA + ALTURA_PASSARELA
+		Fx.fogo(alto, Vector3(0, 0.62, 0), 0.75, false)
 		# estandartes do lado de fora, nas torres do portal
 		var est := Tripo.peca(raiz, "acp_estandarte", 3.4, Vector3(raio + 1.6, 0, lado * 4.6), g + PI, 1500)
 		est.position.y = _y(main, raiz, est.position) - AFUNDA
@@ -210,12 +207,12 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	_peca(main, raiz, "acf_bancada", pf + frente * 2.2 + lado_f * 1.5, gf)
 	_peca(main, raiz, "acf_rack_armas", pf + lado_f * 3.2 + frente * 0.6, gf - PI / 2.0)
 	_peca(main, raiz, "acf_banco", pf + frente * 3.6 + lado_f * 0.4, gf + 0.2)
-	# brasa da forja
+	# fogo da forja, na boca da fornalha (medida na malha)
 	var forja_fogo := Node3D.new()
 	raiz.add_child(forja_fogo)
-	forja_fogo.position = pf + lado_f * -1.3 + frente * 0.2
-	forja_fogo.position.y = _y(main, raiz, forja_fogo.position) + 0.85
-	Fx.fogo(forja_fogo, Vector3.ZERO, 0.45, false)
+	forja_fogo.position = pf + lado_f * -0.07 + frente * 0.62
+	forja_fogo.position.y = _y(main, raiz, pf) - AFUNDA + 0.28
+	Fx.fogo(forja_fogo, Vector3.ZERO, 0.34, false)
 
 	# --- abrigo de suprimentos do outro lado: caixas, barris, fardos e cavalete ---
 	var aa := -1.65
