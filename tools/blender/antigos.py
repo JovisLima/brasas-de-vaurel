@@ -11,8 +11,8 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
-           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py"):
+           "golpes_arauto.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
+           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -177,7 +177,6 @@ CRIATURAS["ini_vulto"]["anim"] = anim_no_ar(anim_vulto, [Mola(["fumaca_c", "fuma
 GIGANTES = {
     "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.1, (46, 0.62, 0.17, 0.04)),
     "col_arauto": (anim_arauto, 0.6, 0.0, 0.14, (48, 0.62, 0.17, 0.04)),
-    "col_mae_lodo": (anim_mae_lodo, 1.0, 0.12, 0.22, (46, 0.64, 0.12, 0.035)),
 }
 
 
@@ -241,13 +240,10 @@ GOLPES_ANDANDO = {"soco_d": (38, soco_andando("d")), "soco_e": (38, soco_andando
 
 def anim_gigante(nome):
     antiga, peso, curvado, bal, andar = GIGANTES[nome]
-    pedra = nome != "col_mae_lodo"  # só a Mãe-Lodo é mole; pedra e ferro não balançam
     golpes = dict(GOLPES_ANDANDO)
     if nome == "col_arauto":
         golpes["varrer"] = (42, varrida_andando("e"))  # a maça está na mão esquerda
-    molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 2.0, 0.45, 0.7) for l in "de"] + [Mola(["cabeca"], 2.2, 0.5, 0.5)]
-    if pedra:
-        molas = [Mola(["mao_e"], 1.5, 0.35, 0.5)] if nome == "col_arauto" else []  # a maça do Arauto pesa no pulso
+    molas = [Mola(["mao_e"], 1.5, 0.35, 0.5)] if nome == "col_arauto" else []  # pedra e ferro não balançam; a maça do Arauto pesa no pulso
 
     def fn(arm):
         velhos = colher(antiga, arm)
@@ -256,7 +252,7 @@ def anim_gigante(nome):
         feitos = {n + l for n, g in novos.items() for l in (("_d", "_e", "") if g.lados else ("",))}
         velhos_golpes = {n: v for n, v in {**especiais, **golpes}.items() if n not in feitos}
         anim_dois_fluida(nome, andar, CORRIDA.get(nome), velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
-                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=velhos_golpes, pedra=pedra, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
+                         tomba=-1, especiais=velhos_golpes, pedra=True, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
         if novos:
             esq = Esqueleto(arm)
             gravar_golpes(arm, esq, pernas_dois(esq, Pele(arm, esq)), base, novos, mais[0] if mais else molas)
@@ -296,7 +292,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
 
 CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao_novo, 3, (44, 0.66, 0.085, 0.055), [], socos_tecelao())
-ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_carapacu", "col_tecelao", "col_silencio"]
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_mae_lodo", "col_carapacu", "col_tecelao", "col_silencio"]
 
 
 def soltar_esqueleto(m):
@@ -315,15 +311,19 @@ def endireitar(m, graus):
     m.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z)))
 
 
+# Já saem inteiros da oficina (tools/blender/chefes/), com o nome do osso de cada peça anotado no peso.
+DA_OFICINA = ("col_eco", "col_mae_lodo")
+
+
 def construir_antigo(nome, origem, destino, voxel=0.01):
     m = importar(os.path.join(origem, nome + ".glb"))
     ja_feito = "correr" in {a.name.split("_")[0] for a in bpy.data.actions}  # saiu daqui: já está direito
-    if nome == "col_eco":
+    if nome in DA_OFICINA:
         anotar_ossos(m)
     soltar_esqueleto(m)
     if nome in ENDIREITAR and not ja_feito:
         endireitar(m, ENDIREITAR[nome])
-    if nome.startswith(("col_", "che_")) and nome != "col_eco":  # o Eco já sai inteiro da oficina
+    if nome.startswith(("col_", "che_")) and nome not in DA_OFICINA:
         fechar_furos(m)
     g = Grafo(m, voxel=voxel)
     arm = CRIATURAS[nome]["rig"](m, g)

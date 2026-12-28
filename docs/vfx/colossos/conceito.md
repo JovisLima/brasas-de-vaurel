@@ -112,13 +112,20 @@ O som dele se vê: o pó do chão para em figuras de sino (Chladni), mais agudas
 
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
-| `tapa` | roda 2,6 m | anda; palma aberta mole | coroa de lodo sobe em pontas e cai; a poça fica |
-| `abraco` | cone 70°, 8 m | anda; os dois braços fecham em concha | parede de lodo empurrada para a frente |
-| `barrigada` | roda 6,6 m à frente | planta; pula e se joga de barriga | anel de lodo abre, bate na beira e volta; ela fica caída |
-| `cuspe` | três rodas de 2 m | anda; o peito enche e a cabeça lança | três bolas de lodo em arco que deixam poça |
-| `geiser` | três rodas por jogador, em sequência | planta; enfia os braços no chão e bombeia | jorros sobem sob os pés |
-| `onda` (fase 2) | linha 14 × 10 m | planta; ergue os braços | onda de lodo alta corre pelo chão |
-| `dividir` | nenhum | planta; estremece | três bolhas saltam do corpo e viram lodinhos |
+| `tapa` | roda 2,6 m | anda; a pata sobe acima da cabeça e o corpo desce em cima dela | coroa de lodo sobe em pontas e cai; a poça fica |
+| `abraco` | cone 70°, 8 m | anda; ergue o peito e fecha as duas patas rente ao chão | parede de lodo empurrada para a frente |
+| `barrigada` | roda 6,6 m à frente | planta; salta com as quatro patas e cai de barriga | anel de lodo abre, bate na beira e volta; ela fica caída |
+| `cuspe` | três rodas de 2 m | anda; o pescoço recolhe, as bolsas incham e a cabeça chicoteia três vezes | três bolas de lodo saem da boca em arco e deixam poça |
+| `geiser` | três rodas por jogador, em sequência | planta; enterra as patas da frente e bombeia com o peso do peito | jorros sobem sob os pés |
+| `onda` (fase 2) | linha 14 × 10 m | planta; empina nas patas de trás e desaba | onda de lodo alta corre pelo chão |
+| `dividir` | nenhum | planta; sacode-se como cachorro molhado, as bolsas estouram | três crias saltam das bolsas do lombo e viram lodinhos |
+
+Corpo (28/12/2026): fera do charco no estilo dos mascotes novos, de quatro patas, com pescoço de urso e rabo grosso. Coroa de raízes
+trançadas na cabeça, boca que abre com a garganta de seiva acesa, veias de seiva nas patas, musgo que pende sempre no prumo e, no
+lombo, três bolsas de seiva com as crias dentro (o ponto fraco: incham no preparo, estouram ao dividir e enchem de novo). Casca e
+madeira são duras; só balançam o rabo, as bolsas e o musgo. As patas ficam cravadas onde pisam e trocam em diagonal
+(`scripts/quatro_patas.gd`). O lodo dos efeitos tem a cor do corpo, e só o miolo é âmbar. Na morte ela empina, uiva, desaba de peito,
+a coroa tomba para o lado e o corpo derrete na poça.
 
 ## O Silêncio (o final: sombra, sino mudo, a única brasa)
 

@@ -474,6 +474,11 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
             esq.acabar(po)
     if fim:
         fim(poses)
+    return escrever_clipe(arm, nome, poses)
+
+
+def escrever_clipe(arm, nome, poses):
+    """Um quadro-chave por quadro. Cada osso da pose é [giro, lugar] ou [giro, lugar, tamanho] (as bolsas da Mãe-Lodo)."""
     act = bpy.data.actions.new(nome)
     if arm.animation_data is None:
         arm.animation_data_create()
@@ -489,6 +494,9 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
             pb.location = po[pb.name][1]
             pb.keyframe_insert("rotation_quaternion", frame=f)
             pb.keyframe_insert("location", frame=f)
+            if len(po[pb.name]) > 2:
+                pb.scale = po[pb.name][2]
+                pb.keyframe_insert("scale", frame=f)
     tr = arm.animation_data.nla_tracks.new()
     tr.name = nome
     tr.strips.new(nome, 0, act)
@@ -496,6 +504,7 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
     for pb in arm.pose.bones:
         pb.rotation_quaternion = Quaternion()
         pb.location = Vector()
+        pb.scale = (1, 1, 1)
     return act
 
 

@@ -10,13 +10,17 @@ const DE_BAIXO := ["quadril", "corpo", "raiz", "perna", "pata", "pe_", "pe1", "p
 ## O tronco vira até isto para o lado do alvo (rad): as pernas continuam no rumo do sino.
 const GIRO_MAX := 0.9
 
+## Quem não gira só na coluna: {osso: quanto do giro ele leva}. O de quatro patas se curva inteiro para o lado do alvo.
+var curva := {}
+## Outros ossos que ficam com a passada: no de quatro patas, o peito também anda (as pernas da frente saem dele).
+var anda_com: Array = []
 var _anim: Animation
 ## [trilha, osso] do clipe atual.
 var _trilhas: Array = []
 var _t := 0.0
 var _vel := 1.0
 var _giro := 0.0
-var _osso_giro := -1
+var _ossos_giro: Array = []  # [osso, quanto do giro]
 var _cache := {}
 ## Sem clipe próprio de varrida: o tronco vira de um lado ao outro durante o golpe.
 var _varre := false
@@ -86,7 +90,7 @@ func torcer(ate: float, em: float) -> void:
 	_torce_ate = clampf(ate, -GIRO_MAX, GIRO_MAX)
 	_torce_em = maxf(0.05, em)
 	_torce_t = 0.0
-	if _trilhas.is_empty() and _osso_giro < 0:
+	if _trilhas.is_empty() and _ossos_giro.is_empty():
 		_achar_osso_do_giro()
 	_acordar()
 
@@ -101,7 +105,7 @@ func _de_cima(anim: Animation) -> Array:
 			continue
 		var nome := String(anim.track_get_path(i).get_concatenated_subnames())
 		var osso := esq.find_bone(nome)
-		if osso < 0 or DE_BAIXO.any(func(p): return nome.begins_with(p)):
+		if osso < 0 or (DE_BAIXO + anda_com).any(func(p): return nome.begins_with(p)):
 			continue
 		r.append([i, osso])
 	_achar_osso_do_giro()
@@ -111,7 +115,12 @@ func _de_cima(anim: Animation) -> Array:
 
 ## Quem não tem cintura (o Carapaçu, um casco só) não vira o tronco: vira o corpo inteiro (`torce` 0 no kit).
 func _achar_osso_do_giro() -> void:
-	_osso_giro = get_skeleton().find_bone("coluna")
+	_ossos_giro.clear()
+	var quem := curva if not curva.is_empty() else {"coluna": 1.0}
+	for nome: String in quem:
+		var osso := get_skeleton().find_bone(nome)
+		if osso >= 0:
+			_ossos_giro.append([osso, float(quem[nome])])
 
 
 func _process(delta: float) -> void:
@@ -152,9 +161,10 @@ func _misturar(esq: Skeleton3D, anim: Animation, trilhas: Array, t: float, k: fl
 
 ## Gira o tronco em volta da vertical do modelo, não do osso.
 func _virar(esq: Skeleton3D, giro: float) -> void:
-	if _osso_giro < 0 or absf(giro) < 0.01:
+	if absf(giro) < 0.01:
 		return
-	var pai := esq.get_bone_parent(_osso_giro)
-	var base := esq.get_bone_global_pose(pai).basis.orthonormalized() if pai >= 0 else Basis.IDENTITY
-	var eixo := (base.inverse() * Vector3.UP).normalized()
-	esq.set_bone_pose_rotation(_osso_giro, Quaternion(eixo, giro) * esq.get_bone_pose_rotation(_osso_giro))
+	for o in _ossos_giro:
+		var pai := esq.get_bone_parent(o[0])
+		var base := esq.get_bone_global_pose(pai).basis.orthonormalized() if pai >= 0 else Basis.IDENTITY
+		var eixo := (base.inverse() * Vector3.UP).normalized()
+		esq.set_bone_pose_rotation(o[0], Quaternion(eixo, giro * o[1]) * esq.get_bone_pose_rotation(o[0]))

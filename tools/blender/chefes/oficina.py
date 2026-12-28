@@ -4,6 +4,7 @@ import bpy
 import bmesh  # só existe depois do bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
+from mathutils.kdtree import KDTree
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -242,11 +243,35 @@ def tampar(o, uv_ponto):
     bm.to_mesh(o.data); bm.free(); o.data.update()
 
 
+def marcar(o, osso, valor=0.0):
+    """De que osso é cada ponto, e um valor de 0 a 1 que vai junto (assar_corpo com marca="pontos")."""
+    n = len(o.data.vertices)
+    for nome, tipo, v in (("osso", "INT", np.int32), ("valor", "FLOAT", np.float32)):
+        at = o.data.attributes.get(nome) or o.data.attributes.new(nome, tipo, "POINT")
+        at.data.foreach_set("value", np.broadcast_to(np.asarray(osso if nome == "osso" else valor, v), n).copy())
+
+
+def marca_de(o):
+    osso, valor = np.empty(len(o.data.vertices), np.int32), np.empty(len(o.data.vertices), np.float32)
+    o.data.attributes["osso"].data.foreach_get("value", osso); o.data.attributes["valor"].data.foreach_get("value", valor)
+    return osso, valor
+
+
+def _herdar(leve, alta):  # a redução embaralha os números: cada ponto da malha leve pega a marca do ponto em alta mais perto
+    arv = KDTree(len(alta.data.vertices))
+    for i, v in enumerate(alta.data.vertices):
+        arv.insert(v.co, i)
+    arv.balance()
+    k = np.array([arv.find(v.co)[1] for v in leve.data.vertices])
+    osso, valor = marca_de(alta)
+    marcar(leve, osso[k], valor[k])
+
+
 def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=None, marca=None):
     """Assa peças soltas numa malha leve e exporta. grupos: [([objetos em alta], [triângulos de cada um]), ...]; cada grupo é
     assado longe dos outros, para a junta de uma peça não sair pintada com a vizinha. Só a sombra de fresta vê todos juntos.
     acesa(cor): 0 a 1, o que não leva sombra (brasa, olhos). marca: um número por grupo (menor que 64), que sai na segunda UV para
-    quem for pôr o esqueleto saber de que peça é cada ponto."""
+    quem for pôr o esqueleto saber de que peça é cada ponto; "pontos": o número e um valor de 0 a 1 vêm ponto a ponto (marcar)."""
     faixas, leves, total = [], [], 0
     for altas, tris in grupos:
         for o, n in zip(altas, tris):
@@ -261,6 +286,8 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
             editar(b, lambda: bpy.ops.mesh.delete_loose(), lambda: bpy.ops.mesh.dissolve_degenerate(threshold=1e-5), lambda: bpy.ops.mesh.quads_convert_to_tris())
             for at in [x.name for x in b.data.color_attributes]:
                 b.data.color_attributes.remove(b.data.color_attributes[at])
+            if marca == "pontos":
+                _herdar(b, o)
             leves.append(b); faixas.append((len(faixas), len(b.data.vertices)))
     de_quem = [i for i, (altas, _) in enumerate(grupos) for _o in altas]
     for b, i in zip(leves, de_quem):  # em que grupo cada ponto está sobrevive à junção
@@ -277,7 +304,8 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
     g = np.empty(len(baixa.data.vertices), np.int32); baixa.data.attributes["grupo"].data.foreach_get("value", g)
     if marca:
         v = np.empty(len(baixa.data.loops), np.int32); baixa.data.loops.foreach_get("vertex_index", v)
-        u = np.full((len(v), 2), .5); u[:, 0] = (np.asarray(marca)[g[v]] + .5) / 64
+        osso, valor = marca_de(baixa) if marca == "pontos" else (np.asarray(marca)[g], np.full(len(g), .5))
+        u = np.stack([(osso[v] + .5) / 64, valor[v]], 1)
         baixa.data.uv_layers.new(name="marca").data.foreach_set("uv", u.ravel())
         baixa.data.uv_layers.active_index = 0
     baixa.data.attributes.remove(baixa.data.attributes["grupo"])

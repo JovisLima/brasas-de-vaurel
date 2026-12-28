@@ -50,7 +50,7 @@ const COLOSSOS := {
 	"eco": [PE_COLOSSO, Vector2(0.62, 0.78), 0.75, 0.22],
 	"arauto": [PE_COLOSSO, Vector2(0.52, 0.7), 0.75, 0.2],
 	"sentinela": [PE_COLOSSO, Vector2(0.55, 0.72), 0.75, 0.2],
-	"mae_lodo": [ARRASTO, Vector2(0.95, 0.95), 0.6, 0.25],
+	"mae_lodo": [PATA, Vector2(0.45, 0.45), 0.6, 0.25],
 	"carapacu": [FUROS, Vector2(0.75, 0.75), 0.4, 0.5],
 	"tecelao": [FUROS, Vector2(0.7, 0.7), 0.4, 0.45],
 }
@@ -438,7 +438,7 @@ func _pata(onde: Vector3, qual: int, id: int) -> void:
 		_levantar(onde, _frente(p), tipo, 2.4, 0.7)
 
 
-## Um pé de colosso de duas pernas pousou (pes_vivos.gd). Virando depressa ele troca os pés sem parar: a pancada funda tem
+## Um pé de colosso (pes_vivos.gd) ou uma pata da fera (quatro_patas.gd) pousou. Virando depressa ele troca os pés sem parar: a pancada funda tem
 ## descanso, a marca não.
 func _pe(onde: Vector3, qual: int, id: int) -> void:
 	var p: Pes = _pes.get(id)
@@ -449,7 +449,7 @@ func _pe(onde: Vector3, qual: int, id: int) -> void:
 		p.pancada = _t
 	else:
 		VfxGolpes.toque(main, p.colosso, onde)
-	_marcar(p, onde, p.patas.aponta(qual), qual, int(COLOSSOS[p.colosso][0]), forte)
+	_marcar(p, onde, p.patas.aponta(qual), qual % 2, int(COLOSSOS[p.colosso][0]), forte)
 
 
 # ---------------------------------------------------------------- o chão
