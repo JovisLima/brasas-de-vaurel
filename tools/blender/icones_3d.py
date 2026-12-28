@@ -563,18 +563,18 @@ def caldo():
 def espeto():
     """Espeto Salgado: a sardela assada no espeto, com o sal por cima."""
     tubo([(-1.12, 0.0, 0.0), (1.12, 0.0, 0.0)], 0.038, material("vara", (0.55, 0.36, 0.17), 0.9))
-    bicho("bic_sardela", 1.5, (0, 0, 0), (0, 0, 0), (0.86, 0.5, 0.22))
+    bicho("bic_sardela", 1.78, (0, 0, 0), (0, 0, 0), (1.05, 0.66, 0.32))
     sal = material("sal", (0.95, 0.93, 0.9), 0.6)
     random.seed(3)
     for i in range(16):
-        cubo((random.uniform(-0.5, 0.3), random.uniform(-0.08, 0.16), 0.24), random.uniform(0.035, 0.06), (random.uniform(0, 90), random.uniform(0, 90), 0), sal)
+        cubo((random.uniform(-0.6, 0.34), random.uniform(-0.1, 0.2), 0.29), random.uniform(0.035, 0.06), (random.uniform(0, 90), random.uniform(0, 90), 0), sal)
     inclina(6, 40)
 
 
 def torta():
     """Torta de Enguia-Brasa: massa dourada, recheio de brasa e a enguia por cima."""
     massa = material("massa", (0.74, 0.44, 0.15), 0.85, manchas=[(0.5, 0.24, 0.07), 3.5, 0.4])
-    torno([(0, -0.34), (0.62, -0.34), (0.8, 0.02), (0.92, 0.08), (0.92, 0.16), (0.82, 0.2), (0.7, 0.14), (0.66, 0.06)], massa, 88, 0.35)
+    torno([(0, -0.34), (0.62, -0.34), (0.8, 0.02), (0.92, 0.08), (0.92, 0.16), (0.82, 0.2), (0.7, 0.14), (0.66, 0.06)], massa, 88, 0.13)
     torno([(0.0, 0.1), (0.72, 0.1)], material("recheio", (0.62, 0.17, 0.03), 0.6, manchas=[(0.36, 0.07, 0.02), 5.0, 0.5]))
     bicho("bic_enguia", 1.12, (0, 0.2, 0), (0, 0, 0), (1.5, 2.0, 1.7))
     inclina(56)

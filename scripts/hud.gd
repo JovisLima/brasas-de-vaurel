@@ -891,7 +891,7 @@ func _pulsar(n: Control) -> void:
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
 ## arma, arma_icone, armadura_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
 ## efeitos (de efeitos_ativos.gd),
-## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
+## armadura, traje, refeicao ([nome, segundos]), refeicao_icone, pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
 	tempo_label.text = String(d["tempo"])
@@ -976,6 +976,7 @@ func set_estado(d: Dictionary) -> void:
 	slot_traje.atualizar(0.0)
 	var ref: Array = d.get("refeicao", [])
 	slot_comida.dica = String(ref[0]) if ref.size() > 0 else ""
+	slot_comida.icone = Tema.icone(String(d.get("refeicao_icone", "peixe")))
 	slot_comida.travado = ref.is_empty()
 	slot_comida.atualizar(0.0, ("%ds" % int(ref[1])) if ref.size() > 1 else "")
 	var pts := int(d.get("pontos", 0))

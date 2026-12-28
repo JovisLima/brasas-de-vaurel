@@ -4884,6 +4884,7 @@ func _update_hud() -> void:
 		"armadura_icone": icone_armadura(player.armor_id),
 		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
 		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
+		"refeicao_icone": "comida_" + player.refeicao if player.refeicao != "" else "peixe",
 		"pontos": livres,
 		"objetivo": _objetivo_da_vez(), "aos_poucos": guiada.novato(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
