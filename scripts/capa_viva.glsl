@@ -16,12 +16,16 @@ const int C = 29;  // colunas do pano (capa_viva.gd COLUNAS)
 const int L = 31;  // linhas, da gola à barra (LINHAS)
 const int N = C * L;
 const int CAPS = 17;
+const int R = 32;  // casas, por lado, do relevo da armadura (RELEVO)
+const vec2 R_DE = vec2(-0.48, -0.54);  // (RELEVO_DE, RELEVO_CASA)
+const float R_CASA = 0.03;
 const int SC = 2 * C - 1;  // malha desenhada: o dobro, alisada
 const int SL = 2 * L - 1;
 
 layout(set = 0, binding = 0, std430) restrict readonly buffer Molde {
 	vec4 repouso[N];  // pose vestida no Blender, no espaço do anexo das costas; w = folga até ela (m), < 0 = solto
 	vec4 plano[N];    // xy = molde aberto na mesa (m); z = peso inverso (0 = preso na gola); w = distância até a gola pelo fio (m)
+	float relevo[R * R];  // até onde a armadura vai para trás em cada casa das costas (m); 0 = nada
 } molde;
 
 layout(set = 0, binding = 1, std430) coherent restrict buffer Estado {
@@ -41,7 +45,7 @@ layout(set = 0, binding = 2, std430) restrict readonly buffer Quadro {
 	vec4 fase;         // x, y = fases da turbulência, z = cápsulas, w = 1 usa o chão
 	vec4 chao;         // plano do chão: normal e distância
 	vec4 fio;          // folgas (1/rigidez) do fio esticado, do enviesado e da dobra; w = atrito
-	vec4 lim;          // x = velocidade máxima (m/s), y = seno do teto (até onde a capa sobe nas costas), z = grossura (m)
+	vec4 lim;          // x = velocidade máxima (m/s), y = seno do teto (até onde a capa sobe nas costas), z = grossura (m), w = quanto do corpo empurra (0 = deitado no pano)
 	vec4 alto;         // x = até que velocidade o pano sobe em relação à gola (m/s), y = peso a mais por metro acima dela (1/s²)
 	// por cápsula: a, b (w = raio) e a meia largura (0 = cápsula; senão, uma placa de cantos redondos), no quadro
 	// passado e agora
@@ -110,6 +114,16 @@ vec3 normal_de(int i, int j) {
 
 vec3 no_mundo(vec3 p) {  // onde um ponto parado no mundo aparece depois de o modelo andar um subpasso
 	return mat3(q.anda) * p - q.anda[3].xyz;
+}
+
+vec3 relevo(vec2 p) {  // até onde a armadura vai para trás neste lugar das costas e a subida dela para cada lado
+	vec2 c = clamp((p - R_DE) / R_CASA - 0.5, vec2(0.0), vec2(float(R) - 1.001));
+	ivec2 a = ivec2(c);
+	vec2 f = c - vec2(a);
+	int k = a.y * R + a.x;
+	vec4 v = vec4(molde.relevo[k], molde.relevo[k + 1], molde.relevo[k + R], molde.relevo[k + R + 1]);
+	vec2 h = mix(v.xz, v.yw, f.x);
+	return vec3(mix(h.x, h.y, f.y), vec2(mix(v.y - v.x, v.w - v.z, f.y), h.y - h.x) / R_CASA);
 }
 
 vec3 linha(int i, int j) {
@@ -279,6 +293,16 @@ void main() {
 				float rl = length(rel);
 				if (rl > 1e-7) {
 					p -= rel * min(1.0, q.fio.w * fundo / rl);
+				}
+			}
+			// os cristais e espinhos da armadura passam do corpo: o pano se apoia neles (menos onde o escudo ou uma arma já o prende)
+			if (folga < 0.0 || folga > 0.01) {
+				vec3 l = transpose(mat3(peito)) * (p - peito[3].xyz);
+				vec3 r = relevo(l.xy) * q.lim.w;
+				float fundo = l.z + r.x + q.lim.z;
+				if (l.z < -0.08 && fundo > 0.0) {
+					vec3 n = vec3(r.yz, 1.0);  // para fora do relevo: o pano escorrega pela ponta em vez de enganchar nela
+					p -= mat3(peito) * n * (fundo / dot(n, n));
 				}
 			}
 			if (q.fase.w > 0.5) {
