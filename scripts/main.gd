@@ -6783,8 +6783,9 @@ func foto_rapida() -> Dictionary:
 		if not visivel:
 			continue
 		var ei := [e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0]
-		if e is BossScript and e.variante != "":
-			ei.append(e.variante)
+		if e.ardido > 0.0 or (e is BossScript and e.variante != ""):
+			ei.append(e.variante if e is BossScript else "")
+			ei.append(e.ardido)
 		ini.append(ei)
 	for id in _mortos.keys():
 		if int(_mortos[id]) < Time.get_ticks_msec():
@@ -7100,16 +7101,23 @@ func _aplicar_inimigos(ini: Array) -> void:
 			# entra na vista já com a vida que tem: senão a primeira foto parecia um golpe que ninguém deu
 			e.max_health = float(d[5])
 			e.health = float(d[4])
+			e.ardido = float(d[8]) if d.size() > 8 else 0.0
 			inimigos_rede[id] = e
 			if Time.get_ticks_msec() - int(rugidos_rede.get(id, -9999)) < 1000:
 				e.mostrar_desafio()
 			rugidos_rede.erase(id)
 		e.set_meta("alvo", d[2])
 		e.set_meta("giro", float(d[3]))
-		if float(d[4]) < e.health - 0.5:
+		# convidado: a reação ao golpe vem da vida que caiu na foto, fora a que a queimadura levou
+		var ardeu: float = (float(d[8]) if d.size() > 8 else 0.0) - e.ardido
+		var golpe: float = e.health - float(d[4]) - ardeu
+		e.ardido += ardeu
+		if ardeu > 0.5:
+			e.mostrar_ardor(ardeu)
+		if golpe > 0.5:
+			e.reagir(golpe, player.global_position, golpe > 60.0)
+		if maxf(ardeu, golpe) > 0.5:
 			Util.flash(e.body_mesh, e.base_color)
-			# convidado: a reação ao golpe vem da vida que caiu na foto
-			e.reagir(e.health - float(d[4]), player.global_position, e.health - float(d[4]) > 60.0)
 		e.health = float(d[4])
 		e.max_health = float(d[5])
 		var atacando: bool = d[6]
@@ -7118,6 +7126,8 @@ func _aplicar_inimigos(ini: Array) -> void:
 				e.mostrar_preparo()
 			else:
 				e.Combate.apagar_preparo(e.body_mesh)
+				if e._tw_preparo != null and e._tw_preparo.is_valid():
+					e._tw_preparo.kill()  # interrompido no meio: sem isto o encolhimento terminava depois e ele ficava achatado
 				e.visual.create_tween().tween_property(e.visual, "scale", Vector3.ONE, 0.08)
 		e.set_meta("atacando", atacando)
 	for id in inimigos_rede.keys():
