@@ -295,7 +295,9 @@ func ferir(t, dano: float, el: String, efeito: bool = true, empurra: bool = true
 		t.take_hit(dano, p)
 		return false
 	var andava: Vector3 = t.knockback
+	Estados.vem_efeito = efeito
 	t.take_hit(dano, p, el)
+	Estados.vem_efeito = false
 	if not is_instance_valid(t) or t.health <= 0.0:
 		return false
 	if not empurra:

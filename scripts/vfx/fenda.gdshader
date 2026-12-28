@@ -58,8 +58,9 @@ void fragment() {
 	float fecha = 1.0 - smoothstep(vida * 0.72, vida, t);
 	float boca = abertura * ja * ponta * (0.45 + 0.55 * fecha);
 	float q = 1.0 / max(a.r, 0.004) - 1.0;
-	float aa = max(fwidth(q), 0.02);
-	float buraco = (1.0 - smoothstep(boca - aa, boca + aa, q)) * step(0.02, boca);
+	// com teto: longe da rachadura a distância do desenho dá degraus retos, e a beira macia deles virava um risco escuro
+	float aa = clamp(fwidth(q), 0.02, 1.2);
+	float buraco = (1.0 - smoothstep(boca - aa, boca + aa, q)) * smoothstep(0.0, 0.25, boca);
 	// o fundo: a mesma rachadura vista mais embaixo, deslocada pelo olhar
 	vec3 olho = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec2 des = olho.xz / max(olho.y, 0.35) * fundura;
@@ -74,8 +75,8 @@ void fragment() {
 	vec3 dentro = mix(parede, lava * mix(0.12, 1.0, calor), chao);
 	// sombra rente à boca e clarão em volta
 	float sombra = (1.0 - smoothstep(boca, boca + 1.1, q)) * 0.55 * ja * ponta;
-	// na roda, a luz morre antes da beira: pequena, ela virava um disco claro no chão
-	float clarao = a.g * ja * ponta * calor * calor * (comprida ? 1.0 : (1.0 - longe) * (1.0 - longe * 0.4));
+	// a luz morre antes da beira: na roda pequena ela virava um disco claro no chão; na comprida, um retângulo
+	float clarao = a.g * ja * ponta * calor * calor * (comprida ? 1.0 - smoothstep(0.5, 1.0, abs(p.y)) : (1.0 - longe) * (1.0 - longe * 0.4));
 	float some = fecha;
 	float alfa = max(buraco, sombra * (1.0 - buraco)) * some;
 	vec3 cor = mix(cor_fundo * 0.6, dentro * vec3(brilho), buraco) * alfa;
