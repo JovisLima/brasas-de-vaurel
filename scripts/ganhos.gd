@@ -10,6 +10,8 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const LARGURA := 330.0
 const FICA_S := 3.2
 const MAXIMO := 3
+## Altura que os três cartões ocupam.
+const ALTURA := 290.0
 ## Tempo de partida antes de valer: o que já veio do salvamento não é novidade.
 const CARENCIA_S := 1.5
 ## Materiais que merecem cartão na primeira vez (os comuns só pulsam no estoque).

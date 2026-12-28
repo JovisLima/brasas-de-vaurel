@@ -13,11 +13,16 @@ extends Control
 
 const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
 
 const MASCARA := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tc.a *= 1.0 - smoothstep(0.475, 0.5, distance(UV, vec2(0.5)));\n\tCOLOR = c;\n}\n"
 ## Na moldura (550 x 584): círculo do retrato e a placa do nome, em frações.
 const M_RETRATO := Rect2(31.0 / 550.0, 29.0 / 584.0, 482.0 / 550.0, 482.0 / 584.0)
 const M_PLACA := Rect2(110.0 / 550.0, 503.0 / 584.0, 330.0 / 550.0, 66.0 / 584.0)
+## Menor tela em que dá para ler uma conversa (com a ficha ao lado e só com a lista). Numa menor, com o texto ampliado
+## nas Opções, ela encolhe só o que falta: assim ainda sobram várias opções e a ficha à vista.
+const MINIMO := Vector2(1280, 720)
+const MINIMO_COMPACTA := Vector2(1000, 560)
 const VERDE := Color(0.55, 0.92, 0.5)
 const VERMELHO := Color(1.0, 0.45, 0.38)
 
@@ -95,6 +100,12 @@ func _init(dono) -> void:
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	corpo.add_child(dica)
 	visible = false
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(func():
+		if visible:
+			_posicionar())
 
 
 func _filete() -> TextureRect:
@@ -347,7 +358,8 @@ func _separar_fala(text: String) -> Array:
 
 
 func _posicionar() -> void:
-	var tela := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1600, 900)
+	Encaixe.encolher(menu, menu.raiz, Encaixe.quanto(MINIMO_COMPACTA if compacta else MINIMO, get_viewport_rect().size))
+	var tela: Vector2 = menu.raiz.size
 	var largura := minf(tela.x - 60.0, 1340.0)
 	var altura := minf(tela.y - 60.0, 760.0)
 	if compacta:

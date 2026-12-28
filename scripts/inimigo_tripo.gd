@@ -264,6 +264,7 @@ var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
 var _fumo: CPUParticles3D  # fumaça do Vulto e do Pavio
+var _susto_ate := 0.0  # `_t` em que o "dano" solta as pernas (SUSTO)
 var _furia := 0.0
 ## Ossos do lombo, onde o cavaleiro senta (ver assento).
 var _ossos_lombo: Array[int] = []
@@ -308,6 +309,9 @@ const RITMO_MIUDO := 4.0
 const GESTOS := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b"]
 ## Clipes que qualquer outra ação corta no meio.
 const LEVES := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b", "empinar"]
+## Quanto o "dano" segura as pernas de quem está andando: um pouco menos do que o golpe freia o inimigo (Enemy.DANO_TEMPO),
+## para elas já estarem na passada quando ele arranca. O resto do clipe, que a pausa de cada acerto estica, arrastava os pés.
+const SUSTO := 0.4
 
 
 static func tem(k: String) -> bool:
@@ -786,7 +790,8 @@ func estado(furia: float, rachada: float) -> void:
 		malha.material_override.set_shader_parameter("est", Vector3(_fase, furia, rachada))
 
 
-## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.
+## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar. Do Enemy.reagir(): dano (o golpe freou o bicho) e
+## dano_andando (ele não freou: colosso, ou quem apanha sem parar).
 func acao(nome: String) -> void:
 	if _ap != null:
 		_acao_animada(nome)
@@ -806,7 +811,7 @@ func acao(nome: String) -> void:
 			_tw.tween_property(self, "_golpe", 1.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			_tw.tween_interval(0.12)
 			_tw.tween_property(self, "_golpe", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
-		"dano":
+		"dano", "dano_andando":
 			var tw := create_tween()
 			tw.tween_property(self, "_tranco", 0.1, 0.06)
 			tw.tween_property(self, "_tranco", 0.0, 0.18)
@@ -822,8 +827,8 @@ func _acao_animada(nome: String) -> void:
 	match nome:
 		"andar", "parado":
 			_andar_alvo = 1.0 if nome == "andar" else 0.0
-			if nome == "andar" and _acao_rig in LEVES:
-				_acao_rig = ""  # larga o gesto e sai andando
+			if nome == "andar" and (_acao_rig in LEVES or _acao_rig == "dano" and _t > _susto_ate):
+				_acao_rig = ""  # larga o gesto (ou o fim do susto) e sai andando
 			if _acao_rig != "":
 				return  # termina o golpe antes de voltar a andar
 			if nome == "andar" and _ap.current_animation == "correr":
@@ -832,7 +837,7 @@ func _acao_animada(nome: String) -> void:
 			if alvo == "parado":
 				_ap.speed_scale = 1.0  # tira o ritmo da montaria
 			if _ap.current_animation != alvo:
-				_ap.play(alvo, MISTURA * 2.0, _vel_laco(alvo))
+				_ap.play(alvo, MISTURA * (1.0 if _ap.current_animation == "dano" else 2.0), _vel_laco(alvo))
 		"atacar":
 			# o golpe da animação cai no fim do preparo do jogo (windup), seja ele curto ou longo
 			var a := _ap.get_animation("atacar") if _ap.has_animation("atacar") else null
@@ -840,13 +845,21 @@ func _acao_animada(nome: String) -> void:
 				return
 			var vel := clampf(a.length * GOLPE_RIG / maxf(0.15, preparo), 0.6, 2.5)
 			_tocar_uma("atacar", vel)
-		"dano":
-			var tw := create_tween()
-			tw.tween_property(self, "_tranco", 0.06, 0.06)
-			tw.tween_property(self, "_tranco", 0.0, 0.18)
+		"dano", "dano_andando":
+			# sem freio, só da cintura para cima: com o clipe inteiro as pernas paravam e o bicho escorregava pelo chão
+			var colosso := altura > 8.0
+			var de_cima := nome == "dano_andando" and (_andar_alvo > 0.5 or colosso)
+			if not de_cima:  # o tranco leva os pés junto (no colosso eram 70 cm a cada golpe)
+				var tw := create_tween()
+				tw.tween_property(self, "_tranco", 0.06, 0.06)
+				tw.tween_property(self, "_tranco", 0.0, 0.18)
 			# não corta o golpe nem uma especial no meio
 			if (_acao_rig == "" or _acao_rig in LEVES) and (_por_cima == null or not _por_cima.tocando()) and _ap.has_animation("dano"):
-				_tocar_uma("dano", 1.0)
+				if de_cima and _torcedor() != null:
+					_por_cima.tocar(_ap.get_animation("dano"), 1.0)
+				else:
+					_tocar_uma("dano", 1.0)
+					_susto_ate = _t + SUSTO
 		_:
 			especial(nome)
 

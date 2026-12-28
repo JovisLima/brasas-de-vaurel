@@ -62,7 +62,8 @@ var _painel: Painel
 func _ready() -> void:
 	_painel = Painel.new()
 	_painel.doma = self
-	main.hud.raiz.add_child(_painel)
+	main.hud.baixo.add_child(_painel)
+	main.hud.doma_box = _painel
 	_painel.montar()
 
 
@@ -258,8 +259,7 @@ class Painel extends PanelContainer:
 		add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.8), Color(Tema.BORDA, 0.7), 1, 12, Vector2(18, 8)))
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
 		grow_horizontal = Control.GROW_DIRECTION_BOTH
-		grow_vertical = Control.GROW_DIRECTION_BEGIN
-		offset_bottom = -138.0
+		grow_vertical = Control.GROW_DIRECTION_BEGIN  # a altura na tela quem dá é a HUD (_empilhar_avisos)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 4)
