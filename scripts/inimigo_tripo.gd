@@ -145,8 +145,8 @@ const TIPOS := {
 	"cervo_musgo": {"arquivo": "kit_cervo_musgo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
 	"besouro_musgo": {"arquivo": "kit_besouro_musgo", "altura": 1.1, "alt_arq": 0.587, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
 	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
-	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.64, 1.42)},
-	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.61, 1.34)},
+	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
+	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
 	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "fumaca": Vector3(0.0, 0.86, -0.03), "marcha": Vector2(0.346, 0.0), "pesado": true},
 	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
 	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
@@ -220,8 +220,8 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
 	"ini_rastejante": 0.638, "ini_bruto": 0.055, "ini_bruto_negro": 0.067, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122,
-	"fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.161, "fau_carneiro": 0.268, "fau_potro": 0.163,
-	"fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.060,
+	"fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160, "fau_carneiro": 0.268, "fau_potro": 0.163,
+	"fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
 	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
 	"kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.202, "kit_casco_coral": 0.250, "kit_peixe_homem": 0.120,
 	"brumeiro": 0.005, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189,

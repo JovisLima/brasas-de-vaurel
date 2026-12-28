@@ -167,8 +167,10 @@ PATA_NO_AR = {"kit_lobo_gelo": "1_e", "kit_lobo_brasa": "1_d", "kit_lobo_musgo":
 
 def sola_no_pe(m, arm):
     """Abaixo do tornozelo tudo é do pé: calcanhar, esporão e dedo presos na canela furavam o chão quando ela inclinava."""
-    for pata in FASES_PASSO:
-        canela, pe = m.vertex_groups[f"pata{pata}_c"].index, m.vertex_groups[f"pe{pata}"]
+    for canela, pe in [(f"pata{p}_c", f"pe{p}") for p in FASES_PASSO] + [(f"perna_{l}_b", f"pe_{l}") for l in "de"]:
+        if pe not in m.vertex_groups:
+            continue
+        canela, pe = m.vertex_groups[canela].index, m.vertex_groups[pe]
         alto = arm.data.bones[pe.name].head_local.z
         meus = [(v, g.weight) for v in m.data.vertices for g in v.groups if g.group == canela and g.weight > 0.01]
         chao = min(v.co.z for v, _ in meus)
