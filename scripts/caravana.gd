@@ -84,7 +84,7 @@ func iniciar() -> void:
 	tobias.global_position = ca + dir * (main.OUTER_RADIUS - 6.0)
 	tobias.global_position.y = main.altura(tobias.global_position)
 	_emboscada(tobias.global_position, 2 + main.day / 4)
-	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda mais depressa." % [regiao, main.rumo(Vector3.ZERO, ca), Game.tecla("montar")], true)
+	main.aviso_para_todos("A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado ({montar}) que o bicho puxa e ela anda mais depressa." % [regiao, main.rumo(Vector3.ZERO, ca)], true)
 
 
 ## Onde Tobias monta a banca na vila.

@@ -537,6 +537,19 @@ func normal(p: Vector3) -> Vector3:
 	return Vector3(-hx, 2.0 * PASSO, -hz).normalized()
 
 
+## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
+func desnivel(p: Vector3, raio: float) -> float:
+	var h := altura(p)
+	var baixo := h
+	var alto := h
+	for f in [0.5, 1.0]:
+		for k in 8:
+			h = altura(p + Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0)) * raio * f)
+			baixo = minf(baixo, h)
+			alto = maxf(alto, h)
+	return alto - baixo
+
+
 ## Está no alto da chapada da vila (ou numa estrada já perto do alto)?
 func no_alto(p: Vector3) -> bool:
 	return altura(p) > -2.5 and Vector2(p.x, p.z).length() < PASSARELA_ATE + 6.0

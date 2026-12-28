@@ -41,6 +41,10 @@ var info: Label
 var centro: CenterContainer
 ## Mantém a janela dentro da tela, com qualquer tamanho de texto (encaixe.gd).
 var encaixe: Encaixe
+## Nome do material do quadradinho em foco (teclado e controle) ou debaixo do mouse.
+var nome_foco: Label
+## Onde está o foco: [lado, posição]. As grades são refeitas a cada mudança no estoque e ele volta para lá.
+var _foco := ["mochila", 0]
 
 
 func _ready() -> void:
@@ -114,6 +118,9 @@ func _ready() -> void:
 	grade_mochila.add_theme_constant_override("h_separation", 6)
 	grade_mochila.add_theme_constant_override("v_separation", 6)
 	col_m.add_child(grade_mochila)
+	nome_foco = _rotulo(col_m)
+	nome_foco.add_theme_font_size_override("font_size", 16)
+	nome_foco.add_theme_color_override("font_color", Tema.BRASA_CLARA)
 	info = Label.new()
 	info.add_theme_font_size_override("font_size", 15)
 	info.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
@@ -149,6 +156,7 @@ func abrir(qual: String) -> void:
 	aberto = true
 	Movimento.firmar(raiz)
 	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	raiz.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	raiz.visible = true
 	Movimento.clarear(raiz)
 	Movimento.entrar(centro)
@@ -162,11 +170,13 @@ func abrir(qual: String) -> void:
 		previa.giro = 0.35
 		previa.mostrar_personagem(main._visual_de(p))
 		_montar_equip()
-		dica.text = "I, F ou Esc fecham  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+		dica.text = Game.com_teclas("{ui_cancel} fecha" if Game.usando_controle else "{inventario}, {interact} ou {ui_cancel} fecham") + "  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
 	else:
 		titulo.text = "Baú da Vila"
 		sub.text = "um só para a partida inteira" + ("  ·  compartilhado com o grupo" if not Rede.solo() else "")
-		dica.text = "Clique: mover tudo  ·  Botão direito: mover 10  ·  F ou Esc fecham"
+		dica.text = Game.com_teclas("A: mover tudo  ·  {skill}: mover 10  ·  {ui_cancel} fecha" if Game.usando_controle \
+			else "Clique ou Enter: mover tudo  ·  Botão direito ou {skill}: mover 10  ·  {interact} ou {ui_cancel} fecham")
+	_foco = ["mochila", 0]
 	_atualizar()
 	encaixe.ajustar()
 	get_tree().paused = Rede.solo()
@@ -177,7 +187,9 @@ func fechar() -> void:
 	if not aberto:
 		return
 	aberto = false
+	get_viewport().gui_release_focus()
 	raiz.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	raiz.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	Movimento.sair(raiz, func():
 		raiz.visible = false
 		previa.limpar())
@@ -191,11 +203,12 @@ func acabou_de_fechar() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not aberto:
+	if not aberto or event is InputEventMouse:
 		return
+	# as teclas param na janela: o L abria o bestiário atrás dela
+	get_viewport().set_input_as_handled()
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact") or event.is_action_pressed("inventario") or event.is_action_pressed("pause"):
 		fechar()
-		get_viewport().set_input_as_handled()
 
 
 func _montar_equip() -> void:
@@ -205,7 +218,7 @@ func _montar_equip() -> void:
 	var linhas := [
 		["Arma", String(Game.WEAPONS[p.weapon_id]["nome"]), main.icone_arma(p.weapon_id) if main.has_method("icone_arma") else "espada"],
 		["Elemento", Elementos.nome(p.elemento_da_mao()) if p.elemento_da_mao() != "" else "nenhum", Elementos.icone(p.elemento_da_mao())],
-		["Armadura", String(Game.ARMORS[p.armor_id]["nome"]) if p.armor_id != "nenhuma" else "nenhuma", "armadura"],
+		["Armadura", String(Game.ARMORS[p.armor_id]["nome"]) if p.armor_id != "nenhuma" else "nenhuma", main.icone_armadura(p.armor_id) if main.has_method("icone_armadura") else "armadura"],
 		["Traje", String(Game.TRAJES[p.traje]["nome"]) if Game.TRAJES.has(p.traje) else "nenhum", "escama"],
 		["Vida", "%d / %d" % [int(p.health), int(p.max_health)], "coracao"],
 	]
@@ -248,6 +261,21 @@ func _atualizar() -> void:
 	for k in moch:
 		total += int(moch[k])
 	info.text = "Até %d de cada material por quadradinho. O que não cabe fica no chão.\nPara construir e forjar, o que faltar na mochila sai do baú." % Game.MOCHILA_PILHA
+	var dono := get_viewport().gui_get_focus_owner()
+	if dono == null or not raiz.is_ancestor_of(dono):
+		_focar()
+
+
+## Põe o foco no quadradinho em que ele estava; se aquele lado esvaziou, no outro e, sem mais nada, em "Guardar tudo".
+func _focar() -> void:
+	nome_foco.text = ""
+	for grade in ([grade_bau, grade_mochila] if _foco[0] == "bau" else [grade_mochila, grade_bau]):
+		var cheios: Array = grade.get_children().filter(func(b): return not b.disabled)
+		if grade.is_visible_in_tree() and not cheios.is_empty():
+			cheios[mini(_foco[1], cheios.size() - 1)].grab_focus()
+			return
+	if bt_guardar.visible:
+		bt_guardar.grab_focus()
 
 
 ## Ordem fixa dos materiais (a mesma do HUD) e depois o resto.
@@ -271,33 +299,37 @@ func _preencher(grade: GridContainer, itens: Dictionary, espacos: int, lado: Str
 	var ks := _ordem(itens)
 	for i in espacos:
 		var k: String = ks[i] if i < ks.size() else ""
-		grade.add_child(_quadradinho(k, int(itens.get(k, 0)) if k != "" else 0, lado))
+		var b := _quadradinho(k, int(itens.get(k, 0)) if k != "" else 0, lado)
+		grade.add_child(b)
+		b.focus_entered.connect(func(): _foco = [lado, i])
 
 
 static func _info(k: String) -> Array:
 	for r in Hud.RECURSOS:
 		if r[0] == k:
 			return r
-	return [k, String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), Color(0.8, 0.75, 0.7), "brasa"]
+	return [k, String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), Color(0.8, 0.75, 0.7)]
 
 
-func _quadradinho(k: String, n: int, lado: String) -> Control:
+func _quadradinho(k: String, n: int, lado: String) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(LADO, LADO)
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_NONE if k == "" else Control.FOCUS_ALL
+	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	var vazio := k == ""
 	b.add_theme_stylebox_override("normal", Tema.caixa(Color(0.12, 0.1, 0.1, 0.92) if not vazio else Color(0.07, 0.06, 0.07, 0.75), Tema.BORDA if not vazio else Color(0.28, 0.2, 0.15), 2, 6, Vector2(2, 2)))
 	b.add_theme_stylebox_override("hover", Tema.caixa(Color(0.2, 0.14, 0.1, 0.95), Tema.BRASA, 2, 6, Vector2(2, 2)))
 	b.add_theme_stylebox_override("pressed", Tema.caixa(Color(0.25, 0.16, 0.1, 0.95), Tema.BRASA_CLARA, 2, 6, Vector2(2, 2)))
+	b.add_theme_stylebox_override("focus", Tema.caixa(Color(0.2, 0.14, 0.1, 0.95), Tema.BRASA_CLARA, 3, 6, Vector2(2, 2)))
 	b.add_theme_stylebox_override("disabled", b.get_theme_stylebox("normal"))
 	if vazio:
 		b.disabled = true
 		return b
 	var r := _info(k)
 	b.tooltip_text = "%s: %d" % [String(Game.NOMES_ESTOQUE.get(k, r[1])), n]
+	for sinal in [b.focus_entered, b.mouse_entered]:
+		sinal.connect(func(): nome_foco.text = "%s: %d" % [r[1], n])
 	var ic := Tema.icone(k)
-	if ic == null:
-		ic = Tema.icone(String(r[3]))
 	if ic != null:
 		var tr := TextureRect.new()
 		tr.texture = ic
@@ -309,8 +341,6 @@ func _quadradinho(k: String, n: int, lado: String) -> Control:
 		tr.offset_right = -9
 		tr.offset_bottom = -14
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if ic != Tema.icone(k):
-			tr.modulate = Color(r[2]).lightened(0.2)
 		b.add_child(tr)
 	else:
 		var cr := ColorRect.new()
@@ -333,19 +363,14 @@ func _quadradinho(k: String, n: int, lado: String) -> Control:
 	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(q)
 	if modo == "bau":
-		b.gui_input.connect(_clique.bind(k, lado))
+		var op := "guardar" if lado == "mochila" else "retirar"
+		b.pressed.connect(_pedir.bind(op, k, -1))
+		b.gui_input.connect(func(ev: InputEvent):
+			var dez: bool = ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT if ev is InputEventMouseButton else ev.is_action_pressed("skill")
+			if dez:
+				b.accept_event()
+				_pedir(op, k, 10))
 	return b
-
-
-func _clique(ev: InputEvent, k: String, lado: String) -> void:
-	if not (ev is InputEventMouseButton and ev.pressed):
-		return
-	var qtd := -1
-	if ev.button_index == MOUSE_BUTTON_RIGHT:
-		qtd = 10
-	elif ev.button_index != MOUSE_BUTTON_LEFT:
-		return
-	_pedir("guardar" if lado == "mochila" else "retirar", k, qtd)
 
 
 func _guardar_tudo() -> void:

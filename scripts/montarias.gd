@@ -113,7 +113,7 @@ func interagir(who, b) -> void:
 		if comeu:
 			txt = "%s\n\nEle já comeu o seu petisco: é só tentar de novo." % info["desc"]
 		if b.e_montaria():
-			txt += "\nEle vai corcovear: equilibre-se contra a seta e aperte a tecla de interagir quando ele empinar."
+			txt += "\nEle vai corcovear: equilibre-se contra a seta e aperte {interact} quando ele empinar."
 		var antigo = de(peer, b.e_montaria())
 		if antigo != null:
 			txt += "\nSeu %s atual volta para a natureza." % antigo.nome()
@@ -124,7 +124,7 @@ func interagir(who, b) -> void:
 	elif b.dono == peer:
 		var ops: Array = []
 		if b.e_montaria():
-			ops.append(main._opt("Desmontar" if b.montado else "Montar (X)", true, alternar.bind(who)))
+			ops.append(main._opt("Desmontar" if b.montado else "Montar ({montar})", true, alternar.bind(who)))
 		ops.append(main._opt("Soltar na natureza", true, soltar.bind(b)))
 		ops.append(main._opt("Fechar", true, Callable()))
 		main.menu.open(b.nome(), info["desc"], ops)
@@ -191,7 +191,7 @@ func ficar_com(who, b) -> void:
 	Fx.play("bau")
 	Bichos.domou(main, b.global_position, b.especie)
 	if b.e_montaria():
-		main.hud.toast("O %s agora é seu! Aperte %s para montar e desmontar." % [b.nome(), Game.tecla("montar")])
+		main.hud.toast("O %s agora é seu! Aperte {montar} para montar e desmontar." % b.nome())
 	else:
 		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome() if b.especie == "cogumelo" else "%s agora segue você!" % b.nome())
 

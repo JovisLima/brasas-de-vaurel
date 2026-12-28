@@ -79,6 +79,12 @@ func _frases() -> void:
 	igual("O Tecelão de Fogo", "Fire Weaver")
 	igual("Bestiário (3/12)  ·  L", "Bestiary (3/12)  ·  L")
 	igual("Bruto  ·  5 derrotados  ·  dica liberada", "Brute  ·  5 defeated  ·  tip unlocked")
+	# avisos com tecla: a de fábrica, a que o jogador escolheu e o botão do controle
+	igual("F: comprar armas com Ivo Malho", "F: buy weapons from Ivo Malho")
+	igual("Botão lateral 1: comprar armas com Ivo Malho", "Side button 1: buy weapons from Ivo Malho")
+	igual("X: comprar armas com Ivo Malho\nLB + X: melhorar a oficina do Ivo → Forja de pedra (nível 1)", "X: buy weapons from Ivo Malho\nLB + X: upgrade Ivo's workshop → Stone forge (level 1)")
+	igual("Segurar A", "Hold A")
+	igual("Direcional para escolher  ·  A confirma  ·  B ou X fecha", "D-pad to choose  ·  A confirms  ·  B or X closes")
 	igual("O Brasalisco agora é seu! Aperte X para montar e desmontar.", "The Embersaur is now yours! Press X to mount and dismount.")
 	igual("Libera Machado de Pedra", "Unlocks Stone Axe")
 	igual("Fundidor chegou ao nível 4!\n2 pontos para a árvore de habilidades (K).", "Smelter reached level 4!\n2 points for the skill tree (K).")
@@ -89,6 +95,22 @@ func _frases() -> void:
 	igual("K7PA-4XQM", "K7PA-4XQM")
 	IdiomaScript.aplicar("pt")
 	check(tr("Opções") == "Opções", "volta ao português")
+	_teclas_fixas()
+
+
+## Tecla escrita à mão num texto ("Aperte K", "(F)") engana quem trocou a tecla ou joga no controle: use a marca da
+## ação ("{arvore}", "{interact}"), que Game.com_teclas preenche. As placas do mundo ("Forja  (F)") a partida acerta.
+func _teclas_fixas() -> void:
+	var re := RegEx.create_from_string("\"[^\"]*([Aa]perte [B-Z]\\b|[^ ] \\((F|E|R|X|K|L|V|G|M|I|Y|Shift|Tab)\\)|\\bcom F\\b)[^\"]*\"")
+	var achados: PackedStringArray = []
+	for f in DirAccess.get_files_at("res://scripts"):
+		if f.ends_with(".gd"):
+			var n := 0
+			for l in FileAccess.get_file_as_string("res://scripts/" + f).split("\n"):
+				n += 1
+				if not l.strip_edges().begins_with("#") and re.search(l) != null:
+					achados.append("%s:%d" % [f, n])
+	check(achados.is_empty(), "nenhum texto traz a tecla escrita à mão %s" % ", ".join(achados))
 
 
 ## Abre o jogo em inglês, passa por algumas telas e anota o texto que ficou em português.

@@ -337,5 +337,7 @@ static func _limpa(mundo, quem: Array) -> void:
 	await _espera(mundo, 0.1)
 
 
+## Conta o tempo da física, onde andam o puxão e a investida: num quadro demorado (a primeira vez de um efeito) a física dá no
+## máximo 8 passos, e o relógio dos quadros acabava antes de o alvo chegar.
 static func _espera(mundo, s: float) -> void:
-	await mundo.get_tree().create_timer(s, true, false, false).timeout
+	await mundo.get_tree().create_timer(s, true, true, false).timeout

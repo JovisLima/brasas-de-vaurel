@@ -58,7 +58,7 @@ PES = {
     "kit_besouro_musgo": {"d": [(0.31, -0.33), (0.38, -0.03), (0.28, 0.4)], "e": [(-0.33, -0.23), (-0.36, -0.02), (-0.34, 0.38)]},
     "kit_casco_coral": {"d": [(0.3, -0.32), (0.4, -0.02), (0.22, 0.38)], "e": [(-0.33, -0.3), (-0.32, 0.0), (-0.34, 0.33)]},
     "kit_caranguejo": {"d": [(0.49, 0.02), (0.44, 0.2), (0.25, 0.37)], "e": [(-0.46, 0.0), (-0.48, 0.22), (-0.36, 0.38)]},
-    "kit_lagosta": {"d": [(0.27, -0.1), (0.3, 0.02), (0.23, 0.15)], "e": [(-0.27, -0.1), (-0.28, 0.03), (-0.22, 0.15)]},
+    "kit_lagosta": {"d": [(0.27, -0.1), (0.3, 0.02), (0.23, 0.15)], "e": [(-0.272, -0.2), (-0.282, -0.032), (-0.214, 0.14)]},
     "kit_eremita": {"d": [(0.25, -0.38), (0.34, -0.25), (0.3, 0.0)], "e": [(-0.31, -0.25), (-0.34, -0.07), (-0.24, 0.1)]},
 }
 # Garras: da ponta (x, y, z) até o ombro (x, y, z); None = bicho sem garras.
@@ -165,9 +165,25 @@ TORNOZELO = {"javali": 0.06, "lobo": 0.055, "cervo": 0.075, "tartaruga": 0.045, 
 PATA_NO_AR = {"kit_lobo_gelo": "1_e", "kit_lobo_brasa": "1_d", "kit_lobo_musgo": "1_d", "kit_javali_musgo": "1_d", "kit_cervo_musgo": "1_e"}
 
 
+def sola_no_pe(m, arm):
+    """Abaixo do tornozelo tudo é do pé: calcanhar, esporão e dedo presos na canela furavam o chão quando ela inclinava."""
+    for pata in FASES_PASSO:
+        canela, pe = m.vertex_groups[f"pata{pata}_c"].index, m.vertex_groups[f"pe{pata}"]
+        alto = arm.data.bones[pe.name].head_local.z
+        meus = [(v, g.weight) for v in m.data.vertices for g in v.groups if g.group == canela and g.weight > 0.01]
+        chao = min(v.co.z for v, _ in meus)
+        for v, w in meus:
+            passa = w * suave((alto - v.co.z) / (0.5 * (alto - chao)))
+            if passa > 0.01:
+                m.vertex_groups[canela].add([v.index], w - passa, 'REPLACE')
+                pe.add([v.index], passa, 'ADD')
+
+
 def apoiar_patas(m, arm, no_ar=None):
     """Põe os quatro pés no chão e grava isso na malha e no repouso do esqueleto (as animações partem
-    daí). A pata que veio dobrada no ar (`no_ar`) também se desdobra: o pé deita igual ao do par."""
+    daí). A pata que veio dobrada no ar (`no_ar`) também se desdobra: o pé deita igual ao do par. A perna que a foto
+    encurtou e nem esticada chega ao chão cresce por igual até pisar."""
+    sola_no_pe(m, arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='EDIT')
     for b in arm.data.edit_bones:
@@ -186,20 +202,21 @@ def apoiar_patas(m, arm, no_ar=None):
         ossos = [f"pata{pata}_{s_}" for s_ in "abc"]
         alvo = esq.rep[pe].translation.copy()
         inclina = 0.0
+        tam = lambda p_: sum(esq.comp[f"pata{p_}_{s_}"] for s_ in "abc")
+
+        def esticar(quanto):  # cada junta anda um pouco ao longo do osso de cima
+            for pai, filho in zip(ossos, ossos[1:] + [pe]):
+                v = esq.rep[pai].to_quaternion() @ Vector((0, esq.comp[pai] * quanto, 0))
+                po[filho][1] = po[filho][1] + esq.rep[filho].to_quaternion().inverted() @ v
         if pata == no_ar:
             par = f"pe{pata[:2]}" + ("d" if pata[2] == "e" else "e")
             alvo.z = esq.rep[par].translation.z
-            # dobrada, a perna saiu mais curta que a do par: estica até o mesmo tamanho (cada junta anda um pouco)
-            elos = list(zip(ossos + [pe], ossos[1:] + [pe]))[:3]
-            tam = lambda p_: sum(esq.comp[f"pata{p_}_{s_}"] for s_ in "abc")
-            estica = min(1.45, tam(par[2:]) / tam(pata)) - 1.0
-            for pai, filho in elos:
-                v = esq.rep[pai].to_quaternion() @ Vector((0, esq.comp[pai] * max(0.0, estica), 0))
-                po[filho][1] = esq.rep[filho].to_quaternion().inverted() @ v
+            # dobrada, a perna saiu mais curta que a do par: estica até o mesmo tamanho
+            esticar(max(0.0, min(1.45, tam(par[2:]) / tam(pata)) - 1.0))
             d = esq_ponta_repouso(esq, pe) - esq.rep[pe].translation
             dp = esq_ponta_repouso(esq, par) - esq.rep[par].translation
             inclina = math.atan2(dp.z, dp.y) - math.atan2(d.z, d.y)  # em volta de X: não torce para dentro
-        for volta in range(14):
+        for volta in range(20):
             M = esq.fk(po)
             esq.alcancar(po, M, ossos, alvo, {o: (X,) for o in ossos}, 60)
             M[pe] = esq.matriz(po, pe, M)
@@ -207,9 +224,8 @@ def apoiar_patas(m, arm, no_ar=None):
             esq.gira_mundo(po, M, pe, quer @ M[pe].to_quaternion().inverted())
             M = esq.fk(po)
             T = {n: M[n] @ esq.rep[n].inverted() for n in M}
-            pontos = [sum(((T[n] @ c) * w for n, w in ws), Vector()) / sum(w for _, w in ws) for c, ws in dono[pe]]
-            pontos.sort(key=lambda q: q.z)
-            sobra = sum(q.z for q in pontos[:3]) / 3
+            pontos, canela = ([sum(((T[n] @ c) * w for n, w in ws), Vector()) / sum(w for _, w in ws) for c, ws in dono.get(o, [])] for o in (pe, ossos[-1]))
+            sobra = sum(sorted(q.z for q in pontos + canela)[:3]) / 3  # o calcanhar às vezes é da canela
             if pata == no_ar and volta < 5:
                 # deita a sola: a frente e o fundo do pé na mesma altura
                 ys = sorted(q.y for q in pontos)
@@ -220,7 +236,16 @@ def apoiar_patas(m, arm, no_ar=None):
             alvo.z = max(0.02, alvo.z - sobra)
             if sobra > 0.004:  # a perna não alcança tão à frente: traz o pé para debaixo do ombro
                 alvo.y += 0.3 * (esq.rep[ossos[0]].translation.y - alvo.y)
+                if volta > 9:  # nem assim: cresce o que falta e um dedo mais, para o joelho não ficar duro
+                    esticar((sobra + 0.008) / tam(pata))
     gravar_repouso(m, arm, po)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for pata in FASES_PASSO:  # os ossos têm o tamanho da perna esticada: é por eles que os clipes acham o tornozelo
+        for pai, filho in zip("abc", ("b", "c", None)):
+            o = arm.data.edit_bones[f"pata{pata}_{pai}"]
+            o.length = (arm.data.edit_bones[f"pata{pata}_{filho}" if filho else f"pe{pata}"].head - o.head).length
+    bpy.ops.object.mode_set(mode='OBJECT')
 
 
 def gravar_repouso(m, arm, po):
@@ -285,6 +310,16 @@ def rig_kit_quatro(nome):
         for (fr, lado), p in pes.items():
             corpo_z = L["corpo"][0 if fr == "1" else 1]
             topo = Vector((p.x * L.get("junta", 0.8), p.y, corpo_z * 0.92))
+            if f"{fr}_{lado}" in L.get("dobra", {}):  # perna encolhida na foto: com as juntas nas dobras da malha ela desdobra até o chão
+                topo.yz = L["dobra"][f"{fr}_{lado}"][0]
+                pts = [topo]
+                for y, z_ in L["dobra"][f"{fr}_{lado}"][1:]:
+                    xs = [v.x for v in vs if (v.y - y) ** 2 + (v.z - z_) ** 2 < 0.03 ** 2 and v.x * p.x > 0.03 * abs(p.x)]
+                    pts.append(Vector(((min(xs) + max(xs)) / 2, y, z_)))
+                pts.insert(2, pts[1].lerp(pts[2], 0.55))
+                ossos += cadeia(f"pata{fr}_{lado}", pts, "peito" if fr == "1" else "quadril")
+                ossos.append({"nome": f"pe{fr}_{lado}", "cabeca": pts[-1], "cauda": Vector((p.x, p.y - 0.06, p.z + 0.012)), "pai": f"pata{fr}_{lado}_c", "liga": True})
+                continue
             if nome.startswith("kit_lobo") and fr == "1":
                 topo.y = OMBRO_LOBO  # os lobos vieram com as patas da frente esticadas adiante do ombro
             # joelho no meio da perna de verdade (centro dos vértices dessa altura, perto do pé)
@@ -497,8 +532,8 @@ def asas(P, acao, t):
 
 # o que só alguns têm por cima das poses comuns
 EXTRA_QUATRO = {"draco": asas}
-# bichos rentes ao chão: o que se levanta sozinho para não entrar nele (o corpo todo sobe pela barriga e pelos cotovelos)
-RENTES = {}
+# rente ao chão, de pernas para os lados
+ABERTAS = set()
 
 
 def anim_kit_quatro(nome):
@@ -507,7 +542,7 @@ def anim_kit_quatro(nome):
     molas = [Mola([f"rabo_{s_}" for s_ in "abc"], 2.2, 0.4, 0.8 if bicho in ("javali", "draco") else 1.0), Mola(["orelha_d", "orelha_e"], 4.5, 0.25, 1.5),
              Mola(["cabeca"], 3.5, 0.5, 0.5), Mola(["asa_d_b", "asa_e_b"], 2.6, 0.35, 1.2)]
     return anim_quatro_fluida(nome, Marcha(*andar, FASES_PASSO), Marcha(*correr, fases), ataque, fases is FASES_GALOPE, peso,
-                              molas, EXTRA_QUATRO.get(bicho), pasta, GESTOS_QUATRO.get(bicho, ()), RENTES.get(bicho))
+                              molas, EXTRA_QUATRO.get(bicho), pasta, GESTOS_QUATRO.get(bicho, ()), bicho in ABERTAS)
 
 
 for _n in BIPEDES_KIT:

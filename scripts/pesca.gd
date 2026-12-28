@@ -20,6 +20,7 @@ const TRAPICHE := 3.4
 ## Chance de vir uma Enguia-Brasa em vez de uma Sardela-da-Névoa.
 const CHANCE_ENGUIA := 0.2
 const PEIXES := {"peixe": "Sardela-da-Névoa", "enguia": "Enguia-Brasa"}
+## O desenho de cada prato é assets/interface/icones/comida_<id>.png (tools/blender/icones_3d.py).
 const RECEITAS := {
 	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 90.0, "cura": 3.0, "desc": "recupera 3 de vida por segundo"},
 	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 90.0, "cura": 1.0, "desc": "+20% de dano e recupera 1 de vida por segundo"},
@@ -229,7 +230,7 @@ func texto_prompt() -> String:
 			return "O lago secou: espere um peixe pular perto da linha"
 		return "Pescando... espere a boia afundar"
 	if estado == "fisgou":
-		return "FISGOU! Aperte F!"
+		return "FISGOU! Aperte {interact}!"
 	return ""
 
 
@@ -239,7 +240,7 @@ func abrir_cozinha(who) -> void:
 	var ops: Array = []
 	for id in RECEITAS:
 		var r: Dictionary = RECEITAS[id]
-		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "peixe"))
+		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "comida_" + id))
 	ops.append(main._opt("Fechar", true, Callable()))
 	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [Game.total("peixe"), Game.total("enguia")]
 	main.menu.open("Fogueira da Vila", txt, ops)

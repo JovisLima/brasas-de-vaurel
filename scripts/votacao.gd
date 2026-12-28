@@ -13,6 +13,7 @@ var opcoes: Array = []
 var votos := {}
 ## Convidados que receberam o menu desta votação.
 var chamados: Array = []
+## Segundos que faltam. No convidado é só a conta que aparece no menu dele (main.mostrar_menu_remoto).
 var resta := 0.0
 
 
@@ -41,7 +42,7 @@ func abrir() -> void:
 func _texto() -> String:
 	var t := "O Sino-Brasa responde à queda do colosso. Escolha uma bênção para o resto da temporada."
 	if not Rede.solo():
-		t += "\nO grupo vota: vale a mais votada (%d s)." % int(ceil(resta))
+		t += "\nO grupo vota: vale a mais votada (%d s)." % ceili(maxf(resta, 0.0))
 	return t
 
 
@@ -54,6 +55,7 @@ func _opcoes_para(peer: int) -> Array:
 
 
 func _menu_local() -> void:
+	main.fechar_telas()  # o inventário fica na frente dos menus
 	main.menu.open(TITULO, _texto(), _opcoes_para(1), false)
 
 
@@ -73,11 +75,14 @@ func votar(peer: int, i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not ativa():
-		return
-	resta -= delta
 	if resta <= 0.0:
+		return
+	var antes := ceili(resta)
+	resta -= delta
+	if resta <= 0.0 and ativa():
 		_fechar()
+	elif ceili(resta) != antes and not Rede.solo() and main.menu.is_open and main.menu.title_label.text == TITULO:
+		main.menu.info.text = _texto()
 
 
 func _fechar() -> void:
@@ -93,6 +98,7 @@ func _fechar() -> void:
 			empatadas.append(i)
 	var escolhida: String = opcoes[empatadas[randi() % empatadas.size()]]
 	opcoes = []
+	resta = 0.0
 	if main.menu.is_open and main.menu.title_label.text == TITULO:
 		main.menu.close()
 	main.receber_bencao(escolhida, chamados.filter(func(peer): return not votos.has(peer)))

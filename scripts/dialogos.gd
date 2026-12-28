@@ -7,8 +7,8 @@ const ILDA := {
 	0: "Daqui a pouco o Carapaçu sobe. É um caranguejo do tamanho de um morro, usando uma torre velha de concha. Bater na concha é perder tempo... até ela rachar. Quando rachar, mire na carne.",
 	1: "Um fragmento do Sino-Mãe! Eu sabia que você tinha fibra. O Ivo já pode esquentar a forja para as armas raras. O próximo é o Tecelão de Cinza: ele se prende na borda com fios. Corte os fios-âncora primeiro, senão é como bater em fumaça.",
 	2: "Dois fragmentos. A névoa está mais alta toda noite, sentiu? A Mãe-Lodo vem aí. Ela se divide quando apanha, mas lama seca não se divide. Fogo, criança: torres-brasa, o pulso do sino, o Martelo-Brasa. Derrube-a e o Ivo acende a forja das lendárias.",
-	3: "O Arauto de Ferrugem... era um sineiro como eu, antes da névoa. O sino dele desafinou e ele enlouqueceu junto. Quando ele tocar, venha ao Sino-Brasa e afine o dele (F). Afinado, ele fica frágil.",
-	4: "Quatro fragmentos. O Sino-Brasa está reforjado. Agora eu posso te contar: o Sino-Mãe não protegia a vila. Ele prendia alguma coisa. O Silêncio. Na última noite ele vem. Toque o sino quatro vezes (F), e só então ele sente dor.",
+	3: "O Arauto de Ferrugem... era um sineiro como eu, antes da névoa. O sino dele desafinou e ele enlouqueceu junto. Quando ele tocar, venha ao Sino-Brasa e afine o dele ({interact}). Afinado, ele fica frágil.",
+	4: "Quatro fragmentos. O Sino-Brasa está reforjado. Agora eu posso te contar: o Sino-Mãe não protegia a vila. Ele prendia alguma coisa. O Silêncio. Na última noite ele vem. Toque o sino quatro vezes ({interact}), e só então ele sente dor.",
 }
 
 const ILDA_EXTRA := [

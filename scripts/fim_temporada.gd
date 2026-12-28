@@ -587,7 +587,7 @@ func _montar() -> void:
 	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
 	botoes.add_theme_constant_override("separation", 16)
 	vb.add_child(botoes)
-	dica = _rotulo("Clique ou aperte qualquer tecla para pular", 13, Tema.TEXTO_APAGADO)
+	dica = _rotulo(Game.com_teclas("{qualquer} para pular"), 13, Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(dica)
 	encaixe = Encaixe.new(self, raiz, painel, rolagem)

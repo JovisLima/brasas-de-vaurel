@@ -296,7 +296,7 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 ## Protótipo 0.55: acessibilidade e controle
 
 - **Teclas remapeáveis:** Opções → **Controles e teclas**. Escolha a ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam. Há um botão para voltar ao padrão. Fica salvo.
-- **Controle (gamepad):** A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa · Select bestiário · setas: marca e emotes. Os menus andam com o direcional e o A.
+- **Controle (gamepad):** toda ação tem o seu botão (tabela em [Controles](#controles)); com LB ou RB segurado, os outros ganham uma segunda ação. Nos menus, o direcional anda, o A escolhe, o B fecha e LB e RB trocam de aba.
 - Os avisos e a lista de controles (H) mostram a **tecla de verdade**: a trocada ou o botão do controle, se é ele que está em uso.
 - **Tamanho do texto e da interface:** 100%, 115%, 130% ou 150% (Opções).
 
@@ -558,8 +558,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 
 Para o grupo se entender no coop sem voz:
 
-- **1 a 4:** balão sobre o personagem: "Aqui!", "Socorro!", "Vamos!", "Valeu!". No controle, use o direcional para a esquerda, para baixo e para a direita.
-- **V ou botão do meio do mouse:** marca o chão onde está o cursor, até 60 m. No controle, use o direcional para cima, e a marca cai à frente do personagem.
+- **1 a 4:** balão sobre o personagem: "Aqui!", "Socorro!", "Vamos!", "Valeu!". No controle, segure RB e use o direcional.
+- **N ou botão do meio do mouse:** marca o chão onde está o cursor, até 60 m. No controle, use o direcional para cima, e a marca cai à frente do personagem.
 - A marca mostra quem marcou e dura 7 s. Se houver Enfumado a menos de 7 m, ela vira "Perigo!" em vermelho. Senão, fica "Venham aqui!" em amarelo.
 - As marcas também piscam no minimapa.
 - No coop, quem pede manda para o anfitrião, que repassa para todos.
@@ -844,23 +844,35 @@ Ainda não tem: coop online e música.
 
 ## Controles
 
-| Ação | Tecla |
-| --- | --- |
-| Mover | WASD ou setas |
-| Atacar e coletar | Espaço, J ou clique (segure para o golpe carregado) |
-| Rolar (esquiva) | Shift |
-| Habilidade do ofício | Q |
-| Usar forja, altar ou sino | E (perto deles) |
-| Muro | B |
-| Torre-brasa | T |
-| Armadilha (Armadilheiro) | G |
-| Montar e desmontar | F |
-| Emotes | 1, 2, 3 e 4 |
-| Marcar no mapa | V ou botão do meio |
-| Bestiário | L |
-| Mostrar os controles | H |
-| Pausa | Esc |
-| Reiniciar | R |
+As teclas se trocam em Opções > Controles; os botões do controle são fixos.
+
+| Ação | Teclado e mouse | Controle |
+| --- | --- | --- |
+| Mover | WASD ou setas | Analógico esquerdo |
+| Mirar | Mouse | Analógico direito |
+| Combo da arma | Botão direito, Espaço ou J | A |
+| Ataque pesado (segurar carrega) | Botão esquerdo ou U | Segurar A |
+| Trocar de arma | Tab | L3 |
+| Rolar (segurar corre) | Shift | RT |
+| Habilidade e segunda habilidade | E e R | Y e Select |
+| Especial e Suprema da arma lendária | Q e C | direcional → e ← |
+| Acorde da harpa (Bardo) | Botão do meio | B |
+| Frasco de Brasa (cura) | Ctrl | direcional ↓ |
+| Falar e interagir | F | X |
+| Melhorar (torre, portão, vigia, Ivo, Nena, Sino) | V | LB + X |
+| Montar | X | LT |
+| Muro, torre-brasa e armadilha (Armadilheiro) | B, T e G | RB, LB e B |
+| Árvore de habilidades | K | LB + Y |
+| Inventário | I | LB + → |
+| Bestiário | L | LB + ← |
+| Minimapa: perto, longe, inteiro | M | LB + ↑ |
+| Voltar para a vila (emergência) | Y | LB + ↓ |
+| Marcar no mapa | N ou botão do meio | direcional ↑ |
+| Emotes | 1, 2, 3 e 4 | RB + direcional |
+| O que está ajudando ou atrapalhando você | mouse em cima do ícone | R3 |
+| Mostrar os controles | H | LB + Select |
+| Modo foto | P | LB + Start |
+| Pausa | Esc | Start |
 
 ## Como rodar
 

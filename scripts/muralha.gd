@@ -232,7 +232,7 @@ func alternar(_quem = null) -> String:
 	if caido():
 		return "%s está no chão. Conserte a muralha para reerguer." % nome
 	definir_aberto(not aberto)
-	return "%s aberto. F de novo fecha." % nome if aberto else "%s fechado." % nome
+	return "%s aberto. {interact} de novo fecha." % nome if aberto else "%s fechado." % nome
 
 
 ## Abre ou fecha (também usado pelo convidado com o que o anfitrião mandou).

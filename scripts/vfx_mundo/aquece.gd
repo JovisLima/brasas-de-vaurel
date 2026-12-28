@@ -18,7 +18,7 @@ const NOMES := {
 	"fx": ["burst_madeira", "burst_agua", "burst_brasa", "burst_premio", "burst_pena", "smoke_rola", "smoke", "faiscas_forte", "anel", "cuspe_fogo", "borda"],
 	"agua": ["isca", "apaga", "gelo"],
 	"bichos": ["cava", "montaria", "domou", "mascote", "passo_neve"],
-	"festa": ["nivel", "missao", "resgate", "levado", "cura", "badalada", "desperta", "poca_brasa", "poca_lodo", "marca"],
+	"festa": ["nivel", "missao", "resgate", "levado", "cura", "badalada", "desperta", "marca"],
 	"inimigos": ["acertou", "torre_fria", "armadilha", "estrela_bate"],
 	"fogo": ["pega", "vagalumes", "pontos_vivos"],
 }
@@ -54,6 +54,7 @@ static func _fila(no: Node3D, pos: Vector3) -> Array[Callable]:
 		M.crescente.bind(no, pos, x, 2.0, -0.8, 0.8, pal),
 		M.coroa.bind(no, pos, 1.0, pal),
 		M.bolha.bind(no, pos, 1.0, pal),
+		M.poca.bind(no, pos, 1.0, pal),
 		K.vaga.bind(no, pos, x, 4.0, 0.6, 2.0, 1.0, pal),
 		K.sino.bind(no, pos, 1.5, pal),
 		# o que se colhe, o que se ergue, o que se apanha e por onde se passa

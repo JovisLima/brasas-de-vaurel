@@ -57,6 +57,11 @@ const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
 const FATIA := 0.06  # altura das fatias em que a arma por cima do pano é medida (m)
 const EM_VOLTA := 0.025  # o pano fica preso até esta distância dela, para os lados (m)
 const CEDE := 0.06  # quanto ele pode ser empurrado para as costas por ela (m)
+const RELEVO := 32  # casas, por lado, da grade das costas em que se mede até onde a armadura vai para trás
+const RELEVO_CASA := 0.03  # lado de cada casa (m)
+const RELEVO_DE := Vector2(-0.48, -0.54)  # canto de baixo da grade, no espaço das costas (m)
+const RELEVO_ABRE := Vector2(0.042, 0.05)  # até onde vale cada ponta: o pano só tem um ponto a cada 2 a 4 cm (m)
+const RELEVO_SOBRA := 0.008  # e a mais para trás: o pano desenhado é alisado entre os pontos (m)
 
 ## Corpo em que o pano esbarra: osso e deslocamento de cada ponta (m, eixos do modelo), os dois raios, a meia largura
 ## (zero = cápsula; senão uma placa de cantos redondos, como as costas e a palma da mão) e se a armadura engrossa. O
@@ -113,6 +118,7 @@ var _raios := PackedFloat32Array()
 var _larguras := PackedVector3Array()  # meia largura de cada cápsula, no espaço do osso da primeira ponta
 var _pernas := PackedInt32Array()  # joelhos, pés e quadril
 var _couro := 0.0
+var _armadura: MeshInstance3D  # a vestida, que marca o relevo das costas (_relevo)
 var _corpo := "m"
 var _jeito := jeito
 var _esbarra: Array = DO_JOGADOR
@@ -128,7 +134,7 @@ var _caps_antes := PackedVector4Array()
 var _costas_no: Node3D  # onde ficam as peças das costas
 var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), a aljava do vigia ou a harpa do Bardo, por cima da capa
 var _guardadas: Array = []  # as armas nas costas (equipamento.nas_costas), por cima da capa
-var _apertam := PackedInt64Array([0])  # quem prende o pano contra as costas: o escudo (0 = sem ele) e as armas
+var _apertam := PackedInt64Array([0, 0])  # quem mexe no molde: o escudo e a armadura (0 = sem), e as armas
 var _fase := Vector2.ZERO
 var _tempo := 0.0
 var _dados := PackedVector4Array()
@@ -418,6 +424,7 @@ func _ligar() -> void:
 ## costas, podem estar as armas guardadas e o escudo, a aljava ou a harpa.
 func _ver_trajes() -> void:
 	_couro = 0.0
+	_armadura = null
 	_escudo = null
 	for nome in ["Escudo", "Aljava", "Harpa"]:
 		if _escudo == null and is_instance_valid(_costas_no):
@@ -425,8 +432,9 @@ func _ver_trajes() -> void:
 	_guardadas = Equipamento.guardadas(_sk, true) if is_instance_valid(_sk) else []
 	if is_instance_valid(_sk):
 		for c in _sk.get_children():
-			if String(c.name).begins_with("Pele_"):
+			if String(c.name).begins_with("Pele_") and not c.is_queued_for_deletion():
 				_couro = COURO
+				_armadura = c
 
 
 func _process(delta: float) -> void:
@@ -499,7 +507,8 @@ func _passo() -> void:
 	if not _a_vista():
 		_comecou = false
 		return
-	var apertam := PackedInt64Array([_escudo.get_instance_id() if is_instance_valid(_escudo) and _escudo.visible else 0])
+	var apertam := PackedInt64Array([_escudo.get_instance_id() if is_instance_valid(_escudo) and _escudo.visible else 0,
+			_armadura.get_instance_id() if is_instance_valid(_armadura) else 0])
 	for g in _guardadas:
 		if g.visible:
 			apertam.append(g.get_instance_id())
@@ -512,7 +521,8 @@ func _passo() -> void:
 	var peito := _sk_local * _sk.get_bone_global_pose(_costas) * _pecas
 	var cima := volta * Vector3.UP
 	# deitado de costas, o pano fica estendido no chão por baixo dele: o corpo sai do caminho
-	var caps := _capsulas_agora(1.0 - smoothstep(0.35, 0.75, peito.basis.z.normalized().dot(cima)))
+	var cheio := 1.0 - smoothstep(0.35, 0.75, peito.basis.z.normalized().dot(cima))
+	var caps := _capsulas_agora(cheio)
 	if recomeca:
 		_antes = t
 		_peito_antes = peito
@@ -557,7 +567,7 @@ func _passo() -> void:
 	d[16] = Vector4(_fase.x, _fase.y, caps.size() / 3, 1.0)
 	d[17] = _v4(cima, 0.0)
 	d[18] = Vector4(0.0, _jeito["enviesado"], _jeito["dobra"], _jeito["atrito"])
-	d[19] = Vector4(VEL_MAX, _jeito["teto"], GROSSO, 0.0)
+	d[19] = Vector4(VEL_MAX, _jeito["teto"], GROSSO, cheio)
 	d[20] = Vector4(_jeito["sobe"], _jeito["assenta"], 0.0, 0.0)
 	for i in caps.size():
 		var k := 21 + i / 3 * 6 + i % 3
@@ -622,8 +632,46 @@ static func _fatiar(id: String) -> Array:
 	return _fatias[id]
 
 
-## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[] (ver capa_viva.glsl). Com o escudo ou armas por cima, a
-## parte do pano que fica embaixo deles não sai do lugar.
+static var _relevos := {}  # por corpo e malha de armadura
+
+
+## Até onde a armadura vestida vai para trás em cada casa da grade das costas (m), medido na malha dela em repouso. O pano
+## se apoia aí (capa_viva.glsl): sem isso os cristais e espinhos dos lados das costas furavam a capa, e engrossar o tronco
+## inteiro até a ponta deles faria dela uma prancha.
+func _relevo() -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(RELEVO * RELEVO)
+	if _apertam[1] == 0:
+		return r
+	var chave := [_corpo, _armadura.mesh.get_rid()]
+	if _relevos.has(chave):
+		return _relevos[chave]
+	var para := (_sk_local * _sk.get_bone_global_rest(_costas) * _pecas).affine_inverse() * _sk_local * _armadura.transform
+	for s in _armadura.mesh.get_surface_count():
+		if not (_armadura.mesh as ArrayMesh).surface_get_name(s).begins_with("peitoral"):
+			continue
+		for v: Vector3 in para * (_armadura.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			if v.z > -0.08:
+				continue
+			var de := ((Vector2(v.x, v.y) - RELEVO_ABRE - RELEVO_DE) / RELEVO_CASA - Vector2(0.5, 0.5)).ceil().max(Vector2.ZERO)
+			var ate := ((Vector2(v.x, v.y) + RELEVO_ABRE - RELEVO_DE) / RELEVO_CASA - Vector2(0.5, 0.5)).floor().min(Vector2.ONE * (RELEVO - 1))
+			for y in range(int(de.y), int(ate.y) + 1):
+				for x in range(int(de.x), int(ate.x) + 1):
+					r[y * RELEVO + x] = maxf(r[y * RELEVO + x], RELEVO_SOBRA - v.z)
+	# em volta das pontas ele desce a 45 graus: caindo a pique, a beira do pano se enganchava na última e ficava dobrada
+	for sentido: int in [1, -1]:
+		for n in r.size():
+			var k := n if sentido > 0 else r.size() - 1 - n
+			for v: Vector2i in [Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]:
+				var a := Vector2i(k % RELEVO, k / RELEVO) + v * sentido
+				if a == a.clamp(Vector2i.ZERO, Vector2i.ONE * (RELEVO - 1)):
+					r[k] = maxf(r[k], r[a.y * RELEVO + a.x] - RELEVO_CASA * v.length())
+	_relevos[chave] = r
+	return r
+
+
+## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[], float relevo[] (ver capa_viva.glsl). Com o escudo ou armas
+## por cima, a parte do pano que fica embaixo deles não sai do lugar.
 func _dados_do_molde() -> PackedByteArray:
 	var com_escudo := _apertam[0] != 0
 	var escudo := _escudo.transform if com_escudo else Transform3D.IDENTITY
@@ -635,6 +683,7 @@ func _dados_do_molde() -> PackedByteArray:
 		if g.visible:
 			var para_ela := (g.get_child(0) as Node3D).transform.affine_inverse() * _pecas
 			armas.append([para_ela, -signf(para_ela.basis.z.z)] + _fatiar(String(g.get_meta("arma"))))
+	var relevo := _relevo()
 	var p: Array = molde()[_corpo]["vestido"]
 	var pl: Array = molde()[_corpo]["plano"]
 	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé
@@ -645,6 +694,10 @@ func _dados_do_molde() -> PackedByteArray:
 		for i in COLUNAS:
 			var k := (j * COLUNAS + i) * 3
 			var q := Vector3(p[k], p[k + 1], p[k + 2])
+			if j == 0:
+				# a borda presa não se mexe sozinha: sai já daqui da frente da beira da armadura, sem largar a gola
+				var casa := Vector2i((Vector2(q.x, q.y) - RELEVO_DE) / RELEVO_CASA).clamp(Vector2i.ZERO, Vector2i.ONE * (RELEVO - 1))
+				q.z = clampf(-relevo[casa.y * RELEVO + casa.x], q.z - 0.015, q.z)
 			var preso := folga
 			if com_escudo:
 				var e := escudo.affine_inverse() * q
@@ -670,7 +723,7 @@ func _dados_do_molde() -> PackedByteArray:
 				var c := k - COLUNAS * 2
 				fio[i] += Vector2(pl[k], pl[k + 1]).distance_to(Vector2(pl[c], pl[c + 1]))
 			a.append_array([pl[k], pl[k + 1], 0.0 if j == 0 else 1.0, fio[i]])
-	return a.to_byte_array()
+	return (a + relevo).to_byte_array()
 
 
 static func _montar_na_placa(g: Dictionary, dados: PackedByteArray) -> void:

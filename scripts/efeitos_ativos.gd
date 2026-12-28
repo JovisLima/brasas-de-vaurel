@@ -7,8 +7,6 @@ extends RefCounted
 const Util = preload("res://scripts/util.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
-## Ícone de cada refeição (as outras usam a tigela).
-const ICONE_COMIDA := {"espeto": "icones/carne", "torta": "icones/peixe", "refresco": "icones/gelo"}
 ## Bênçãos do Sino que valem para o personagem (as das torres, dos vigias e do Sino ficam de fora).
 const ICONE_BENCAO := {
 	"vigor": "icones/arvore/combate_c9", "passo_leve": "icones/arvore/galho_andarilho",
@@ -86,7 +84,7 @@ static func _males(l: Array, main, p) -> void:
 	if p._esgotado:
 		_por(l, "sem_folego", false, "Sem fôlego", "Você esgotou a estamina e só volta a correr com 25% dela.", "icones/arvore/vila_v6", -1.0, "Até recuperar o fôlego")
 	if main.desafio.tem("colheita_magra"):
-		_por(l, "colheita_magra", false, "Colheita Magra", "Cada golpe de coleta rende metade.", "icones/madeira", -1.0, "Enquanto durar o Desafio da Semana")
+		_por(l, "colheita_magra", false, "Colheita Magra", "Cada golpe de coleta rende metade.", "icones/machado", -1.0, "Enquanto durar o Desafio da Semana")
 
 
 static func _clima(l: Array, clima: String, desc: String, quando: String, canto: String) -> void:
@@ -118,7 +116,7 @@ static func _ajudas(l: Array, main, p) -> void:
 	if p.bardo.ataque_left > 0.0:
 		_por(l, "harmonia_ataque", true, "Harmonia de Ataque", "Você causa %d%% mais dano." % _pct(p.bardo.ATAQUE), "icones/espada", p.bardo.ataque_left)
 	if p.bardo.defesa_left > 0.0:
-		_por(l, "harmonia_defesa", true, "Harmonia de Defesa", "Você leva %d%% menos dano. Soma com outras proteções." % _pct(p.bardo.DEFESA), "icones/escudo", p.bardo.defesa_left)
+		_por(l, "harmonia_defesa", true, "Harmonia de Defesa", "Você leva %d%% menos dano. Soma com outras proteções." % _pct(p.bardo.DEFESA), "icones/arvore/bardo_o3", p.bardo.defesa_left)
 	if p.revide_left > 0.0 and p.talento("revide") > 0.0:
 		_por(l, "revide", true, "Rolar e Revidar", "Você causa %d%% mais dano." % _pct(p.talento("revide")), "icones/arvore/baluarte_c7" if p.oficio == "baluarte" else "icones/arvore/combate_c7", p.revide_left)
 	if p.baluarte.contra_left > 0.0:
@@ -131,7 +129,7 @@ static func _ajudas(l: Array, main, p) -> void:
 		_por(l, "pouso", true, "Pouso Firme", "Você causa %d%% mais dano." % _pct(p.talento("pouso_dano")), "icones/arvore/andarilho_o9", p.pouso_left)
 	if main.pesca.RECEITAS.has(p.refeicao):
 		var r: Dictionary = main.pesca.RECEITAS[p.refeicao]
-		_por(l, "refeicao", true, String(r["nome"]), String(r["desc"]), ICONE_COMIDA.get(p.refeicao, "icones/arvore/vila_v5"), p.refeicao_left)
+		_por(l, "refeicao", true, String(r["nome"]), String(r["desc"]), "icones/comida_" + String(p.refeicao), p.refeicao_left)
 	# áreas de cura em que o jogador está (player.na_area)
 	if p.areas.has("sal"):
 		_por(l, "sal", true, "Círculo de Sal", _cura(p.areas["sal"][1]), "icones/arvore/curandeira_o6", -1.0, "Enquanto estiver no círculo")

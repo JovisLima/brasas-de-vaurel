@@ -24,14 +24,15 @@ const MASCOTES_NO_AR := [Vector3(-0.95, 1.38, -1.6), Vector3(0.74, 1.38, -1.35),
 ## Raio do terraço.
 const RAIO := 7.4
 ## Câmera do lobby por número de jogadores: [centro x, altura, distância, altura para onde olha]. Com a sala enchendo,
-## o grupo escorrega para a esquerda: à direita ficam o cartão da partida e o JOGAR.
+## o grupo escorrega para a esquerda (à direita ficam o cartão da partida e o JOGAR) e ela recua até os mascotes das
+## pontas caberem na tela.
 const CAMERA := {
 	1: [0.0, 1.78, 6.2, 1.16],
 	2: [0.3, 1.82, 7.0, 1.2],
 	3: [0.0, 1.86, 7.8, 1.25],
-	4: [0.85, 1.92, 8.8, 1.34],
-	5: [0.75, 1.96, 9.5, 1.4],
-	6: [1.35, 2.0, 10.2, 1.44],
+	4: [0.85, 1.96, 9.3, 1.39],
+	5: [0.75, 2.02, 10.3, 1.46],
+	6: [1.35, 2.15, 12.1, 1.58],
 }
 const CAMPO := 28.0
 ## Quadros de perto (telas Classes e Personagem): [desvio x, altura, distância, altura para onde olha].

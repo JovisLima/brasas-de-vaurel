@@ -107,6 +107,10 @@ func _registra(modelos: Array, k: String, en: String, partes: bool) -> void:
 	# placas no mundo mostram o nome sem o "(F)"
 	if k.ends_with("  (F)") and en.ends_with("  (F)"):
 		_registra(modelos, k.trim_suffix("  (F)"), en.trim_suffix("  (F)"), false)
+	# avisos escritos com a tecla de fábrica ("F: abrir o baú"): valem com a tecla do jogador ou o botão do controle
+	for t in ["F: ", "V: "]:
+		if k.begins_with(t) and en.begins_with(t):
+			_registra(modelos, "%s" + k.substr(1), _desloca(en.substr(1)), false)
 	if not partes or en.contains("{"):
 		return
 	# telas que mostram a frase em partes (fala e detalhes, "Passiva" e a descrição)

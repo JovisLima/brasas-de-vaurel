@@ -309,7 +309,7 @@ func abrir_bau(who) -> void:
 		d.arma = arma
 		main.add_child(d)
 		d.global_position = bau.global_position + Vector3(0, 0, 2.0)
-		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	Fx.play("bau")
 	_festa_do_bau(who)
 	main.aviso_para_todos(txt, false)

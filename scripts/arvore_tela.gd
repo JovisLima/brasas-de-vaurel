@@ -201,7 +201,7 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 	baixo.add_theme_constant_override("separation", 12)
 	raiz.add_child(baixo)
 	var legenda := Label.new()
-	legenda.text = "Clique num nó aceso para aprender. Cada nível dá 1 ponto."
+	legenda.text = Game.com_teclas("{clicar} num nó aceso para aprender. Cada nível dá 1 ponto.")
 	legenda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	legenda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	legenda.add_theme_font_size_override("font_size", 14)
@@ -234,7 +234,7 @@ static func _texto_dica(P, oficio: String, g: String, nn: Dictionary, arv: Array
 		"aprendido":
 			situacao = "Aprendido"
 		"livre":
-			situacao = "Clique para aprender"
+			situacao = Game.com_teclas("{clicar} para aprender")
 		"falta_ponto":
 			var falta: int = P.custo_no(nn["id"]) - (P.pontos_do_nivel(nv) - P.gastos(arv))
 			situacao = "Falta%s %d ponto%s (suba de nível)" % ["m" if falta > 1 else "", falta, "s" if falta > 1 else ""]
@@ -242,7 +242,7 @@ static func _texto_dica(P, oficio: String, g: String, nn: Dictionary, arv: Array
 			situacao = "Aprenda antes: " + " e ".join(pede)
 	var tipo := "Habilidade nova (tecla %s)" % Game.tecla("skill2") if nn.get("q2", false) else ("Nó final" if k == P.galhos(oficio)[g].size() else "Passiva")
 	# traduzida antes de ganhar a maiúscula e o ponto (o en.po tem a frase como está na tabela)
-	var desc := Idioma.t(String(nn["desc"]))
+	var desc := Idioma.t(Game.com_teclas(String(nn["desc"])))
 	return {"nome": nn["nome"], "linha": "%s  ·  %s  ·  %d ponto%s" % [P.nome_galho(oficio, g), tipo, P.custo_no(nn["id"]), "" if P.custo_no(nn["id"]) == 1 else "s"],
 		"desc": desc.substr(0, 1).to_upper() + desc.substr(1) + ".", "situacao": situacao, "estado": estado}
 
