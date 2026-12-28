@@ -7165,6 +7165,15 @@ msgstr "Open the reports folder"
 msgid "Salvar um relato agora (F8)"
 msgstr "Save a report now (F8)"
 
+msgid "Enviar erros pela internet"
+msgstr "Send errors over the internet"
+
+msgid "Se você ligar o envio, cada erro vai para quem faz o jogo, com os dados da máquina e a situação da partida. Seu nome e seu endereço de internet são retirados do texto do erro, mas o caminho da pasta do jogo vai junto. Se o jogo cair, vai também um retrato da memória dele naquele instante."
+msgstr "If you turn this on, each error goes to the makers of the game, with your machine's specs and the match state. Your name and internet address are removed from the error text, but the path of the game folder is included. If the game crashes, a snapshot of its memory at that moment is sent too."
+
+msgid "No lobby"
+msgstr "In the lobby"
+
 msgid "Um erro foi registrado no relatório (F8 salva um relato com print)."
 msgstr "An error was logged in the report (F8 saves a report with a screenshot)."
 
