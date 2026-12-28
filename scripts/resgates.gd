@@ -134,7 +134,7 @@ func _falar(id: String) -> void:
 	if id == "fia":
 		for i in TROCAS.size():
 			var t: Array = TROCAS[i]
-			ops.append(main._opt("Dar %s  ·  receber %s" % [Game.cost_str(t[0]), Game.cost_str(t[1])], Game.can_pay(t[0]), trocar.bind(i), Color.WHITE, main.icone_de(t[1])))
+			ops.append(main.opcao_troca("Troca com a Dona Fia", t[0], t[1], trocar.bind(i)))
 	ops.append(main._opt("Até mais", true, Callable()))
 	main.menu.open("%s, %s" % [p["nome"], p["papel"]], texto, ops, true)
 

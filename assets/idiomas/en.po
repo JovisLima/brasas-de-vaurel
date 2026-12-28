@@ -4479,6 +4479,9 @@ msgstr "Receive %s"
 msgid "Troca com o Tobias"
 msgstr "Trade with Tobias"
 
+msgid "Troca com a Dona Fia"
+msgstr "Trade with Old Fia"
+
 msgid "Você entrega o custo e recebe %s."
 msgstr "You hand over the cost and receive %s."
 
@@ -6793,9 +6796,6 @@ msgstr "There are still enemies nearby! Bring them down before taking %s."
 
 msgid "%s\n\nNa vila: %s."
 msgstr "%s\n\nIn the village: %s."
-
-msgid "Dar %s  ·  receber %s"
-msgstr "Give %s  ·  receive %s"
 
 msgid "Até mais"
 msgstr "See you"

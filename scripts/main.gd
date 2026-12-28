@@ -5976,11 +5976,7 @@ func _open_caravan(greet: bool = true) -> void:
 	for t in Dialogos.TRADES:
 		var give: Dictionary = t[0]
 		var get_: Dictionary = t[1]
-		var o_tr := _opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_), Color.WHITE, icone_de(get_))
-		o_tr["nome"] = "Receber %s" % Game.cost_str(get_)
-		o_tr["custo"] = give
-		o_tr["ficha"] = {"titulo": "Troca com o Tobias", "tipo": "Você entrega o custo e recebe %s." % Game.cost_str(get_)}
-		options.append(o_tr)
+		options.append(opcao_troca("Troca com o Tobias", give, get_, _trade.bind(give, get_)))
 	var c: Array = Dialogos.CONTRACT
 	if not contract_done:
 		var o_ct := _opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa")
@@ -6000,6 +5996,16 @@ func _open_caravan(greet: bool = true) -> void:
 		options.append(o_r)
 	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
 	menu.open("Caravana do Sal", text, options)
+
+
+## Troca de um material por outro (Tobias e Dona Fia): o botão diz o que se recebe, e o custo vai nos ícones da direita.
+func opcao_troca(titulo: String, paga: Dictionary, recebe: Dictionary, acao: Callable) -> Dictionary:
+	var ganho := Game.cost_str(recebe)
+	var o := _opt("Trocar %s por %s" % [Game.cost_str(paga), ganho], Game.can_pay(paga), acao, Color.WHITE, icone_de(recebe))
+	o["nome"] = "Receber %s" % ganho
+	o["custo"] = paga
+	o["ficha"] = {"titulo": titulo, "tipo": "Você entrega o custo e recebe %s." % ganho}
+	return o
 
 
 func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> void:
