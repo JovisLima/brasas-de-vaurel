@@ -8,6 +8,7 @@
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
 ## classe=bardo veste a harpa; cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando;
 ## guarda=muralha prende o Baluarte atrás do escudo.
+## bordas=1 confere em cada foto se algum efeito de chão sai cortado em linha reta (bordas_vfx.gd).
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -118,6 +119,7 @@ var palco: Palco
 var p: Dono
 var alvo: Alvo
 var cam := Camera3D.new()
+var bordas = null
 var _q := 0
 var _ligado := true
 var _adiante := 0.0
@@ -158,6 +160,8 @@ func _ready() -> void:
 			segura = float(a.substr(7))
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
+		elif a == "bordas=1":
+			bordas = load("res://tests/bordas_vfx.gd").new()
 		elif a.begins_with("depois="):
 			instantes = Array(a.substr(7).split(",")).map(func(x): return float(x))
 		else:
@@ -173,6 +177,9 @@ func _ready() -> void:
 	add_child(cam)
 	cam.fov = 50.0
 	cam.make_current()
+	if bordas != null:
+		bordas.pasta = pasta
+		add_child(bordas)
 	_rodar.call_deferred(pedidos)
 
 
@@ -271,6 +278,8 @@ func _foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(pasta.path_join(nome + ".jpg"), 0.92)
 	_mostrar(filme)
+	if bordas != null:
+		await bordas.conferir(palco, nome)
 
 
 ## Entre uma foto e outra não desenha nada: no processador cada quadro custa quase um segundo.
@@ -429,6 +438,13 @@ func _golpes(arma: String, pedido: String) -> Array:
 	return r
 
 
+## A Godot 4.6 trava ao fechar se ainda compila em segundo plano o shader de um efeito visto há pouco.
+func _sair() -> void:
+	print("PALCO FIM")
+	OS.delay_msec(3000)
+	get_tree().quit()
+
+
 func _rodar(pedidos: Array) -> void:
 	seed(7)
 	_mostrar(filme)
@@ -481,5 +497,4 @@ func _rodar(pedidos: Array) -> void:
 				i += 1
 			await _passar(0.5)
 			print("PALCO %s %s acerto=%.2f" % [arma, g, acerto])
-	print("PALCO FIM")
-	get_tree().quit()
+	_sair()

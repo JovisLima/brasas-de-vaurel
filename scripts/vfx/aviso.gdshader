@@ -64,7 +64,7 @@ float miolo(vec2 p, float r, float ang, float f, vec4 n) {
 		}
 		vec4 v = texture(rachado, uv);
 		float q = 1.0 / max(v.r, 0.004) - 1.0;
-		float aa = max(fwidth(q), 0.03);
+		float aa = clamp(fwidth(q), 0.03, 1.2);  // teto: ver fenda.gdshader
 		return (1.0 - smoothstep(fina - aa, fina + aa, q)) + 0.22 * v.g;
 	}
 	if (desenho == 1) {  // geada: agulhas finas que saem do começo do golpe
