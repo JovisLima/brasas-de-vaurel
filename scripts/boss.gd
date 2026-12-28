@@ -143,15 +143,16 @@ func _ready() -> void:
 		marco.global_position = rota[0]
 	# facho de névoa acesa sobre o colosso: dá para ver de longe onde ele está
 	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
-	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
-	# coluna macia que some nas pontas e se mexe como fumaça (scripts/facho.gdshader)
+	var facho := Util.mesh(self, Util.cyl(1.1, 1.7, 70.0, 16), Color.WHITE, Vector3(0, 35.0 + 2.2 * s, 0))
 	_facho = ShaderMaterial.new()
 	_facho.shader = load("res://scripts/facho.gdshader")
+	_facho.set_shader_parameter("ruidos", VfxGolpes.Malhas._tex("vfx_ruidos"))
 	facho.material_override = _facho
 	_cor_do_facho()
 	# sem tampas: de cima, o disco do pé aparecia como um corte reto
 	(facho.mesh as CylinderMesh).cap_top = false
 	(facho.mesh as CylinderMesh).cap_bottom = false
+	(facho.mesh as CylinderMesh).rings = 14
 	facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
 	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
@@ -420,7 +421,7 @@ func _seguir_rota() -> void:
 		global_position = Vector3(volta.x, main.altura(volta) + 0.5, volta.z)
 		velocity = Vector3.ZERO
 		quedas += 1
-		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)
+		Inimigos.colosso_chega(main, global_position, VfxColossos.paleta(kind_fx()), 4.5)
 	if rota.is_empty():
 		return
 	# preso num buraco ou numa margem íngreme: mede o quanto avançou até o próximo ponto, não a velocidade (no

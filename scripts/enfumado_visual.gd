@@ -8,6 +8,7 @@ const ARQUIVO := "res://assets/modelos/tripo/ini_enfumado.glb"
 const SHADER := preload("res://scripts/enfumado.gdshader")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
+const Inimigos := preload("res://scripts/vfx_mundo/inimigos.gd")
 ## Altura do modelo no arquivo, em metros.
 const ALTURA_ARQUIVO := 0.918
 ## Vem às dezenas no ataque: um quarto dos triângulos do arquivo, igual na câmera do jogo (ver TRIS em inimigo_tripo.gd).
@@ -89,31 +90,7 @@ static func _material_para(mi: MeshInstance3D, tinta: Color) -> ShaderMaterial:
 
 ## Fumaça que escorre da base e fica para trás quando ele anda.
 func _fumaca() -> void:
-	var p := CPUParticles3D.new()
-	p.amount = 10
-	p.lifetime = 1.6
-	p.preprocess = p.lifetime  # já nasce com o ciclo cheio
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.22 * altura
-	p.direction = Vector3.UP
-	p.spread = 35.0
-	p.initial_velocity_min = 0.15
-	p.initial_velocity_max = 0.45
-	p.gravity = Vector3(0, 0.25, 0)
-	p.scale_amount_min = 0.7
-	p.scale_amount_max = 1.2
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.5))
-	curva.add_point(Vector2(1, 1.6))
-	p.scale_amount_curve = curva
-	# baforada desenhada e escura: o degradê redondo e claro virava uma bola branca aos pés dele
-	p.mesh = Fx.malha_fumaca(0.6 * altura, Color.WHITE)
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.3, 0.29, 0.4, 0.0))
-	ramp.add_point(0.25, Color(0.28, 0.27, 0.38, 0.5))
-	ramp.set_color(ramp.get_point_count() - 1, Color(0.24, 0.24, 0.34, 0.0))
-	p.color_ramp = ramp
+	var p := Inimigos.nevoa_do_corpo(Color(0.13, 0.115, 0.17), 0.22 * altura, 0.62 * altura, 10, 0.7)
 	p.position = Vector3(0, 0.12 * altura, 0)
 	add_child(p)
 	_fumo = p

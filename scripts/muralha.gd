@@ -11,6 +11,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 
 ## Vida de cada trecho por nível (índice 0 = nível 1).
 const VIDA := [200.0, 420.0, 700.0]
@@ -116,13 +117,17 @@ func _ready() -> void:
 
 
 func set_level(n: int, curar: bool) -> void:
+	var subiu := n > level
 	level = n
 	for c in visual.get_children():
 		c.queue_free()
 	if portao:
 		_montar_portao()
-		var frac := health / max_health if max_health > 0.0 and not curar else 1.0
+		# no convidado a vida nova chega antes do nível: sem o limite, passaria da máxima
+		var frac := minf(health / max_health, 1.0) if max_health > 0.0 and not curar else 1.0
 		max_health = VIDA_PORTAO[level - 1]
+		if subiu and Obra.em_jogo(main):
+			Obra.melhora(main, global_position, _planta(), PORTAO_TAM.y, global_rotation.y)
 		if curar:
 			reerguer()
 		elif health > 0.0:
@@ -134,7 +139,7 @@ func set_level(n: int, curar: bool) -> void:
 	body_mesh = Modelos.malha(muro)
 	max_health = VIDA[level - 1]
 	if curar:
-		reerguer()
+		reerguer(subiu)
 
 
 ## Portaria do Tripo (assets/modelos/tripo/vil_portao.glb) com duas folhas que giram para abrir no arco.
@@ -254,8 +259,10 @@ func ponto_de_ataque(de: Vector3) -> Vector3:
 	return global_position + lado * off
 
 
-## Conserta por completo; se o trecho tinha caído, ele volta.
-func reerguer() -> void:
+## Conserta por completo; se o trecho tinha caído, ele volta. `novo`: acabou de subir de nível.
+func reerguer(novo: bool = false) -> void:
+	var no_chao := novo or desabado or tombado or health <= 0.0
+	var falta := health < max_health * 0.98
 	if desabado:
 		_erguer_portaria()
 	_destombar()
@@ -265,6 +272,50 @@ func reerguer() -> void:
 	if not is_in_group("village"):
 		add_to_group("village")
 	_atualizar_trancas()
+	if no_chao or falta:
+		_mostrar_conserto(no_chao)
+
+
+# ---- o que se vê (scripts/vfx_mundo/obra.gd); roda em cada computador
+
+## Meias medidas da planta, em metros.
+func _planta() -> Vector2:
+	var t: Vector3 = PORTAO_TAM if portao else MURO_TAM[level - 1]
+	return Vector2(t.x, t.z) * 0.5
+
+
+## Do que é feito: a paliçada é de madeira, a portaria e os muros seguintes, de pedra.
+func _materia() -> String:
+	return "madeira" if level == 1 and not portao else "pedra"
+
+
+func _mostrar_conserto(no_chao: bool) -> void:
+	if Obra.em_jogo(main):
+		Obra.trecho_refeito(main, self, _planta(), PORTAO_TAM.y if portao else MURO_TAM[level - 1].y, _materia(), no_chao)
+
+
+## Levou um golpe de `de` (null no convidado, que só vê a vida cair). No portão, batem nas folhas: de madeira até o nível 2.
+func _mostrar_golpe(de: Node3D = null) -> void:
+	Util.flash(body_mesh, base_color)
+	if not Obra.em_jogo(main):
+		return
+	var forca := 1.0
+	var onde := Vector3.INF
+	if de != null and is_instance_valid(de):
+		onde = de.global_position
+		forca = 1.8 if de.get("is_colossus") == true else 1.0
+	else:
+		onde = Obra.quem_bate(self, global_position)
+	if portao:
+		Obra.apanha(main, self, onde, "madeira" if level < 3 else "ferro", 0.35, 1.5, ponto_de_ataque(onde), forca)
+	else:
+		Obra.apanha(main, self, onde, _materia(), 0.5, 1.1, global_position, forca)
+
+
+## O trecho veio abaixo (a portaria tem a queda dela: _poeira).
+func _mostrar_queda(de: Node3D = null) -> void:
+	if not portao and Obra.em_jogo(main):
+		Obra.cai(main, global_position, _planta(), MURO_TAM[level - 1].y, global_rotation.y, _materia(), false, de.global_position if de != null and is_instance_valid(de) else Obra.quem_bate(self, global_position))
 
 
 func caido() -> bool:
@@ -280,7 +331,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	else:
 		# Pedra-Eco (recompensa do Eco-de-Pedra): portões e muralha levam 30% menos dano
 		health -= amount * (0.85 if level >= 3 else 1.0) * (0.7 if Game.unlocks.has("pedra_eco") else 1.0) * (main.protecao_da_obra(self) if main != null else 1.0)
-	Util.flash(body_mesh, base_color)
+	_mostrar_golpe(_from)
 	if portao:
 		Fx.play_em("portao_golpe", global_position + Vector3(0, 1.2, 0), -4.0, 0.15)
 		_adiantar_queda()
@@ -292,7 +343,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 			tranca_forma.set_deferred("disabled", true)
 		remove_from_group("village")
 		Fx.play("estrondo", -6.0)
-		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.42, 0.3), 16 if not portao else 30, 5.0, 0.15, 0.6)
+		_mostrar_queda(_from)
 		if portao:
 			_derrubar()
 		if main != null:
@@ -307,6 +358,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 func aplicar_vida(h: float, ja: bool = false) -> void:
 	var ruiu := h < 0.0  # -1: a portaria desabou, ou este trecho tombou com ela (vida_rede)
 	h = maxf(h, 0.0)
+	var antes := health
+	var no_chao := desabado or tombado or antes <= 0.0
 	if portao and desabado and not ruiu:
 		_erguer_portaria()
 	elif portao and ruiu and not desabado:
@@ -316,8 +369,8 @@ func aplicar_vida(h: float, ja: bool = false) -> void:
 			tombar(ja)
 		else:
 			_destombar()
-	if h < health and h > 0.0:
-		Util.flash(body_mesh, base_color)
+	if h > 0.0 and h < health - main.incendios.perda_por_foto(self):
+		_mostrar_golpe()
 	if portao and health > 0.0 and h <= 0.0 and not ja:
 		Fx.play("estrondo", -6.0)  # o aviso vem do anfitrião
 	health = h
@@ -328,6 +381,12 @@ func aplicar_vida(h: float, ja: bool = false) -> void:
 		visual.visible = de_pe or tombado
 		shape_node.set_deferred("disabled", not de_pe)
 		_atualizar_trancas()
+	if ja:
+		return
+	if antes > 0.0 and h <= 0.0 and not ruiu:
+		_mostrar_queda()
+	elif h > 0.0 and (no_chao or (h - antes > max_health * 0.02 and absf(h - max_health) < 0.5)):
+		_mostrar_conserto(no_chao)
 
 
 ## Vida para a rede: -1 quando a portaria desabou (ou este trecho tombou junto com ela).
@@ -455,20 +514,16 @@ func desabar(ja: bool = false) -> void:
 
 
 func _poeira() -> void:
-	var lado := dir.cross(Vector3.UP).normalized()
 	Fx.play_em("estrondo", global_position, 4.0, 0.05, 0.75)
 	_tremer(0.7)
-	for k in [-4.0, -1.5, 1.5, 4.0]:
-		Fx.burst(global_position + lado * k + Vector3(0, 2.5, 0), Color(0.62, 0.57, 0.5), 18, 6.0, 0.22, 0.9)
-		Fx.burst(global_position + lado * k + Vector3(0, 0.8, 0), Color(0.6, 0.55, 0.48, 0.55), 12, 3.5, 0.9, 1.6, 0.6)
+	Obra.portaria(main, global_position, dir, PORTAO_TAM.x * 0.5)
 	# os blocos batem no chão um instante depois
 	get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
 		if not is_instance_valid(self) or not desabado:
 			return
 		Fx.play_em("estrondo", global_position, 0.0, 0.1, 1.1)
 		_tremer(0.35)
-		for k in [-6.5, -4.0, 4.0, 6.5]:
-			Fx.burst(global_position + lado * k - dir * 1.5 + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.48, 0.5), 14, 4.0, 1.0, 1.8, 0.5))
+		Obra.portaria(main, global_position - dir * 1.0, dir, PORTAO_TAM.x * 0.6, 0.6))
 
 
 ## Treme a tela, menos para quem está longe do portão.

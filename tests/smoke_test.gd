@@ -3048,6 +3048,12 @@ func _run() -> void:
 			break
 		await wait(0.5)
 	check(cz.target == cz.marco and Util.flat_dist(cz.global_position, de_z) > 4.0, "colosso segue a rota mesmo com o jogador do lado (andou %.1f m)" % Util.flat_dist(cz.global_position, de_z))
+	# a 6 m/s ele passa pelo jogador em um segundo, às vezes entre um golpe e outro: quem continua do lado leva o próximo
+	for k in 12:
+		if p.health < vida_z:
+			break
+		p.global_position = cz.global_position + Vector3(1.5, 0.5, 0)
+		await wait(0.5)
 	check(p.health < vida_z, "colosso bate em quem fica no caminho")
 	cz._remove()
 	await wait(0.1)

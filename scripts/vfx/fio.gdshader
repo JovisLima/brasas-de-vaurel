@@ -103,7 +103,7 @@ void vertex() {
 	vec3 lado = cross(normalize(tg + vec3(0.0, 1e-5, 0.0)), olho);
 	lado /= max(length(lado), 1e-4);
 	// de longe não fica mais fino que uns dois pontos na tela
-	v_larg = max(w, step(0.0001, w) * length(olho) * 1.9 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y));
+	v_larg = max(w, step(0.0001, w) * length(olho) * 1.9 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y));
 	v_uv = vec2(u * l, v);
 	v_u = u;
 	VERTEX = (VIEW_MATRIX * vec4(p + lado * v * v_larg, 1.0)).xyz;

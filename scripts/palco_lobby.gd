@@ -8,6 +8,8 @@ const Iluminacao = preload("res://scripts/iluminacao.gd")
 const Util = preload("res://scripts/util.gd")
 const VilaArte = preload("res://scripts/vila_arte.gd")
 const BonecoLobby = preload("res://scripts/boneco_lobby.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const Malhas = preload("res://scripts/vfx_malhas.gd")
 
 const MAX_JOGADORES := 6
 ## Pedestais, na ordem em que enchem (o meu é o primeiro), e quanto cada um vira para o meio (rad).
@@ -83,7 +85,7 @@ var desvio := 0.0
 ## De perto, o mascote tapa o que se quer ver: só aparece no lobby inteiro e no quadro dele.
 var mascotes_a_vista := true
 var _pedestais: Array = []
-var _aneis: Array[StandardMaterial3D] = []
+var _aneis: Array[MeshInstance3D] = []
 var _lencois: Array[ShaderMaterial] = []
 var _alvo_cam := Vector3(0, 1.75, 6.4)
 var _alvo_olhar := Vector3(0, 1.08, 0)
@@ -190,28 +192,25 @@ func _montar_terraco() -> void:
 		p.position = LUGARES[i]
 		add_child(p)
 		Tripo.objeto(p, "kit_disco_pedra", Vector3(1.35, PEDESTAL, 1.35), float(i) * 0.9)
+		# o mesmo anel de letras de sino dos portais e dos locais do mapa (destaque_chao.gdshader), deitado na pedra
 		var anel := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = 0.565
-		t.outer_radius = 0.6
-		t.rings = 48
-		t.ring_segments = 6
-		anel.mesh = t
-		anel.scale.y = 0.35
-		anel.position.y = PEDESTAL + 0.004
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(0.9, 0.6, 0.3)
+		anel.mesh = QuadMesh.new()
+		(anel.mesh as QuadMesh).size = Vector2.ONE * 1.3
+		anel.rotation.x = -PI / 2.0
+		anel.position.y = PEDESTAL + 0.012
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/destaque_chao.gdshader")
+		m.set_shader_parameter("ruidos", Malhas._tex("vfx_ruidos"))
 		anel.material_override = m
 		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.add_child(anel)
-		_aneis.append(m)
+		_aneis.append(anel)
 		_pedestais.append(p)
 	# o que emoldura: braseiros, estandartes e pedras na beira do terraço
 	for lado in [-1.0, 1.0]:
 		var b := Tripo.peca(self, "est_braseiro", 1.545, Vector3(lado * 3.9 + 0.5, 0, -4.4), lado)
 		Fx.fogo(b, Vector3(0, 1.53, 0), 0.75, true, 7.0)
-		virar_centelhas(Fx.embers(b, Vector3(0, 1.7, 0), 0.25, 10), 0.13)
+		_miudas(Fx.embers(b, Vector3(0, 1.7, 0), 0.25, 10))
 		Tripo.peca(self, "pr_estandarte", 3.3, Vector3(lado * 5.6 + 0.6, -0.1, -5.6), -lado * 0.25)
 		Tripo.peca(self, "nat_rocha_kit_monte", 2.6, Vector3(lado * 8.6 + 0.6, -0.6, -6.2), lado * 1.4)
 	# longe da câmera: de perto, uma brasa vira uma bola desfocada na frente de tudo
@@ -220,31 +219,14 @@ func _montar_terraco() -> void:
 		voam.lifetime = 5.0
 		voam.preprocess = 5.0
 		voam.gravity = Vector3(0.14, 0.2, 0)
-		virar_centelhas(voam, 0.15)
+		_miudas(voam)
 
 
-## Troca as bolinhas de Fx.embers por pontos de luz da cor da brasa que esfria: aqui a câmera chega perto delas.
-func virar_centelhas(p: CPUParticles3D, lado: float) -> void:
-	if p == null:
-		return
-	var q := QuadMesh.new()
-	q.size = Vector2(lado, lado)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = preload("res://assets/efeitos/fx_brasa.png")
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	p.mesh = q
-	p.scale_amount_min = 0.45
-	p.scale_amount_max = 1.25
-	var r := Gradient.new()
-	r.offsets = PackedFloat32Array([0.0, 0.12, 0.45, 0.6, 0.75, 1.0])
-	r.colors = PackedColorArray([Color(1.0, 0.75, 0.35, 0.0), Color(1.6, 0.95, 0.4, 1.0), Color(1.5, 0.62, 0.2, 0.9),
-		Color(1.2, 0.42, 0.12, 0.45), Color(1.4, 0.5, 0.15, 0.8), Color(0.9, 0.22, 0.06, 0.0)])
-	p.color_ramp = r
+## As brasas do jogo, menores: aqui a câmera chega perto delas.
+func _miudas(p: CPUParticles3D) -> void:
+	if p != null:
+		p.scale_amount_min = 0.3
+		p.scale_amount_max = 0.75
 
 
 ## Troca a pintura e as luzes (o tipo de partida mudou). Aos poucos, menos na primeira vez.
@@ -299,7 +281,7 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 		if not membros.has(id):
 			var saindo: Node3D = bonecos[id]
 			bonecos.erase(id)
-			Fx.burst(saindo.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.72, 0.8), 18, 2.5, 0.1, 0.8)
+			Festa.levado(self, saindo.global_position, 0.7)
 			saindo.queue_free()
 	for i in ordem.size():
 		var id: int = ordem[i]
@@ -317,22 +299,27 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 		var cor: Color = Game.OFICIOS.get(String(membros[id]["oficio"]), {"cor": Color.WHITE})["cor"]
 		if bn.vestir(id, membros[id]):
 			_chegou(bn, cor, novo)
-		_aneis[i].albedo_color = _cor_do_anel(bn, cor, ordem.size())
+		_acende_anel(i, _cor_do_anel(bn, cor, ordem.size()))
 	for i in _pedestais.size():
 		_pedestais[i].visible = i < ordem.size() + vagas_a_vista(ordem.size())
 		if i >= ordem.size():
-			_aneis[i].albedo_color = Color(0.42, 0.38, 0.36)
+			_acende_anel(i, Color(0.42, 0.38, 0.36), 0.45)
 	_ver_so_o_meu()
 	_mirar()
+
+
+func _acende_anel(i: int, cor: Color, nivel: float = 1.0) -> void:
+	(_aneis[i].material_override as ShaderMaterial).set_shader_parameter("cor", cor)
+	_aneis[i].set_instance_shader_parameter("nivel", nivel)
 
 
 ## Sozinho, a cor da classe. Com gente na sala, o anel diz quem já está pronto.
 func _cor_do_anel(b: Node3D, cor: Color, quantos: int) -> Color:
 	if quantos == 1:
-		return cor.lerp(Color.WHITE, 0.15) * 1.15
+		return cor
 	if b.pronto_lobby:
-		return Color(0.5, 1.15, 0.55)
-	return Color(1.15, 0.85, 0.45) if b.peer_id == 1 else Color(0.8, 0.7, 0.64)
+		return Color(0.4, 0.95, 0.45)
+	return Color(1.0, 0.7, 0.3) if b.peer_id == 1 else Color(0.8, 0.7, 0.64)
 
 
 ## Eu primeiro, o anfitrião em seguida e os outros pela ordem em que chegaram.
@@ -366,7 +353,7 @@ func lugar_do_mascote(b: Node3D, voa: bool) -> Vector3:
 
 
 func _chegou(b: Node3D, cor: Color, novo: bool) -> void:
-	Fx.burst(b.global_position + Vector3(0, 0.9, 0), cor.lerp(Color.WHITE, 0.25), 26 if novo else 14, 3.2, 0.09, 0.7)
+	Festa.entra(b, cor, novo)
 	if DisplayServer.get_name() == "headless":
 		return
 	b.scale = Vector3.ONE * (0.86 if novo else 0.95)

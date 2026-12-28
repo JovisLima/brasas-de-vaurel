@@ -8,6 +8,9 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const M = preload("res://scripts/vfx_malhas.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 const ClimaMapa = preload("res://scripts/clima_mapa.gd")
 
 const CORPOS := 4
@@ -48,6 +51,7 @@ func montar() -> void:
 	mmi.multimesh = _aneis
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scripts/onda_agua.gdshader")
+	m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
 	m.render_priority = 3
 	mmi.material_override = m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -174,7 +178,7 @@ func _na_moita(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 		s["folha"] = 0.9
 		folhas_soltas += 1
 		var alto := Vector3(0, minf(float(achou[1]) * 1.1, 1.1), 0)
-		Fx.burst(p + alto, Color(0.45, 0.5, 0.26), 4, 1.7, 0.06, 0.8, -3.0)
+		Bichos.folhas(main, p + alto, 5, {"alto": alto.y})
 		Fx.play_em("mato", p + Vector3(0, 0.5, 0), -9.0, 0.15)
 	s["moita"] = achou
 
@@ -192,7 +196,7 @@ func _na_agua(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 		anel(Vector3(p.x, nivel, p.z), 1.5 + raio, 1.0)
 		if vel > 1.0:
 			Fx.play_em("agua", p, -8.0, 0.12)
-			Fx.burst(Vector3(p.x, nivel + 0.1, p.z), Color(0.8, 0.87, 0.88), 9, 2.6, 0.06, 0.5, -9.0)
+			Agua.respingo(main, Vector3(p.x, nivel, p.z), clampf(0.35 + raio * 0.5 + vel * 0.07, 0.4, 2.0), {"aneis": false})
 	s["agua"] = dentro
 	if not dentro:
 		return
@@ -202,7 +206,7 @@ func _na_agua(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 		s["t"] = 0.3 if anda else 1.5
 		anel(Vector3(p.x, nivel, p.z), (1.2 if anda else 0.9) + raio, 0.85 if anda else 0.4)
 		if vel > 3.0:
-			Fx.burst(Vector3(p.x, nivel + 0.05, p.z), Color(0.8, 0.87, 0.88), 3, 1.8, 0.05, 0.4, -9.0)
+			Agua.passo(main, Vector3(p.x, nivel, p.z))
 
 
 ## Um anel na água: `tam` = raio em metros quando some.

@@ -8,6 +8,9 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const PernasDePau = preload("res://scripts/pernas_de_pau.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
+const Camadas = preload("res://scripts/vfx_camadas.gd")
+const VfxObra = preload("res://scripts/vfx_mundo/obra.gd")
+const VfxFesta = preload("res://scripts/vfx_mundo/festa.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
@@ -129,7 +132,8 @@ func cair() -> void:
 	if placa != null:
 		_rotulo = placa.text
 		placa.text = "%s  ·  caído" % npc_name().split(",")[0]
-	Fx.burst(global_position + Vector3(0, 0.6, 0), Color(0.6, 0.55, 0.5), 10, 3.0, 0.12, 0.5)
+	# o pó sai quando o corpo chega no chão
+	Camadas.depois(self, 0.4, VfxFesta.tombo.bind(get_parent(), global_position, 1.3))
 
 
 func levantar() -> void:
@@ -148,7 +152,7 @@ func levantar() -> void:
 		levantando_left = ap.get_animation("levantar").length if tem else 0.0
 	if placa != null and _rotulo != "":
 		placa.text = _rotulo
-	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
+	VfxObra.levanta(get_parent(), self)
 
 
 func _process(delta: float) -> void:

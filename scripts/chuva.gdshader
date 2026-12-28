@@ -31,7 +31,7 @@ void vertex() {
 	vec3 lado = normalize(cross(eixo, para_cam / max(dist, 0.01)));
 	// fino de verdade; longe, nunca menos que um fio de pixel (e aí perde força em vez de sumir)
 	float largura = grosso;
-	float minimo = dist * 1.1 / (VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1]);
+	float minimo = dist * 1.1 / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
 	float usa = max(largura, minimo);
 	float comprido = mix(tamanho.x, tamanho.y, s2.y);
 	p += lado * VERTEX.x * usa * 2.0 + eixo * VERTEX.y * comprido;

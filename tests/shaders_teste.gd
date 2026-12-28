@@ -1,5 +1,5 @@
 extends Node
-## Compila cada .gdshader do jogo e aponta os que não passam. Só vale no Forward+, o modo em que se joga: sem tela a Godot
+## Compila cada .gdshader do jogo e aponta os que não passam ou caem numa armadilha conhecida. Só vale no Forward+, o modo em que se joga: sem tela a Godot
 ## não compila nada, e o modo de compatibilidade aceita coisas que o Forward+ recusa (o efeito some, sem quebrar o jogo).
 ##   godot --path . --rendering-method forward_plus res://tests/shaders_teste.tscn [-- <parte do nome>...]
 ## Numa máquina sem placa de vídeo: VK_ICD_FILENAMES=<Vulkan por software>.json xvfb-run -a godot [...] --rendering-driver vulkan
@@ -48,13 +48,25 @@ func _rodar() -> void:
 		OS.remove_logger(escuta)
 		no.queue_free()
 		var erros := escuta.erros.values().filter(func(e: Dictionary) -> bool: return e["tipo"] != 1)
-		print("%s [shader] %s" % ["ok  " if erros.is_empty() else "FALHA", s])
-		if not erros.is_empty():
+		var avisos := (_resumo(erros).slice(0, 3) if not erros.is_empty() else []) + ([] if s == MASCOTES else _armadilhas(load(s).code))
+		print("%s [shader] %s" % ["ok  " if avisos.is_empty() else "FALHA", s])
+		if not avisos.is_empty():
 			ruins += 1
-			for linha in _resumo(erros).slice(0, 3):
+			for linha in avisos:
 				print("       ", linha)
-	print("SHADERS %s: %d de %d compilam" % ["OK" if ruins == 0 and not lista.is_empty() else "FALHOU", lista.size() - ruins, lista.size()])
+	print("SHADERS %s: %d de %d passam" % ["OK" if ruins == 0 and not lista.is_empty() else "FALHOU", lista.size() - ruins, lista.size()])
 	get_tree().quit(0 if ruins == 0 and not lista.is_empty() else 1)
+
+
+## O que compila, mas sai errado na tela.
+func _armadilhas(codigo: String) -> Array:
+	var limpo := RegEx.create_from_string("//[^\n]*").sub(codigo, "", true)
+	var l := []
+	if limpo.contains("NODE_POSITION_WORLD") and (limpo.contains("INSTANCE_ID") or limpo.contains("INSTANCE_CUSTOM")):
+		l.append("em partícula e em MultiMesh, NODE_POSITION_WORLD é o lugar de cada cópia, que anda: sorteie só pelo INSTANCE_ID")
+	if limpo.replace("abs(PROJECTION_MATRIX[1][1])", "").contains("PROJECTION_MATRIX[1][1]"):
+		l.append("PROJECTION_MATRIX[1][1] é negativo no Vulkan: use abs()")
+	return l
 
 
 ## Só as linhas que dizem o que está errado: o compilador manda junto dezenas de avisos.

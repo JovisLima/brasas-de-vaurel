@@ -7,6 +7,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 const GALHOS := 26
 const PEDRINHAS := 20
@@ -138,7 +139,7 @@ func interagir(who, n) -> void:
 	it["volta"] = VOLTA
 	Game.coletar(who, String(t["recurso"]), 1)
 	Fx.play_em(String(t["recurso"]), pos, -4.0)
-	Fx.burst(pos + Vector3(0, 0.3, 0), t["cor"], 5, 2.5, 0.08, 0.4)
+	VfxColeta.apanha(main, pos, it["tipo"], String(t["recurso"]), who)
 	Fx.float_text(pos, "+1 %s" % t["recurso"], Color(0.9, 0.95, 0.8))
 	if main.diario != null:
 		main.diario.anotar(who, "coleta", 1)

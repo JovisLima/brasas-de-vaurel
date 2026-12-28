@@ -14,6 +14,7 @@ uniform float torto = 0.0;       // 0 = sino afinado; 1 = letras fora de lugar, 
 uniform float letra = 0.9;       // altura das letras (m)
 uniform vec3 faixas = vec3(0.34, 0.63, 0.93);  // raio de cada faixa (fração)
 uniform float brilho = 1.0;
+uniform float luz_frente = 1.0;  // força da onda clara que corre com o som; 0 = só as letras acendem
 uniform float semente = 0.0;
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.7, 0.3);
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.95, 0.8);
@@ -67,7 +68,7 @@ void fragment() {
 	des *= mix(0.35, 1.0, gasto);
 	float quente = exp(-max(passou, 0.0) * 7.0);
 	float vivo = (1.0 - smoothstep(dura * 0.35, dura, passou)) * aqui;
-	float frente = exp(-max(passou, 0.0) * vel * 1.6) * aqui * (1.0 - smoothstep(raio * 0.75, raio, d) * 0.7);
+	float frente = luz_frente * exp(-max(passou, 0.0) * vel * 1.6) * aqui * (1.0 - smoothstep(raio * 0.75, raio, d) * 0.7);
 	vec3 cor = mix(cor_luz, cor_miolo, quente);
 	float luz = des * vivo * (0.3 + 1.1 * quente);
 	ALBEDO = cor * (luz + frente * 0.55 * (0.5 + 0.6 * grao)) * brilho;

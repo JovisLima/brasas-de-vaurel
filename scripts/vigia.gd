@@ -10,6 +10,8 @@ const VidaNpc = preload("res://scripts/vida_npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArcoVigia = preload("res://scripts/arco_vigia.gd")
 const Flecha = preload("res://scripts/flecha_fogo.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 
@@ -407,6 +409,7 @@ func flechada(para: Vector3, chegou: Callable, desiste: Callable) -> void:
 		Fx.play_em("arco_solta", de, -3.0, 0.08)
 		Fx.play_em("flecha_fogo", de.lerp(para, 0.4), -4.0, 0.08)
 		if DisplayServer.get_name() != "headless":
+			Inimigos.flecha_sai(main, de, (para - de) * Vector3(1, 0, 1) + Vector3(0, 4.0 * float(v[0]), 0))
 			Flecha.soltar(main, de, para, v[0], v[1])
 		C.depois(main.fogos, v[1], chegou))
 	Fx.play_em("arco_puxa", ombro, -1.0, 0.08)
@@ -515,7 +518,7 @@ func levantar() -> void:
 			Modelos.tocar(modelo, "levantar", 0.2)
 		else:
 			Modelos.tocar(modelo, "idle", 0.2)
-		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
+		Obra.levanta(main, self)
 
 
 ## Treino dos vigias (1 a 3): mais vida e dano, e equipamento novo à vista.

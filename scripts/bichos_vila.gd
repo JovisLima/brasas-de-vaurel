@@ -5,6 +5,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Bicho = preload("res://scripts/bicho_pequeno.gd")
 
@@ -192,7 +193,8 @@ func _galinhas(delta: float, h: float) -> void:
 				dir = dir.rotated(Vector3.UP, 0.9)
 				alvo = n.position + dir * 2.2
 			g["alvo"] = alvo
-			Fx.burst(n.position + Vector3(0, 0.3, 0), Color(0.85, 0.72, 0.55), 5, 1.6, 0.05, 0.7, -2.0)
+			Bichos.penas(main, n.position + Vector3(0, 0.4, 0), 4, Color(0.86, 0.74, 0.58), 0.4)
+			Bichos.terra(main, n.position, 0.4, -dir)
 			_tocar("galinha_susto", n.position, -7.0, 0.7)
 		n.agitar = 1.0 if g["estado"] == "foge" else 0.0
 		match String(g["estado"]):

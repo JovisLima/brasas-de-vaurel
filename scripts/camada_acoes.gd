@@ -9,6 +9,7 @@ const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const VaraPesca = preload("res://scripts/vara_pesca.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 ## "dur" = segundos (0: até alguém parar); "clipe" e "t" = [início, fim] nele (nos sem fim, vai e volta);
 ## "pernas" = false deixa as pernas no andar; "depois" = gesto que continua este; "usa" = o que vai na mão direita
@@ -318,7 +319,7 @@ func _martelar(t: float) -> void:
 		_batidas += 1
 		var no: Node3D = _na_mao["martelo"]
 		if no.is_inside_tree():
-			Fx.burst(no.global_transform * Vector3(0, 0.42, 0) - Vector3(0, 0.12, 0), Color(0.85, 0.68, 0.42), 7, 2.2, 0.05, 0.35)
+			VfxColeta.martelada(Fx._scene(), no.global_transform * Vector3(0, 0.42, 0) - Vector3(0, 0.12, 0))
 			if corpo.dono != null and corpo.dono.get("remoto") != true:
 				Fx.play("construir", -12.0, 0.18)
 

@@ -6,6 +6,7 @@ extends Node3D
 
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const VidaMapa = preload("res://scripts/vida_mapa.gd")
 
 const QUANTAS := 9
 const CELULA := 13.0
@@ -58,21 +59,11 @@ func _vaga_lumes() -> CPUParticles3D:
 	p.initial_velocity_max = 0.45
 	p.gravity = Vector3.ZERO
 	p.position = Vector3(0, 1.5, 0)
-	var q := QuadMesh.new()
-	q.size = Vector2(0.2, 0.2)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = Fx._textura_macia()
-	m.albedo_color = Color(2.2, 2.4, 1.0)
-	q.material = m
-	p.mesh = q
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
-	p.color_ramp = g
+	p.color = Color(0.72, 1.0, 0.2)
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.15
+	p.mesh = VidaMapa.malha_vagalume()
+	p.color_ramp = VidaMapa.rampa_vagalume()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 

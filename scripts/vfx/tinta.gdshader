@@ -65,7 +65,7 @@ void vertex() {
 	float forma = pow(max(0.0, sin(PI * (0.04 + 0.94 * pow(u, 0.78)))), 0.6);
 	float cabeca = sqrt(clamp(v_passou / (corre * 0.12 + 0.004), 0.0, 1.0));
 	float w = feitio.x * forma * cabeca * step(0.0, v_passou);
-	w = max(w, step(0.0001, w) * distance(CAMERA_POSITION_WORLD, p) * 1.2 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y));
+	w = max(w, step(0.0001, w) * distance(CAMERA_POSITION_WORLD, p) * 1.2 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y));
 	v_uv = vec2(u, v);
 	VERTEX = (VIEW_MATRIX * vec4(p + lado * v * w, 1.0)).xyz;
 	MODELVIEW_MATRIX = mat4(1.0);

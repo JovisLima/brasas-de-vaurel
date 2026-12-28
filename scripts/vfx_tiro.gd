@@ -90,7 +90,7 @@ static func voo(t) -> void:
 	if r > 0.3:
 		som(el, t.global_position, 3.0)
 	if r > 0.3 and not C.baixa():
-		fagulhas(t, el, r)
+		load("res://scripts/vfx_basico.gd").esteira(t, el, r, Elementos.paleta(el), 22)  # para em fim()
 
 
 ## Um dardo pendurado em `pai`, com a cabeça na origem e a cauda para o +Z dele.
@@ -119,26 +119,6 @@ static func dardo(pai: Node, el: String, raio: float, cauda: float, op: Dictiona
 	mi.sorting_offset = 1.0
 	pai.add_child(mi)
 	return mi
-
-
-## Brasas, pó de gelo ou faíscas que o projétil grande deixa pelo caminho. Param sozinhas em fim().
-static func fagulhas(t, el: String, r: float) -> void:
-	var pal := Elementos.paleta(el)
-	var p := C.emissor(t, {"gelo": "cristal_sal", "raio": "faisca", "agua": "gota"}.get(el, "brasa"), el in ["fogo", "raio"], r * 0.5, C.n(22), 0.55)
-	p.name = "Fagulhas"
-	p.one_shot = false
-	p.explosiveness = 0.0
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = r * 0.7
-	p.spread = 180.0
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 1.4
-	p.gravity = Vector3(0, 1.0 if el in ["fogo", "sombra"] else -3.0, 0)
-	p.scale_amount_curve = C.curva(1.0, 0.2)
-	p.color_ramp = C.rampa(0.95, true)
-	p.color_initial_ramp = C.sorteio([pal["energia"], pal["acento"]], [0.6, 0.4])
-	p.emitting = true
 
 
 # ---------------------------------------------------------------- chegou

@@ -21,6 +21,7 @@ const CUSTO_NO := [1, 1, 2, 2, 3, 2, 2, 3, 3, 4]
 const REQ := {1: [], 2: [1], 3: [1], 4: [2], 5: [3, 4], 6: [4], 7: [3], 8: [6], 9: [7], 10: [5, 8, 9]}
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Classes = preload("res://scripts/classes.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 ## XP por coisa feita. "coleta" é por unidade de material; os outros, por vez.
 const XP := {
 	"abates": 0, "coleta": 1, "obras": 8, "salvos": 30,
@@ -641,7 +642,7 @@ func ganhar(n: int, na_conta: bool = true) -> void:
 func _subiu(of: String, nv: int) -> void:
 	_salvar(true)
 	Fx.play("sino", -4.0, 0.1)
-	Fx.burst(main.player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.35), 30, 4.0, 0.12, 0.8)
+	Festa.nivel(main, main.player)
 	var livres := pontos_do_nivel(nv) - gastos(arvore_de(of))
 	main.hud.show_message("%s chegou ao nível %d!\n%d ponto%s para a árvore de habilidades (%s)." % [Game.OFICIOS[of]["nome"], nv, livres, "" if livres == 1 else "s", Game.tecla("arvore")], 3.5)
 	main.player.apply_loadout()
@@ -788,6 +789,9 @@ func _aprender(id: String, voltar: Callable) -> void:
 	carregar(p)
 	Fx.play("bau")
 	var n := no(p.oficio, id)
+	for g in galhos(p.oficio):
+		if n in galhos(p.oficio)[g]:
+			Festa.aprende(main, p, cor_galho(p.oficio, g))
 	main.hud.toast("Aprendido: %s.%s" % [n["nome"], (" Segunda habilidade na tecla %s!" % Game.tecla("skill2")) if n.get("q2", false) else ""])
 	abrir_arvore(voltar, id)
 

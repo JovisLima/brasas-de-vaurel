@@ -14,6 +14,11 @@ const MuralhaScript = preload("res://scripts/muralha.gd")
 const TIPOS := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 
 
+class SemFogo:
+	func perda_por_foto(_alvo) -> float:
+		return 0.0
+
+
 class Palco extends Node3D:
 	const MURO_RAIO := 25.0
 	var state := "playing"
@@ -26,6 +31,7 @@ class Palco extends Node3D:
 	var drops = null
 	var hud := Aviso.new()
 	var masmorra := Fora.new()
+	var incendios := SemFogo.new()
 	var bell: Node3D
 	var player = null
 	var colossus = null
@@ -232,6 +238,7 @@ func _passar(tipo: String) -> void:
 	ver(mais_perto > 1.3 + float(c.shape_raio()), "%s: não entra na portaria de pé" % tipo)
 	ver(c.global_position.z <= Palco.MURO_RAIO - 8.0 and saltos == 0, "%s: passa pelo vão em %.0f s, sem saltos" % [tipo, t - caiu_em])
 	ver(absf(c.global_position.x) < 1.5, "%s: passa pelo meio (%.1f m do eixo)" % [tipo, c.global_position.x])
+	c._soltar_sinos_mudos()  # solta as âncoras todas: a do Tecelão ficava no vão e desviava os próximos
 	c.queue_free()
 	await get_tree().physics_frame
 	# nada de pé nem deitado no meio

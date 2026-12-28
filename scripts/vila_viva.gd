@@ -204,10 +204,7 @@ func _casa(c: Dictionary, rng: RandomNumberGenerator) -> void:
 	casas.append(d)
 
 
-## A fumaça não recebe luz: escurece junto com a noite, senão brilha branca no escuro.
-const FUMACA_NOITE := Color(0.34, 0.36, 0.5)
-
-
+## Fio de fumaça da chaminé, em rolos que recebem a luz da cena (de noite escurecem sozinhos).
 func _fumaca(pai: Node3D, pos: Vector3) -> CPUParticles3D:
 	var f := CPUParticles3D.new()
 	f.amount = 9
@@ -231,18 +228,9 @@ func _fumaca(pai: Node3D, pos: Vector3) -> CPUParticles3D:
 	f.scale_amount_curve = cresce
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
-	g.colors = PackedColorArray([Color(0.62, 0.58, 0.56, 0.0), Color(0.66, 0.62, 0.6, 0.3), Color(0.74, 0.71, 0.7, 0.0)])
+	g.colors = PackedColorArray([Color(0.36, 0.33, 0.32, 0.0), Color(0.44, 0.41, 0.4, 0.6), Color(0.66, 0.64, 0.63, 0.0)])
 	f.color_ramp = g
-	var q := QuadMesh.new()
-	q.size = Vector2(1.15, 1.15)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = Fx._textura_macia()
-	q.material = m
-	f.mesh = q
+	f.mesh = Fx.malha_fumaca(1.8, Color.WHITE)
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.visibility_range_end = 70.0
 	f.add_to_group("particulas_fixas")
@@ -294,7 +282,6 @@ func _mudar_casas(delta: float) -> void:
 		l.light_energy = 1.1 * a * (1.0 - 0.75 * f)
 		if c["fumaca"] != null:
 			c["fumaca"].emitting = not tranca
-			((c["fumaca"].mesh as QuadMesh).material as StandardMaterial3D).albedo_color = Color.WHITE.lerp(FUMACA_NOITE, main._noite_luz)
 
 
 # ---------------------------------------------------------------- festa

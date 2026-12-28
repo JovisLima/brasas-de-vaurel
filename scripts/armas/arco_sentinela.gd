@@ -8,6 +8,7 @@ const M = preload("res://scripts/vfx_malhas.gd")
 const K = preload("res://scripts/vfx_cortes.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const VfxTiro = preload("res://scripts/vfx_tiro.gd")
+const Basico = preload("res://scripts/vfx_basico.gd")
 
 const CIMA := Vector3.UP
 const VISUAL := {"materia": "gelo", "satura": 1.15, "corte": {"pontas": "agulha", "grosso": 0.7, "some": 0.25}}
@@ -469,7 +470,7 @@ static func _flecha_sentinela(e) -> void:
 		desce.add_child(q)
 		_rabo(main, q, Vector3(0.05, 0, 0), Vector3(0.46 if a in [0.0, PI] else 0.28, 0, 0), e.pal, {"dura": 0.26, "corpo": 0.9, "brilho": 0.8, "riscos": Vector2(0.8, 0.4)})
 	if not C.baixa():
-		VfxTiro.fagulhas(desce, "gelo", 0.7)
+		Basico.esteira(desce, "gelo", 0.7, e.pal, 22)
 	var ate: Vector3 = de + dir * (float(e.raio) - 0.6)
 	var tw := no.create_tween()
 	tw.tween_property(no, "global_position", Vector3(ate.x, de.y, ate.z), e.dur)
