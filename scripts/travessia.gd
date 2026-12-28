@@ -31,15 +31,18 @@ const CUSTO_PORTAL := {"brasa": 8}
 ## A barca das ilhotas é menor de consertar.
 const CUSTO_ILHOTA := {"madeira": 12}
 
-## A viagem: o caminho leva de VIAGEM.x a VIAGEM.y segundos (a VEL m/s, se couber); no fim ela vira a popa para o cais (VIRA) e
+## A viagem: o caminho leva VIAGEM.x segundos nos braços de mar estreitos e VIAGEM.z a mais por metro além de PERTO, até VIAGEM.y;
+## no fim ela vira a popa para o cais (VIRA) e
 ## encosta de ré (ENCOSTA). Vazia, vindo buscar alguém, anda PRESSA vezes mais rápido.
-const VEL := 4.6
-const VIAGEM := Vector2(8.0, 10.5)
-const VIRA := 2.6
-const ENCOSTA := 2.4
+const VIAGEM := Vector3(8.8, 16.0, 0.07)
+const PERTO := 45.0
+const VIRA := 3.0
+const ENCOSTA := 2.6
 const PRESSA := 1.8
 ## Metros do cais onde ela vira.
-const FOLGA := 4.0
+const FOLGA := 7.0
+## Metros entre um berço e o outro: menos que isto, a barca dá a volta pelo canal.
+const ESTREITO := 24.0
 ## Com alguém do grupo ainda em terra, o barqueiro espera isto antes de soltar a corda.
 const ESPERA := 5.0
 ## Tempo com a barca parada do lado errado antes de voltar para quem tocou o sino.
@@ -90,10 +93,29 @@ func _init() -> void:
 # ---------------------------------------------------------------- montagem
 
 func montar() -> void:
+	for r in planejar():
+		_criar_barca(r["id"], r["dados"], r["de"], r["ate"], r["caminho"])
+	for il in main.relevo.ilhas:
+		var id := String(il["bioma"])
+		if not ilhas.has(id):
+			continue
+		var c: Dictionary = ilhas[id]
+		var centro: Vector3 = il["centro"]
+		var para_vila := (Vector3.ZERO - centro).normalized()
+		var lado_i := Vector3(-para_vila.z, 0, para_vila.x)
+		c["portal_ilha"] = _portal(id, "portal_ilha", centro + para_vila * 17.0 - lado_i * 9.0, "Pedra-Portal")
+		var na_vila := Vector3(centro.x, 0, centro.z).normalized() * 29.0
+		c["portal_vila"] = _portal(id, "portal_vila", na_vila, "Portal para %s" % il["nome"])
+	_atualizar()
+
+
+## Onde ficam os cais e por onde passa cada barca: [{"id", "dados", "de", "ate" (os dois cais), "caminho"}]. Só conta com o
+## relevo (tests/barca_rotas.gd confere muitos mapas de uma vez).
+func planejar() -> Array:
+	var r: Array = []
 	for il in main.relevo.ilhas:
 		if il["trilha"] == null:
 			continue
-		var id := String(il["bioma"])
 		var de: Vector3 = il["trilha"][0]
 		var ate: Vector3 = il["trilha"][1]
 		var dir := (ate - de)
@@ -113,25 +135,37 @@ func montar() -> void:
 			k += 1.0
 		if entra < 0.0:
 			continue
-		var c := {"nome": il["nome"]}
 		# os cais ficam na beira do vau (a descida suave da trilha até a água), ao lado do caminho
-		_criar_barca(id, c, _beira(de + lado * 3.6, dir, entra + 6.0, -1.0), _beira(de + lado * 3.6, dir, sai - 6.0, 1.0))
-		var centro: Vector3 = il["centro"]
-		var para_vila := (Vector3.ZERO - centro).normalized()
-		var lado_i := Vector3(-para_vila.z, 0, para_vila.x)
-		c["portal_ilha"] = _portal(id, "portal_ilha", centro + para_vila * 17.0 - lado_i * 9.0, "Pedra-Portal")
-		var na_vila := Vector3(centro.x, 0, centro.z).normalized() * 29.0
-		c["portal_vila"] = _portal(id, "portal_vila", na_vila, "Portal para %s" % il["nome"])
-	_montar_ilhotas()
-	_atualizar()
+		var rota := {"id": String(il["bioma"]), "dados": {"nome": il["nome"]}, "raso": INF}
+		for q in [3.6, -3.6]:
+			_melhor_rota(rota, _beira(de + lado * q, dir, entra + 6.0, -1.0), _beira(de + lado * q, dir, sai - 6.0, 1.0))
+		r.append(rota)
+	for il in main.relevo.ilhotas:
+		var rota := {"id": String(il["id"]), "dados": {"nome": il["nome"], "bote": true}, "raso": INF}
+		for e in _rotas_da_ilhota(il["centro"], float(il["raio"])):
+			_melhor_rota(rota, _beira(il["centro"], e[0], float(e[2]) - 3.0, 1.0), _beira(il["centro"], e[0], float(e[1]) + 3.0, -1.0))
+			if rota["raso"] == 0.0:
+				break
+		if rota.has("de"):
+			r.append(rota)
+	return r
 
 
-## A travessia da ilhota até uma terra: [direção, onde começa a água, onde volta a terra]. Vale a mais curta com praia baixa dos
-## dois lados (cada metro de barranco no cais conta como 12 m de água).
-func _rota_da_ilhota(centro: Vector3, raio: float) -> Array:
+## Fica com este par de cais em `rota` se a barca passar melhor por ele.
+func _melhor_rota(rota: Dictionary, p_c: Vector3, p_i: Vector3) -> void:
+	if rota["raso"] == 0.0:
+		return
+	var dir := ((p_i - p_c) * Vector3(1, 0, 1)).normalized()
+	var t := _tracar(_berco_de(p_c, dir), _berco_de(p_i, -dir))
+	if t[0] < rota["raso"]:
+		rota.merge({"raso": t[0], "caminho": t[1], "de": p_c, "ate": p_i}, true)
+
+
+## As travessias possíveis da ilhota até uma terra, da melhor para a pior: [direção, onde começa a água, onde volta a terra].
+## Vale a mais curta com praia baixa dos dois lados (cada metro de barranco no cais conta como 12 m de água).
+func _rotas_da_ilhota(centro: Vector3, raio: float) -> Array:
 	var relevo = main.relevo
-	var melhor := INF
-	var escolha := []
+	var achadas: Array = []
 	for k in 72:
 		var a := TAU * k / 72.0
 		var dir := Vector3(cos(a), 0, sin(a))
@@ -154,43 +188,32 @@ func _rota_da_ilhota(centro: Vector3, raio: float) -> Array:
 			continue
 		var custo_rota := terra - agua
 		for p in [centro + dir * (agua - 6.0), centro + dir * (terra + 6.0)]:
-			custo_rota += 12.0 * maxf(0.0, main.altura(p) - RelevoScript.MAR_NIVEL - 1.8)
-		if custo_rota < melhor:
-			melhor = custo_rota
-			escolha = [dir, agua, terra]
-	return escolha
-
-
-func _montar_ilhotas() -> void:
-	for il in main.relevo.ilhotas:
-		var centro: Vector3 = il["centro"]
-		var escolha := _rota_da_ilhota(centro, float(il["raio"]))
-		if escolha.is_empty():
-			continue
-		var dir: Vector3 = escolha[0]
-		var c := {"nome": il["nome"], "bote": true}
-		_criar_barca(String(il["id"]), c, _beira(centro, dir, float(escolha[2]) - 3.0, 1.0), _beira(centro, dir, float(escolha[1]) + 3.0, -1.0))
+			custo_rota += 12.0 * maxf(0.0, relevo.altura(p) - RelevoScript.MAR_NIVEL - 1.8)
+		achadas.append([dir, agua, terra, custo_rota])
+	achadas.sort_custom(func(x, y): return x[3] < y[3])
+	return achadas.slice(0, 12)
 
 
 ## Anda pela trilha a partir de `k` (para trás se sentido < 0) até achar chão seco logo acima da água.
 func _beira(origem: Vector3, dir: Vector3, k: float, sentido: float) -> Vector3:
 	var p := origem + dir * k
 	for i in 80:
-		if main.altura(p) > RelevoScript.MAR_NIVEL + 0.5:
+		if main.relevo.altura(p) > RelevoScript.MAR_NIVEL + 0.5:
 			return p
 		p += dir * sentido * 0.5
 	return p
 
 
 ## Os dois cais, um de frente para o outro, a barca e os dois caminhos dela.
-func _criar_barca(id: String, c: Dictionary, p_c: Vector3, p_i: Vector3) -> void:
+func _criar_barca(id: String, c: Dictionary, p_c: Vector3, p_i: Vector3, caminho: Array) -> void:
 	var dir := ((p_i - p_c) * Vector3(1, 0, 1)).normalized()
 	c.merge({"lado": 0, "viaja": false, "t": 0.0, "vazia": false, "conta": -1.0, "chamada": -1, "folga": 0.0, "acaso": "", "fez": false, "luta": 0.0})
 	ilhas[id] = c
 	_ordem.append(id)
 	c["cais_c"] = _cais(id, "cais_c", p_c, dir)
 	c["cais_i"] = _cais(id, "cais_i", p_i, -dir)
-	c["caminho"] = _tracar(_berco(id, 0), _berco(id, 1))
+	c["bercos"] = [_berco_de(p_c, dir), _berco_de(p_i, -dir)]
+	c["caminho"] = caminho
 	var b := Barca.criar(main)
 	c["barca"] = b
 	b.global_transform = _berco(id, 0)
@@ -206,45 +229,57 @@ func _criar_barca(id: String, c: Dictionary, p_c: Vector3, p_i: Vector3) -> void
 
 ## A barca encostada no cais do lado `lado`.
 func _berco(id: String, lado: int) -> Transform3D:
-	var cais: Node3D = ilhas[id]["cais_i" if lado == 1 else "cais_c"]
-	var t := cais.global_transform * Transform3D(Basis.IDENTITY, ENCOSTADA)
+	return ilhas[id]["bercos"][lado]
+
+
+## A barca encostada num cais em `pos` que olha para `para_agua`.
+func _berco_de(pos: Vector3, para_agua: Vector3) -> Transform3D:
+	var t := Transform3D(Basis(Vector3.UP, Util.yaw_for(para_agua)), pos) * Transform3D(Basis.IDENTITY, ENCOSTADA)
 	t.origin.y = RelevoScript.MAR_NIVEL
 	return t
 
 
 ## Os caminhos de ida e de volta, [Curve3D, Curve3D], do berço até a virada. Num braço de mar estreito a linha reta acabaria em
-## 2 s: a barca sai pelo canal e volta, por onde houver água funda dos dois lados do casco.
+## 2 s: a barca dá uma volta larga pelo canal, por onde houver água funda dos dois lados do casco. Devolve [quanto raspa, caminhos].
 func _tracar(a: Transform3D, b: Transform3D) -> Array:
 	var frente := -a.basis.z
 	var melhor: Array = []
 	var menos := INF
 	var vao := (b.origin - a.origin).dot(frente)
-	var desvios: Array = [18.0, 15.0, 21.0, 12.0, 9.0] if vao < 34.0 else [0.0, 8.0, 14.0]
-	for desvio in desvios:
+	var formas: Array = [Vector2(8, 6), Vector2(8, 5), Vector2(6, 5), Vector2(11, 5), Vector2(8, 4)] if vao < ESTREITO else [Vector2.ZERO, Vector2(8, 0), Vector2(14, 0), Vector2(20, 0), Vector2(27, 0)]
+	for forma in formas:
 		for q in [1.0, -1.0]:
 			var l := Vector3(-frente.z, 0, frente.x) * float(q)
-			var par := [_curva(a, b, l, desvio, vao), _curva(b, a, l, desvio, vao)]
+			var par := [_curva(a, b, l, forma, vao), _curva(b, a, l, forma, vao)]
 			var raso := _raso(par[0]) + _raso(par[1])
 			if raso < menos:
 				menos = raso
 				melhor = par
 			if raso == 0.0:
-				return melhor
-	return melhor
+				return [raso, melhor]
+	return [menos, melhor]
 
 
-func _curva(a: Transform3D, b: Transform3D, l: Vector3, desvio: float, vao: float) -> Curve3D:
+## Largo: quase reto, saindo `forma.x` m para o lado `l`. Estreito: a volta tem 2 * `forma.y` m de largura e vai até
+## `forma.x` + `forma.y` m para o lado.
+func _curva(a: Transform3D, b: Transform3D, l: Vector3, forma: Vector2, vao: float) -> Curve3D:
 	var f := -a.basis.z
-	var fim := b.origin - b.basis.z * FOLGA
+	# num braço de mar bem estreito ela vira mais perto do cais de chegada, para a proa não varrer o de partida
+	var fim := b.origin - b.basis.z * clampf(vao - 1.5, 2.0, FOLGA)
 	var c := Curve3D.new()
 	c.bake_interval = 0.5
-	if vao < 34.0:
-		c.add_point(a.origin, Vector3.ZERO, f * 4.0 + l * 5.0)
-		c.add_point((a.origin + fim) * 0.5 + l * desvio, -f * 7.5, f * 7.5)
-		c.add_point(fim, l * 7.0)
+	if vao < ESTREITO:
+		var meio := (a.origin + b.origin) * 0.5
+		var r := forma.y
+		var k := r * 0.55
+		c.add_point(a.origin, Vector3.ZERO, f * r)
+		c.add_point(meio + l * forma.x + f * r, -l * forma.x * 0.6, l * k)
+		c.add_point(meio + l * (forma.x + r), f * k, -f * k)
+		c.add_point(meio + l * forma.x - f * r, l * k, -l * forma.x * 0.45)
+		c.add_point(fim, l * forma.x * 0.45)
 	else:
 		c.add_point(a.origin, Vector3.ZERO, f * vao * 0.3)
-		c.add_point((a.origin + fim) * 0.5 + l * desvio, -f * vao * 0.22, f * vao * 0.22)
+		c.add_point((a.origin + fim) * 0.5 + l * forma.x, -f * vao * 0.22, f * vao * 0.22)
 		c.add_point(fim, l * 9.0 - f * 3.0)
 	return c
 
@@ -525,7 +560,7 @@ func _falar(who, id: String) -> void:
 		main.hud.toast("O barqueiro já vai soltar a corda.")
 		return
 	var lado := int(c["lado"])
-	var texto := "\"Suba, suba. São uns quinze segundos de remo até %s. Pode andar pelo convés, e o bicho vai junto.\"" % _destino(id, lado)
+	var texto := "\"Suba, suba. Levo você até %s num instante. Pode andar pelo convés, e o bicho vai junto.\"" % _destino(id, lado)
 	var aviso := _aviso(who, id) if lado == 0 else ""
 	if aviso != "":
 		texto += "\n\"%s\"" % aviso
@@ -584,7 +619,7 @@ func zarpar(id: String) -> void:
 
 
 func _ponte_no_caminho(id: String) -> bool:
-	return Efeitos.ponte != null and is_instance_valid(Efeitos.ponte) and Util.flat_dist(Efeitos.ponte.global_position, ilhas[id]["cais_c"].global_position) < 90.0
+	return is_instance_valid(Efeitos.ponte) and Util.flat_dist(Efeitos.ponte.global_position, ilhas[id]["cais_c"].global_position) < 90.0
 
 
 func _partir(id: String, vazia := false) -> void:
@@ -622,7 +657,7 @@ func duracao(id: String, lado: int) -> float:
 
 
 func _no_caminho(id: String, lado: int) -> float:
-	return clampf((ilhas[id]["caminho"][lado] as Curve3D).get_baked_length() / VEL, VIAGEM.x, VIAGEM.y)
+	return clampf(VIAGEM.x + ((ilhas[id]["caminho"][lado] as Curve3D).get_baked_length() - PERTO) * VIAGEM.z, VIAGEM.x, VIAGEM.y)
 
 
 ## Onde a barca está a `t` segundos da partida do lado `lado`. A mesma conta no anfitrião e no convidado.
@@ -635,10 +670,10 @@ func pose(id: String, lado: int, t: float) -> Transform3D:
 	var u := clampf(t / d1, 0.0, 1.0)
 	var s := comp * lerpf(u, u * u * (3.0 - 2.0 * u), 0.8)
 	var p := curva.sample_baked(s, true)
-	var f := curva.sample_baked(minf(s + 2.5, comp), true) - curva.sample_baked(maxf(s - 2.5, 0.0), true)
-	var giro := lerp_angle(de.basis.get_euler().y, Util.yaw_for(f.normalized()), smoothstep(0.3, 3.0, t))
-	giro = lerp_angle(giro, ate.basis.get_euler().y, smoothstep(d1 - 0.8, d1 + VIRA, t))
-	p = p.lerp(ate.origin, smoothstep(d1 + VIRA * 0.7, d1 + VIRA + ENCOSTA, t))
+	var f := curva.sample_baked(minf(s + 4.0, comp), true) - curva.sample_baked(maxf(s - 4.0, 0.0), true)
+	var giro := lerp_angle(de.basis.get_euler().y, Util.yaw_for(f.normalized()), smoothstep(0.2, 2.5, t))
+	giro = lerp_angle(giro, ate.basis.get_euler().y, smoothstep(d1 - 1.2, d1 + VIRA, t))
+	p = p.lerp(ate.origin, smoothstep(d1 + VIRA * 0.6, d1 + VIRA + ENCOSTA, t))
 	return Transform3D(Basis(Vector3.UP, giro), p)
 
 
@@ -650,12 +685,15 @@ func _physics_process(delta: float) -> void:
 	for id in _ordem:
 		_andar(id, delta)
 	_juntar_monstros()
+	if not Rede.cliente():
+		for n in main.get_tree().get_nodes_in_group("bichos"):
+			_bicho_a_bordo(n, delta)
 	var p = main.player
 	if p != null and is_instance_valid(p):
 		if not p.dead:
 			_prender(p)
 		else:
-			_em.erase(p.get_instance_id())
+			_soltar(p)
 		_socorro(p, delta)
 	for e in _perto:
 		if is_instance_valid(e) and e.is_inside_tree():
@@ -693,11 +731,15 @@ func _andar(id: String, delta: float) -> void:
 				c["chamada"] = -1
 			elif float(c["folga"]) > DESCANSO and b.pronta() and a_bordo(id).is_empty() and not _ponte_no_caminho(id):
 				_partir(id, true)
-	agora.origin.y = RelevoScript.MAR_NIVEL + sin(_t * 1.1 + antes.origin.x) * 0.035
+	if b.visible:
+		agora.origin.y = RelevoScript.MAR_NIVEL + sin(_t * 1.1 + antes.origin.x) * 0.035
 	if not agora.is_equal_approx(antes):
 		b.global_transform = agora
 		if b.visible:
 			_levar(b, antes, agora)
+		for q in main.remotos.values():
+			if is_instance_valid(q) and q.bordo == id:
+				q.alvo_pos = agora * (q.bordo_pos as Vector3)
 
 
 ## Velocidade da barca agora (1 = normal): vazia ela corre, na névoa vai devagar e com monstro a bordo para.
@@ -724,7 +766,7 @@ func _chegou(id: String) -> void:
 	c["folga"] = 0.0
 	c["acaso"] = ""
 	c["luta"] = 0.0
-	_sinal("chega", id)
+	_sinal("chega", id, int(c["lado"]))
 
 
 ## Tudo o que está em cima do convés anda e gira com a barca.
@@ -736,11 +778,13 @@ func _levar(b: Node3D, antes: Transform3D, agora: Transform3D) -> void:
 		var l: Vector3 = volta * n.global_position
 		if absf(l.x) > 2.6 or l.z < -5.0 or l.z > 8.2 or l.y < -1.5 or l.y > 5.0:
 			continue
-		if "bordo" in n and n.remoto and n.bordo != "":
-			continue  # vem pela rede, já no espaço da barca (_seguir_remotos)
 		n.global_position = agora * l
 		if n.has_meta("alvo"):
 			n.set_meta("alvo", agora * (volta * (n.get_meta("alvo") as Vector3)))
+		# quem mede a própria velocidade pelo chão que andou não conta o que a barca andou
+		for par in [[n, "_passo_ultimo"], [n, "_chao_cavaleiro"], [n.get("corpo"), "_pos_ant"], [n.get("modelo"), "_pos_ant"], [n.get("modelo"), "_chao_ant"]]:
+			if par[0] is Object and par[1] in par[0] and par[0].get(par[1]) != Vector3.INF:
+				par[0].set(par[1], agora * (volta * (par[0].get(par[1]) as Vector3)))
 		if "facing" in n:
 			n.facing = vira * (n.facing as Vector3)
 		if n.get("visual") is Node3D:
@@ -751,7 +795,7 @@ func _levar(b: Node3D, antes: Transform3D, agora: Transform3D) -> void:
 
 func _soltos() -> Array:
 	var arv: SceneTree = main.get_tree()
-	var r: Array = arv.get_nodes_in_group("players") + arv.get_nodes_in_group("bichos") + main.mascotes.corpos()
+	var r: Array = arv.get_nodes_in_group("players") + arv.get_nodes_in_group("bichos") + main.mascotes.nos.values().filter(func(n): return is_instance_valid(n))
 	return r + (main.inimigos_rede.values().filter(func(e): return is_instance_valid(e)) if Rede.cliente() else _perto.filter(func(e): return is_instance_valid(e)))
 
 
@@ -768,6 +812,8 @@ func bordo_de(p) -> String:
 ## Para a rede: [barca, posição nela], ou [] em terra.
 func foto_bordo(p) -> Array:
 	var id := bordo_de(p)
+	if p.remoto:
+		return [] if id == "" else [id, p.bordo_pos]
 	return [] if id == "" else [id, ilhas[id]["barca"].global_transform.affine_inverse() * p.global_position]
 
 
@@ -776,19 +822,7 @@ func receber_bordo(p, b: Array) -> void:
 	p.bordo = String(b[0]) if b.size() == 2 and ilhas.has(b[0]) else ""
 	if p.bordo != "":
 		p.bordo_pos = b[1]
-
-
-## Onde este personagem de outro jogador deve estar agora. Chamado antes de ele seguir o alvo.
-func seguir_remoto(p) -> void:
-	if p.bordo == "" or p.dead:
-		return
-	var alvo: Vector3 = ilhas[p.bordo]["barca"].global_transform * (p.bordo_pos as Vector3)
-	# anda junto com a barca, sem o atraso de quem persegue um ponto que se move
-	if p.alvo_pos.distance_to(alvo) < 3.0:
-		p.global_position += alvo - p.alvo_pos if p.get_meta("bordo_ant", "") == p.bordo and p.get_meta("bordo_loc", Vector3.INF) == p.bordo_pos else Vector3.ZERO
-	p.set_meta("bordo_ant", p.bordo)
-	p.set_meta("bordo_loc", p.bordo_pos)
-	p.alvo_pos = alvo
+		p.alvo_pos = ilhas[p.bordo]["barca"].global_transform * p.bordo_pos
 
 
 ## Altura do tablado de um cais ou do convés de uma barca em `p`, ou -INF. Chamado por main.altura.
@@ -800,7 +834,7 @@ func piso(p: Vector3) -> float:
 			melhor = RelevoScript.MAR_NIVEL + TABLADO
 	for id in _ordem:
 		var b: Node3D = ilhas[id]["barca"]
-		if b.visible and not b.quebrada and absf(b.position.x - p.x) < 9.0 and absf(b.position.z - p.z) < 9.0:
+		if not b.quebrada and absf(b.position.x - p.x) < 9.0 and absf(b.position.z - p.z) < 9.0:
 			melhor = maxf(melhor, b.position.y + b.piso(b.global_transform.affine_inverse() * p))
 	return melhor
 
@@ -847,9 +881,7 @@ func _prender(p) -> void:
 			onde = a[0]
 	if perto > 5.0 or (perto > 0.0 and onde != "barca" and _seco(pos)):
 		# saiu pela praia, ou foi levado para longe (retorno, portal, renascer)
-		_em.erase(k)
-		if _mar != null:
-			p.remove_collision_exception_with(_mar)
+		_soltar(p)
 		return
 	e["em"] = onde
 	if perto > 0.0:
@@ -863,6 +895,33 @@ func _prender(p) -> void:
 			pos.y = b.position.y + maxf(chao, Barca.CONVES_Y)
 			p.velocity.y = 0.0
 	p.global_position = pos
+
+
+## O bicho que segue alguém a pé sobe na barca com ele e fica no convés (a pé, quem anda por ele é bicho.gd).
+func _bicho_a_bordo(n, delta: float) -> void:
+	if n.dono == 0 or n.cavaleiro() != 0:
+		return
+	var p = main.jogador_por_peer(n.dono)
+	if p == null or not is_instance_valid(p) or p.dead:
+		return
+	var id := bordo_de(p)
+	if id == "":
+		return
+	var b: Node3D = ilhas[id]["barca"]
+	var l: Vector3 = b.global_transform.affine_inverse() * n.global_position
+	var r: Rect2 = Barca.CONVES.grow(-0.15)
+	var q := Vector3(clampf(l.x, r.position.x, r.end.x), l.y, clampf(l.z, r.position.y, r.end.y))
+	if ilhas[id]["viaja"] or absf(l.x) < 2.6 and l.z < 8.0:
+		if l.distance_to(q) > 0.01:
+			l = l.move_toward(q, delta * (6.0 if l.distance_to(q) < 6.0 else 60.0))
+		if l.z < 5.0:
+			l.y = lerpf(l.y, maxf(b.piso(l), Barca.CONVES_Y), clampf(delta * 10.0, 0.0, 1.0))
+		n.global_position = b.global_transform * l
+
+
+func _soltar(p) -> void:
+	if _em.erase(p.get_instance_id()) and _mar != null:
+		p.remove_collision_exception_with(_mar)
 
 
 func _seco(pos: Vector3) -> bool:
@@ -899,12 +958,8 @@ func _juntar_monstros() -> void:
 	for p in main.get_tree().get_nodes_in_group("players"):
 		if bordo_de(p) != "" or _em.has(p.get_instance_id()):
 			gente.append(p.global_position)
-	for e in _perto:
-		if is_instance_valid(e) and not _em.has(e.get_instance_id()) and gente.is_empty():
-			_em.erase(e.get_instance_id())
-	_perto.clear()
-	if gente.is_empty():
-		return
+	var antes := _perto
+	_perto = []
 	for e in main.get_tree().get_nodes_in_group("enemies"):
 		if e.is_colossus or e.voo > 0.0:
 			continue
@@ -912,6 +967,9 @@ func _juntar_monstros() -> void:
 			if Util.flat_dist(e.global_position, q) < 22.0:
 				_perto.append(e)
 				break
+	for e in antes:
+		if is_instance_valid(e) and not e in _perto:
+			_soltar(e)
 
 
 ## Rede de segurança: um jogador vivo dentro do mar, fora de cais, barca e ponte, volta para o cais mais perto.
@@ -937,10 +995,10 @@ func cais_perto(pos: Vector3) -> Vector3:
 			var n: Node3D = ilhas[id][k]
 			if melhor == null or Util.flat_dist(n.global_position, pos) < Util.flat_dist(melhor.global_position, pos):
 				melhor = n
-	return _entrada(melhor) if melhor != null else Vector3.ZERO
+	return entrada(melhor) if melhor != null else Vector3.ZERO
 
 
-func _entrada(cais: Node3D) -> Vector3:
+func entrada(cais: Node3D) -> Vector3:
 	var r: Vector3 = cais.global_position + cais.get_meta("terra") * 3.0
 	r.y = main.altura(r) + 0.3
 	return r
@@ -952,7 +1010,7 @@ func lugar_para_salvar(p) -> Vector3:
 	if e.is_empty():
 		return p.global_position
 	var c: Dictionary = ilhas[e["id"]]
-	return _entrada(c[("cais_i" if int(c["lado"]) == 1 else "cais_c") if e["em"] == "barca" else e["em"]])
+	return entrada(c[("cais_i" if int(c["lado"]) == 1 else "cais_c") if e["em"] == "barca" else e["em"]])
 
 
 # ---------------------------------------------------------------- acasos do caminho (anfitrião)
@@ -1060,7 +1118,8 @@ func sinal(args: Array) -> void:
 			var popa := b.to_global(Vector3(0, 0, Barca.CASCO.z))
 			Agua.respingo(main, Vector3(popa.x, RelevoScript.MAR_NIVEL, popa.z), 1.4)
 			if Rede.cliente():
-				c["lado"] = int(args[2]) if int(args[2]) >= 0 else c["lado"]
+				c["lado"] = int(args[2])
+				c["viaja"] = false
 		"bau":
 			_por_bau(id)
 		"bau_aberto":

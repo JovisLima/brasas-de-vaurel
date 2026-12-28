@@ -351,6 +351,9 @@ var frasco := 3
 var frasco_cd := 0.0
 ## Em cima da montaria (o anfitrião decide; no convidado chega pela rede).
 var montado := false
+## Outro jogador a bordo de uma barca (travessia.gd): qual ("" = em terra) e onde, no espaço dela.
+var bordo := ""
+var bordo_pos := Vector3.ZERO
 ## Dia em que a Voz do Poço abençoou (vale até o amanhecer seguinte).
 var blessing_day := -1
 ## Coop: personagem de outro jogador (no anfitrião, um convidado; no convidado, os demais).

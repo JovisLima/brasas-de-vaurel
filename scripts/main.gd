@@ -1522,7 +1522,13 @@ func cor_do_chao(p: Vector3, ruido: FastNoiseLite = null) -> Color:
 
 ## Altura do chão num ponto (0 no alto da chapada da vila). Ver relevo.gd.
 func altura(p: Vector3) -> float:
-	return relevo.altura(p) if relevo != null else 0.0
+	if relevo == null:
+		return 0.0
+	var h: float = relevo.altura(p)
+	# o tablado dos cais e o convés das barcas, na beira e em cima da água
+	if h < RelevoScript.MAR_NIVEL + 1.2 and travessia != null:
+		return maxf(h, travessia.piso(p))
+	return h
 
 
 ## Trilha de terra batida entre dois pontos (é por elas que vêm o Tobias e os colossos): uma faixa
@@ -5789,6 +5795,8 @@ func _lugar_para_salvar() -> Array:
 			p = portal.global_position + portal.global_transform.basis.z * 3.0
 		else:
 			p = masmorra.entrada_pos + (Vector3.ZERO - masmorra.entrada_pos).normalized() * 2.5
+	else:
+		p = travessia.lugar_para_salvar(player)
 	return [p.x, p.z]
 
 
@@ -6861,7 +6869,7 @@ func devolver_ao_convidado(p) -> void:
 	p.apply_loadout(true)
 
 
-func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
+func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String, bordo: Array) -> void:
 	var p = remotos.get(id)
 	if p == null or not is_instance_valid(p):
 		return
@@ -6870,6 +6878,7 @@ func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: Str
 			p.alvo_pos = pos  # morreu no ar: na tela dele o corpo está caindo até o chão
 		return
 	p.alvo_pos = pos
+	travessia.receber_bordo(p, bordo)
 	p.visual.rotation.y = giro
 	p.facing = frente
 	p.anim_rede = anim
@@ -7061,7 +7070,7 @@ func _foto_jogador(p) -> Array:
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b]
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p)]
 
 
 const ALCANCE_FOTO := 90.0
@@ -7118,6 +7127,7 @@ func foto_rapida() -> Dictionary:
 		"jog": jog, "ini": ini, "mortos": _mortos.keys(), "arenas": arenas, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"ruina": ruina_andante.foto(),
+		"barcas": travessia.foto(),
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(), "abr": abrigo.foto(),
 		"vigr": get_tree().get_nodes_in_group("vigias").map(func(v): return v.foto()),
@@ -7191,6 +7201,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		caravana.vida = float(tob[3])
 		caravana.estado = String(tob[4])
 	ruina_andante.aplicar_rede(f.get("ruina", []))
+	travessia.aplicar_rede(f.get("barcas", []))
 	day = int(f["dia"])
 	phase_left = float(f["fase"])
 	var noite: bool = f["noite"]
@@ -7300,6 +7311,7 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.mostrar_nome("Anfitrião" if int(id) == 1 else "Jogador")
 				remotos[int(id)] = p
 			p.alvo_pos = d[0]
+			travessia.receber_bordo(p, d[40] if d.size() > 40 else [])
 			p.visual.rotation.y = float(d[1])
 			p.facing = Vector3(-sin(float(d[1])), 0, -cos(float(d[1])))  # os efeitos dos golpes saem para onde ele olha
 			p.anim_rede = String(d[2])
