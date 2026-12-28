@@ -1504,7 +1504,11 @@ func _trilha(de: Vector3, ate: Vector3, tr: Dictionary) -> void:
 			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
 			var e := rng.randf_range(0.9, 1.3)
 			var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
-			pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
+			# na beira da passarela o chão vira parede: ali a laje ficava presa por uma ponta, com o resto no ar
+			if relevo.desnivel(pos, 0.7 * e) < 0.8 * e:
+				var n: Vector3 = relevo.normal(pos)
+				deitada = Basis(Quaternion(Vector3.UP, n)) * deitada
+				pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + n * (0.143 * e - 0.08)))
 		k += rng.randf_range(3.0, 6.0)
 	# a laje vem cor de telha (parecia carne crua na trilha): a textura é desbotada (Modelos.DESBOTAR)
 	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.8, 0.76, 0.7, 0.6), 400)

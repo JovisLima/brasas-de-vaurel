@@ -258,32 +258,19 @@ func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
 	return Vector3.INF
 
 
-## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
-func desnivel(p: Vector3, raio: float) -> float:
-	var h: float = main.altura(p)
-	var baixo := h
-	var alto := h
-	for f in [0.5, 1.0]:
-		for k in 8:
-			h = main.altura(p + Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0)) * raio * f)
-			baixo = minf(baixo, h)
-			alto = maxf(alto, h)
-	return alto - baixo
-
-
 ## O lugar sorteado olha só a inclinação no meio: na beira de um barranco, metade do portal ficava no ar, com o
 ## destaque escorrendo pela encosta. Procura o chão plano mais perto (até 40 m), sem sortear nada, para não
 ## mudar o resto do mapa; se não houver, fica no menos torto.
 func _no_plano(terra: Dictionary, pos: Vector3, raio: float, folga: float, usados: Array) -> Vector3:
 	var melhor := pos
-	var menor := desnivel(pos, raio)
+	var menor: float = main.relevo.desnivel(pos, raio)
 	if menor <= folga:
 		return pos
 	var ocupados: Array = main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados()
 	for anel in range(1, 21):
 		for k in 16:
 			var p := pos + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * anel * 2.0
-			var t := desnivel(p, raio)
+			var t: float = main.relevo.desnivel(p, raio)
 			if t >= menor or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.dist_terra(p, terra) > -10.0:
 				continue
 			if main.em_lago(p, 5.0) or main.dist_trilha(p) < 6.5 + raio * 0.5:
