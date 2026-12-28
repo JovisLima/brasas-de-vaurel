@@ -5581,6 +5581,8 @@ func foto_do_meio() -> Dictionary:
 		"leva_atual": leva_atual,
 		"fila": spawn_queue,
 		"colosso": col,
+		"eco": player.blessing_day == day,
+		"refeicao": [player.refeicao, player.refeicao_left],
 		# o pedido tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
 		"missao": var_to_str(missoes.foto()),
 	}
@@ -5606,6 +5608,14 @@ func _aplicar_meio(data: Dictionary) -> void:
 	if pos.size() == 2:
 		player.global_position = Vector3(float(pos[0]), 1.0, float(pos[1]))
 		camera.global_position = player.global_position + CAMERA_OFFSET
+	if bool(data.get("eco", false)):
+		blessing_day = day
+		player.blessing_day = day
+	var comida: Array = data.get("refeicao", ["", 0.0])
+	if pesca.RECEITAS.has(String(comida[0])):
+		player.refeicao = String(comida[0])
+		player.refeicao_left = float(comida[1])
+		player.apply_loadout()
 	# continua com a vida que tinha (quem salvou caído volta de pé e inteiro, como num renascimento)
 	var v := float(data.get("vida", 0.0))
 	if v > 0.0:
@@ -6320,8 +6330,10 @@ func _esperar_sala(delta: float) -> void:
 		var dados := Dictionary(Game.partida.get("dados", {}))
 		_apply_save(dados)
 		for p in remotos.values():
+			# quem montou o mundo antes de o sino tocar chegou quando ainda não havia bagagem guardada para devolver
+			devolver_ao_convidado(p)
 			progressao.alcancar(p)
-		_badalar(func(): hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(dados.get("meio", false)) else ""], 4.0))
+		_badalar(_retomada.bind(bool(dados.get("meio", false))))
 	else:
 		if desafio.ativo:
 			_choose_oficio(player, ProgressaoScript.oficio_escolhido(), true)
@@ -6375,11 +6387,16 @@ func _dia_1() -> void:
 		_oferecer_tutorial()
 
 
+func _retomada(meio: bool) -> void:
+	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if meio else ""], 4.0)
+
+
 ## O Sino-Brasa toca e a partida começa, na tela de todos ao mesmo tempo, com a câmera nele. De noite (temporada salva
-## no meio) ele só toca, sem tirar a câmera de quem já está na luta. `depois` roda quando a cena acaba ou é pulada.
-func _badalar(depois: Callable = Callable()) -> void:
+## no meio) ele só toca, sem tirar a câmera de quem já está na luta. `depois` roda quando a cena acaba ou é pulada;
+## `nova` diz aos convidados se é o Dia 1 de uma partida nova ou uma temporada retomada.
+func _badalar(depois: Callable = Callable(), nova: bool = false) -> void:
 	hud.visible = true
-	Rede.a_todos(&"badalada", [day, is_night])
+	Rede.a_todos(&"badalada", [day, is_night, nova])
 	if is_night:
 		bell.badalar()
 		if depois.is_valid():
@@ -6389,13 +6406,13 @@ func _badalar(depois: Callable = Callable()) -> void:
 
 
 ## Convidado: o anfitrião tocou o sino. O dia vem junto: a foto com ele ainda não chegou, e a partida pode ser retomada.
-func receber_badalada(dia: int, noite: bool) -> void:
+func receber_badalada(dia: int, noite: bool, nova: bool) -> void:
 	preparo = false
 	day = dia
 	is_night = noite
 	if carregando != null:
 		carregando.concluir()
-	_badalar(_dia_1 if day == 1 else Callable())
+	_badalar(_dia_1 if nova else _retomada.bind(false))
 
 
 # ---------------------------------------------------------------- coop online

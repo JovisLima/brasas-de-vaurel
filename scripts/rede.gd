@@ -442,9 +442,9 @@ func bem_vindo(semente_mundo: int, id_partida: String) -> void:
 
 ## O anfitrião tocou o Sino-Brasa: a partida começa para todos ao mesmo tempo.
 @rpc("authority", "reliable")
-func badalada(dia: int, noite: bool) -> void:
+func badalada(dia: int, noite: bool, nova: bool) -> void:
 	if main != null and is_instance_valid(main) and main.pronto_na_rede:
-		main.receber_badalada(dia, noite)
+		main.receber_badalada(dia, noite, nova)
 
 
 ## O anfitrião terminou a partida e levou a sala de volta para o lobby.
