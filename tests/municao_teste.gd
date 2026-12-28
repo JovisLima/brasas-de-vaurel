@@ -123,7 +123,7 @@ func _run() -> void:
 	check(main._nearest_station(p) == torre, "o F pega a torre inteira")
 	await espera(0.1)
 	main.interact(p)
-	check(main.menu.is_open and main.menu.title_label.text == "Torre-brasa", "F abre a tela da torre")
+	check(main.menu.is_open and main.menu.title_label.text == "Torre-brasa", "F abre a tela da torre (%s, %s)" % [main.menu.title_label.text if main.menu.is_open else "fechada", main._nearest_station(p)])
 	check(not opcao("Munição de raio")["enabled"] and String(opcao("Munição de raio")["ficha"]["aviso"]).contains("âmbar"), "a que falta diz o que o Ivo precisa")
 	check(opcao("Consertar").is_empty(), "torre inteira não oferece conserto")
 	check(apertar("Carregar: Munição comum"), "completar com a comum")
@@ -171,6 +171,7 @@ func _run() -> void:
 	check(main.municao.vazias() == 1 and String(main.municao.objetivo()[0]) == "Abasteça as torres", "o objetivo pede para abastecer")
 	main.avisos_obras.atualizar()
 	check(main.avisos_obras.lista.any(func(a): return a["no"] == torre and a.get("municao", false) and a["tem"]), "o caixote aparece em cima da torre vazia")
+	await espera(0.6)  # a contagem dos atacantes dá pelo fim do alvo e avisa; só depois vem o aviso daqui
 	main.day += 1
 	main.phase_left = 30.0
 	main.hud.toast("")

@@ -28,7 +28,7 @@ const PO_PEDRA := Color(0.72, 0.68, 0.61)
 
 const MOSTRA := ["ergue", "ergue_muro", "ergue_serraria", "ergue_portaria", "arma", "melhora", "melhora_portaria", "conserta", "conserta_muro", "apanha",
 	"apanha_pedra", "cai", "cai_muro", "portaria", "muralha_volta", "badalada", "badalada_fraca", "nivel", "reforja", "cura", "bencao", "pulso",
-	"apanha_sino", "levanta"]
+	"apanha_sino", "racha", "quebra", "levanta"]
 
 ## Golpes na vila: um por alvo a cada `ESPERA` ms e no máximo `JUNTOS` em 120 ms, porque a horda bate em vários muros ao mesmo tempo.
 const ESPERA := 300
@@ -503,6 +503,48 @@ static func apanha_sino(raiz: Node, no: Node3D, de: Vector3, forca: float = 1.0)
 	M.estilhacos(raiz, p, 0.6 * peso, _corpo("bronze"), {"qtd": 6, "tam": 0.24 * peso, "vel": 4.6, "dir": d * 0.9, "vida": 1.3, "chao": pos.y})
 
 
+## O bronze racha: um estalo seco do lado de cá, lascas que saltam, a brasa de dentro que escorre em fagulhas e o som torto. As
+## rachaduras em si são do bell.gd (vfx/sino_rachado.gdshader). `forca`: 0,6 (primeira) a 1,6 (a última, na quebra).
+static func racha_sino(raiz: Node, pos: Vector3, boca: float, alto: float, forca: float = 1.0) -> void:
+	if not _pode(raiz):
+		return
+	var meio := pos + Vector3(0.35, lerpf(boca, alto, 0.4), 1.0)
+	_brilha(raiz, meio, 1.5 * forca, {"dura": 0.2, "giro": randf() * PI, "comprida": 1.6})
+	M.estilhacos(raiz, meio, 0.7 * forca, _corpo("bronze"), {"qtd": int(9 * forca), "tam": 0.22, "vel": 5.0 * forca, "dir": Vector3(0, 0.2, 0.9), "vida": 1.6, "chao": pos.y, "forma": "caco"})
+	M.faiscas(raiz, meio, 0.9 * forca, SINO, {"qtd": int(12 * forca), "vel": 7.0, "dir": Vector3(0, 0.1, 0.8), "vida": 0.5, "largo": 0.05})
+	M.aneis(raiz, [{"pos": pos + Vector3(0, boca, 0), "de": 0.9, "ate": 1.4 + 1.5 * forca, "vida": 0.45}], SINO, {"torto": 0.35, "cinta": 0.7, "vel": 2.0, "corpo": 0.5, "cor": Color(0.98, 0.52, 0.16)})
+	_fagulhas(raiz, pos + Vector3(0, boca, 0), int(12 * forca), 2.6, 0.1, 1.2)
+	_chao_aceso(raiz, pos, 4.0 + 2.0 * forca, 0.7, 1.4 * forca, boca)
+
+
+## O silêncio antes da quebra: a luz da praça corre toda para dentro do bronze.
+static func prende_sino(raiz: Node, pos: Vector3, boca: float, alto: float, dur: float) -> void:
+	if not _pode(raiz):
+		return
+	K.junta(raiz, _local(raiz, pos + Vector3(0, (boca + alto) * 0.5, 0)), 7.5, dur, SINO, {"qtd": 34, "viagem": dur * 0.6, "largo": 0.07})
+
+
+## O Sino-Brasa estoura: o miolo claro e curto, a praça que salta em placas, o anel de letras que corre e a parede de pó que vai até
+## a muralha a `vel` m/s (é ela que derruba a vila, ver queda_sino.gd). O bronze partido é do desmonte.gd.
+static func quebra_sino(raiz: Node, pos: Vector3, boca: float, alto: float, ate: float = 30.0, vel: float = 10.5) -> void:
+	if not _pode(raiz):
+		return
+	var meio := pos + Vector3(0, (boca + alto) * 0.5, 0)
+	_brilha(raiz, meio, 6.0, {"dura": 0.35, "comprida": 1.5})
+	M.petalas(raiz, pos + Vector3(0, 0.8, 0), 7.0, 4.6, SINO, {"pontas": "chama", "curva": 1.1, "abre": 0.14, "dura": 0.6, "corpo": 0.9})
+	M.lajes(raiz, pos, 7.5, _corpo("pedra"), {"ergue": 1.1, "vida": 6.5, "calor": 1.0, "cor_chao": Color(0.4, 0.32, 0.28), "cor_a": Color(0.13, 0.1, 0.09), "cor_b": Color(0.46, 0.38, 0.33)})
+	M.onda(raiz, pos, Vector3.RIGHT, 3.0, ate, PI, _corpo("pedra"), {"vel": vel, "altura": 3.4, "tomba": 0.4, "rabo": 2.2, "corpo": 0.9, "fio": 0.25, "macia": 0.8, "cor": PO_PEDRA.darkened(0.12)})
+	M.friso(raiz, pos, ate, SINO, {"vel": vel * 1.15, "dura": 3.0, "letra": 1.1, "faixas": Vector3(0.3, 0.6, 0.9)})
+	M.aneis(raiz, [{"pos": meio, "de": 1.0, "ate": 13.0, "vida": 1.0}, {"pos": meio, "de": 0.8, "ate": 8.0, "vida": 1.0, "atraso": 0.12}], SINO, {"torto": 0.5, "cinta": 1.5, "corpo": 0.7, "cor": Color(1.0, 0.76, 0.44)})
+	M.poeira(raiz, pos, 7.0, _corpo("pedra"), {"qtd": 20, "tam": 3.4, "de": 2.0, "anda": 7.0, "sobe": 2.0, "dura": 2.6, "alfa": 0.8, "calor": 1.2, "cor": PO_PEDRA.darkened(0.12)})
+	M.estilhacos(raiz, meio, 2.0, _com(SINO, {"materia": "magma"}), {"qtd": 26, "tam": 0.34, "vel": 13.0, "vida": 2.4, "chao": pos.y, "forma": "lasca"})
+	_fagulhas(raiz, meio, 40, 11.0, 0.14, 2.2)
+	_chao_aceso(raiz, pos, 16.0, 1.6, 5.0, boca)
+	# o que restou da brasa queima no buraco e cresce até virar o clarão
+	M.coluna(raiz, pos, 1.6, 9.0, SINO, {"dura": 5.5, "abre": 0.3, "afina": 0.8, "corpo": 0.35, "brilho": 0.5, "riscos": Vector2(4.0, 0.1), "atraso": 0.5})
+	_chao_aceso(raiz, pos, 13.0, 4.0, 2.4, 1.2, 1.4)
+
+
 # ---------------------------------------------------------------- gente da vila
 
 ## O vigia que estava caído volta para o posto: poeira que sai de baixo dele e um arco de luz que o põe de pé.
@@ -776,6 +818,10 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 					bencao(raiz, pos, 5.9)
 				"pulso":
 					pulso(raiz, pos, 8.5)
+				"racha":
+					racha_sino(raiz, pos, 1.95, 4.85)
+				"quebra":
+					quebra_sino(raiz, pos, 1.95, 4.85)
 				"apanha_sino":
 					var alvo := Node3D.new()
 					alvo.set_meta("cenario", true)

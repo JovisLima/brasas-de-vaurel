@@ -14,6 +14,8 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
+const MelhoriasProntas = preload("res://scripts/melhorias_prontas.gd")
+const EventosAtivos = preload("res://scripts/eventos_ativos.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
@@ -26,6 +28,7 @@ const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const QuedaSinoScript = preload("res://scripts/queda_sino.gd")
 const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
 const RastrosScript = preload("res://scripts/rastros.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
@@ -80,6 +83,7 @@ const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const MultidaoScript = preload("res://scripts/multidao.gd")
 const AbrigoScript = preload("res://scripts/abrigo.gd")
+const PatrulhaScript = preload("res://scripts/patrulha.gd")
 const FogosVilaScript = preload("res://scripts/fogos_vila.gd")
 const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
@@ -349,6 +353,8 @@ var ambiente
 var moradores
 ## Ninguém da vila atravessa construção nem passa por dentro de outra pessoa (multidao.gd).
 var multidao
+## Portões que abrem de manhã e fecham à noite, e a ronda dos vigias do lado de fora (patrulha.gd).
+var patrulha
 ## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
 var vila_viva
 var natureza
@@ -370,6 +376,10 @@ var camera_cena := false:
 		if v:
 			_abrir_vista()
 var cenas
+## A quebra do Sino-Brasa no fim da temporada perdida (queda_sino.gd).
+var queda
+## O que só esta cena sabe do fim (pontos do Desafio, recorde do Sem Fim), para o resumo que abre no lobby.
+var linha_do_fim := ""
 ## Modo foto com a câmera livre.
 var camera_foto := false:
 	set(v):
@@ -825,6 +835,10 @@ func _ready() -> void:
 	encontros.main = self
 	add_child(encontros)
 	encontros.montar()
+	patrulha = PatrulhaScript.new()
+	patrulha.main = self
+	add_child(patrulha)
+	patrulha.montar()
 	fogos = FogosVilaScript.new()
 	fogos.main = self
 	add_child(fogos)
@@ -893,6 +907,9 @@ func _ready() -> void:
 	cenas = CenasScript.new()
 	cenas.main = self
 	add_child(cenas)
+	queda = QuedaSinoScript.new()
+	queda.main = self
+	add_child(queda)
 	modo_foto = ModoFotoScript.new()
 	modo_foto.main = self
 	add_child(modo_foto)
@@ -2833,7 +2850,7 @@ func _process(delta: float) -> void:
 		_process_convidado(delta)
 		return
 	if state != "playing":
-		if Input.is_action_just_pressed("restart") and _sem_telas():
+		if Input.is_action_just_pressed("restart") and _sem_telas() and not queda.ativa:
 			_restart()
 		else:
 			_hud_da_vez(delta)  # o painel ainda anda: a volta de quem caiu e o aviso do fim
@@ -2903,14 +2920,7 @@ func _start_night() -> void:
 		spawn_queue = maxi(1, int(round(spawn_queue * ENFUMADOS_NOITE_COLOSSO)))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
-	# os vigias fecham os portões ao anoitecer (F abre de novo)
-	var fechados := 0
-	for g in get_tree().get_nodes_in_group("portoes"):
-		if g.aberto and not g.caido():
-			g.definir_aberto(false)
-			fechados += 1
-	if fechados > 0:
-		aviso_para_todos("Os vigias fecharam os portões para a noite. {interact} abre de novo.", false)
+	patrulha.anoitecer()  # os vigias fecham os portões (F abre de novo)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
 	_sortear_evento("noite")
@@ -3271,8 +3281,8 @@ func texto_chegada_silencio() -> String:
 ## Qual música deve tocar agora: vila no lobby e até o sino tocar, o tema do colosso vivo,
 ## noite ou dia. Fim de temporada fica em silêncio.
 func faixa_desejada() -> String:
-	if cenas.em_historia():
-		return ""  # a cinemática tem trilha própria
+	if cenas.em_historia() or queda.ativa:
+		return ""  # a cinemática tem trilha própria, e o Sino quebra em silêncio
 	if not hud.visible or preparo:
 		return "vila"
 	if state != "playing":
@@ -3614,20 +3624,30 @@ func _on_bell_destroyed() -> void:
 	if state != "playing":
 		return
 	state = "lost"
-	Fx.play("estrondo")
-	Fx.shake(1.0)
+	var quebra: bool = queda.vale()
+	if quebra:
+		queda.comecar.call_deferred()  # depois das contas abaixo: o resumo se monta com elas prontas
+	else:
+		Fx.play("estrondo")
+		Fx.shake(1.0)
 	if sem_fim:
 		guiada.terminar()
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1, not desafio.ativo)
 		diario.fechar(false, day, colossos_caidos() + 1 + sem_fim_chefes)
+		if quebra:
+			linha_do_fim = "Novo recorde no Modo Sem Fim!" if recorde else "Recorde do Modo Sem Fim: noite %d." % int(Save.account.get("recorde_sem_fim", 0))
+			return
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s\n%s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
 	progressao.fim_de_temporada(false, day - 1, colossos_caidos())
 	Save.end_season(false, day - 1, not desafio.ativo)
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	var desafio_txt := _fim_desafio(false)
+	linha_do_fim = desafio_txt.strip_edges()
+	if not quebra:
+		hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), desafio_txt], 0.0)
 	diario.fechar(false, day, colossos_caidos())
 
 
@@ -5057,26 +5077,7 @@ func _update_hud() -> void:
 	hud.set_area(nome_do_lugar(player.global_position))
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
-	var chips: Array = []
-	if evento != "" and Game.EVENTOS.has(evento):
-		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
-	if vila_sob_ataque():
-		chips.append(["Vila sob ataque: %d" % ataque_de_dia, Color(1.0, 0.5, 0.4)])
-	if caravana.a_caminho():
-		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
-	if masmorra.aberta():
-		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
-	if desafio.ativo:
-		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
-	if missoes.ativo():
-		chips.append(["Pedido: " + missoes.texto(), Color(1.0, 0.82, 0.5)])
-	if tempo.atual != "":
-		chips.append([tempo.nome(), {"chuva_cinzas": Color(0.85, 0.6, 0.45), "vendaval": Color(0.92, 0.78, 0.54)}.get(tempo.atual, Color(0.8, 0.88, 1.0))])
-	if state != "playing":
-		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
-	if livres > 0 and state == "playing":
-		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	var lendaria := w.has("especial")
 	var xp_of: int = ProgressaoScript.xp_de(player.oficio)
@@ -5089,7 +5090,8 @@ func _update_hud() -> void:
 		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
 		"vida": player.health, "vida_max": player.max_health, "estamina": player.estamina,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
-		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
+		"frag": Game.fragments, "efeitos": _efeitos_do_jogador(),
+		"melhorias": _melhorias_do_jogador(), "eventos": _eventos_de_agora(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill_vez": player.mago.elemento() if player.mago.eh() else "",
 		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
@@ -5138,6 +5140,27 @@ func _efeitos_do_jogador() -> Array:
 		_efeitos_ms = agora
 		_efeitos_hud = EfeitosAtivos.lista(self, player)
 	return _efeitos_hud
+
+
+## Os ícones das duas janelas do HUD, refeitos umas duas e umas quatro vezes por segundo.
+var _melhorias_hud: Array = []
+var _melhorias_ms := -1000
+func _melhorias_do_jogador() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _melhorias_ms >= 450:
+		_melhorias_ms = agora
+		_melhorias_hud = MelhoriasProntas.lista(self, player)
+	return _melhorias_hud
+
+
+var _eventos_hud: Array = []
+var _eventos_ms := -1000
+func _eventos_de_agora() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _eventos_ms >= 250:
+		_eventos_ms = agora
+		_eventos_hud = EventosAtivos.lista(self)
+	return _eventos_hud
 
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
@@ -6095,6 +6118,7 @@ const DICAS_PIPA := [
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
+	"Os portões abrem de manhã e os vigias os fecham quando anoitece. Vigia veterano patrulha até a ponte, e o Guarda do Sino ronda os muros por fora.",
 	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
@@ -6764,6 +6788,8 @@ func _entrar_como_convidado() -> void:
 
 
 func _process_convidado(delta: float) -> void:
+	if queda.ativa:
+		return
 	var k := clampf(delta * 12.0, 0.0, 1.0)
 	for id in inimigos_rede:
 		var e = inimigos_rede[id]
@@ -7145,6 +7171,7 @@ func foto_rapida() -> Dictionary:
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(), "abr": abrigo.foto(),
 		"vigr": get_tree().get_nodes_in_group("vigias").map(func(v): return v.foto()),
+		"porta": get_tree().get_nodes_in_group("portoes").map(func(g): return g.aberto),
 		"drops": drops.foto(),
 		"guia": guiada.foto(),
 	}
@@ -7200,6 +7227,8 @@ func assinatura_mundo() -> String:
 # ---- convidado: aplica as fotografias
 
 func aplicar_foto_rapida(f: Dictionary) -> void:
+	if queda.ativa:
+		return  # a vila está caindo na frente do jogador: nada do mundo de antes volta
 	var antes := _foto_anterior
 	_foto_anterior = f
 	for id in f.get("mortos", []):
@@ -7233,6 +7262,10 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		if state == "won":
 			var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true)
 			cenas.tocar("final", func(): hud.show_message(texto_fim, 0.0))
+		elif state == "lost" and queda.vale():
+			linha_do_fim = _fim_desafio(false).strip_edges()
+			queda.comecar()
+			return
 		elif state == "lost":
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
@@ -7279,6 +7312,12 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	for i in mini(vigias.size(), vigr.size()):
 		vigias[i].aplicar_foto(vigr[i])
+	# abertos ou fechados: aqui, e não só na foto lenta, para o vigia não passar pelas folhas ainda fechadas
+	var porta: Array = f.get("porta", [])
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	for i in mini(portoes.size(), porta.size()):
+		if bool(porta[i]) != bool(portoes[i].aberto):
+			portoes[i].definir_aberto(bool(porta[i]))
 	drops.aplicar_rede(f.get("drops", []))
 	guiada.aplicar_rede(int(f.get("guia", -1)))
 	var col = inimigos_rede.get(int(f["col"]))
@@ -7496,6 +7535,8 @@ func _aplicar_inimigos(ini: Array) -> void:
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	var primeira := ultima_foto_lenta.is_empty()
 	ultima_foto_lenta = f
+	if queda.ativa:
+		return
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
 	missoes.aplicar_rede(f.get("missao", {}))

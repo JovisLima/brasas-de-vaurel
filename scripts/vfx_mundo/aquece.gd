@@ -63,6 +63,7 @@ static func _fila(no: Node3D, pos: Vector3) -> Array[Callable]:
 		Obra.ergue.bind(no, pos, Vector2.ONE, 3.0),
 		Obra.melhora.bind(no, pos, Vector2.ONE, 3.0),
 		Obra.badalada.bind(no, pos, 1.95, 4.85),
+		Obra.racha_sino.bind(no, pos, 1.95, 4.85),
 		Inimigos.marca_queda.bind(no, pos, "estrela", 3.2, 1.8),
 		OrbeVfx.criar.bind(no, "xp"),
 		PortalVfx.criar.bind(no, {"som": false}),

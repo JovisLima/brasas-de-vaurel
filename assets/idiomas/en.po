@@ -2977,14 +2977,14 @@ msgstr "Rare event! Ember stars fall from the sky. Get out of the red circles an
 msgid "Recruta"
 msgstr "Recruit"
 
-msgid "Elmo, ombreiras e escudo de ferro."
-msgstr "Iron helmet, pauldrons and shield."
+msgid "Elmo, ombreiras e escudo de ferro. De dia vai até a ponte e volta, batendo no que achar."
+msgstr "Iron helmet, pauldrons and shield. By day they walk to the bridge and back, striking whatever they find."
 
 msgid "Guarda do Sino"
 msgstr "Bell Guard"
 
-msgid "Lança de brasa e capa vermelha; cura mais rápido no posto."
-msgstr "Ember spear and red cape; heals faster at the post."
+msgid "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, sai atrás dos cuspidores que sobrarem."
+msgstr "Ember spear and red cape; heals faster at the post. By day they patrol outside the walls and, at night, go out after the last spitters."
 
 msgid "Feixe de lenha"
 msgstr "Bundle of firewood"
@@ -3977,20 +3977,8 @@ msgstr "preparation"
 msgid "Baú da Partida, depois o sino"
 msgstr "Match Chest, then the bell"
 
-msgid "Caravana %d%%%s"
-msgstr "Caravan %d%%%s"
-
-msgid "  ·  devagar (sem bicho puxando)"
-msgstr "  ·  slow (no animal pulling)"
-
-msgid "Fenda: %ds"
-msgstr "Rift: %ds"
-
 msgid "Desafio da Semana"
 msgstr "Weekly Challenge"
-
-msgid "Pedido: "
-msgstr "Request: "
 
 msgid ": -%.1f vida/s"
 msgstr ": -%.1f health/s"
@@ -4006,9 +3994,6 @@ msgstr "Cold"
 
 msgid "Calor"
 msgstr "Heat"
-
-msgid "%d ponto%s na árvore (%s)"
-msgstr "%d point%s in the tree (%s)"
 
 msgid "vem do %s"
 msgstr "comes from %s"
@@ -4042,9 +4027,6 @@ msgstr "Defend the village"
 
 msgid "Segure os portões e as torres até o amanhecer. Quem sobrar continua atacando de dia."
 msgstr "Hold the gates and towers until dawn. Whoever is left keeps attacking by day."
-
-msgid "Vila sob ataque: %d"
-msgstr "Village under attack: %d"
 
 msgid "Um Enfumado da noite ainda ataca a vila. Ele só para quando cair."
 msgstr "One Smokeborn from the night is still attacking the village. It only stops when it falls."
@@ -4162,6 +4144,18 @@ msgstr "Protect the Emberbell. Gather, forge and survive 20 nights. Bring down t
 
 msgid "Continuar"
 msgstr "Continue"
+
+msgid "O Sino-Brasa está se partindo."
+msgstr "The Emberbell is breaking apart."
+
+msgid "E Vaurel cai com ele."
+msgstr "And Vaurel falls with it."
+
+msgid "Novo recorde no Modo Sem Fim!"
+msgstr "New Endless Mode record!"
+
+msgid "Recorde do Modo Sem Fim: noite %d."
+msgstr "Endless Mode record: night %d."
 
 msgid "Bestiário (%d/%d)  ·  %s"
 msgstr "Bestiary (%d/%d)  ·  %s"
@@ -4411,6 +4405,9 @@ msgstr "Your class lasts for the whole match, and every match starts at level 1.
 
 msgid "Os vigias da muralha ficam mais fortes se você pagar o treino deles."
 msgstr "The wall guards get stronger if you pay for their training."
+
+msgid "Os portões abrem de manhã e os vigias os fecham quando anoitece. Vigia veterano patrulha até a ponte, e o Guarda do Sino ronda os muros por fora."
+msgstr "The gates open in the morning and the guards close them at nightfall. A Veteran guard patrols to the bridge, and the Bell Guard walks the walls outside."
 
 msgid "No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!"
 msgstr "In coop, mix classes: one sets up the Smokeborn and another takes advantage. Ask about combos!"
@@ -9680,6 +9677,201 @@ msgstr "Snow pelt"
 
 msgid "Carne de caça"
 msgstr "Game meat"
+
+msgid "Melhorias"
+msgstr "Upgrades"
+
+msgid "Eventos"
+msgstr "Events"
+
+msgid "Você tem %d ponto%s para gastar em habilidades."
+msgstr "You have %d point%s to spend on skills."
+
+msgid "%s: abrir a árvore"
+msgstr "%s: open the tree"
+
+msgid "%s num trecho do muro"
+msgstr "%s at a wall section"
+
+msgid "%s perto de uma delas"
+msgstr "%s near one of them"
+
+msgid "Sino-Brasa: nível %d"
+msgstr "Emberbell: level %d"
+
+msgid "%s perto do Sino-Brasa"
+msgstr "%s near the Emberbell"
+
+msgid "%s perto da Nena"
+msgstr "%s near Nena"
+
+msgid "%s perto do Ivo"
+msgstr "%s near Ivo"
+
+msgid "Portões da vila"
+msgstr "Village gates"
+
+msgid "%s perto de cada torre"
+msgstr "%s near each tower"
+
+msgid "%s perto de cada portão"
+msgstr "%s near each gate"
+
+msgid "Treino dos vigias"
+msgstr "Guard training"
+
+msgid "%s perto de cada vigia"
+msgstr "%s near each guard"
+
+msgid "%d × %s: %s"
+msgstr "%d × %s: %s"
+
+msgid "O custo é de cada um."
+msgstr "The cost is for each one."
+
+msgid "Vira: %s"
+msgstr "Becomes: %s"
+
+msgid "Custa %s"
+msgstr "Costs %s"
+
+msgid "Já pode funcionar: rende %s a cada %d s."
+msgstr "Ready to run: yields %s every %d s."
+
+msgid "%s no terreno dela"
+msgstr "%s at its plot"
+
+msgid "Armas melhores no Ivo"
+msgstr "Better weapons at Ivo's"
+
+msgid "%s: dano %d, por %s"
+msgstr "%s: damage %d, for %s"
+
+msgid "Fale com o Ivo (%s)"
+msgstr "Talk to Ivo (%s)"
+
+msgid "Armaduras melhores na Nena"
+msgstr "Better armor at Nena's"
+
+msgid "%s: vida %d, por %s"
+msgstr "%s: health %d, for %s"
+
+msgid "Fale com a Nena (%s)"
+msgstr "Talk to Nena (%s)"
+
+msgid "E mais %d na loja."
+msgstr "And %d more in the shop."
+
+msgid "%s: as três peças já estão com você. Encaixe no portal para abrir a Arena."
+msgstr "%s: you already have all three pieces. Fit them into the portal to open the Arena."
+
+msgid "%s no portal"
+msgstr "%s at the portal"
+
+msgid "Torre nova"
+msgstr "New tower"
+
+msgid "Lugares livres para uma torre: %d"
+msgstr "Free spots for a tower: %d"
+
+msgid "Cada uma custa %s"
+msgstr "Each one costs %s"
+
+msgid "%s numa base ao lado dos portões"
+msgstr "%s at a base beside the gates"
+
+msgid "Balsas e botes para consertar"
+msgstr "Ferries and boats to repair"
+
+msgid "Balsas para as ilhas: %d, cada uma por %s"
+msgstr "Ferries to the islands: %d, each for %s"
+
+msgid "Botes para as ilhotas: %d, cada um por %s"
+msgstr "Boats to the islets: %d, each for %s"
+
+msgid "%s no cais"
+msgstr "%s at the pier"
+
+msgid "Pedra-Portal para acender"
+msgstr "Portal Stone to light"
+
+msgid "%s na pedra da ilha"
+msgstr "%s at the stone on the island"
+
+msgid "Vila sob ataque"
+msgstr "Village under attack"
+
+msgid "Colosso esta noite"
+msgstr "Colossus tonight"
+
+msgid "Ele sobe ao anoitecer"
+msgstr "It rises at nightfall"
+
+msgid "Acenda os 3 lumes antes que o tempo acabe e derrube os guardiões."
+msgstr "Light the 3 flames before time runs out and bring down the guardians."
+
+msgid "Faltam %s"
+msgstr "%s left"
+
+msgid "%s está no meio dos Enfumados. Limpe o lugar e leve para a vila: a lanterna no mapa mostra onde."
+msgstr "%s is surrounded by Smokeborn. Clear the place and lead them to the village: the lantern on the map shows where."
+
+msgid "Só até o anoitecer"
+msgstr "Only until nightfall"
+
+msgid "O andarilho raro está cruzando o mapa. Chegue perto e toque o sino do peito dele (%s) para ganhar um presente."
+msgstr "The rare wanderer is crossing the map. Get close and ring the bell on its chest (%s) to get a gift."
+
+msgid "Até ela ir embora"
+msgstr "Until it leaves"
+
+msgid "Arena aberta"
+msgstr "Arena open"
+
+msgid "%s: o portal está aberto e %s espera na Arena."
+msgstr "%s: the portal is open and %s awaits in the Arena."
+
+msgid "Até vencer o guardião"
+msgstr "Until the guardian falls"
+
+msgid "Desça, vença os servos e o Guardião da Fenda e abra o baú raro."
+msgstr "Go down, defeat the servants and the Rift Guardian and open the rare chest."
+
+msgid "O baú raro já foi aberto. Saia antes que ela feche."
+msgstr "The rare chest has already been opened. Get out before it closes."
+
+msgid "Em %s."
+msgstr "In %s."
+
+msgid "Fecha em %s"
+msgstr "Closes in %s"
+
+msgid "Tobias vem a caminho da vila. Proteja a carroça das emboscadas até ela chegar."
+msgstr "Tobias is on his way to the village. Protect the cart from ambushes until it arrives."
+
+msgid "Ela anda mais depressa com alguém montado por perto."
+msgstr "It moves faster with someone mounted nearby."
+
+msgid "Vida da caravana: %d%%"
+msgstr "Caravan health: %d%%"
+
+msgid "Tobias está na vila com itens raros para vender. Fale com ele (%s)."
+msgstr "Tobias is in the village with rare items for sale. Talk to him (%s)."
+
+msgid "Até ele ir embora"
+msgstr "Until he leaves"
+
+msgid "Pedido do dia"
+msgstr "Request of the day"
+
+msgid "Recompensa: %s"
+msgstr "Reward: %s"
+
+msgid "%s: ver o que já dá para melhorar"
+msgstr "%s: see what you can already upgrade"
+
+msgid "%s: ver os eventos de agora"
+msgstr "%s: see the current events"
 
 msgid "Na sua conta"
 msgstr "On your account"
