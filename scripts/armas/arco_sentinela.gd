@@ -486,7 +486,7 @@ static func _flecha_sentinela(e) -> void:
 		# o chão levanta em ondas atrás dela
 		var d := 3.4 + 3.4 * i
 		M.estilhacos(main, e.pos + dir * d, 0.9, e.pal, _com(LASCA, {"qtd": 7, "tam": 0.2, "vel": 4.4, "dir": dir * 0.7, "vida": 1.2, "atraso": d / e.raio * e.dur}))
-	_parte_em(main, e.pos + dir * e.raio, e.dur, 5.0, 0.9)
+	_parte_em(main, e.pos + dir * e.raio, e.dur, 11.0, 0.9)
 
 
 ## O arco gigante: a mesma arma, de gelo puro, que surge armada, solta a corda e se desfaz.
@@ -584,10 +584,10 @@ static func _chuva_vigilia(e) -> void:
 				"brilho": 0.25, "cor_miolo": (e.pal["energia"] as Color).lerp(e.pal["nucleo"], 0.5)})
 		for i in 3:
 			M.estilhacos(main, chuva.flechas[-1 - i * (n / 3)][0], 0.9, e.pal, _com(LASCA, {"qtd": 6, "tam": 0.17, "vel": 5.0, "vida": 0.9, "atraso": bate}))
-		C.depois(main, bate - 0.06, func() -> void: Fx.play_em("gelo_brota", e.pos, 7.0, 0.12, 1.1))
+		C.depois(main, bate - 0.06, func() -> void: Fx.play_em("gelo_brota", e.pos, 11.0, 0.12, 1.1))
 		if k % 2 == 1:
 			M.poeira(main, e.pos, r * 0.8, e.pal, {"qtd": 6, "tam": 1.2, "cor": G.PO_SAL, "alfa": 0.28, "sobe": 0.3, "atraso": bate})
-	_parte_em(main, e.pos, e.dur, 4.0, 1.0)
+	_parte_em(main, e.pos, e.dur, 10.0, 1.0)
 	chuva.montar(e.pal, e.pos)
 	M.espinhos(main, brota, e.pal, {"vida": 0.6, "some": 0.35, "sobe": 0.06, "sombra": false})
 
