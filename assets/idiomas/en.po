@@ -8520,6 +8520,12 @@ msgstr "%s: see what is helping or hindering you"
 msgid "Analógico direito: mirar"
 msgstr "Right stick: aim"
 
+msgid "%s e %s: aproximar e afastar a câmera"
+msgstr "%s and %s: move the camera closer and away"
+
+msgid "Roda do mouse: aproximar e afastar a câmera"
+msgstr "Mouse wheel: move the camera closer and away"
+
 msgid "Analógico direito"
 msgstr "Right stick"
 

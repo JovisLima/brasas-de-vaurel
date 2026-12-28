@@ -539,6 +539,7 @@ const JOY_COMBOS := [
 	["ajuda", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_BACK], ["modo_foto", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_START],
 	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
+	["zoom_mais", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X], ["zoom_menos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y],
 ]
 ## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
 const JOY_TOQUES := {JOY_BUTTON_LEFT_SHOULDER: "build_tower", JOY_BUTTON_RIGHT_SHOULDER: "build_wall"}

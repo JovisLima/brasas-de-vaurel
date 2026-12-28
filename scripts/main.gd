@@ -5096,7 +5096,8 @@ func _restart() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if state == "playing" and not menu.is_open and not camera_foto and not camera_cena and (event.is_action_pressed("zoom_mais") or event.is_action_pressed("zoom_menos")):
-		var z := float(Game.settings.get("zoom", 1.0)) + (-0.08 if event.is_action_pressed("zoom_mais") else 0.08)
+		var passo := 0.08 if event is InputEventMouseButton else 0.15  # a roda gira muitos dentes; o botão é um por aperto
+		var z := float(Game.settings.get("zoom", 1.0)) + (-passo if event.is_action_pressed("zoom_mais") else passo)
 		Game.settings["zoom"] = clampf(z, ZOOM_MIN, ZOOM_MAX)
 		Game.save_settings()
 		return
