@@ -13,11 +13,15 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const PoseOficio = preload("res://scripts/pose_oficio.gd")
+const Tora = preload("res://scripts/tora.gd")
 
 const PARADA := Vector2(4.0, 9.0)
 const RAIO_FALA := 5.5
 ## Até onde (m do sino) ficam os postos de trabalho.
 const LONGE := 20.5
+## Toco de rachar lenha (m): a altura dele e de onde o Zeca bate, para o machado cair no meio da tora.
+const TOCO_ALTO := 0.42
+const DO_TOCO := 1.0
 ## Fração do dia em que todos já foram para casa.
 const RECOLHER := 0.9
 
@@ -91,6 +95,7 @@ var postos := {}
 ## Onde as galinhas ciscam (bichos_vila.gd). INF se não coube.
 var canteiro_galinhas := Vector3.INF
 var _cenario: Node3D
+var _tora: Node3D
 var _relogio_preparo := 40.0
 ## Onde não se monta cenário: [centro, raio] (o sino com a base, casas, bancas, oficinas, baús).
 var obstaculos: Array = []
@@ -261,9 +266,9 @@ func _montar_postos() -> void:
 	var c := lugar(rng, 1.5, 11.0, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
-		_peca("nat_toco", 0.42, c, rng.randf() * TAU, 0.3)
+		_tora = Tora.em_pe(_peca("nat_toco", TOCO_ALTO, c, rng.randf() * TAU, 0.3), TOCO_ALTO, Util.yaw_for(d))
 		_peca("pr_pilha_madeira", 0.8, c + d.cross(Vector3.UP) * 1.35, Util.yaw_for(d), 0.55)
-		postos["lenha"] = [[c - d * 0.78, c]]
+		postos["lenha"] = [[c - d * DO_TOCO, c]]
 	postos["entrega"] = [[fogo + lado.rotated(Vector3.UP, deg_to_rad(105.0)) * 1.5, fogo]]
 	# bancada do Bento
 	c = lugar(rng, 1.4, 11.0, LONGE)
@@ -754,8 +759,10 @@ func _agir(g: Dictionary, acao: String, delta: float) -> void:
 	var frente: Vector3 = no.global_position - no.global_transform.basis.z * 0.75
 	match acao:
 		"rachar":
-			Fx.play_em("madeira", frente + Vector3(0, 0.5, 0), -8.0, 0.12, 0.85)
-			Fx.burst(frente + Vector3(0, 0.5, 0), Color(0.62, 0.46, 0.28), 5, 2.2, 0.05, 0.5)
+			var alto := _tora.global_position + Vector3(0, 0.2, 0)
+			Fx.play_em("madeira", alto, -8.0, 0.12, 0.85)
+			Fx.burst(alto, Color(0.62, 0.46, 0.28), 5, 2.2, 0.05, 0.5)
+			_tora.rachar()
 		"martelar", "consertar":
 			Fx.play_em("madeira", frente + Vector3(0, 0.9, 0), -13.0, 0.1, 1.35)
 
