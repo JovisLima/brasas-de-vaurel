@@ -42,7 +42,9 @@ vec3 dobra(vec3 n, vec3 vertice, float relevo, float altura) {
 	vec3 r1 = cross(py, n);
 	vec3 r2 = cross(n, px);
 	float det = dot(px, r1);
-	return normalize(abs(det) * n - sign(det) * altura * (dFdx(relevo) * r1 + dFdy(relevo) * r2));
+	vec3 m = abs(det) * n - sign(det) * altura * (dFdx(relevo) * r1 + dFdy(relevo) * r2);
+	float l = length(m);
+	return l > 1e-12 ? m / l : n;  // num triângulo sem área na tela não há relevo a pôr (sem isto, um pixel sem valor)
 }
 
 // A mesma borda fria dos inimigos (inimigo_tripo.gdshader): solta o lodo do chão e o casa com o corpo de quem o joga.

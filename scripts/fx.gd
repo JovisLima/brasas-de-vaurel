@@ -243,7 +243,12 @@ func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, p
 	var st := _stream(sound_name)
 	if st == null:
 		return
+	# uma voz livre; só com todas ocupadas é que a da vez se cala: o som comprido de uma Suprema não some no meio do combo
 	var p := players[next_voice]
+	for i in VOICES:
+		if not players[(next_voice + i) % VOICES].playing:
+			p = players[(next_voice + i) % VOICES]
+			break
 	next_voice = (next_voice + 1) % VOICES
 	p.stream = st
 	p.volume_db = volume_db
@@ -258,6 +263,19 @@ func play(sound_name: String, volume_db: float = 0.0, pitch_var: float = 0.08, p
 func play_em(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
 	next_3d = (next_3d + 1) % VOZES_3D
 	_tocar_em(players_3d, VOZES_3D, next_3d, 7.0, 55.0, sound_name, pos, volume_db, pitch_var, pitch)
+
+
+## Som do que um jogador faz. A distância conta do personagem deste computador, e não da câmera, que fica a uns 18 m dele e
+## tirava 8 dB e os agudos das habilidades: elas soavam mais fracas que um golpe comum. A mais de PERTO, soa no mundo.
+const PERTO := 14.0
+func play_perto(sound_name: String, pos: Vector3, volume_db: float = 0.0, pitch_var: float = 0.08, pitch: float = 1.0) -> void:
+	var root := _scene()
+	var eu = root.get("player") if root != null else null
+	var d: float = eu.global_position.distance_to(pos) if is_instance_valid(eu) and eu is Node3D and eu.is_inside_tree() else 0.0
+	if d > PERTO:
+		play_em(sound_name, pos, volume_db + 5.0, pitch_var, pitch)  # na distância da câmera ele perde uns 8 dB
+	else:
+		play(sound_name, volume_db - linear_to_db(maxf(d, 7.0) / 7.0), pitch_var, pitch)
 
 
 ## Som de um colosso: o mesmo que play_em, com alcance de quem tem dez metros de altura (perto dele a câmera fica a uns 30 m).

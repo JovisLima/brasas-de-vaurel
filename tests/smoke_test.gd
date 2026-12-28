@@ -233,13 +233,17 @@ func _botoes_do_controle() -> void:
 	await _botao(JOY_BUTTON_X, true)
 	check(Input.is_action_pressed("interact") and not Input.is_action_pressed("melhorar"), "solto o LB, o X volta a interagir")
 	await _botao(JOY_BUTTON_X, false)
+	# como no jogo de verdade, a tela aberta para o mundo (este teste continua andando mesmo parado)
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	main.menu.open("Teste", "", [main._opt("Um", true, Callable())])
 	await wait(0.3)
 	main.hud.toast("")
+	check(get_tree().paused, "a tela aberta para o jogo de quem está sozinho")
 	await _botao(JOY_BUTTON_B, true)
 	await wait(0.3)
 	check(not main.menu.is_open and main.hud.toast_label.text == "", "o B fecha a tela e não arma armadilha junto (%s)" % main.hud.toast_label.text)
 	await _botao(JOY_BUTTON_B, false)
+	main.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _botao(b: JoyButton, desce: bool) -> void:
@@ -1434,6 +1438,21 @@ func _run() -> void:
 	await wait(1.5)
 	check(p.health >= hp_f, "névoa não sufoca dentro da Fenda")
 	main.raio_nevoa = rn0
+	var of_f: String = p.oficio
+	p.oficio = "curandeira"
+	p.skill_cd = 0.0
+	p.health = p.max_health * 0.3
+	p._use_skill()
+	hp_f = p.health
+	await wait(1.0)
+	check(p.health > hp_f + 8.0, "o Círculo de Sal também cura no chão da Fenda (%.0f)" % (p.health - hp_f))
+	p.oficio = of_f
+	p.skill_cd = 0.0
+	p.escalando = true
+	p.mist_left = 0.5
+	await wait(0.1)
+	check(not p.escalando, "correr na névoa solta a parede que se escalava")
+	p.mist_left = 0.0
 	for e in mas.inimigos:
 		if is_instance_valid(e):
 			e.take_hit(99999.0, p)
@@ -1454,7 +1473,8 @@ func _run() -> void:
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
 	mas.resta = 0.01
-	await wait(0.3)
+	p._saltar()  # no meio do Salto do Andarilho: ele o devolvia para dentro da Fenda fechada
+	await wait(1.0)
 	check(mas.estado == "fechada" and not mas.dentro(p.global_position) and main.plateau_at(p.global_position) != null, "Fenda fecha no fim do tempo e cospe quem está dentro")
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0, "fechar a Fenda leva o que ficou lá dentro")
 	p.global_position = Vector3(0, 1, 6)
@@ -2905,6 +2925,9 @@ func _run() -> void:
 	var ch_a = ex.chefes.get("gelo")
 	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
 	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
+	main.masmorra.estado = "vencida"
+	main.masmorra.fechar()
+	check(main.masmorra.dentro(p.global_position), "a Fenda que se fecha não tira quem luta numa Arena")
 	main._update_hud()
 	check(main.colosso_da_vez() == ch_a and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.faixa_desejada() == "colosso_carapacu", "o guardião da Arena tem barra de vida e música de colosso")
 	check(main.zoom_cam > 1.3, "a câmera recua para o guardião caber na tela (%.2f)" % main.zoom_cam)
@@ -3392,12 +3415,27 @@ func _run() -> void:
 	main.cenas.forcar = false
 	var mem_sf: int = main.ProgressaoScript.xp_de(p.oficio)
 	var col_sf = main.colossus
+	main.bencaos.pop_back()  # sobra sempre uma bênção: a votação da queda dele não pode abrir com o Sino já no chão
 	col_sf.health = 0.0
 	main._on_enemy_died(col_sf)
 	check(main.sem_fim_chefes == 1 and main.state == "playing", "colosso do Sem Fim cai e a noite segue")
 	main.menu.close()
 	main._on_bell_destroyed()
 	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and main.ProgressaoScript.xp_de(p.oficio) > mem_sf, "fim do Sem Fim guarda o recorde e dá XP")
+	# acabada a temporada, a pausa traz a tela do fim (é nela que se joga de novo ou se vai ao lobby), e o Enter é dela
+	await wait(0.2)
+	check(not main.votacao.ativa() and not main.menu.is_open, "Sino e colosso caem juntos: a votação de bênção não cobre o fim da temporada")
+	for i in 3:  # a tecla que fechou um menu não abre outro nos dois quadros seguintes (menu.just_closed), e aqui um quadro pode ser longo
+		await get_tree().process_frame
+	Input.parse_input_event(ev_pular)
+	await wait(0.2)
+	check(tela_fim.aberta and tela_fim.botoes.get_children().any(func(b): return b.text == "Voltar ao lobby"), "com a temporada acabada, Esc traz a tela do fim")
+	Input.action_press("restart")
+	await wait(0.2)
+	Input.action_release("restart")
+	check(is_inside_tree() and main.is_inside_tree() and tela_fim.aberta and Game.partida.is_empty(), "Enter na tela do fim não começa outra partida por trás dela")
+	check(main._objetivo_da_vez()[0] == "Fim da temporada" and main.hud.objetivo_titulo.text == "Fim da temporada", "o painel diz que a temporada acabou")
+	tela_fim.fechar()
 
 	# menu de teste do desenvolvedor (F1)
 	main.state = "playing"

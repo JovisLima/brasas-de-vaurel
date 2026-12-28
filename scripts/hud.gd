@@ -1066,6 +1066,9 @@ func atualizar_ajuda() -> void:
 		help.text += "\n" + Bardo.explica()
 	if Game.usando_controle:
 		help.text += "\n%s: ver o que está ajudando ou atrapalhando você\nAnalógico direito: mirar" % t.call("efeitos")
+		help.text += "\n%s e %s: aproximar e afastar a câmera" % [t.call("zoom_mais"), t.call("zoom_menos")]
+	else:
+		help.text += "\nRoda do mouse: aproximar e afastar a câmera"
 
 
 ## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.

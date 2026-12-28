@@ -216,7 +216,7 @@ func passo(delta: float) -> void:
 			# o golpe que derruba conta para quem pôs fogo
 			var de = _de.get_ref() if _de != null else null
 			var mata: bool = float(dono.health) <= _queima
-			dono.take_hit(_queima, de if mata else null, Elementos.NEUTRO)
+			dono.arder(_queima, de if mata else null)
 		if not ativos.has("fogo"):
 			_queima = 0.0
 

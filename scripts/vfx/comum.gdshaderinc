@@ -59,6 +59,14 @@ float acaso(float n) {
 	return fract(sin(n * 91.345 + 47.853) * 43758.5453);
 }
 
+// Face da malha no pixel, pelas derivadas da posição. Num triângulo sem área na tela (visto de quina, ou menor que um pixel) o
+// produto dá zero e, normalizado, vira um pixel sem valor que o brilho da tela espalha num disco branco: ali vale `senao`.
+vec3 faceta(vec3 dx, vec3 dy, vec3 senao) {
+	vec3 n = cross(dx, dy);
+	float l = length(n);
+	return l > 1e-12 ? n / l : senao;
+}
+
 vec3 gira(vec3 v, vec3 eixo, float ang) {
 	return v * cos(ang) + cross(eixo, v) * sin(ang) + eixo * dot(eixo, v) * (1.0 - cos(ang));
 }

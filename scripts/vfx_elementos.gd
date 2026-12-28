@@ -1071,10 +1071,13 @@ static func _chao(main: Node, p: Vector3) -> Vector3:
 	return p
 
 
-## Som e tremor na hora em que o golpe bate.
-static func _ao_bater(main: Node, pos: Vector3, tempo: float, som: String, vol: float, treme: float) -> void:
+## Som e tremor na hora em que o golpe bate. `de_perto`: habilidade de um jogador (Fx.play_perto).
+static func _ao_bater(main: Node, pos: Vector3, tempo: float, som: String, vol: float, treme: float, de_perto: bool = false) -> void:
 	C.depois(main, tempo, func() -> void:
-		Fx.play_em(som, pos, vol)
+		if de_perto:
+			Fx.play_perto(som, pos, vol)
+		else:
+			Fx.play_em(som, pos, vol)
 		if treme > 0.0 and is_instance_valid(main.player):
 			var longe := Util.flat_dist(main.player.global_position, pos)
 			if longe < 22.0:

@@ -65,9 +65,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 nv = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 nv = faceta(dFdx(VERTEX), dFdy(VERTEX), VIEW);
 	NORMAL = dot(nv, VIEW) < 0.0 ? -nv : nv;
-	vec3 np = normalize(cross(dFdx(v_p), dFdy(v_p)));
+	vec3 np = faceta(dFdx(v_p), dFdy(v_p), vec3(0.0, 1.0, 0.0));
 	vec3 olho = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	np = dot(np, olho) < 0.0 ? -np : np;
 	vec3 alb;

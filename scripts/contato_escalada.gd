@@ -176,7 +176,8 @@ func _guardar_arma(sim: bool) -> void:
 		return
 	var na_mao: bool = corpo.acoes == null or corpo.acao == "" or String(corpo.acoes.ACOES[corpo.acao].get("usa", "arma")) == "arma"
 	if corpo.tipo == "manopla" and sim:
-		return  # luvas: sobe com elas
+		corpo.mostrar_armas(not corpo.morto, not corpo.morto)  # sobe com as luvas (a arma trocada na parede estava escondida)
+		return
 	var aparece: bool = not sim and na_mao and not corpo.morto
 	corpo.mostrar_armas(aparece, aparece and corpo.acao != "beber")
 	if sim and (corpo.punho.get_child_count() > 0 or corpo.arma_na_esq()):

@@ -33,6 +33,8 @@ var _pacote: Dictionary = {}
 var _meu: Dictionary = {}
 var _voltar: Callable
 var _t := 0.0
+## Até quando (ms) tudo o que se aperta só pula a animação: a tela abre sozinha, e ainda pode ser um golpe da luta.
+var _calma_ate := 0
 var _fim_anim := 0.0
 var _dur_barra := 1.0
 var _nivel_mostrado := 0
@@ -57,6 +59,7 @@ var grupo_caixa: VBoxContainer
 var grupo: GridContainer
 var botoes: HBoxContainer
 var dica: Label
+var _fechou := -10  # quadro em que fechou
 ## O miolo da tela rola quando não cabe; o título e os botões ficam sempre à vista (encaixe.gd).
 var rolagem: ScrollContainer
 var encaixe: Encaixe
@@ -128,6 +131,7 @@ func abrir(pacote: Dictionary, voltar: Callable = Callable()) -> void:
 	aberta = true
 	raiz.visible = true
 	_t = 0.0 if not voltar.is_valid() else 0.35
+	_calma_ate = Time.get_ticks_msec() + 1000 if not voltar.is_valid() else 0
 	_nivel_mostrado = Progressao.nivel_de_xp(int(_meu.get("xp_ini", 0)))
 	painel.modulate.a = 0.0
 	rolagem.scroll_vertical = 0
@@ -145,6 +149,12 @@ func _focar() -> void:
 func fechar() -> void:
 	aberta = false
 	raiz.visible = false
+	_fechou = Engine.get_process_frames()
+
+
+## Aberta, ou fechada agora mesmo: a tecla que a fechou não vale também para o jogo atrás dela (o Enter recomeça a partida).
+func na_frente() -> bool:
+	return aberta or Engine.get_process_frames() - _fechou <= 2
 
 
 func pular() -> void:
@@ -160,7 +170,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var apertou: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) \
 		or (event is InputEventJoypadButton and event.pressed)
-	if apertou and animando():
+	if apertou and (animando() or Time.get_ticks_msec() < _calma_ate):
 		pular()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -191,10 +201,10 @@ func _ao_lobby() -> void:
 func _diario_completo() -> void:
 	raiz.visible = false
 	aberta = false
-	main.menu.open("Diário da Temporada", DiarioScript.texto(_pacote), [main._opt("Voltar", true, _reabrir)], false)
+	main.menu.open("Diário da Temporada", DiarioScript.texto(_pacote), [main._opt("Voltar", true, reabrir)], false)
 
 
-func _reabrir() -> void:
+func reabrir() -> void:
 	aberta = true
 	raiz.visible = true
 	_t = _fim_anim
@@ -280,6 +290,7 @@ func _preencher() -> void:
 		i += 1
 	_fim_anim = t0 + i * ENTRE_ITENS + 0.3
 
+	dica.text = Game.com_teclas("{qualquer} para pular")  # agora, e não ao montar: o jogador pode ter pegado o controle depois
 	# botões
 	_limpar(botoes)
 	if _voltar.is_valid():
@@ -587,7 +598,7 @@ func _montar() -> void:
 	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
 	botoes.add_theme_constant_override("separation", 16)
 	vb.add_child(botoes)
-	dica = _rotulo(Game.com_teclas("{qualquer} para pular"), 13, Tema.TEXTO_APAGADO)
+	dica = _rotulo("", 13, Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(dica)
 	encaixe = Encaixe.new(self, raiz, painel, rolagem)

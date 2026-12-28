@@ -133,6 +133,14 @@ func morrer() -> float:
 	return QUEDA
 
 
+## Corta o golpe no meio (tonto ou interrompido): as garras recolhem.
+func largar_gesto(_nome: String) -> void:
+	if _tw != null and _tw.is_valid():
+		_tw.kill()
+	_tw = create_tween()
+	_tw.tween_property(self, "_golpe", 0.0, 0.15).set_trans(Tween.TRANS_SINE)
+
+
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.
 func acao(nome: String) -> void:
 	match nome:

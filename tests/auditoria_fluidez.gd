@@ -72,8 +72,10 @@ func _entrar(at: Ator, nomes_pes: Array) -> void:
 	for n in nomes_pes:
 		var i: int = at.sk.find_bone(n)
 		if i >= 0:
-			# gente: a junta dos dedos; criatura: o ponto mais baixo da pata
-			at.pes.append([i, Vector3.ZERO if String(n).ends_with("ToeBase") else _ponta(at, i)])
+			# gente: a junta dos dedos; criatura: o ponto mais baixo da pata (o Casco de Coral tem osso de pata sem pata)
+			var p := Vector3.ZERO if String(n).ends_with("ToeBase") else _ponta(at, i)
+			if p != Vector3.INF:
+				at.pes.append([i, p])
 	at.pe_min.resize(at.pes.size())
 	at.sk.skeleton_updated.connect(func():
 		at.pose = PackedVector3Array()
@@ -88,7 +90,7 @@ func _entrar(at: Ator, nomes_pes: Array) -> void:
 
 ## Ponta do pé: o vértice mais baixo dos que seguem este osso, no espaço dele.
 func _ponta(at: Ator, osso: int) -> Vector3:
-	var melhor := Vector3.ZERO
+	var melhor := Vector3.INF
 	var baixo := INF
 	for mi in at.sk.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D

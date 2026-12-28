@@ -24,7 +24,8 @@ func check(cond: bool, o_que: String) -> void:
 		falhas += 1
 
 
-func montar(partida: Dictionary) -> void:
+## `antes_do_sino`: roda com o mapa pronto e o sino ainda por tocar (quem monta o mundo antes do anfitrião).
+func montar(partida: Dictionary, antes_do_sino := Callable()) -> void:
 	if main != null:
 		main.queue_free()
 		await get_tree().process_frame
@@ -36,6 +37,8 @@ func montar(partida: Dictionary) -> void:
 		await get_tree().physics_frame
 		if not main.montando:
 			break
+	if antes_do_sino.is_valid():
+		antes_do_sino.call()
 	for i in 5:
 		await get_tree().physics_frame
 	# "Continuar" só repõe o salvamento quando o sino toca, uns quadros depois de o mapa ficar pronto
@@ -45,11 +48,11 @@ func montar(partida: Dictionary) -> void:
 		await get_tree().process_frame
 
 
-func continuar(nome: String) -> void:
+func continuar(nome: String, antes_do_sino := Callable()) -> void:
 	main._salvar_meio_se_der()
 	var d: Dictionary = Save.load_season()
 	check(not d.is_empty(), "%s: a temporada foi salva" % nome)
-	await montar({"tipo": "continuar", "semente": int(d["semente"]), "dados": d})
+	await montar({"tipo": "continuar", "semente": int(d["semente"]), "dados": d}, antes_do_sino)
 
 
 func _run() -> void:
@@ -78,6 +81,8 @@ func _run() -> void:
 	main.resgates.aparecer("quim")
 	main.ruina_andante.surgir()
 	main.ruina_andante.tocaram = [1]
+	main._bless()
+	main.player.comer("torta", 100.0)
 	main.player.health = 5.0
 	main.masmorra.entrar(main.player)
 	Game.fragments = 4
@@ -96,6 +101,8 @@ func _run() -> void:
 	check(main.resgates.perdido == "quim", "a pessoa perdida continua no mapa")
 	check(main.ruina_andante.ativa and main.ruina_andante.tocaram == [1], "a Ruína Andante segue caminho, e o sino dela já foi tocado")
 	check(main.player.health < 12.0, "a vida não enche ao continuar (%.0f)" % main.player.health)
+	check(main.player.blessing_day == main.day and main.player.refeicao == "torta" and main.player.refeicao_left > 90.0,
+		"a bênção do Eco e a refeição ainda valem (%.0f s de torta)" % main.player.refeicao_left)
 	check(Util.flat_dist(main.player.global_position, fenda[1]) < 6.0, "quem salvou dentro da Fenda volta na boca dela")
 	check(Game.unlocks.has("arma:arco_sentinela"), "temporada salva antes de a Sentinela deixar o Arco: a relíquia chega ao continuar")
 	check(is_equal_approx(main.bell.max_health, sino_max) and absf(main.bell.health - 777.0) < 1.0, "a vida do sino é a mesma (%d de %d)" % [int(main.bell.health), int(main.bell.max_health)])
@@ -149,13 +156,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 
 	# --- coop: a bagagem de quem caiu volta para ele
-	var p = main.PlayerScript.new()
-	p.main = main
-	p.remoto = true
-	p.peer_id = 55
-	main.add_child(p)
-	main.remotos[55] = p
-	main.progressao.receber_progresso(p, "fundidor", 3, [], "conta-de-teste")
+	var p = _convidado(55)
 	p.weapon_id = "espada_sal"
 	p.armor_id = "manto_sal"
 	Game.mochila(p)["pedra"] = 7
@@ -163,17 +164,32 @@ func _run() -> void:
 	check(not Game.mochilas.has(55) and main.convidados_guardados.has("conta-de-teste"), "convidado saiu: a bagagem ficou guardada")
 	main.is_night = false
 	await continuar("convidado")
-	var q = main.PlayerScript.new()
-	q.main = main
-	q.remoto = true
-	q.peer_id = 56
-	main.add_child(q)
-	main.remotos[56] = q
-	main.progressao.receber_progresso(q, "fundidor", 3, [], "conta-de-teste")
+	var q = _convidado(56)
 	check(q.weapon_id == "espada_sal" and q.armor_id == "manto_sal" and int(Game.mochila(q).get("pedra", 0)) == 7, "voltou com outro número: arma, armadura e mochila de antes")
+
+	# --- coop: quem monta o mundo antes do anfitrião chega quando o salvamento ainda não foi lido
+	var cedo := [null]
+	await continuar("convidado que chega antes do sino", func():
+		check(main.preparo and main.convidados_guardados.is_empty(), "o sino ainda não tocou e não há bagagem lida")
+		cedo[0] = _convidado(57))
+	q = cedo[0]
+	check(q.weapon_id == "espada_sal" and q.armor_id == "manto_sal" and int(Game.mochila(q).get("pedra", 0)) == 7, "chegou antes do sino: arma, armadura e mochila de antes")
+	check(String(main.convidados_para_salvar()["conta-de-teste"]["arma"]) == "espada_sal", "o próximo salvamento não apaga a bagagem dele")
 	Save.delete_season()
 	print("SALVAR falhas=%d" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
+
+
+## Um jogador de outra máquina que entra na partida com a conta de sempre.
+func _convidado(id: int):
+	var c = main.PlayerScript.new()
+	c.main = main
+	c.remoto = true
+	c.peer_id = id
+	main.add_child(c)
+	main.remotos[id] = c
+	main.progressao.receber_progresso(c, "fundidor", 3, [], "conta-de-teste")
+	return c
 
 
 ## Um arquivo cortado no meio não pode zerar a conta: vale a cópia anterior.

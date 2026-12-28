@@ -123,7 +123,8 @@ func _feito(id: String) -> bool:
 			_base_material = mini(_base_material, tem)  # gastou no meio do passo
 			return tem > _base_material
 		"pesado":
-			return not main.menu.is_open and Input.is_action_pressed("ataque_pesado")
+			# no controle não há botão só dele: é segurar o A, e o jogador começa a preparar o golpe
+			return not main.menu.is_open and (Input.is_action_pressed("ataque_pesado") or main.player.carga >= 0.0)
 		"rolar":
 			return main.player.dash_left > 0.0
 	return not main.menu.is_open and Input.is_action_pressed("skill")

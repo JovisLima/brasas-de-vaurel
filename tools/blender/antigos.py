@@ -260,7 +260,7 @@ def anim_gigante(nome):
                          tomba=1 if nome == "col_mae_lodo" else -1, especiais=velhos_golpes, pedra=pedra, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
         if novos:
             esq = Esqueleto(arm)
-            gravar_golpes(arm, esq, pernas_dois(esq), base, novos, mais[0] if mais else molas)
+            gravar_golpes(arm, esq, pernas_dois(esq, Pele(arm, esq)), base, novos, mais[0] if mais else molas)
     return fn
 
 
