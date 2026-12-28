@@ -1208,13 +1208,6 @@ func _apontar(nome: String, filho: String, d: Vector3, ref: Vector3, ref0: Vecto
 	_por_base(nome, nova)
 
 
-## O lado de fora da dobra em cada osso do membro que vai na direção `reta` e dobra para `polo`. Pelo polo puro, o osso de um
-## braço bem dobrado passava dele, dava meia volta em volta de si mesmo num quadro e a mão chicoteava.
-static func _lado_do_osso(reta: Vector3, polo: Vector3, osso: Vector3) -> Vector3:
-	var lado := reta.cross(polo).cross(osso)
-	return lado if lado.length() > 0.0001 else polo
-
-
 static func _ik(raiz: Vector3, alvo: Vector3, l1: float, l2: float, polo: Vector3) -> Vector3:
 	var para := alvo - raiz
 	var d := clampf(para.length(), 0.05, l1 + l2 - 0.002)
@@ -1227,12 +1220,21 @@ static func _ik(raiz: Vector3, alvo: Vector3, l1: float, l2: float, polo: Vector
 	return raiz + dir * a + lado.normalized() * h
 
 
+## Eixo em que o joelho ou o cotovelo dobra, o mesmo para os dois ossos do membro. A direção do cotovelo sozinha não diz a
+## torção: quando o osso passava por ela, o lado trocava de sinal e o braço virava 180 graus num quadro só (correndo com
+## arma, duas vezes por passada).
+static func _dobradica(para: Vector3, polo: Vector3) -> Vector3:
+	var eixo := para.cross(polo)
+	return eixo if eixo.length() > 0.0001 else para.cross(Vector3(0, 0, 1))
+
+
 func _perna(lado: String, tornozelo: Vector3, joelho_dir: Vector3, pe: Basis) -> void:
 	var quadril := _pos(lado + "UpLeg")
 	var j := _ik(quadril, tornozelo, _len[lado + "Coxa"], _len[lado + "Canela"], joelho_dir)
 	var fim := quadril + (tornozelo - quadril).normalized() * minf(quadril.distance_to(tornozelo), _len[lado + "Coxa"] + _len[lado + "Canela"])
-	_apontar(lado + "UpLeg", lado + "Leg", j - quadril, joelho_dir, Vector3(0, 0, 1))
-	_apontar(lado + "Leg", lado + "Foot", fim - j, joelho_dir, Vector3(0, 0, 1))
+	var eixo := _dobradica(tornozelo - quadril, joelho_dir)
+	_apontar(lado + "UpLeg", lado + "Leg", j - quadril, eixo.cross(j - quadril), Vector3(0, 0, 1))
+	_apontar(lado + "Leg", lado + "Foot", fim - j, eixo.cross(fim - j), Vector3(0, 0, 1))
 	_por_base(lado + "Foot", pe)
 	_por_base(lado + "ToeBase", pe * _b(lado + "Foot").inverse() * _b(lado + "ToeBase"))
 
@@ -1242,8 +1244,9 @@ func _braco(lado: String, pulso: Vector3, cotovelo_dir: Vector3, mao, limite: fl
 	var c := _ik(ombro, pulso, _len[lado + "Braco"], _len[lado + "Antebraco"], cotovelo_dir)
 	var fim := ombro + (pulso - ombro).normalized() * minf(ombro.distance_to(pulso), _len[lado + "Braco"] + _len[lado + "Antebraco"])
 	var ref0 := Vector3(0, 0, -1)
-	_apontar(lado + "Arm", lado + "ForeArm", c - ombro, _lado_do_osso(pulso - ombro, cotovelo_dir, c - ombro), ref0)
-	_apontar(lado + "ForeArm", lado + "Hand", fim - c, _lado_do_osso(pulso - ombro, cotovelo_dir, fim - c), ref0)
+	var eixo := _dobradica(pulso - ombro, cotovelo_dir)
+	_apontar(lado + "Arm", lado + "ForeArm", c - ombro, eixo.cross(c - ombro), ref0)
+	_apontar(lado + "ForeArm", lado + "Hand", fim - c, eixo.cross(fim - c), ref0)
 	if mao != null:
 		_por_base(lado + "Hand", _pulso_natural(lado, mao, limite))
 	else:

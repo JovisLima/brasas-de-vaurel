@@ -7,6 +7,7 @@ extends SkeletonModifier3D
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Corpo = preload("res://scripts/corpo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Vista = preload("res://scripts/vista.gd")
@@ -500,6 +501,13 @@ func _apontar(sk: Skeleton3D, nome: String, filho: String, d: Vector3, ref: Vect
 	_por(sk, nome, _quadro(d, ref) * _quadro(d0, ref0).inverse() * _rb[nome])
 
 
+## Leva os dois ossos do membro às posições `j` do _ik, com a torção da dobradiça do cotovelo ou do joelho (Corpo._dobradica).
+func _por_membro(sk: Skeleton3D, ossos: Array, raiz: Vector3, j: Array, polo: Vector3, ref0: Vector3) -> void:
+	var eixo := Corpo._dobradica(j[1] - raiz, polo)
+	_apontar(sk, ossos[0], ossos[1], j[0] - raiz, eixo.cross(j[0] - raiz), ref0)
+	_apontar(sk, ossos[1], ossos[2], j[1] - j[0], eixo.cross(j[1] - j[0]), ref0)
+
+
 ## Dois ossos até o alvo: devolve [junta, ponta].
 static func _ik(raiz: Vector3, alvo: Vector3, l1: float, l2: float, polo: Vector3) -> Array:
 	var para := alvo - raiz
@@ -541,15 +549,15 @@ func _posar(sk: Skeleton3D, p: Dictionary) -> void:
 			var canela: float = (_rp[l + "Foot"] - _rp[l + "Leg"]).length()
 			var raiz := _pos(sk, l + "UpLeg")
 			var j := _ik(raiz, pe, coxa, canela, frente)
-			_apontar(sk, l + "UpLeg", l + "Leg", j[0] - raiz, frente, Vector3.FORWARD)
-			_apontar(sk, l + "Leg", l + "Foot", j[1] - j[0], frente, Vector3.FORWARD)
+			_por_membro(sk, [l + "UpLeg", l + "Leg", l + "Foot"], raiz, j, frente, Vector3.FORWARD)
 			_por(sk, l + "Foot", _rb[l + "Foot"])
 			_por(sk, l + "ToeBase", _rb[l + "ToeBase"])
 	for k in 2:
 		if p.has(["d", "e"][k]):
 			var mao: Vector3 = p["d"] if k == 0 else p["e"]
 			var fora := _lado if k == 0 else -_lado
-			_braco(sk, ["Right", "Left"][k], mao, Vector3(fora, -0.3, 0.2) if mao.y > altura * 0.85 else Vector3(fora * 0.6, -0.8, 0.45))
+			# mão no alto: o cotovelo abre para o lado, aos poucos (trocado de uma vez, o braço dava um tranco na machadada)
+			_braco(sk, ["Right", "Left"][k], mao, Vector3(fora * 0.6, -0.8, 0.45).lerp(Vector3(fora, -0.3, 0.2), smoothstep(0.7, 0.92, mao.y / altura)))
 	if _fecha == null:
 		return
 	_fecha.oficio = p.get("dedos", [])
@@ -585,10 +593,7 @@ func _braco(sk: Skeleton3D, l: String, pulso: Vector3, polo: Vector3) -> void:
 	var ab: float = (_rp[l + "Hand"] - _rp[l + "ForeArm"]).length()
 	var raiz := _pos(sk, l + "Arm")
 	var j := _ik(raiz, pulso, br, ab, polo)
-	# o cotovelo dobra num eixo só, o mesmo para os dois ossos: com o braço bem dobrado o antebraço não vira do avesso
-	var eixo: Vector3 = (j[1] - raiz).cross(polo)
-	_apontar(sk, l + "Arm", l + "ForeArm", j[0] - raiz, eixo.cross(j[0] - raiz), Vector3.BACK)
-	_apontar(sk, l + "ForeArm", l + "Hand", j[1] - j[0], eixo.cross(j[1] - j[0]), Vector3.BACK)
+	_por_membro(sk, [l + "Arm", l + "ForeArm", l + "Hand"], raiz, j, polo, Vector3.BACK)
 	_por(sk, l + "Hand", _base(sk, l + "ForeArm") * _rb[l + "ForeArm"].inverse() * _rb[l + "Hand"])
 
 
