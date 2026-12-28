@@ -100,13 +100,6 @@ const TRIS_GENTE := 9900
 ## Modelos que vieram com um recorte de chão colado embaixo (grama escura, calçada, terra), que em cima do gramado
 ## parece papelão: a fração da altura que entra na terra, o bastante para o recorte sumir.
 const ENTERRA := {"vil_casa_pequena": 0.022, "vil_casa_dupla": 0.031, "vil_serraria": 0.038}
-## Torres que vieram com o fogo esculpido, por cima ou por dentro da chama de verdade (Modelos.sem_esculpido): a nuvem de
-## fumaça da primeira some, e as chamas de pedra da segunda e da terceira viram um monte de carvão no braseiro.
-const ESCULPIDO := {
-	"vil_torre_n1": [0.87, 1.0, 0.0, 0.0, 1.0, 0.0, Vector2.ZERO],
-	"vil_torre_n2": [0.85, 1.0, 0.008, -0.031, 0.066, 0.22, Vector2(0.3398, 0.4336)],
-	"vil_torre_n3": [0.785, 0.905, 0.002, -0.013, 0.053, 0.25, Vector2(0.4336, 0.5039)],
-}
 
 
 ## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
@@ -139,8 +132,6 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 			max_tris = int(TRIS.get(arquivo, 0))
 		if max_tris > 0:
 			mi.mesh = Modelos.leve(mi.mesh, max_tris)
-		if ESCULPIDO.has(arquivo):
-			mi.mesh = Modelos.sem_esculpido(mi.mesh, ESCULPIDO[arquivo])
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D

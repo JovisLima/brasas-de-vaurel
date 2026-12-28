@@ -564,50 +564,6 @@ static func leve(malha: Mesh, max_tris: int) -> Mesh:
 	return saida
 
 
-## Tira do modelo um efeito que veio esculpido nele, onde a chama de verdade queima (Tripo.ESCULPIDO). `faixa`, em frações
-## da altura da malha: [de, até, x e z do meio, raio, quanto da altura fica, ponto da textura com a cor do que fica].
-## Ficando 0, some a peça inteira.
-static func sem_esculpido(malha: Mesh, faixa: Array) -> Mesh:
-	var chave := [malha.get_rid(), "esculpido"]
-	if _leves.has(chave):
-		return _leves[chave]
-	var caixa := malha.get_aabb()
-	var alto := caixa.size.y
-	var de := caixa.position.y + alto * float(faixa[0])
-	var ate := caixa.position.y + alto * float(faixa[1]) + 0.001
-	var meio := Vector2(float(faixa[2]), float(faixa[3])) * alto
-	var fica := float(faixa[5])
-	var saida := ArrayMesh.new()
-	for s in malha.get_surface_count():
-		var arrays := malha.surface_get_arrays(s)
-		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var nor: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var dentro := PackedByteArray()
-		dentro.resize(v.size())
-		for i in v.size():
-			var p := v[i]
-			if p.y > de and p.y < ate and Vector2(p.x, p.z).distance_to(meio) < alto * float(faixa[4]):
-				dentro[i] = 1
-				v[i].y = de + (p.y - de) * fica
-				nor[i] = nor[i].lerp(Vector3.UP, 0.6).normalized()
-				uv[i] = faixa[6]
-		if fica <= 0.0:
-			var sobra := PackedInt32Array()
-			for i in range(0, idx.size(), 3):
-				if dentro[idx[i]] + dentro[idx[i + 1]] + dentro[idx[i + 2]] < 3:
-					sobra.append_array(idx.slice(i, i + 3))
-			arrays[Mesh.ARRAY_INDEX] = sobra
-		arrays[Mesh.ARRAY_VERTEX] = v
-		arrays[Mesh.ARRAY_NORMAL] = nor
-		arrays[Mesh.ARRAY_TEX_UV] = uv
-		saida.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		saida.surface_set_material(s, malha.surface_get_material(s))
-	_leves[chave] = saida
-	return saida
-
-
 static func _juntar_malhas(n: Node, t: Transform3D, saida: Array) -> void:
 	var tt := t
 	if n is Node3D:
