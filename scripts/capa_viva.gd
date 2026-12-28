@@ -612,6 +612,12 @@ static func _fatiar(id: String) -> Array:
 		return _fatias[id]
 	var c := Node3D.new()
 	Equipamento.arma(c, id)  # fora da árvore ela é só a peça: o orbe do cajado faz o brilho dele ao entrar
+	_fatias[id] = _em_fatias(c)
+	c.free()
+	return _fatias[id]
+
+
+static func _em_fatias(c: Node3D) -> Array:
 	var caixa := Equipamento.caixa(c)
 	var fatias: Array = []
 	for i in int(caixa.size.y / FATIA) + 1:
@@ -627,9 +633,12 @@ static func _fatiar(id: String) -> Array:
 				f[1] = maxf(f[1], v.x)
 				f[2] = minf(f[2], v.z)
 				f[3] = maxf(f[3], v.z)
-	c.free()
-	_fatias[id] = [caixa.position.y, fatias]
-	return _fatias[id]
+	return [caixa.position.y, fatias]
+
+
+static func _na_fatia(medida: Array, p: Vector3) -> bool:
+	var f: Array = medida[1][clampi(int((p.y - float(medida[0])) / FATIA), 0, medida[1].size() - 1)]
+	return p.x > f[0] - EM_VOLTA and p.x < f[1] + EM_VOLTA
 
 
 static var _relevos := {}  # por corpo e malha de armadura
@@ -678,6 +687,8 @@ func _dados_do_molde() -> PackedByteArray:
 	var sob := Equipamento.caixa(_escudo) if com_escudo else AABB()
 	var fundo := sob.position.z * 0.75 - 0.005  # as beiras do escudo curvam para as costas de quem o leva
 	sob = sob.grow(-0.02)
+	# a harpa não enche a caixa dela: do lado das cordas o pano fica solto, senão o cotovelo o atravessa
+	var harpa: Array = _em_fatias(_escudo) if com_escudo and _escudo.name == "Harpa" else []
 	var armas: Array = []  # de cada uma: do anexo das costas para ela, de que lado (+Z ou -Z) é a face de fora e as fatias
 	for g in _guardadas:
 		if g.visible:
@@ -702,9 +713,11 @@ func _dados_do_molde() -> PackedByteArray:
 			var preso := folga
 			if com_escudo:
 				var e := escudo.affine_inverse() * q
-				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y:
+				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y \
+						and (harpa.is_empty() or _na_fatia(harpa, e)):
 					q = escudo * Vector3(e.x, e.y, minf(e.z, fundo))
-					q.z = minf(q.z, armadura)  # sem ela aparecer por entre as cordas da harpa
+					if j > 0:
+						q.z = minf(q.z, armadura)  # sem ela aparecer por entre as cordas da harpa
 					preso = 0.008
 			var solto := q.z
 			for arma in armas if j > 0 else []:
