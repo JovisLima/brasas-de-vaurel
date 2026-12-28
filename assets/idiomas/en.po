@@ -10211,3 +10211,54 @@ msgstr "\"The load is packed, friend. The tide waits for no one. I'll be back be
 
 msgid "Boa viagem, Tobias."
 msgstr "Safe travels, Tobias."
+
+msgid "Um sino tocou, longe, para os lados do mar. Não era o nosso."
+msgstr "A bell rang, far off, out toward the sea. It wasn't ours."
+
+msgid "Encoste o ouvido no casco quando a água estiver parada. Tem um sino tocando lá embaixo."
+msgstr "Put your ear to the hull when the water's still. There's a bell ringing down there."
+
+msgid "Meu avô dizia que a névoa é só o teto. Que embaixo dela ainda tem rua, telhado e gente que perdeu a hora."
+msgstr "My grandfather used to say the mist is only the roof. That under it there are still streets, rooftops and folk who lost track of time."
+
+msgid "O sino de vocês toca, e o de baixo responde. Um pouco atrasado, como quem subiu muita escada."
+msgstr "Your bell rings, and the one below answers. A little late, like someone who climbed a lot of stairs."
+
+msgid "Uma noite minha vara bateu em pedra onde não tem fundo. Pedra lavrada. Ponta de torre, se quer saber."
+msgstr "One night my pole struck stone where there's no bottom. Carved stone. The tip of a tower, if you ask me."
+
+msgid "Já vi o caminho que desce. Não levo ninguém lá. Ainda não."
+msgstr "I've seen the way down. I don't take anyone there. Not yet."
+
+msgid "Esse bronze que você leva... eu conheço a voz dele. É a mesma que sobe da água de noite. Não venda, não."
+msgstr "That bronze you're carrying... I know its voice. It's the same one that rises from the water at night. Don't you sell it."
+
+msgid "Um caco da boca de um sino, com ondas gravadas e um nome: Alvorém. A quebra é limpa. Outros quatro pedaços caberiam nela."
+msgstr "A shard from the lip of a bell, engraved with waves and a name: Alvorém. The break is clean. Four more pieces would fit it."
+
+msgid "\"Veio na minha rede, freguês, de um lugar sem fundo. Alvorém? Ando por aqui há trinta anos e nunca vi essa vila em mapa nenhum.\""
+msgstr "\"It came up in my net, friend, from a place with no bottom. Alvorém? Thirty years I've walked these parts and never seen that village on any map.\""
+
+msgid "Pedaço de bronze"
+msgstr "Piece of bronze"
+
+msgid "Pedaço de bronze de Alvorém"
+msgstr "Piece of bronze from Alvorém"
+
+msgid "Lembrança: fica na conta de todos do grupo"
+msgstr "Keepsake: stays on the account of everyone in the group"
+
+msgid "O que se vê"
+msgstr "What you see"
+
+msgid "O que o Tobias diz"
+msgstr "What Tobias says"
+
+msgid "Ainda não serve para nada que se conheça."
+msgstr "It has no known use yet."
+
+msgid "um só"
+msgstr "only one"
+
+msgid "O pedaço de bronze de Alvorém agora é de vocês. Ele está frio e zumbe baixinho."
+msgstr "The piece of bronze from Alvorém is yours now. It's cold, and it hums softly."

@@ -55,9 +55,13 @@ static func _obras(l: Array, main) -> void:
 			if not feitas.has("produtoras"):
 				feitas["produtoras"] = true
 				var pr: Dictionary = main.info_melhoria(no)["prox"]
+				if pr.is_empty():
+					continue  # acabou de chegar ao último nível e a lista de avisos ainda não sabe
 				_por(l, "produtoras", "Serraria e Pedreira", _vira(pr, pr["custo"]), "mapa/serraria", "{melhorar} perto de uma delas")
 		else:
 			var prox: Dictionary = main.info_melhoria(no)["prox"]
+			if prox.is_empty():
+				continue
 			if no == main.bell:
 				_por(l, "sino", "Sino-Brasa: nível %d" % (main.bell.level + 1), _vira(prox, prox["custo"]), "mapa/sino", "{melhorar} perto do Sino-Brasa")
 			elif no == main.nena:
