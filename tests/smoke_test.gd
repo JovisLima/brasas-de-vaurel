@@ -1495,6 +1495,8 @@ func _run() -> void:
 	check(mas.inimigos.size() == 5 and mas.inimigos.any(func(x): return x.kind == chefe_f), "chefe da Fenda da terra (%s) e quatro servos" % chefe_f)
 	p.global_position = mas.entrada_pos + Vector3(0, 0.5, 0)
 	await wait(0.1)
+	while main.menu.just_closed():  # o menu do estábulo fechou agora há pouco, e isso conta em quadros
+		await get_tree().process_frame
 	main.interact(p)
 	check(main.menu.is_open and main.menu.title_label.text == "Fenda na Névoa", "menu da Fenda")
 	main.menu.close()
