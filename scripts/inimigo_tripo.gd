@@ -405,6 +405,7 @@ func _montar() -> void:
 		_luz.shadow_enabled = false
 		if _d.get("brasa_pintada", false):
 			_luz.position.z += altura * 0.035  # um palmo para fora do rombo, para pegar as pedras da beira
+			_luz.omni_attenuation = 1.8  # forte nas pedras do rombo e fraca no chão: laranja ralo na neve azulada vira rosa
 			_fagulhas(onde)
 		else:
 			_brasa_cravada(onde)
