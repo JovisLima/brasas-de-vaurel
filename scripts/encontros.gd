@@ -160,15 +160,16 @@ func _serve(p: Vector3, ocupados: Array, bons: Array, afast: float) -> bool:
 ## Há pedra em cima do lugar? As lajes dos desníveis não entram nas marcas do mapa (main._livre) e saíam por dentro da tenda.
 func _com_pedra(p: Vector3, pedras: Dictionary) -> bool:
 	var chao: Array = []
-	for ix in range(-5, 6):
-		for iz in range(-5, 6):
-			var q := p + Vector3(ix, 0, iz) * 0.8
-			chao.append(Vector3(q.x, main.altura(q), q.z))
+	for ix in range(-4, 5):
+		for iz in range(-4, 5):
+			var q := p + Vector3(ix, 0, iz) * 0.9
+			if Util.flat_dist(p, q) <= 3.8:
+				chao.append(Vector3(q.x, main.altura(q), q.z))
 	var grade: Dictionary = Pedras._grade(chao)
 	for kx in range(-2, 3):
 		for kz in range(-2, 3):
 			for c in pedras.get(Vector2i(floori(p.x / 8.0) + kx, floori(p.z / 8.0) + kz), []):
-				if Pedras.cobre(c, grade) > Pedras.SOBRA:
+				if Pedras.cobre(c, grade) > 0.4:
 					return true
 	return false
 
