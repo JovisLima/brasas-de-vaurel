@@ -1201,10 +1201,11 @@ func _montar_chao() -> void:
 	# a malha vai em ladrilhos: a placa de vídeo só desenha os que a câmera e a sombra alcançam. Numa peça só, os
 	# ~600 mil triângulos do mapa inteiro entravam em cada passada de todo quadro (cor, profundidade e sombra)
 	var mat_chao := ChaoScript.material()
+	var barrancos := _barrancos()
 	for bz in range(0, lado - 1, CHAO_LADRILHO):
 		_andou(float(bz) / lado)
 		for bx in range(0, lado - 1, CHAO_LADRILHO):
-			var malha_chao := _ladrilho_do_chao(bx, bz, ruido)
+			var malha_chao := _ladrilho_do_chao(bx, bz, ruido, barrancos)
 			if malha_chao == null:
 				continue
 			var mi := MeshInstance3D.new()
@@ -1238,9 +1239,34 @@ func _montar_chao() -> void:
 	chao.add_child(parede)
 
 
+## Quanto cada ponto da grade encosta num barranco: a subida (ao quadrado) do mais íngreme dos seis triângulos em volta
+## dele. O triângulo íngreme vira rocha inteiro e ela some nos vizinhos; medida em cada triângulo, no shader, a rocha
+## aparecia em facetas cinza de borda reta no meio da neve.
+func _barrancos() -> PackedFloat32Array:
+	var lado: int = relevo.lado
+	var alt: PackedFloat32Array = relevo.alturas
+	var r := PackedFloat32Array()
+	r.resize(lado * lado)
+	for iz in lado - 1:
+		for a in range(iz * lado, iz * lado + lado - 1):
+			var c := a + lado
+			var ab := alt[a + 1] - alt[a]
+			var ac := alt[c] - alt[a]
+			var cd := alt[c + 1] - alt[c]
+			var bd := alt[c + 1] - alt[a + 1]
+			var s1 := ab * ab + ac * ac
+			var s2 := cd * cd + bd * bd
+			var s := maxf(s1, s2)
+			r[a] = maxf(r[a], s1)
+			r[a + 1] = maxf(r[a + 1], s)
+			r[c] = maxf(r[c], s)
+			r[c + 1] = maxf(r[c + 1], s2)
+	return r
+
+
 ## Um ladrilho da malha do chão (CHAO_LADRILHO × CHAO_LADRILHO quadrados da grade a partir de bx, bz), pintado pelo
 ## bioma de cada ponto. Devolve null quando o ladrilho inteiro cai fora do mapa.
-func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
+func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite, barrancos: PackedFloat32Array) -> ArrayMesh:
 	var passo: float = relevo.PASSO
 	var n: int = relevo.n
 	var lado: int = relevo.lado
@@ -1299,6 +1325,7 @@ func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
 				seca = -praia
 			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
 			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
+			st.set_uv(Vector2(smoothstep(0.3, 0.5, 1.0 - 1.0 / sqrt(1.0 + barrancos[i] / (passo * passo))), 0.0))
 			st.add_vertex(p)
 	return st.commit()
 
