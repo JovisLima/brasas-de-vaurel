@@ -40,6 +40,11 @@ const FREIO := 0.05
 const NO_CHAO := 0.06
 ## A que distância (m) do meio da cabeça a arma passa na volta à guarda.
 const CABECA := 0.17
+## Nas habilidades de classe a mão esquerda faz o gesto e o movimento não diz para onde vai a arma dela (punhal ou arco):
+## ela fica em pé. No rumo do antebraço, atravessava o rosto sempre que a mão subia.
+const EM_PE_ESQ := {"gemeas": Vector3(0.3, 0.94, 0.16), "arco": Vector3(-0.1, 0.98, 0.1)}
+## Quanto o arco passa da mão, para cima e para baixo (nele, corpo.comprimento é o da flecha).
+const MEIO_ARCO := 0.72
 
 static var _feitos := {}
 
@@ -520,7 +525,7 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 		alvo_l = _caminho(alvo_l, corpo._pos("LeftArm"), "Left", guarda_e, peito.z)
 		_ombro("Left", alvo_l)
 		_assentar(sk, "LeftShoulder", antes, _peso)
-		if corpo.arma_na_esq() and not (c[B_AZ][0] as PackedFloat32Array).is_empty():
+		if corpo.arma_na_esq():
 			arma_e = _arma_esquerda(c, f, ta, gira, alvo_l, guarda_e, dt)
 		else:
 			corpo._braco("Left", alvo_l, _polo("Left", alvo_l, guarda_e), null)
@@ -540,10 +545,22 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 	_nova = false
 
 
-## Braço esquerdo com a arma dele: o canal "b" diz para onde ela aponta. Devolve a mão que a deixaria assim com a pegada normal.
+## Braço esquerdo com a arma dele: o canal "b" diz para onde ela aponta (sem ele, em pé e longe do rosto). Devolve a mão que
+## a deixaria assim com a pegada normal.
 func _arma_esquerda(c: Array, f: Dictionary, ta: float, gira: Basis, onde: Vector3, guarda: Dictionary, dt: float) -> Quaternion:
-	var dir := gira * esfera(_valor(c[B_AZ], ta), _valor(c[B_EL], ta))
-	var fio := (gira * (f["eixo_b"] as Vector3)).cross(dir)
+	var dita := not (c[B_AZ][0] as PackedFloat32Array).is_empty()
+	var dir := gira * (esfera(_valor(c[B_AZ], ta), _valor(c[B_EL], ta)) if dita else EM_PE_ESQ[corpo.tipo] as Vector3)
+	var fio := (gira * (f.get("eixo_b", Vector3.RIGHT) as Vector3)).cross(dir)
+	var dois_lados := 0.0
+	if not dita and corpo.tipo == "arco":
+		# o arco sobra para baixo da mão: com ela alta ele atravessa o braço e vira a barriga para longe do rosto, com ela
+		# baixa passa por fora da perna
+		dois_lados = MEIO_ARCO
+		var rumo := (onde - (corpo._pos("Spine2") as Vector3)).normalized()
+		var alta := maxf(rumo.y, 0.0)
+		dir -= rumo * alta
+		fio = (gira * Vector3(0, 0, 1)).lerp((onde - (corpo._pos("Head") as Vector3)).normalized(), alta)
+		onde += gira * Vector3(0.12, 0.0, 0.0) * clampf(((corpo._pos("LeftArm") as Vector3).y - onde.y) / 0.3, 0.0, 1.0) * _peso * (1.0 - _falta)
 	if fio.length() < 0.05:
 		fio = gira * Vector3(0, 0, 1)
 	fio = Basis(dir.normalized(), deg_to_rad(_valor(c[B_ROLA], ta))) * fio.normalized()
@@ -552,8 +569,10 @@ func _arma_esquerda(c: Array, f: Dictionary, ta: float, gira: Basis, onde: Vecto
 		mao = _voltar("arma_e", guarda["mao"], mao, _peso)
 	if _falta > 0.0:
 		mao = _sair("arma_e", _saiu["Left"]["mao"], mao)
-	mao = _fora_do_chao(mao, onde, float(f.get("crava", NO_CHAO)), corpo.punho_esq_base)
-	_segurar("Left", onde, Basis(mao), _polo("Left", onde, guarda), corpo.tipo == "gemeas", dt)
+	if not dita:
+		mao = _fora_da_cabeca(mao, onde, 1.0, corpo.punho_esq_base, dois_lados)
+	mao = _fora_do_chao(mao, onde, float(f.get("crava", NO_CHAO)), corpo.punho_esq_base, dois_lados)
+	_segurar("Left", onde, Basis(mao), _polo("Left", onde, guarda), corpo.tipo == "gemeas" and dita, dt)
 	return mao
 
 
@@ -810,9 +829,13 @@ static func _no_maximo(q: Quaternion, limite: float) -> Quaternion:
 
 
 ## A arma não atravessa o chão: gira para cima até a ponta encostar nele.
-func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float, pegada = null) -> Quaternion:
+## `dois_lados` > 0: a arma passa isso da mão para cima e para baixo, e vale a ponta de baixo.
+func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float, pegada = null, dois_lados := 0.0) -> Quaternion:
 	var d := (Basis(mao) * ((pegada if pegada != null else corpo.pegada()) as Basis)).y.normalized()
 	var comprido: float = maxf(corpo.comprimento, 0.1)
+	if dois_lados > 0.0:
+		comprido = dois_lados
+		d *= -signf(d.y)
 	if segura.y + d.y * comprido >= -fundo:
 		return mao
 	var plano := Vector3(d.x, 0.0, d.z)
@@ -823,16 +846,19 @@ func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float, pegada = null
 
 
 ## Entre o golpe e a guarda a arma gira pelo caminho mais curto, que às vezes passa pela cabeça: ali ela abre e contorna.
-func _fora_da_cabeca(mao: Quaternion, segura: Vector3, peso: float) -> Quaternion:
+## `dois_lados`: como em _fora_do_chao, e vale a ponta do lado da cabeça.
+func _fora_da_cabeca(mao: Quaternion, segura: Vector3, peso: float, pegada = null, dois_lados := 0.0) -> Quaternion:
 	if peso <= 0.0:
 		return mao
-	var d := (Basis(mao) * (corpo.pegada() as Basis)).y.normalized()
+	var d := (Basis(mao) * ((pegada if pegada != null else corpo.pegada()) as Basis)).y.normalized()
 	var meio: Vector3 = (corpo._pos("Head") as Vector3) + (corpo._base("Head") as Basis) * (corpo._b("Head") as Basis).inverse() * Vector3(0, 0.1, 0.02)
 	var v := meio - segura
 	var longe := v.length()
-	if longe < CABECA or longe > float(corpo.comprimento) + CABECA:
+	if longe < CABECA or longe > (dois_lados if dois_lados > 0.0 else float(corpo.comprimento)) + CABECA:
 		return mao
 	v /= longe
+	if dois_lados > 0.0 and d.dot(v) < 0.0:
+		d = -d
 	var falta := asin(CABECA / longe) - d.angle_to(v)
 	if falta <= 0.0:
 		return mao
