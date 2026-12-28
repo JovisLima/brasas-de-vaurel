@@ -32,6 +32,7 @@ var aberta := false
 var _pacote: Dictionary = {}
 var _meu: Dictionary = {}
 var _voltar: Callable
+var _chegou := false
 var _t := 0.0
 ## Até quando (ms) tudo o que se aperta só pula a animação: a tela abre sozinha, e ainda pode ser um golpe da luta.
 var _calma_ate := 0
@@ -118,20 +119,29 @@ func resumo_agora() -> Dictionary:
 
 # ---------------------------------------------------------------- abrir e fechar
 
-## Abre a tela. `voltar` válido = veio do lobby (só revendo, sem animação longa).
-func abrir(pacote: Dictionary, voltar: Callable = Callable()) -> void:
+## Põe no pacote o resumo deste jogador e guarda na conta. Só na partida: é ela que sabe como a conta estava no começo.
+func guardar_meu(pacote: Dictionary) -> void:
+	if pacote.has("meu") or inicio.is_empty():
+		return
+	pacote["meu"] = resumo_agora()
+	Save.account["ultimo_diario"] = pacote
+	Save.save_account()
+
+
+## Abre a tela. `voltar` válido = no lobby: só revendo, sem animação longa, ou `chegou` agora da partida que acabou.
+func abrir(pacote: Dictionary, voltar: Callable = Callable(), chegou: bool = false) -> void:
 	_pacote = pacote
 	_voltar = voltar
-	if not voltar.is_valid() and not pacote.has("meu") and not inicio.is_empty():
-		pacote["meu"] = resumo_agora()
-		Save.account["ultimo_diario"] = pacote
-		Save.save_account()
+	_chegou = chegou
+	if not voltar.is_valid():
+		guardar_meu(pacote)
 	_meu = Dictionary(pacote.get("meu", {}))
 	_preencher()
 	aberta = true
 	raiz.visible = true
-	_t = 0.0 if not voltar.is_valid() else 0.35
-	_calma_ate = Time.get_ticks_msec() + 1000 if not voltar.is_valid() else 0
+	var animada := chegou or not voltar.is_valid()
+	_t = 0.0 if animada else 0.35
+	_calma_ate = Time.get_ticks_msec() + 1000 if animada else 0
 	_nivel_mostrado = Progressao.nivel_de_xp(int(_meu.get("xp_ini", 0)))
 	painel.modulate.a = 0.0
 	rolagem.scroll_vertical = 0
@@ -251,6 +261,8 @@ func _preencher() -> void:
 	_limpar(conquistado)
 	_limpar(liberado)
 	var conq := conquistas_da_temporada(_pacote, _meu)
+	if String(_pacote.get("linha", "")) != "":
+		conq.append(["★", String(_pacote["linha"]), Tema.BRASA_CLARA])
 	for it in conq:
 		_add_item(conquistado, it)
 	if conq.is_empty():
@@ -294,7 +306,7 @@ func _preencher() -> void:
 	# botões
 	_limpar(botoes)
 	if _voltar.is_valid():
-		_botao("Voltar", _acao_voltar)
+		_botao("Continuar" if _chegou else "Voltar", _acao_voltar)
 		_botao("Diário completo", _diario_completo)
 	else:
 		if not Rede.cliente() and main.state != "playing":

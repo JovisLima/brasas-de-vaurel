@@ -78,6 +78,12 @@ func votar(peer: int, i: int) -> void:
 		_fechar()
 
 
+## O Sino caiu com a votação aberta: não há mais temporada para a bênção.
+func cancelar() -> void:
+	opcoes = []
+	resta = 0.0
+
+
 func _process(delta: float) -> void:
 	if resta <= 0.0:
 		return

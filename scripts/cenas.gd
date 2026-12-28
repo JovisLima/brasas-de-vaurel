@@ -1,6 +1,6 @@
 ## Cenas curtas: a história pintada (cinematica.gd: passa na primeira vez que o jogo é aberto e fica em Carreira, no
-## lobby), a badalada que começa toda partida e o final, quando o Silêncio cai.
-## Na badalada e no final a câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
+## lobby), a badalada que começa toda partida, o final, quando o Silêncio cai, e a quebra do sino (queda_sino.gd).
+## Nas três últimas a câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
 ## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter, Esc ou o Start do controle pulam.
 extends CanvasLayer
 
@@ -14,12 +14,16 @@ const BADALADA_S := 3.6
 const BADALADA_EM := 0.35
 ## Quanto dura a tomada da morte do Silêncio (vfx_golpes/silencio.gd, `morre`).
 const QUEDA_S := 6.0
+## Quanto a câmera fica perto do sino que racha: até logo depois de ele estourar (queda_sino.QUEBRA).
+const QUEBRA_S := 3.6
 
 var main
 var ativo := false
 var tipo := ""
 ## Liga as cenas mesmo dentro das cenas de teste (que normalmente pulam direto).
 var forcar := false
+## Esta cena não se pula (a quebra do sino no coop: a sala vai junta para o lobby).
+var sem_pular := false
 var _tomadas: Array = []
 var _i := 0
 var _t := 0.0
@@ -85,7 +89,7 @@ func em_teste() -> bool:
 	return cena != null and cena.scene_file_path.begins_with("res://tests/")
 
 
-## Começa uma cena ("abertura", "badalada" ou "final"). `ao_fim` roda quando acaba ou é pulada.
+## Começa uma cena ("abertura", "badalada", "final" ou "quebra"). `ao_fim` roda quando acaba ou é pulada.
 func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	if ativo:
 		pular()
@@ -108,6 +112,7 @@ func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	main.hud.visible = false
 	for n in [_cima, _baixo, _legenda, _dica]:
 		n.visible = not historia
+	_dica.visible = not historia and not sem_pular
 	if historia:
 		cinematica.tocar()
 		return
@@ -151,12 +156,41 @@ func tomadas(qual: String) -> Array:
 			lista.push_front([caiu + de_onde * 29.0 + Vector3(0, 15.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 19.0 + Vector3(0, 8.5, 0), caiu + Vector3(0, 8.0, 0), caiu + Vector3(0, 4.5, 0), QUEDA_S, lista[0][5]])
 			lista[1][5] = ""
 		return lista
+	if qual == "quebra":
+		# de perto enquanto ele racha, do lado em que ninguém tapa; de cima e do sul (como a câmera do jogo) quando a vila cai
+		var bronze := sino + Vector3(0, 3.6, 0)
+		var d := _lado_livre(sino)
+		return [
+			[sino + d * 9.8 + Vector3(0, 2.0, 0), sino + d * 7.6 + Vector3(0, 2.5, 0), bronze, bronze, QUEBRA_S, "O Sino-Brasa está se partindo."],
+			[sino + Vector3(0, 21.0, 27.0), sino + Vector3(0, 27.0, 35.0), sino + Vector3(0, 1.0, 0), sino + Vector3(0, 0, -1.0), 7.0, "E Vaurel cai com ele."],
+		]
 	# badalada: de perto, de baixo para cima, e um voo até a câmera de quem joga
 	var meio := sino + Vector3(0, 3.7, 0)
 	return [
 		[sino + Vector3(4.6, 1.9, 9.6), sino + Vector3(3.4, 2.3, 8.8), meio, meio, BADALADA_S, tr("O Sino-Brasa toca. É o Dia %d.") % main.day],
 		[sino + Vector3(3.4, 2.3, 8.8), pp + main.CAMERA_OFFSET, meio, pp, 1.5, ""],
 	]
+
+
+## De onde olhar o sino de perto: o mais ao sul possível, sem monstro nem jogador entre a câmera e ele.
+func _lado_livre(sino: Vector3) -> Vector3:
+	var melhor := Vector3(0, 0, 1)
+	var nota := -INF
+	for g in [18.0, -18.0, 50.0, -50.0, 85.0, -85.0, 130.0, -130.0]:
+		var d := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(g))
+		var folga := 6.0
+		for grupo in ["enemies", "players"]:
+			for e: Node3D in get_tree().get_nodes_in_group(grupo):
+				var p := e.global_position - sino
+				p.y = 0.0
+				if p.length() < 16.0:
+					var raio := 3.0 if e.get("is_colossus") == true else 0.6
+					folga = minf(folga, p.distance_to(d * clampf(p.dot(d), 2.0, 11.0)) - raio)
+		var n := folga * 1.5 - absf(g) / 60.0
+		if n > nota:
+			nota = n
+			melhor = d
+	return melhor
 
 
 ## Onde o Silêncio acabou de cair (Vector3.INF se não foi agora).
@@ -224,8 +258,12 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			cinematica.avancar()
 		return
+	if sem_pular:
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+		return
 	# o final começa no último golpe da luta: no controle só o Start pula, e o Espaço (que também bate) espera um segundo
-	var golpe: bool = event is InputEventJoypadButton or (tipo == "final" and _i == 0 and _t < 1.0 and event.is_action("attack"))
+	var golpe: bool = event is InputEventJoypadButton or (tipo in ["final", "quebra"] and _i == 0 and _t < 1.0 and event.is_action("attack"))
 	if event.is_action_pressed("pause") or (not golpe and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
 		get_viewport().set_input_as_handled()
 		pular()
@@ -240,6 +278,7 @@ func _terminar() -> void:
 	ativo = false
 	cinematica.terminar()
 	visible = false
+	sem_pular = false
 	if tipo == "badalada" and not _sino_tocou:
 		_tocar_sino()  # pulou antes: o sino toca do mesmo jeito
 	main.camera_cena = false

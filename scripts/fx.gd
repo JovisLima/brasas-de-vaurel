@@ -68,6 +68,8 @@ var _tranco := Vector2.ZERO
 var _lenta: Tween
 ## Nó 3D onde as partículas são criadas (a cena principal se registra aqui).
 var world: Node3D
+## Falso = sem números de dano nem textos soltos no mundo (a quebra do Sino, queda_sino.gd).
+var textos := true
 ## Vibração do controle e cursor (scripts/entrada.gd).
 var entrada = preload("res://scripts/entrada.gd").new()
 
@@ -517,7 +519,7 @@ func float_text(pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.6)) -
 	if Rede.host() and not Rede.convidados().is_empty():
 		Rede.a_todos(&"texto_flutuante", [pos, text, color])
 	var root := _scene()
-	if root == null or not root is Node3D:
+	if root == null or not root is Node3D or not textos:
 		return
 	var l := Label3D.new()
 	l.text = text
@@ -555,7 +557,7 @@ func numero(pos: Vector3, valor: float, forte: bool = false, eficacia: int = 0, 
 	if not bool(Game.settings.get("numeros", true)):
 		return
 	var root := _scene()
-	if root == null or not root is Node3D:
+	if root == null or not root is Node3D or not textos:
 		return
 	var l := Label3D.new()
 	l.text = str(int(round(valor)))

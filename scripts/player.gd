@@ -3202,6 +3202,12 @@ func cair_morto() -> void:
 	collision_layer = 0
 
 
+## O Sino quebrou e a onda jogou o jogador no chão (queda_sino.gd): a partida acabou, então não é queda que conte nem que volte.
+func derrubado() -> void:
+	cair_morto()
+	respawn_left = 1000.0
+
+
 ## Quem morre no ar (salto, escalada, montaria) vai até o chão em vez de ficar deitado na altura em que estava.
 func _corpo_cai(delta: float) -> void:
 	if not main.masmorra.dentro(global_position) and global_position.y < main.altura(global_position) - 10.0:

@@ -628,6 +628,10 @@ const CENA_PARTIDA := "res://scenes/main.tscn"
 var partida := {}
 ## Recado para mostrar assim que o lobby abrir (a sala fechou, a partida foi salva...).
 var recado_lobby := ""
+## O fim da temporada que o lobby abre assim que montar ({} = nenhum). Ver queda_sino.gd e diario.mostrar_no_lobby.
+var fim_no_lobby := {}
+## A próxima tela de carregar é só o clarão do Sino-Brasa, que some para mostrar o que vier.
+var clarao := false
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
 var desafio_semana := ""
 

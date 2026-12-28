@@ -136,6 +136,8 @@ func _primeiro_passo() -> void:
 		if Game.recado_lobby != "":
 			tela.show_message(Game.recado_lobby)
 			Game.recado_lobby = ""
+		if not Game.fim_no_lobby.is_empty():
+			diario.mostrar_no_lobby.call_deferred()
 		return
 	tela.criar_personagem()
 	if not bool(Save.account.get("viu_abertura", false)):
