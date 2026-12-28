@@ -30,14 +30,15 @@ static func cena(caminho: String) -> PackedScene:
 ## ao lado do original, que continua no projeto. É a forma grande em poucos triângulos, com a cor, o relevo e as bordas
 ## pintadas assados da peça cheia. Quem faz é tools/pedras_leves.py, que tem a lista completa; as peças postas uma a uma
 ## (ruínas das pontes, montes de ossos) chamam o arquivo leve pelo nome. Chefe, colosso e praça do sino ficam sempre cheios.
-## Da segunda linha em diante são as que o nível de detalhe da importação (`leve`) estragava: pedra oca, planta sem folhas.
-## Ele apaga o retalho inteiro onde a malha vem em cacos.
+## Da segunda linha em diante são as que o nível de detalhe da importação (`leve`) estragava: pedra oca, planta sem folhas,
+## estaca sem o crânio, poste sem a lanterna. Ele apaga o retalho inteiro onde a malha vem em cacos.
 const LEVES := ["pen_musgo", "pen_laje", "pen_ruina", "cliff_wall_tall", "cliff_corner", "cliff_low_ridge", "nat_pinheirinho4",
 	"nat_pedra_neve", "nat_kr_neve", "nat_kr_lava", "nat_kr_lava_dupla", "nat_kr_areia_dupla", "nat_pedra_lava", "nat_pedrinha",
 	"nat_laje_sal", "nat_seixos_praia", "nat_seixos_claros", "nat_cristais_pequenos", "pr_drop_minerio", "rec_sal_rosa",
 	"rec_cristal_eco", "rec_obsidiana", "pai_pico_vulcanico",
 	"lg_arbusto", "lg_juncos", "nat_capim", "nat_capim_palha", "nat_samambaia", "nat_campainhas", "nat_margaridas",
-	"nat_botoes_ouro", "nat_flores", "nat_junco", "nat_arbusto_sal", "nat_cogumelos", "nat_vitoria_regia"]
+	"nat_botoes_ouro", "nat_flores", "nat_junco", "nat_arbusto_sal", "nat_cogumelos", "nat_vitoria_regia",
+	"acp_estaca_cranio", "acp_totem", "kit_poste_lanterna", "cz_obelisco", "cz_ossos"]
 ## Árvores que só ficam leves de longe (ARVORE_DE): de perto a copa cheia faz diferença.
 const LEVES_DE_LONGE := ["nat_arvore4", "nat_arvore4b", "nat_arvore5", "nat_arvore7", "nat_arvore7b", "nat_arvore7c"]
 
@@ -526,6 +527,9 @@ static func marcar_pedra(no: Node, caminho: String, malha_m: Mesh, copias: Array
 
 
 static var _leves := {}
+## Cada nível de detalhe tem a metade do anterior: a malha que passa do limite até este tanto fica cheia, em vez de perder
+## metade da peça para economizar um quinto.
+const FOLGA := 1.25
 
 
 static func _tris(malha: Mesh) -> int:
@@ -536,7 +540,7 @@ static func _tris(malha: Mesh) -> int:
 	return n
 
 
-## Versão mais leve da malha, com no máximo `max_tris` triângulos por superfície: usa os níveis de
+## Versão mais leve da malha, com uns `max_tris` triângulos por superfície (ver FOLGA): usa os níveis de
 ## detalhe (LOD) que a Godot gera ao importar o .glb. Para enfeites repetidos aos milhares (MultiMesh),
 ## onde o LOD automático não vale para cada cópia.
 static func leve(malha: Mesh, max_tris: int) -> Mesh:
@@ -550,7 +554,7 @@ static func leve(malha: Mesh, max_tris: int) -> Mesh:
 		var melhor: PackedByteArray = PackedByteArray()
 		var largo16: bool = int(sup.get("vertex_count", 0)) <= 65535
 		var por_indice := 2 if largo16 else 4
-		if arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > max_tris:
+		if arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > max_tris * FOLGA:
 			for l in sup.get("lods", []):
 				var dados: PackedByteArray = l["index_data"]
 				if dados.size() / por_indice / 3 <= max_tris and (melhor.is_empty() or dados.size() > melhor.size()):

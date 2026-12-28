@@ -2410,7 +2410,7 @@ const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
 	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_arbusto": 400,
 	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_coluna": 600,
-	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_tronco": 300,
+	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 1500, "tripo/nat_tronco": 300,
 	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
 	"tripo/nat_musgo": 500,
 	"tripo/nat_carvalho_bosque": 900, "tripo/nat_arvore_ambar": 900, "tripo/nat_arvore_campina": 900, "tripo/nat_macieira": 700,
