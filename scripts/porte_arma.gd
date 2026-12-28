@@ -42,7 +42,7 @@ const PORTE_ESQ := {
 		[Vector3(0.13, -0.34, 0.21), Vector3(0.32, 0.94, 0.05)], [Vector3(0.26, -0.34, 0.16), Vector3(0.3, 0.93, 0.2)]],
 	"manopla": [[Vector3(0.2, -0.36, 0.17), null], [Vector3(0.19, -0.33, 0.19), null], [Vector3(0.17, -0.26, 0.24), null], [Vector3(0.22, -0.3, 0.24), null]],
 	"arco": [[Vector3(0.23, -0.4, 0.16), Vector3(0.12, 0.97, 0.2)], [Vector3(0.23, -0.37, 0.18), Vector3(0.12, 0.97, 0.16)],
-		[Vector3(0.22, -0.29, 0.22), Vector3(0.14, 0.96, 0.18)], [Vector3(0.32, -0.18, 0.14), Vector3(-0.08, 0.98, 0.14)]],
+		[Vector3(0.22, -0.29, 0.22), Vector3(0.14, 0.96, 0.18)], [Vector3(0.38, -0.14, 0.16), Vector3(-0.1, 0.98, 0.16)]],
 }
 ## Mirando, é a mão esquerda que aponta para onde o disparo vai (corpo.gd): a lâmina dela aponta junto, em vez de pender.
 const MIRA_GEMEAS := [Vector3(-0.08, -0.12, 0.42), Vector3(-0.06, 0.5, 0.86)]
