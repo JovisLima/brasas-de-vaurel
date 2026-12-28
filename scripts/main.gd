@@ -3898,7 +3898,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 	if modo == "arma":
 		# comuns, raras e lendárias, nesta ordem
 		var armas: Array = []
-		for rar in ["comum", "raro", "lendario"]:
+		for rar in GRUPO_DE:
 			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar)
 		for id in armas:
 			if Game.WEAPONS[id].get("oculta", false):
@@ -3906,16 +3906,22 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var o_a := _opcao_arma(who, id, nivel)
 			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
+			var rar_a := String(Game.WEAPONS[id].get("raridade", "comum"))
+			o_a["grupo"] = GRUPO_DE[rar_a]
+			if nivel < int(FORJA_DE[rar_a]):
+				o_a["grupo_nota"] = "abrem na forja nível %d" % int(FORJA_DE[rar_a])
 			options.append(o_a)
 		for id in Game.TRAJES:
 			var o_t := _opcao_traje(who, id)
 			o_t["icone"] = Game.TRAJES[id]["material"]
 			_ficha_traje(o_t, who, id)
+			o_t["grupo"] = "Trajes de clima"
 			options.append(o_t)
 	else:
-		for id in Game.ARMORS:
-			if id == "nenhuma":
-				continue
+		var armaduras: Array = []
+		for rar in GRUPO_DE:
+			armaduras += Game.ARMORS.keys().filter(func(k): return k != "nenhuma" and String(Game.ARMORS[k].get("raridade", "comum")) == rar)
+		for id in armaduras:
 			var a: Dictionary = Game.ARMORS[id]
 			if a.has("requer") and not Game.unlocks.has(a["requer"]):
 				continue
@@ -3937,6 +3943,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor)
 			o_ar["icone"] = icone_armadura(id)
 			_ficha_armadura(o_ar, who, id, nivel)
+			o_ar["grupo"] = GRUPO_DE[rar]
 			options.append(o_ar)
 	var niveis: Array = Game.OFICINAS[dono]
 	if nivel < niveis.size():
@@ -3948,16 +3955,19 @@ func _open_forge(who, modo: String = "arma") -> void:
 		else:
 			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _melhorar_oficina.bind(who, dono))
 		o_of["nome"] = "Melhorar: %s" % prox["nome"]
-		o_of["icone"] = "sino"
+		o_of["imagem"] = "arma_martelo_pedra" if dono == "ivo" else "armadura_couraca_ferro"
 		o_of["cor"] = Tema.BRASA_CLARA
-		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº fragmento" % int(prox["colossos"])
+		o_of["forma"] = "obra"
+		o_of["niveis"] = [nivel, niveis.size()]
+		o_of["verbo"] = "Melhorar"
+		o_of["estado"] = "vai para o nível %d" % (nivel + 1) if falta <= 0 else "após o %dº fragmento do Sino" % int(prox["colossos"])
 		if falta <= 0:
 			o_of["custo"] = custo_vila(prox["custo"])
 		o_of["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], nivel + 1, niveis.size()], "tipo": "Melhoria da oficina de %s" % ("Ivo" if dono == "ivo" else "Nena"),
 			"stats": [["Nível da oficina", nivel + 1, nivel, false, ""]],
 			"texto": [["Libera", String(prox["desc"]).trim_prefix("Libera ").trim_suffix(".")]],
 			"aviso": "Só depois do %dº fragmento do Sino (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
-		options.append(o_of)
+		options.push_front(o_of)  # no alto: é ela que abre as raras e as lendárias
 	var o_fechar := _opt("Fechar", true, Callable())
 	o_fechar["nome"] = "Até mais, %s." % ("Ivo" if dono == "ivo" else "Nena")
 	options.append(o_fechar)
@@ -3969,6 +3979,19 @@ func _open_forge(who, modo: String = "arma") -> void:
 
 
 # ---- fichas das opções nas lojas (tela de conversa: atributos comparados, custo e prévia 3D)
+
+## O título em cima dos itens de cada raridade na vitrine do Ivo e da Nena, e o nível da forja que abre cada uma.
+const GRUPO_DE := {"comum": "Comuns", "raro": "Raras", "lendario": "Lendárias"}
+const FORJA_DE := {"comum": 1, "raro": 2, "lendario": 3}
+
+
+## O maior valor de um atributo entre os itens da loja: o fim da barra na ficha.
+static func _topo_de(tabela: Dictionary, conta: Callable) -> float:
+	var topo := 0.0
+	for id in tabela:
+		if not tabela[id].get("oculta", false):
+			topo = maxf(topo, float(conta.call(tabela[id])))
+	return topo
 
 ## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
@@ -3983,50 +4006,62 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 	var rar: String = w.get("raridade", "comum")
 	var na_mao: bool = who.weapon_id == id
 	var cmp = null if na_mao else atual
-	var stats: Array = [
-		["Dano", float(w["dano"]), float(cmp["dano"]) if cmp != null else null, false, ""],
-		["Alcance", float(w["alcance"]), float(cmp["alcance"]) if cmp != null else null, false, " m"],
-		["Intervalo", float(w["recarga"]), float(cmp["recarga"]) if cmp != null else null, true, " s"],
-		["Coleta", float(w["coleta"]), float(cmp["coleta"]) if cmp != null else null, false, ""],
-	]
+	var ritmo := func(x: Dictionary) -> float: return snappedf(1.0 / float(x["recarga"]), 0.1)
+	var stats: Array = []
+	for a in [["Dano", func(x): return float(x["dano"]), ""], ["Alcance", func(x): return float(x["alcance"]), " m"],
+			["Golpes por segundo", ritmo, ""], ["Coleta", func(x): return float(x["coleta"]), ""]]:
+		stats.append([a[0], a[1].call(w), a[1].call(cmp) if cmp != null else null, false, a[2], _topo_de(Game.WEAPONS, a[1])])
 	var texto: Array = []
 	var el := Elementos.da_arma(id)
-	if el != "":
-		texto.append(["Elemento: %s" % Elementos.nome(el), Elementos.texto_arma(el)])
 	if w.has("habilidade"):
 		var h := String(w["habilidade"]).split(" · ", true, 1)
 		texto.append([h[0], h[1] if h.size() > 1 else h[0]])
 	if w.has("especial"):
 		texto.append(["{arma_especial} · %s" % w["especial"]["nome"], w["especial"]["desc"]])
 		texto.append(["{arma_suprema} · %s" % w["suprema"]["nome"], w["suprema"]["desc"]])
+	if el != "":
+		texto.append([Elementos.nome(el), Elementos.DADOS[el]["golpes"]])
 	var tipo := "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
 	if w.has("tipo"):
 		tipo += "  ·  %s" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if el != "":
 		tipo += "  ·  %s" % Elementos.nome(el)
-	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "elemento": el, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	if cmp != null:
+		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(w["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	o["forma"] = "quadro"
+	o["imagem"] = "arma_" + id
+	o["elemento"] = el
+	o["verbo"] = "Forjar"
 	if na_mao:
 		o["estado"] = "na mão"
+		o["selo"] = "uso"
 		f["nota"] = "É a arma que você está usando."
 	elif who.arma_b == id:
 		o["estado"] = "no cinto"
+		o["selo"] = "uso"
+		o["verbo"] = "Pôr na mão"
 		f["nota"] = "É a sua outra arma: {trocar_arma} troca as duas a qualquer hora."
 	elif w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
-		o["estado"] = "forja nível 3"
+		o["estado"] = "nível 3"
 		f["aviso"] = "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."
 	elif Game.unlocks.has("arma:" + id):
 		o["estado"] = "grátis"
+		o["selo"] = "livre"
+		o["verbo"] = "Pegar de volta"
 		f["nota"] = "Você já teve esta arma: pegar de volta não custa nada."
 	elif w.has("chefe"):
 		o["estado"] = "relíquia"
 		f["aviso"] = "Relíquia de um colosso: derrube-o para o Ivo poder forjar."
 	elif int(w.get("oficina", 1)) > nivel:
-		o["estado"] = "forja nível %d" % int(w["oficina"])
+		o["estado"] = "nível %d" % int(w["oficina"])
 		f["aviso"] = "Precisa da forja nível %d." % int(w["oficina"])
+	elif not tem_receita(id):
+		o["estado"] = "receita"
+		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
 	else:
 		o["custo"] = w["custo"]
-		f["nota"] = "A arma de agora fica guardada com o Ivo e volta de graça."
 	o["ficha"] = f
 
 
@@ -4036,21 +4071,30 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 	var rar: String = a.get("raridade", "comum")
 	var vestindo: bool = who.armor_id == id
 	var stats: Array = [
-		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, ""],
-		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%"],
+		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, "", _topo_de(Game.ARMORS, func(x): return float(x["vida"]))],
+		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%", _topo_de(Game.ARMORS, func(x): return float(x["defesa"]) * 100.0)],
 	]
 	var texto: Array = []
 	if a.has("habilidade"):
 		texto.append(["Passiva", a["habilidade"]])
 	var f := {"titulo": a["nome"], "tipo": "Armadura %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower()), "stats": stats, "texto": texto,
 		"visual": _visual_de(who, {"armadura": id, "item": "armadura"})}
+	if not vestindo:
+		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(a["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	o["forma"] = "quadro"
+	o["imagem"] = "armadura_" + id
+	o["verbo"] = "Costurar"
 	if vestindo:
 		o["estado"] = "vestindo"
+		o["selo"] = "uso"
 		f["nota"] = "É a armadura que você está usando."
 	elif int(a.get("oficina", 1)) > nivel:
-		o["estado"] = "curtume nível %d" % int(a["oficina"])
+		o["estado"] = "nível %d" % int(a["oficina"])
 		f["aviso"] = "Precisa do curtume nível %d." % int(a["oficina"])
+	elif not tem_receita(id):
+		o["estado"] = "receita"
+		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
 	else:
 		o["custo"] = a["custo"]
 		f["nota"] = "A nova substitui a antiga."
@@ -4059,14 +4103,21 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 
 func _ficha_traje(o: Dictionary, who, id: String) -> void:
 	var t: Dictionary = Game.TRAJES[id]
-	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]],
-		"visual": _visual_de(who, {"item": "traje"})}
+	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]]}
 	o["nome"] = t["nome"]
+	o["forma"] = "quadro"
+	o["imagem"] = t["material"]
+	o["elemento"] = "gelo" if t["protege"] == "frio" else "fogo"
+	o["verbo"] = "Forjar"
 	if who.traje == id:
 		o["estado"] = "vestindo"
+		o["selo"] = "uso"
+		o["verbo"] = "Tirar"
 		f["nota"] = "Escolha para tirar o traje."
 	elif who.trajes.has(id):
 		o["estado"] = "já é seu"
+		o["selo"] = "livre"
+		o["verbo"] = "Vestir"
 		f["nota"] = "Escolha para vestir."
 	else:
 		o["custo"] = t["custo"]
@@ -6718,7 +6769,7 @@ func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: boo
 		var cb: Callable = o.get("action", Callable())
 		acoes.append(cb)
 		var extra := {}
-		for k in ["nome", "custo", "estado", "ficha"]:
+		for k in MenuScript.Conversa.NA_REDE:
 			if o.has(k):
 				extra[k] = o[k]
 		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", "")), extra])

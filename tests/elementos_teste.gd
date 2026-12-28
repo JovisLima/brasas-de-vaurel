@@ -167,7 +167,7 @@ func _run() -> void:
 	check(main.hud.boss_fraco.visible and main.hud.boss_nome.text == "Carapaçu de Raio", "a barra do colosso mostra a fraqueza")
 	var ficha := {}
 	main._ficha_arma(ficha, p, "martelo_pedra", 1)
-	check(String(ficha["ficha"]["texto"][0][0]) == "Elemento: Fogo", "a ficha da arma diz o elemento")
+	check(String(ficha["ficha"]["elemento"]) == "fogo" and String(ficha["ficha"]["tipo"]).contains("Fogo"), "a ficha da arma diz o elemento")
 	await _ataques(p)
 	await _males(p)
 	print("ELEMENTOS OK" if falhas == 0 else "ELEMENTOS: %d falha(s)" % falhas)

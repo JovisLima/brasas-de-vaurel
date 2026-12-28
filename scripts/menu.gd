@@ -24,7 +24,7 @@ const Conversa = preload("res://scripts/conversa.gd")
 
 var title_label: Label
 var info: Label
-var list: VBoxContainer
+var list: Container
 var hint: Label
 var is_open := false
 var can_close := true

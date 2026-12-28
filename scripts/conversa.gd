@@ -1,19 +1,30 @@
-## Tela de conversa com os NPCs (lojas e falas).
-## Em cima: retrato pequeno na moldura redonda, a fala do NPC e, separada dela, a regra da oficina.
-## Embaixo: as opções (nome inteiro, custo com ícones, o que está fora de alcance fica apagado)
-## e a ficha da opção escolhida: prévia 3D girando, atributos comparados com o que você usa,
-## passiva, habilidades e o que falta para comprar.
+## Tela de conversa com os NPCs e as obras da vila (lojas, melhorias e falas), em forma de vitrine.
+## Em cima: retrato na moldura redonda, a fala, a regra da casa e o que o jogador carrega do que ali se gasta.
+## Embaixo: as opções em quadros (vitrine_quadro.gd, arrumados por vitrine_grade.gd) e a ficha da escolhida: prévia 3D
+## girando, atributos comparados com o que você usa, passiva, habilidades, o custo e o botão de fazer.
 ## O mundo atrás fica desfocado e escuro, e as placas do mundo somem enquanto ela está aberta.
 ##
-## Campos opcionais de cada opção (além de label/enabled/action/cor/icone):
-##   "nome": nome curto do botão · "custo": Dictionary do estoque · "estado": etiqueta curta
-##   "ficha": {"titulo", "tipo", "stats": [[rótulo, novo, atual (ou null), menor_melhor, sufixo]],
-##             "texto": [[rótulo, texto]], "visual": {...} (prévia 3D), "aviso", "nota"}
+## Escolher e fazer são duas coisas: o mouse em cima mostra a ficha, um clique escolhe e o botão da ficha (ou dois cliques)
+## faz; no teclado e no controle, as setas escolhem e Enter ou A faz.
+##
+## Campos opcionais de cada opção (além de label/enabled/action/cor/icone). Os que o convidado do coop precisa receber
+## estão em `NA_REDE`:
+##   "nome": nome curto · "custo": Dictionary do estoque · "estado": etiqueta curta · "verbo": texto do botão da ficha
+##   "forma": "quadro", "troca" (com "recebe": Dictionary) ou "obra" (com "niveis": [tem, total]); sem forma = resposta
+##   "grupo": título em cima do primeiro de cada grupo, com "grupo_nota" à direita · "imagem": foto da vitrine
+##   "elemento": id de elementos.gd · "selo": diz que já é do jogador (na mão, no cinto, grátis), então não apaga
+##   "ficha": {"titulo", "tipo", "stats": [[rótulo, novo, atual (ou null), menor_melhor, sufixo, máximo da barra]],
+##             "compara": nome do que está em uso, "elemento": id (em quem bate mais e menos), "texto": [[rótulo, texto]], "visual": {...} (prévia 3D), "aviso", "nota"}
 extends Control
 
 const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const Encaixe = preload("res://scripts/encaixe.gd")
+const Grade = preload("res://scripts/vitrine_grade.gd")
+const Quadro = preload("res://scripts/vitrine_quadro.gd")
+const Elementos = preload("res://scripts/elementos.gd")
+
+const NA_REDE := ["nome", "custo", "estado", "verbo", "forma", "recebe", "niveis", "grupo", "grupo_nota", "imagem", "elemento", "selo", "ficha"]
 
 const MASCARA := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tc.a *= 1.0 - smoothstep(0.475, 0.5, distance(UV, vec2(0.5)));\n\tCOLOR = c;\n}\n"
 ## Na moldura (550 x 584): círculo do retrato e a placa do nome, em frações.
@@ -23,8 +34,15 @@ const M_PLACA := Rect2(110.0 / 550.0, 503.0 / 584.0, 330.0 / 550.0, 66.0 / 584.0
 ## nas Opções, ela encolhe só o que falta: assim ainda sobram várias opções e a ficha à vista.
 const MINIMO := Vector2(1280, 720)
 const MINIMO_COMPACTA := Vector2(1000, 560)
-const VERDE := Color(0.55, 0.92, 0.5)
-const VERMELHO := Color(1.0, 0.45, 0.38)
+const VERDE := Quadro.VERDE
+const VERMELHO := Quadro.VERMELHO
+## Quanto o mouse precisa parar num quadro para a ficha mostrar o item (s): passar por cima não troca a prévia a cada um.
+const PARADA := 0.09
+## Altura do palco da ficha, e até onde ele cede para um texto comprido.
+const PALCO_ALTO := 226.0
+const PALCO_MINIMO := 174.0
+## Materiais que cabem na bolsa do alto.
+const BOLSA_MAX := 9
 
 var menu  # o menu.gd dono desta tela
 var fundo: ColorRect
@@ -39,20 +57,36 @@ var fala: Label
 var regra_caixa: PanelContainer
 var regra: Label
 var fechar: TextureButton
+var bolsa: HBoxContainer
 var col_opcoes: ScrollContainer
-var lista: VBoxContainer
+var lista: Container
 var ficha: PanelContainer
+var f_palco: PanelContainer
+var f_luz: TextureRect
 var f_previa: SubViewportContainer
+var f_figura: TextureRect
 var f_titulo: Label
 var f_tipo: Label
+var f_niveis: HBoxContainer
+var f_elemento: VBoxContainer
+var f_rol: ScrollContainer
+var f_compara: Label
 var f_stats: GridContainer
 var f_custo: HBoxContainer
-var f_custo_rot: Label
 var f_texto: RichTextLabel
 var f_aviso: Label
 var f_nota: Label
+var f_fazer: Button
+var adeus: Button
 var dica: Label
 var compacta := false
+## A opção escolhida (um clique, ou o foco do teclado) e a que o mouse está olhando.
+var escolhida := {}
+var _olhando := {}
+var _parou := 0.0
+## Depois de fazer uma coisa a tela costuma reabrir: volta no mesmo item. [kind, nome, rolagem, quando (ms)]
+var _volta_em: Array = []
+var _kind := ""
 
 
 func _init(dono) -> void:
@@ -72,33 +106,49 @@ func _init(dono) -> void:
 	add_child(janela)
 	var margem := MarginContainer.new()
 	for lado in ["left", "right", "top", "bottom"]:
-		margem.add_theme_constant_override("margin_" + lado, 6)
+		margem.add_theme_constant_override("margin_" + lado, 2)
 	janela.add_child(margem)
 	var corpo := VBoxContainer.new()
-	corpo.add_theme_constant_override("separation", 12)
+	corpo.add_theme_constant_override("separation", 10)
 	margem.add_child(corpo)
 	_montar_topo(corpo)
 	corpo.add_child(_filete())
 	var baixo := HBoxContainer.new()
-	baixo.add_theme_constant_override("separation", 16)
+	baixo.add_theme_constant_override("separation", 18)
 	baixo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	corpo.add_child(baixo)
 	col_opcoes = ScrollContainer.new()
 	col_opcoes.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col_opcoes.follow_focus = true
 	col_opcoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_opcoes.size_flags_stretch_ratio = 1.1
+	col_opcoes.size_flags_stretch_ratio = 1.12
 	baixo.add_child(col_opcoes)
-	lista = VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 6)
+	# folga em volta dos quadros: o aro aceso do escolhido passa da beira deles
+	var folga := MarginContainer.new()
+	folga.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for lado in [["left", 6], ["right", 12], ["top", 4], ["bottom", 6]]:
+		folga.add_theme_constant_override("margin_" + lado[0], lado[1])
+	col_opcoes.add_child(folga)
+	lista = Grade.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_opcoes.add_child(lista)
+	folga.add_child(lista)
 	_montar_ficha(baixo)
+	var pe := HBoxContainer.new()
+	corpo.add_child(pe)
+	adeus = Button.new()
+	adeus.add_theme_font_size_override("font_size", 17)
+	adeus.custom_minimum_size = Vector2(190, 38)
+	for estado in [["normal", "normal"], ["hover", "hover"], ["pressed", "pressionado"], ["focus", "hover"]]:
+		adeus.add_theme_stylebox_override(estado[0], Tema.botao(estado[1], true))
+	adeus.pressed.connect(func(): menu._on_pick(adeus.get_meta("opt")))
+	pe.add_child(adeus)
 	dica = Label.new()
-	dica.add_theme_font_size_override("font_size", 13)
+	dica.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dica.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dica.add_theme_font_size_override("font_size", 14)
 	dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	corpo.add_child(dica)
+	pe.add_child(dica)
 	visible = false
 
 
@@ -131,7 +181,7 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 	corpo.add_child(topo)
 	# medalhão: retrato (arte ou busto 3D) por baixo da moldura de cobre, nome na plaquinha
 	var med := Control.new()
-	med.custom_minimum_size = Vector2(168, 178)
+	med.custom_minimum_size = Vector2(120, 127)
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	topo.add_child(med)
 	var mascara := ShaderMaterial.new()
@@ -149,7 +199,7 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 	med_nome = _em(med, Label.new(), M_PLACA)
 	med_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	med_nome.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	med_nome.add_theme_font_size_override("font_size", 13)
+	med_nome.add_theme_font_size_override("font_size", 12)
 	med_nome.add_theme_color_override("font_color", Tema.BRASA_CLARA)
 	med_nome.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	med_nome.add_theme_constant_override("outline_size", 4)
@@ -157,13 +207,14 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 	# nome, fala (balão) e a regra da oficina, separada
 	var direita := VBoxContainer.new()
 	direita.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	direita.add_theme_constant_override("separation", 8)
+	direita.add_theme_constant_override("separation", 6)
 	topo.add_child(direita)
 	var linha_nome := HBoxContainer.new()
 	linha_nome.add_theme_constant_override("separation", 12)
 	direita.add_child(linha_nome)
 	nome = Label.new()
-	nome.add_theme_font_size_override("font_size", 28)
+	nome.add_theme_font_override("font", Tema.fonte(true, 700))
+	nome.add_theme_font_size_override("font_size", 27)
 	nome.add_theme_color_override("font_color", Tema.BRASA_CLARA)
 	nome.add_theme_color_override("font_shadow_color", Color(0.6, 0.2, 0.05, 0.6))
 	nome.add_theme_constant_override("shadow_offset_y", 2)
@@ -174,6 +225,10 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.size_flags_vertical = Control.SIZE_SHRINK_END
 	linha_nome.add_child(sub)
+	bolsa = HBoxContainer.new()
+	bolsa.add_theme_constant_override("separation", 6)
+	bolsa.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha_nome.add_child(bolsa)
 	fechar = TextureButton.new()
 	fechar.texture_normal = Tema.tex("fechar_normal")
 	fechar.texture_hover = Tema.tex("fechar_hover")
@@ -184,17 +239,17 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 	fechar.pressed.connect(menu.sair)
 	linha_nome.add_child(fechar)
 	var balao := PanelContainer.new()
-	var est := Tema.caixa(Color(0.13, 0.105, 0.1, 0.92), Color(0.42, 0.26, 0.15, 0.8), 1, 10, Vector2(16, 10))
+	var est := Tema.caixa(Color(0.13, 0.105, 0.1, 0.92), Color(0.42, 0.26, 0.15, 0.8), 1, 8, Vector2(14, 7))
 	balao.add_theme_stylebox_override("panel", est)
 	direita.add_child(balao)
 	fala = Label.new()
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fala.add_theme_font_size_override("font_size", 19)
 	fala.add_theme_color_override("font_color", Tema.TEXTO)
-	fala.add_theme_constant_override("line_spacing", 4)
+	fala.add_theme_constant_override("line_spacing", 2)
 	balao.add_child(fala)
 	regra_caixa = PanelContainer.new()
-	var er := Tema.caixa(Color(0.2, 0.12, 0.07, 0.75), Color(Tema.BRASA, 0.55), 0, 6, Vector2(12, 6))
+	var er := Tema.caixa(Color(0.2, 0.12, 0.07, 0.75), Color(Tema.BRASA, 0.55), 0, 6, Vector2(12, 4))
 	er.border_width_left = 3
 	regra_caixa.add_theme_stylebox_override("panel", er)
 	direita.add_child(regra_caixa)
@@ -208,83 +263,115 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 func _montar_ficha(baixo: HBoxContainer) -> void:
 	ficha = PanelContainer.new()
 	ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ficha.add_theme_stylebox_override("panel", Tema.caixa(Color(0.07, 0.06, 0.065, 0.92), Color(0.38, 0.24, 0.14, 0.9), 1, 10, Vector2(16, 12)))
+	ficha.add_theme_stylebox_override("panel", Tema.caixa(Color(0.07, 0.06, 0.065, 0.92), Color(0.38, 0.24, 0.14, 0.9), 1, 10, Vector2(14, 12)))
 	baixo.add_child(ficha)
-	var rol := ScrollContainer.new()
-	rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	ficha.add_child(rol)
 	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 8)
-	rol.add_child(vb)
-	var alto := HBoxContainer.new()
-	alto.add_theme_constant_override("separation", 14)
-	vb.add_child(alto)
-	# prévia 3D do item vestido: arrasta para girar, ou usa os botões embaixo
-	var col_previa := VBoxContainer.new()
-	col_previa.add_theme_constant_override("separation", 4)
-	alto.add_child(col_previa)
-	f_previa = Previa3D.new()
-	f_previa.custom_minimum_size = Vector2(250, 270)
+	ficha.add_child(vb)
+	# palco: à esquerda o nome e o elemento; à direita, na luz da raridade, a prévia 3D do item vestido (arrasta para
+	# girar) ou a figura do que não se veste
+	f_palco = PanelContainer.new()
+	f_palco.add_theme_stylebox_override("panel", Tema.caixa(Color(0.03, 0.025, 0.03, 0.85), Color(0.3, 0.19, 0.12, 0.8), 1, 8, Vector2(1, 1)))
+	f_palco.custom_minimum_size.y = PALCO_ALTO
+	f_palco.clip_contents = true
+	vb.add_child(f_palco)
+	var fundo_palco := Control.new()
+	fundo_palco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f_palco.add_child(fundo_palco)
+	f_luz = _em(fundo_palco, TextureRect.new(), Rect2(0.36, -0.2, 0.72, 1.4))
+	f_luz.texture = Quadro.luz()
+	f_luz.stretch_mode = TextureRect.STRETCH_SCALE
+	f_previa = _em(fundo_palco, Previa3D.new(), Rect2(0.46, 0, 0.54, 1))
+	f_previa.recuo = 0.85  # o palco é baixo: as armas compridas passavam do alto dele
 	f_previa.permitir_arrastar()
-	col_previa.add_child(f_previa)
-	var giros := HBoxContainer.new()
-	giros.add_theme_constant_override("separation", 6)
-	giros.alignment = BoxContainer.ALIGNMENT_CENTER
-	col_previa.add_child(giros)
-	for g in [["⟲", -0.6], ["⟳", 0.6]]:
-		var bg := Button.new()
-		bg.text = g[0]
-		bg.tooltip_text = "Girar o personagem (ou arraste a imagem)"
-		bg.custom_minimum_size = Vector2(56, 30)
-		bg.focus_mode = Control.FOCUS_NONE
-		bg.pressed.connect(func(): f_previa.girar(float(g[1])))
-		giros.add_child(bg)
-	f_previa.visibility_changed.connect(func(): giros.visible = f_previa.visible)
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 6)
-	alto.add_child(info)
+	f_previa.tooltip_text = "Arraste para girar"
+	f_figura = _em(fundo_palco, TextureRect.new(), Rect2(0.52, 0.1, 0.42, 0.8))
+	f_figura.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var placa := VBoxContainer.new()
+	_em(fundo_palco, placa, Rect2(0, 0, 0.5, 1))
+	placa.offset_left = 14
+	placa.offset_top = 10
+	placa.offset_bottom = -10
+	placa.add_theme_constant_override("separation", 4)
 	f_titulo = Label.new()
 	f_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	f_titulo.add_theme_font_size_override("font_size", 22)
-	info.add_child(f_titulo)
+	f_titulo.add_theme_font_override("font", Tema.fonte(true, 700))
+	f_titulo.add_theme_font_size_override("font_size", 23)
+	f_titulo.add_theme_constant_override("line_spacing", -2)
+	placa.add_child(f_titulo)
 	f_tipo = Label.new()
-	f_tipo.add_theme_font_size_override("font_size", 14)
+	f_tipo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	f_tipo.add_theme_font_size_override("font_size", 16)
 	f_tipo.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
-	info.add_child(f_tipo)
+	placa.add_child(f_tipo)
+	f_niveis = HBoxContainer.new()
+	placa.add_child(f_niveis)
+	var folga := Control.new()
+	folga.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	folga.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	placa.add_child(folga)
+	f_elemento = VBoxContainer.new()
+	f_elemento.add_theme_constant_override("separation", 3)
+	placa.add_child(f_elemento)
+	# atributos e textos: rolam se um dia não couberem
+	f_rol = ScrollContainer.new()
+	f_rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	f_rol.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(f_rol)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 7)
+	f_rol.add_child(info)
+	info.minimum_size_changed.connect(_folgar_ficha.call_deferred.bind(info))
+	f_rol.resized.connect(_folgar_ficha.call_deferred.bind(info))
+	f_compara = Label.new()
+	f_compara.add_theme_font_size_override("font_size", 14)
+	f_compara.add_theme_color_override("font_color", Tema.TEXTO_APAGADO.lightened(0.2))
+	info.add_child(f_compara)
 	f_stats = GridContainer.new()
-	f_stats.columns = 3
-	f_stats.add_theme_constant_override("h_separation", 14)
-	f_stats.add_theme_constant_override("v_separation", 3)
+	f_stats.columns = 4
+	f_stats.add_theme_constant_override("h_separation", 12)
+	f_stats.add_theme_constant_override("v_separation", 1)
 	info.add_child(f_stats)
-	f_custo_rot = Label.new()
-	f_custo_rot.text = "Custo (você tem / precisa)"
-	f_custo_rot.add_theme_font_size_override("font_size", 13)
-	f_custo_rot.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
-	info.add_child(f_custo_rot)
-	f_custo = HBoxContainer.new()
-	f_custo.add_theme_constant_override("separation", 12)
-	info.add_child(f_custo)
-	f_aviso = Label.new()
-	f_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	f_aviso.add_theme_font_size_override("font_size", 15)
-	f_aviso.add_theme_color_override("font_color", VERMELHO)
-	info.add_child(f_aviso)
 	f_texto = RichTextLabel.new()
 	f_texto.bbcode_enabled = true
 	f_texto.fit_content = true
 	f_texto.scroll_active = false
+	f_texto.mouse_filter = Control.MOUSE_FILTER_PASS
 	f_texto.add_theme_font_size_override("normal_font_size", 16)
 	f_texto.add_theme_font_size_override("bold_font_size", 16)
+	f_texto.add_theme_font_override("bold_font", Tema.fonte(false, 700))
 	f_texto.add_theme_color_override("default_color", Tema.TEXTO)
-	f_texto.add_theme_constant_override("line_separation", 3)
-	vb.add_child(f_texto)
+	f_texto.add_theme_constant_override("line_separation", 1)
+	info.add_child(f_texto)
 	f_nota = Label.new()
 	f_nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	f_nota.add_theme_font_size_override("font_size", 14)
-	f_nota.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
-	vb.add_child(f_nota)
+	f_nota.add_theme_font_size_override("font_size", 15)
+	f_nota.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	info.add_child(f_nota)
+	# o pé da ficha não rola: quanto custa, o que falta e o botão de fazer
+	f_aviso = Label.new()
+	f_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	f_aviso.add_theme_font_size_override("font_size", 16)
+	f_aviso.add_theme_color_override("font_color", VERMELHO)
+	vb.add_child(f_aviso)
+	var pe := HBoxContainer.new()
+	pe.add_theme_constant_override("separation", 14)
+	pe.custom_minimum_size.y = 52
+	vb.add_child(pe)
+	f_custo = HBoxContainer.new()
+	f_custo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pe.add_child(f_custo)
+	f_fazer = Button.new()
+	f_fazer.focus_mode = Control.FOCUS_NONE  # no teclado e no controle, quem faz é o próprio quadro
+	f_fazer.custom_minimum_size = Vector2(196, 50)
+	f_fazer.add_theme_font_override("font", Tema.fonte(true, 700))
+	f_fazer.add_theme_font_size_override("font_size", 19)
+	f_fazer.add_theme_color_override("font_color", Color.WHITE)
+	for estado in [["normal", "pressionado"], ["hover", "hover"], ["pressed", "pressionado"], ["disabled", "desativado"]]:
+		f_fazer.add_theme_stylebox_override(estado[0], Tema.botao(estado[1]))
+	f_fazer.pressed.connect(func(): _fazer(escolhida))
+	pe.add_child(f_fazer)
 
 
 func _em(pai: Control, c: Control, r: Rect2) -> Control:
@@ -300,19 +387,17 @@ func _em(pai: Control, c: Control, r: Rect2) -> Control:
 	return c
 
 
-## cv = [kind do NPC, nome na placa]. Devolve o primeiro botão que dá para escolher.
+## cv = [kind do NPC, nome na placa]. Devolve o botão em que o cursor começa.
 func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
-	for c in lista.get_children():
-		lista.remove_child(c)
-		c.queue_free()
-	var kind := String(cv[0])
+	_esvaziar(lista)
+	_kind = String(cv[0])
 	med_nome.text = String(cv[1])
-	var foto := Tema.tex("retrato_" + kind)
+	var foto := Tema.tex("retrato_" + _kind)
 	med_foto.texture = foto
 	med_foto.visible = foto != null
 	med_3d.visible = foto == null
 	if foto == null:
-		med_3d.mostrar_npc(kind)
+		med_3d.mostrar_npc(_kind)
 	var partes := title.split(", ", true, 1)
 	nome.text = partes[0]
 	sub.text = partes[1] if partes.size() > 1 else ""
@@ -323,27 +408,75 @@ func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 	regra_caixa.visible = fr[1] != ""
 	fechar.visible = menu.tem_saida() and fechar.texture_normal != null
 	mostrar_rodape(menu._rodape)
-	# sem ficha nem detalhe em nenhuma opção: só a lista, mais larga
+	# sem ficha nem detalhe em nenhuma opção: só as respostas, mais larga
 	compacta = true
 	for opt in options:
-		if opt.has("ficha") or _detalhe(opt) != "":
+		if opt.has("ficha") or opt.has("forma") or _detalhe(opt) != "":
 			compacta = false
 	ficha.visible = not compacta
-	# o cursor começa no alto da lista (mesmo num item que ainda não dá para comprar, para ler o custo),
-	# e não no "Até mais" lá embaixo
+	_encher_bolsa(options)
+	adeus.visible = false
+	var grupo := ""
 	var primeiro: Button = null
+	var voltar: Button = null
+	var lembra: bool = not _volta_em.is_empty() and _volta_em[0] == _kind and Time.get_ticks_msec() - int(_volta_em[3]) < 2500
 	for opt in options:
+		# na vitrine, a despedida não é um item: vai para o pé da tela
+		if not compacta and not opt.has("forma") and not (opt["action"] as Callable).is_valid() and bool(opt.get("enabled", true)):
+			adeus.text = nome_de(opt)
+			adeus.set_meta("opt", opt)
+			adeus.visible = true
+			continue
+		var g := String(opt.get("grupo", grupo))
+		if g != grupo:
+			grupo = g
+			lista.add_child(Quadro.titulo(g, Game.com_teclas(String(opt.get("grupo_nota", "")))))
 		var b := _botao(opt)
 		lista.add_child(b)
-		if primeiro == null:
+		# o cursor começa no primeiro item à venda (mesmo num que ainda não dá para comprar, para ler o custo)
+		if primeiro == null or (primeiro.get_meta("forma", "") == "obra" and b.get_meta("forma", "") in ["quadro", "troca"]):
 			primeiro = b
+		if lembra and nome_de(opt) == _volta_em[1]:
+			voltar = b
+	if voltar != null:
+		primeiro = voltar
 	_posicionar()
 	call_deferred("_posicionar")
-	col_opcoes.scroll_vertical = 0
-	if not compacta and not options.is_empty():
-		_mostrar_ficha(options[0] if primeiro == null else primeiro.get_meta("opt"))
+	col_opcoes.scroll_vertical = int(_volta_em[2]) if voltar != null else 0
+	_volta_em = []
+	_olhando = {}
+	escolhida = {}
+	if primeiro != null:
+		_escolher(primeiro.get_meta("opt"))
 	visible = true
 	return primeiro
+
+
+## O que o jogador tem do que se gasta nesta tela. Os quatro de base primeiro; dos outros, só o que ele carrega.
+func _encher_bolsa(options: Array) -> void:
+	_esvaziar(bolsa)
+	var gastos := {}
+	for opt in options:
+		gastos.merge(opt.get("custo", {}))
+	var mostra: Array = ["madeira", "pedra", "sal", "brasa"].filter(func(k): return gastos.has(k))
+	mostra += gastos.keys().filter(func(k): return not k in mostra and Game.total(k) > 0)
+	for k in mostra.slice(0, BOLSA_MAX):
+		var chip := PanelContainer.new()
+		chip.add_theme_stylebox_override("panel", Tema.caixa(Color(0.03, 0.025, 0.03, 0.6), Color(Tema.BORDA, 0.5), 1, 12, Vector2(7, 1)))
+		chip.tooltip_text = String(Game.NOMES_ESTOQUE.get(k, k)).capitalize()
+		var par := HBoxContainer.new()
+		par.add_theme_constant_override("separation", 4)
+		par.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(par)
+		var ic := Tema.icone(k)
+		if ic != null:
+			par.add_child(Quadro.figura(ic, 24))
+		var l := Label.new()
+		l.text = str(Game.total(k))
+		l.add_theme_font_size_override("font_size", 17)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		par.add_child(l)
+		bolsa.add_child(chip)
 
 
 ## O texto dos NPCs vem como "fala entre aspas" + regra. Separa os dois.
@@ -360,17 +493,15 @@ func _separar_fala(text: String) -> Array:
 func _posicionar() -> void:
 	Encaixe.encolher(menu, menu.raiz, Encaixe.quanto(MINIMO_COMPACTA if compacta else MINIMO, get_viewport_rect().size))
 	var tela: Vector2 = menu.raiz.size
-	var largura := minf(tela.x - 60.0, 1340.0)
-	var altura := minf(tela.y - 60.0, 760.0)
+	var largura := minf(tela.x - 60.0, 1380.0)
+	var altura := minf(tela.y - 40.0, 860.0)
 	if compacta:
 		largura = minf(largura, 980.0)
-		altura = minf(altura, 300.0 + 62.0 * lista.get_child_count())
-	else:
-		altura = minf(altura, 300.0 + maxf(62.0 * lista.get_child_count(), 380.0))
+		altura = minf(altura, 270.0 + 62.0 * lista.get_child_count())
 	# por âncoras e margens: se o mínimo do conteúdo crescer por um instante (texto ainda sem largura),
 	# a janela volta ao tamanho certo quando ele assentar
 	var x := (tela.x - largura) / 2.0
-	var y := (tela.y - altura) / 2.0 + 10.0
+	var y := (tela.y - altura) / 2.0
 	janela.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	janela.offset_left = x
 	janela.offset_top = y
@@ -405,9 +536,66 @@ static func _detalhe(opt: Dictionary) -> String:
 
 
 func _botao(opt: Dictionary) -> Button:
-	var b := Button.new()
+	var b: Button
+	match String(opt.get("forma", "")):
+		"quadro":
+			b = Quadro.quadro(opt)
+		"troca":
+			b = Quadro.troca(opt)
+		"obra":
+			var custo: Dictionary = opt.get("custo", {})
+			b = Quadro.obra(opt, nome_de(opt), _custos(custo, false) if not custo.is_empty() else null)
+		_:
+			b = _resposta(opt)
 	b.set_meta("opt", opt)
 	b.set_meta("rotulo", String(opt["label"]))
+	b.mouse_entered.connect(func():
+		_olhando = opt
+		_parou = 0.0)
+	b.mouse_exited.connect(func():
+		if _olhando == opt:
+			_olhando = {}
+			_mostrar_ficha(escolhida))
+	b.focus_entered.connect(_escolher.bind(opt))
+	b.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			# o clique do mouse só escolhe: quem faz é o botão da ficha, ou o clique duplo
+			b.set_meta("so_escolhe", opt.has("forma") and not ev.double_click))
+	b.button_up.connect(func(): b.set_meta("so_escolhe", false))
+	b.pressed.connect(func():
+		if b.get_meta("so_escolhe", false):
+			Fx.play("clique", -14.0, 0.05)
+		else:
+			_fazer(opt))
+	return b
+
+
+func _escolher(opt: Dictionary) -> void:
+	escolhida = opt
+	_mostrar_ficha(opt)
+
+
+## Faz o que a opção diz: compra, veste, troca, melhora...
+func _fazer(opt: Dictionary) -> void:
+	if opt.is_empty() or not bool(opt.get("enabled", true)):
+		return
+	_volta_em = [_kind, nome_de(opt), col_opcoes.scroll_vertical, Time.get_ticks_msec()]
+	menu._on_pick(opt)
+
+
+func _process(delta: float) -> void:
+	# o mouse parou num quadro: a ficha mostra o item dele até o mouse sair
+	if _olhando.is_empty() or _parou < 0.0 or not is_visible_in_tree():
+		return
+	_parou += delta
+	if _parou >= PARADA:
+		_parou = -1.0
+		_mostrar_ficha(_olhando)
+
+
+## Uma fala do jogador, ou uma opção de texto: linha inteira, faz com um clique.
+func _resposta(opt: Dictionary) -> Button:
+	var b := Button.new()
 	b.disabled = not bool(opt.get("enabled", true))
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(0, 54)
@@ -457,9 +645,6 @@ func _botao(opt: Dictionary) -> Button:
 		linha.add_child(_custos(custo, false))
 	if b.disabled:
 		linha.modulate = Color(1, 1, 1, 0.5)
-	b.pressed.connect(menu._on_pick.bind(opt))
-	b.mouse_entered.connect(func(): _mostrar_ficha(opt))
-	b.focus_entered.connect(func(): _mostrar_ficha(opt))
 	# o nome pode quebrar em duas linhas: o botão cresce junto
 	linha.minimum_size_changed.connect(_ajustar_botao.bind(linha))
 	return b
@@ -515,7 +700,7 @@ static func _num(v: float) -> String:
 
 
 func _mostrar_ficha(opt: Dictionary) -> void:
-	if compacta:
+	if compacta or opt.is_empty():
 		return
 	var f: Dictionary = opt.get("ficha", {})
 	var cor: Color = opt.get("cor", Color.WHITE)
@@ -523,22 +708,30 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	f_titulo.add_theme_color_override("font_color", Tema.BRASA_CLARA if cor == Color.WHITE else cor)
 	f_tipo.text = Game.com_teclas(String(f.get("tipo", "")))
 	f_tipo.visible = f_tipo.text != ""
-	for c in f_stats.get_children():
-		f_stats.remove_child(c)
-		c.queue_free()
+	f_luz.modulate = Color(Quadro.cor_de_fundo(cor), 0.5)
+	_esvaziar(f_niveis)
+	var niv: Array = opt.get("niveis", [])
+	if niv.size() == 2:
+		f_niveis.add_child(Quadro.bolinhas(int(niv[0]), int(niv[1])))
+	f_niveis.visible = niv.size() == 2
+	_mostrar_elemento(String(f.get("elemento", "")))
+	_esvaziar(f_stats)
+	var com_barra := false
 	for s in f.get("stats", []):
-		_linha_stat(s)
+		com_barra = com_barra or s.size() > 5
+	f_stats.columns = 4 if com_barra else 3
+	for s in f.get("stats", []):
+		_linha_stat(s, com_barra)
 	f_stats.visible = f_stats.get_child_count() > 0
-	for c in f_custo.get_children():
-		f_custo.remove_child(c)
-		c.queue_free()
+	f_compara.text = tr("Comparado com o que você usa: %s") % tr(String(f.get("compara", "")))
+	f_compara.visible = f.has("compara")
+	_esvaziar(f_custo)
 	var custo: Dictionary = opt.get("custo", {})
 	if not custo.is_empty():
 		f_custo.add_child(_custos(custo, true))
-	f_custo.visible = not custo.is_empty()
-	f_custo_rot.visible = f_custo.visible
+	var pode := bool(opt.get("enabled", true))
 	var aviso := String(f.get("aviso", ""))
-	if aviso == "" and not custo.is_empty() and not Game.can_pay(custo) and bool(opt.get("enabled", true)) == false:
+	if aviso == "" and not custo.is_empty() and not Game.can_pay(custo) and not pode:
 		var faltas: PackedStringArray = []
 		for k in custo:
 			var falta := int(custo[k]) - Game.total(k)
@@ -558,28 +751,81 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	f_texto.visible = bb != ""
 	f_nota.text = Game.com_teclas(String(f.get("nota", "")))
 	f_nota.visible = f_nota.text != ""
+	f_rol.scroll_vertical = 0
+	f_fazer.text = String(opt.get("verbo", "Confirmar"))
+	f_fazer.disabled = not pode
+	f_fazer.visible = pode or not custo.is_empty()
+	(f_fazer.get_parent() as Control).visible = f_fazer.visible or not custo.is_empty()
 	var vis: Dictionary = f.get("visual", {})
 	f_previa.visible = not vis.is_empty()
+	f_figura.texture = Quadro.imagem(String(opt.get("imagem", opt.get("icone", ""))))
+	f_figura.visible = vis.is_empty()
 	if not vis.is_empty():
 		f_previa.giro = 0.45
 		f_previa.mostrar_personagem(vis)
 
 
-## [rótulo, novo, atual (null = sem comparação), menor_é_melhor, sufixo]
-func _linha_stat(s: Array) -> void:
+## Uma lendária de texto comprido passa da ficha: o palco cede a altura que falta, para ninguém precisar rolar.
+func _folgar_ficha(info: Control) -> void:
+	var tudo := f_palco.custom_minimum_size.y + f_rol.size.y
+	var palco := clampf(tudo - info.get_combined_minimum_size().y, PALCO_MINIMO, PALCO_ALTO)
+	if not is_equal_approx(palco, f_palco.custom_minimum_size.y):
+		f_palco.custom_minimum_size.y = palco
+
+
+static func _esvaziar(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+
+## Embaixo do nome, em quem a arma do elemento `el` bate mais e em quem rende menos, com os ícones de cada um.
+func _mostrar_elemento(el: String) -> void:
+	_esvaziar(f_elemento)
+	f_elemento.visible = el != ""
+	if el == "":
+		return
+	for l in [["+%d%% contra" % roundi((Elementos.FORTE - 1.0) * 100.0), Elementos.DADOS[el]["forte"], VERDE],
+			["−%d%% contra" % roundi((1.0 - Elementos.FRACO) * 100.0), Elementos.resistem_a(el), VERMELHO]]:
+		var linha := HBoxContainer.new()
+		linha.add_theme_constant_override("separation", 4)
+		var t := Label.new()
+		t.text = l[0]
+		t.custom_minimum_size.x = 98
+		t.add_theme_font_size_override("font_size", 16)
+		t.add_theme_color_override("font_color", l[2])
+		linha.add_child(t)
+		for e in l[1]:
+			var fig := Quadro.figura(Tema.icone(Elementos.icone(e)), 26)
+			fig.tooltip_text = Elementos.nome(e)
+			fig.mouse_filter = Control.MOUSE_FILTER_PASS
+			linha.add_child(fig)
+		f_elemento.add_child(linha)
+
+
+## [rótulo, novo, atual (null = sem comparação), menor_é_melhor, sufixo, máximo da barra]
+func _linha_stat(s: Array, com_barra: bool) -> void:
 	var rot := Label.new()
 	rot.text = String(s[0])
-	rot.add_theme_font_size_override("font_size", 16)
+	rot.add_theme_font_size_override("font_size", 17)
 	rot.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
 	f_stats.add_child(rot)
-	var val := Label.new()
 	var sufixo := String(s[4]) if s.size() > 4 else ""
+	if com_barra:
+		var topo := float(s[5]) if s.size() > 5 else 0.0
+		if topo > 0.0:
+			f_stats.add_child(Quadro.Barra.new(float(s[1]) / topo, float(s[2]) / topo if s[2] != null else -1.0))
+		else:
+			f_stats.add_child(Control.new())
+	var val := Label.new()
 	val.text = _num(float(s[1])) + sufixo if typeof(s[1]) != TYPE_STRING else String(s[1])
-	val.add_theme_font_size_override("font_size", 17)
+	val.add_theme_font_size_override("font_size", 18)
 	val.add_theme_color_override("font_color", Tema.TEXTO)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	f_stats.add_child(val)
 	var dif := Label.new()
-	dif.add_theme_font_size_override("font_size", 15)
+	dif.add_theme_font_size_override("font_size", 16)
+	dif.custom_minimum_size.x = 62
 	if s[2] != null and typeof(s[1]) != TYPE_STRING:
 		var d := float(s[1]) - float(s[2])
 		var melhor := d < 0.0 if bool(s[3]) else d > 0.0
@@ -587,6 +833,6 @@ func _linha_stat(s: Array) -> void:
 			dif.text = "igual"
 			dif.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 		else:
-			dif.text = "(%s%s%s)" % ["+" if d > 0.0 else "−", _num(absf(d)), sufixo]
+			dif.text = "%s%s%s" % ["+" if d > 0.0 else "−", _num(absf(d)), sufixo]
 			dif.add_theme_color_override("font_color", VERDE if melhor else VERMELHO)
 	f_stats.add_child(dif)
