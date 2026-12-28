@@ -52,7 +52,7 @@ def anim_eco_mascote(arm):
             perna(P, l, joelho=0.12 * k, sg=sg)
         P.move("quadril", (0, 0, -0.01 * k))
         return P
-    anim_dois_fluida("masc_ecozinho", (30, 0.62, 0.095, 0.05), (17, 0.24, 0.15, 0.09), golpe_marreta, 1.0, 0.05, 0.26, molas=molas, pedra=True, salto=0.034,
+    anim_dois_fluida("masc_ecozinho", (30, 0.62, 0.095, 0.05), (17, 0.24, 0.15, 0.08), golpe_marreta, 1.0, 0.05, 0.26, molas=molas, pedra=True, salto=0.034,
                      especiais={"gesto": (84, bater_no_peito)})(arm)
 
 
@@ -139,7 +139,7 @@ def anim_badalinho(arm):
         for l, sg in LADOS:
             perna(P, l, joelho=0.05, sg=sg)
         return P
-    anim_dois_fluida("masc_badalinho", (28, 0.6, 0.09, 0.06), (16, 0.25, 0.18, 0.12), golpe_soco("d"), 0.75, 0.03, 0.3, molas=molas, pedra=True, salto=0.04,
+    anim_dois_fluida("masc_badalinho", (28, 0.6, 0.09, 0.06), (16, 0.25, 0.18, 0.115), golpe_soco("d"), 0.75, 0.03, 0.3, molas=molas, pedra=True, salto=0.04,
                      especiais={"gesto": (96, saudar)})(arm)
 
 
