@@ -18,10 +18,12 @@ const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
 const QUEDA := {"tecelao": 9.4, "eco": 14.2}
 ## Quantas vezes mais longe e mais alto a câmera fica para quem é maior que o Carapaçu.
 const PORTE := {"eco": 1.32}
-## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus], em trilha aberta do bioma dele.
+## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus, hora do dia], em trilha aberta
+## do bioma dele. Sem a hora, ou com "hora=" no comando, vale a do comando.
 const LUGARES := {
 	"carapacu": [-143.0, -411.0, -22.0],  # Geleira, com o navio preso no gelo ao fundo
 	"tecelao": [-379.2, 171.4, -100.0],  # Campo de Cinzas, de cara para o sol; em -395,168.6,80 o vulcão fica ao fundo, contra a luz
+	"eco": [132.7, 448.7, -75.0, 0.35],  # Cânion Ecoante, entre os paredões; de manhã, porque no fim da tarde tudo ali fica da cor dele
 }
 ## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
 const PERTO := {
@@ -43,6 +45,8 @@ const PERTO := {
 }
 ## A que distância fica o jogador em cada golpe (m, fora o passo do chefe). Os outros: 4.
 const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0, "fissura": 7.0, "palmas": 8.0, "pedregulho": 11.0, "rugido": 9.0}
+## Quanto a câmera olha para a frente dele (m), nos golpes que caem longe: cabem ele e o lugar da queda. Os outros: 0.
+const ADIANTE := {"pedregulho": 5.0}
 ## Quanto a tomada segue depois da pancada (s). Os outros: 1,7.
 const SOBRA := {"pedregulho": 2.6, "rugido": 2.4, "soco": 2.1}
 
@@ -52,7 +56,7 @@ var b
 var kind := "carapacu"
 var pasta := "/tmp/filme_colosso"
 var cenas: PackedStringArray = ["chegada"]
-var hora := 0.85  # fim de tarde: o sol baixo pega o corpo de lado
+var hora := -1.0  # 0 é o amanhecer e 1 o anoitecer; sem nada, 0,85: fim de tarde, o sol baixo pega o corpo de lado
 var noite := false
 var limpo := true
 var com_ancoras := false
@@ -91,10 +95,12 @@ func _ready() -> void:
 			var n := v.split_floats(",")
 			lugar = Vector3(n[0], 0, n[1])
 			frente = Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(n[2]))
+	var l: Array = LUGARES.get(kind, LUGARES["carapacu"])
 	if lugar == Vector3.INF:
-		var l: Array = LUGARES.get(kind, LUGARES["carapacu"])
 		lugar = Vector3(l[0], 0, l[1])
 		frente = Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(l[2]))
+	if hora < 0.0:
+		hora = l[3] if l.size() > 3 else 0.85
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_rodar.call_deferred()
@@ -354,8 +360,9 @@ func _golpe(g: String) -> void:
 	var longe := 1.18 if g in ["torre", "blocos", "geada"] or kind == "tecelao" else _porte()
 	var dur: float = 0.4 + float(b.luta.kit[g]["bate"]) / 30.0 + float(SOBRA.get(g, 1.7))
 	var alto := 4.2 * _porte()
-	await tomada(g, dur, _anda([ate + 14.0 * longe, 10.5 * longe * lado, 5.4 * longe, ate - 1.0, 0.0, alto, 49.0],
-			[ate + 13.0 * longe, 8.5 * longe * lado, 4.6 * longe, ate - 0.5, 0.0, alto, 49.0], dur),
+	var mira := ate + float(ADIANTE.get(g, 0.0))
+	await tomada(g, dur, _anda([mira + 14.0 * longe, 10.5 * longe * lado, 5.4 * longe, mira - 1.0, 0.0, alto, 49.0],
+			[mira + 13.0 * longe, 8.5 * longe * lado, 4.6 * longe, mira - 0.5, 0.0, alto, 49.0], dur),
 		func() -> void:
 			await espera(0.4)
 			b.luta.comecar(g, p, ate > 0.0)

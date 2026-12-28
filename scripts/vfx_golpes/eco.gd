@@ -69,10 +69,9 @@ static func _po(x: Cena) -> Color:
 	return Color(x.pal["fumaca"]).lerp(x.pal["nucleo"], 0.4)
 
 
-## A rocha de cânion do corpo dele (na variante, a pedra do corpo daquele elemento), no que se solta do corpo. O que sai do
-## chão fica na cor da pedra do chão.
+## A rocha do corpo dele, no que se solta do corpo: o arenito do cânion ou, na variante, a pedra do corpo daquele elemento.
 static func _rocha(x: Cena, op: Dictionary = {}) -> Dictionary:
-	var cores := {"a": Color(0.215, 0.12, 0.078), "b": Color(0.6, 0.395, 0.27)}
+	var cores := {"a": x.pal.get("materia_a"), "b": x.pal.get("materia_b")}
 	if ":" in x.kind_fx:
 		cores = PeleElemental.cores_da_carne("eco", x.kind_fx.get_slice(":", 1))
 	return Malhas._com({"materia": "pedra", "cor_a": cores["a"], "cor_b": cores["b"]}, op)

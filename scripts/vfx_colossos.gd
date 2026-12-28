@@ -41,7 +41,9 @@ static func paleta(kind: String) -> Dictionary:
 		"eco": # pedra e poeira do cânion com veios de brasa
 			return C.paleta(Color(0.78, 0.62, 0.45), {"nucleo": Color(1.0, 0.86, 0.62), "borda": Color(0.3, 0.22, 0.15),
 					"fumaca": Color(0.58, 0.5, 0.4), "acento": Color(1.0, 0.5, 0.15), "aviso": Color(1.0, 0.62, 0.3),
-					"queimado": Color(0.1, 0.07, 0.05), "materia": "pedra"})
+					"queimado": Color(0.1, 0.07, 0.05), "materia": "pedra",
+					# o arenito do corpo dele: é também a pedra que ele arranca, atira e faz subir do chão
+					"materia_a": Color(0.215, 0.12, 0.078), "materia_b": Color(0.6, 0.395, 0.27), "materia_faixa": Color(0.82, 0.58, 0.4)})
 		"sentinela": # pedra do Sino Velho e badalo de bronze
 			return C.paleta(Color(0.86, 0.66, 0.36), {"nucleo": Color(1.0, 0.92, 0.7), "borda": Color(0.34, 0.27, 0.19),
 					"fumaca": Color(0.56, 0.52, 0.46), "acento": Color(1.0, 0.75, 0.35), "aviso": Color(1.0, 0.78, 0.4),
