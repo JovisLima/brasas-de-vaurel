@@ -175,10 +175,14 @@ func _andar() -> void:
 
 func _viagem() -> void:
 	var id := "bosque"
+	# a parte de antes pode ter deixado alguém noutro cais: em terra, até a barca saber que ele saiu
+	p.ir_para(tr.entrada(tr.ilhas[id]["cais_c"]))
+	await get_tree().create_timer(1.0).timeout
 	await pronta(id)
 	var c: Dictionary = tr.ilhas[id]
 	Game.unlocks["barca:" + id] = true
 	p.ir_para(no_conves(id))
+	await get_tree().create_timer(0.5).timeout
 	var bicho = main.montarias.criar("cogumelo", p.global_position + Vector3(3, 0, 0))
 	bicho.dono = p.peer_id
 	await get_tree().create_timer(1.0).timeout

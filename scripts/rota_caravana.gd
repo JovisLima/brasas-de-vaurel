@@ -5,6 +5,7 @@ extends RefCounted
 
 const RelevoScript = preload("res://scripts/relevo.gd")
 const Util = preload("res://scripts/util.gd")
+const VilaArteScript = preload("res://scripts/vila_arte.gd")
 
 ## Lado das células do mar (m) e quantas delas a barca passa longe do raso.
 const MAR_GRADE := 8.0
@@ -334,11 +335,12 @@ func a_pe(volta: bool, de: Vector3) -> Array[Vector3]:
 		linha = linha.slice(k)
 	if linha.is_empty() or Util.flat_dist(linha[0], de) > 1.0:
 		linha.push_front(de)
-	# se o corredor da trilha estiver fechado (rocha, mata), procura mais longe dela
+	# se o corredor da trilha estiver fechado (rocha, mata), procura mais longe dela; por último, sobe até o barranco: melhor
+	# uma ladeira feia do que atravessar uma rocha
 	var a: AStarGrid2D
 	var celulas: Array = []
-	for largura in CORREDORES:
-		a = _medir(linha, largura)
+	for tenta in CORREDORES + [-CORREDORES[-1]]:
+		a = _medir(linha, absi(tenta), tenta < 0)
 		celulas = Array(a.get_id_path(_livre(a, linha[0]), _livre(a, linha[-1])))
 		if not celulas.is_empty():
 			break
@@ -362,7 +364,7 @@ func a_pe(volta: bool, de: Vector3) -> Array[Vector3]:
 	return reto
 
 
-func _medir(linha: Array, largura: int) -> AStarGrid2D:
+func _medir(linha: Array, largura: int, barranco: bool) -> AStarGrid2D:
 	var caixa := Rect2(linha[0].x, linha[0].z, 0, 0)
 	for p in linha:
 		caixa = caixa.expand(Vector2(p.x, p.z))
@@ -378,7 +380,8 @@ func _medir(linha: Array, largura: int) -> AStarGrid2D:
 	forma.height = 1.6
 	q.shape = forma
 	q.collision_mask = 1 | 16 | 64 | 256
-	var fora: Array[RID] = [main.corpo_chao.get_rid()]
+	var fora: Array[RID] = travessia.corpos_dos_cais()
+	fora.append(main.corpo_chao.get_rid())
 	if main.has_node("Mar"):
 		fora.append(main.get_node("Mar").get_rid())
 	for g in main.get_tree().get_nodes_in_group("portoes") + main.get_tree().get_nodes_in_group("players"):
@@ -412,8 +415,16 @@ func _medir(linha: Array, largura: int) -> AStarGrid2D:
 					if longe < visto[c]:
 						visto[c] = longe
 						# o barranco também não serve, a não ser na própria trilha (e na ponte)
-						a.set_point_solid(c, ladeira[c] and longe >= 1.6)
-						a.set_point_weight_scale(c, 1.0 + longe * 0.12)
+						var feia: bool = ladeira[c] and longe >= 1.6
+						a.set_point_solid(c, feia and not barranco)
+						a.set_point_weight_scale(c, 1.0 + longe * 0.12 + (8.0 if feia else 0.0))
+	# o meio da ponte está sempre livre; a grade de 1 m é larga demais para passar pelo arco dela
+	for r in range(int(main.MURO_RAIO) + 4, int(VilaArteScript.ESTRADA_FIM)):
+		for x in [-0.7, 0.0, 0.7]:
+			var meio: Vector3 = dir_portao * r + Vector3(-dir_portao.z, 0, dir_portao.x) * float(x)
+			var c := Vector2i(roundi(meio.x), roundi(meio.z))
+			if a.is_in_boundsv(c):
+				a.set_point_solid(c, false)
 	return a
 
 

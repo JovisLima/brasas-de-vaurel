@@ -2,10 +2,10 @@
 ## o portão se abre e se fecha, ele passa a noite na banca, sai de manhã e some no mar. Também: queda na escolta, evento que o
 ## faz ficar mais um dia, noite antes de chegar, e salvar em cada parte do caminho.
 ## Uso: godot --headless --path . --fixed-fps 30 res://tests/caravana_teste.tscn [-- <partes> semente=<n>]
-## Partes: visita fuga fica noite salvar
+## Partes: visita fuga fica noite salvar rota (só mede os caminhos de ida e volta, sem esperar a caminhada: ~40 s)
 extends "res://tests/barca_teste.gd"
 
-const NOMES := ["visita", "fuga", "fica", "noite", "salvar"]
+const NOMES := ["visita", "fuga", "fica", "noite", "salvar", "rota"]
 
 var car
 var tob
@@ -205,3 +205,30 @@ func _salvar() -> void:
 	# salvo de antes da barca
 	car.restaurar({"estado": "chegou", "dia": main.day, "ofertas": [], "pos": Vector3(30, 0, 22)})
 	ver(Util.flat_dist(tob.global_position, car.destino()) < 0.5, "o salvo antigo, com a banca fora do muro, vai para a de dentro")
+
+
+## Os dois caminhos entre o cais e o portão, medidos de ponta a ponta sem esperar o Tobias andar.
+func _rota() -> void:
+	await novo_dia()
+	var cais_dele: Vector3 = car.traco.cais - car.traco.para_agua * 2.6
+	for volta in [false, true]:
+		var de: Vector3 = car._porta(car.FORA) if volta else cais_dele
+		var linha: Array = [de] + car.traco.a_pe(volta, de)
+		if volta:
+			linha.append(cais_dele)
+		var bateu := {}
+		var comp := 0.0
+		var pior := 0.0
+		for i in linha.size() - 1:
+			var vao := Util.flat_dist(linha[i], linha[i + 1])
+			comp += vao
+			for k in maxi(1, int(vao / 0.3)):
+				var q: Vector3 = linha[i].lerp(linha[i + 1], k * 0.3 / maxf(vao, 0.3))
+				q.y = car._chao(q)
+				pior = maxf(pior, main.relevo.inclinacao(q))
+				tob.global_position = q
+				var onde := dentro_de()
+				if onde != "":
+					bateu[onde.get_slice(" em ", 0)] = onde
+		ver(bateu.is_empty(), "%s: %.0f m sem passar por dentro de nada (ladeira %.2f) %s" % ["volta" if volta else "ida", comp, pior, bateu.values()])
+	car.parar()
