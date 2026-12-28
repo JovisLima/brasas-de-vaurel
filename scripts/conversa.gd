@@ -17,7 +17,7 @@
 ##   "elemento": id de elementos.gd · "selo": diz que já é do jogador (na mão, no cinto, grátis), então não apaga
 ##   "ficha": {"titulo", "tipo", "stats": [[rótulo, novo, atual (ou null), menor_melhor, sufixo, máximo da barra]],
 ##             "compara": nome do que está em uso, "elemento": id (em quem bate mais e menos), "forte": quanto bate mais, "texto": [[rótulo, texto]],
-##             "visual": {...} (prévia 3D do personagem; {"vigia": nível} e {"obras": [modelos]} mostram o resto da vila), "aviso", "nota"}
+##             "visual": {...} (prévia 3D do personagem; {"vigia": nível}, {"obras": [modelos]} e {"bicho": espécie} mostram o resto), "aviso", "nota"}
 extends Control
 
 const Tema = preload("res://scripts/tema.gd")
@@ -861,6 +861,10 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 			f_previa.mostrar_vigia(int(vis["vigia"]))
 		elif vis.has("obras"):
 			f_previa.mostrar_obras(vis["obras"])
+		elif vis.has("bicho"):
+			f_previa.mostrar_criatura(String(vis["bicho"]), false)
+			f_previa.camera.position = Vector3(0, 1.6, 3.6)  # o palco da ficha é baixo: mais perto que no bestiário
+			f_previa.camera.look_at(Vector3(0, 1.0, 0))
 		else:
 			f_previa.mostrar_personagem(vis)
 		f_previa.giro = 0.45

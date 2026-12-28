@@ -19,6 +19,9 @@ const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
 const CAPSULAS := 17
+## Quem monta joga a capa por cima da garupa: por tantos segundos, este vento a mais (m/s, eixos do modelo: -Z é para trás).
+const MONTAR_SOPRO := 0.3
+const MONTAR_VENTO := Vector3(0, 9.0, -13.0)
 const LARG := COLUNAS * 2 - 1  # malha desenhada
 const ALT := LINHAS * 2 - 1
 const GROSSURA := 0.002  # metade da grossura do pano (m)
@@ -110,6 +113,7 @@ var _sk: Skeleton3D
 var _sk_local: Transform3D
 var _costas := -1
 var _pecas: Transform3D
+var _montado_t := 0.0  # há quanto tempo ele está montado (s)
 var _dono: Node  # o jogador, quando a capa é de um (para saber se está montado)
 var _ossos := PackedInt32Array()  # os ossos usados, sem repetir
 var _pontas := PackedInt32Array()  # por ponta de cápsula: qual deles
@@ -486,10 +490,20 @@ func _capsulas_agora(cheio: float) -> PackedVector4Array:
 		caps.append(_v4(poses[_pontas[i * 2 + 1]] * _lugares[i * 2 + 1], (_raios[i * 2 + 1] + mais) * cheio))
 		caps.append(_v4(a.basis * _larguras[i], 0.0))
 	var quadril := poses[_pernas[4]].origin
-	if _dono != null and _dono.montado:
+	if _dono != null and _dono.montado and _montado_t < MONTAR_SOPRO:
+		pass  # acabou de montar: o pano ainda está subindo para cair por cima da garupa
+	elif _dono != null and _dono.montado:
 		# sentado: o lombo da montaria, atrás dele
 		caps.append(_v4(quadril + Vector3(0, -0.36, -0.3), 0.3))
 		caps.append(_v4(quadril + Vector3(0, -0.4, -1.0), 0.3))
+		# e a carga amarrada na sela, com o vão até as costas cheio: sem isso o pano caía entre as duas
+		var rolo: Vector4 = _dono.corpo.rolo_sela if _dono.corpo != null else Vector4.ZERO
+		if rolo.w > 0.0:
+			caps.append(Vector4.ZERO)
+			caps.append(_v4(quadril + Vector3(0, rolo.x + 0.07, -0.16), rolo.w))
+			caps.append(_v4(quadril + Vector3(0, rolo.x, -rolo.y), rolo.w))
+			caps.append(_v4(Vector3(rolo.z, 0, 0), 0.0))
+			return caps
 	else:
 		# o vão entre as pernas: sem isto a barra entra no meio delas
 		caps.append(_v4(quadril + Vector3(0, -0.1, 0), 0.055 * cheio))
@@ -549,6 +563,9 @@ func _passo() -> void:
 	var sopro := 0.6 + 0.4 * sin(_tempo * 0.35 + t.origin.x * 0.02 + t.origin.z * 0.015)
 	var vento := volta * (Vector3(0.8, 0.0, 0.6) * float(_jeito["vento"]) * sopro)
 	var corre := (vento - vl).length()
+	_montado_t = _montado_t + dt if _dono != null and _dono.montado else 0.0
+	if _montado_t > 0.0 and _montado_t < MONTAR_SOPRO:
+		vento += MONTAR_VENTO  # ao subir na sela ele joga a capa para trás
 	vento -= vl * (1.0 - inercia)  # o vento da corrida vem inteiro, mesmo com a inércia pela metade
 	_fase += Vector2(1.4 + 1.5 * corre, 2.1 + 2.4 * corre) * dt
 	var peso := volta * Vector3(0, -float(_jeito["peso"]), 0)

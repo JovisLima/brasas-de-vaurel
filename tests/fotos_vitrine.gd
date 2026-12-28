@@ -1,7 +1,7 @@
 ## Fotos das telas dos NPCs em vitrine (scripts/conversa.gd) sem montar o mapa: a cena do lobby abre as mesmas telas em
 ## menos de um minuto. Confere também o que o mouse, o teclado e a reabertura fazem.
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
-##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena moradores obras torre lugares jeito] [texto=150] [idioma=en]
+##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena moradores obras torre lugares montarias jeito] [texto=150] [idioma=en]
 ## Em inglês, escreve em <pasta>/textos.txt cada texto das telas com a tradução dele, e diz os que ficaram em português.
 ## Não grava nada na conta do jogador.
 extends Node
@@ -23,6 +23,8 @@ class Fregues:
 	var traje := ""
 	var trajes: Array = []
 	var blessing_day := -1
+	var peer_id := 1
+	var nivel := 5
 
 	func equipar(id: String) -> void:
 		arma_b = weapon_id
@@ -53,6 +55,15 @@ class Vigia:
 
 	func ensopado() -> bool:
 		return false
+
+
+## A montaria que está com o jogador.
+class MontariaAqui extends Node3D:
+	var dono := 1
+	var especie := "tartaruga"
+
+	func e_montaria() -> bool:
+		return true
 
 
 var cena
@@ -144,6 +155,8 @@ func _run() -> void:
 		await _torre()
 	if quer("lugares"):
 		await _lugares(p)
+	if quer("montarias"):
+		await _montarias(p)
 	if quer("jeito"):
 		await _jeito(p)
 	_conferir_idioma()
@@ -387,6 +400,31 @@ func _lugares(p) -> void:
 	await tela("lugares_05_pedido_feito")
 	for n in [pe, pi, mi]:
 		n.free()
+
+
+func _montarias(p) -> void:
+	var mo = load("res://scripts/montarias.gd").new()
+	mo.main = cena
+	var conta: Array = Save.account.get("montarias", [])
+	Save.account["montarias"] = ["tartaruga", "brasalisco", "corcel"]
+	var bicho := MontariaAqui.new()
+	mo.add_child(bicho)
+	bicho.add_to_group("bichos")
+	mo.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(mo)
+	mo.abrir_estabulo(p)
+	await tela("montarias_01_estabulo", "Mandar para o estábulo")
+	mo.abrir_estabulo(p)
+	await espera(0.3)
+	await focar("Brasalisco")
+	await foto("montarias_02_compara")
+	await focar("Corcel-Raiz")
+	await foto("montarias_03_falta_nivel")
+	await focar("Draco-das-Chapadas")
+	await foto("montarias_04_por_domar")
+	cena.menu.close()
+	Save.account["montarias"] = conta
+	mo.free()
 
 
 # ---------------------------------------------------------------- mouse e teclado

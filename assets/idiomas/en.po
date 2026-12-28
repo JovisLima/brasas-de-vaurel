@@ -1590,8 +1590,8 @@ msgstr "%s: controls"
 msgid "%s: esconder controles"
 msgstr "%s: hide controls"
 
-msgid "Mochila %d/%d  ·  %s: inventário"
-msgstr "Backpack %d/%d  ·  %s: inventory"
+msgid "Mochila %d/%d  ·  %d kg  ·  %s: inventário"
+msgstr "Backpack %d/%d  ·  %d kg  ·  %s: inventory"
 
 msgid "Noite"
 msgstr "Night"
@@ -3451,8 +3451,8 @@ msgstr "%s fell! Bell Fragment %d/4."
 msgid "%s caiu! Ele não guardava fragmento, mas deixou a pedra dele."
 msgstr "%s fell! It held no fragment, but it left its stone."
 
-msgid " Deixou %s ×%d: leve ao Ivo para forjar o %s."
-msgstr " It left %s ×%d: take it to Ivo to forge the %s."
+msgid " Deixou %s ×%d: serve para o Ivo forjar o %s e para domar o %s."
+msgstr " It left %s ×%d: Ivo can forge the %s with it, and it tames the %s."
 
 msgid "Dia %d  ·  Modo Sem Fim"
 msgstr "Day %d  ·  Endless Mode"
@@ -4421,8 +4421,8 @@ msgstr "At the edge of the lakes there are fishing spots. Mist fish becomes a fe
 msgid "A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes."
 msgstr "The Wind Glacier freezes and the Ash Fields burn: without a suit, you lose health there. The Carapaçu drops scales and the Weaver drops threads, and Ivo forges the suits."
 
-msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com %s!"
-msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. Offer a treat and hold on in the saddle until it trusts you; after that, just press %s to ride!"
+msgid "Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com %s! Ela fica na sua conta, e a bolsa dela leva o que pesaria em você."
+msgstr "Mounts (Embersaur, Rootsteed, Shellback and Drake) and companions live in the outer regions. Offer a treat and hold on in the saddle until it trusts you; after that, just press %s to ride! It stays on your account, and its bag carries what would weigh you down."
 
 msgid "\"Oi! Sou a Pipa, aprendiz da Mestra Ilda.\"\n\nDica: %s"
 msgstr "\"Hi! I'm Pipa, Master Ilda's apprentice.\"\n\nTip: %s"
@@ -5919,9 +5919,6 @@ msgstr "Release into the wild"
 
 msgid "Falta material para o petisco."
 msgstr "Not enough material for the treat."
-
-msgid "O %s agora é seu! Aperte %s para montar e desmontar."
-msgstr "The %s is now yours! Press %s to mount and dismount."
 
 msgid "O %s agora segue você e cura quem cuida dele."
 msgstr "The %s now follows you and heals whoever takes care of it."
@@ -7733,8 +7730,8 @@ msgstr "Horse of braided roots that already came with a saddle, who knows whose.
 msgid "Cascudo"
 msgstr "Shellback"
 
-msgid "Tartaruga de carga, calma e teimosa. Montado (%s), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano."
-msgstr "Pack turtle, calm and stubborn. When ridden (%s), you go slower than on other mounts, but the shell holds back 40% of the damage."
+msgid "Tartaruga de carga, calma e teimosa. Montado (%s), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano e nenhuma outra leva tanta carga."
+msgstr "Pack turtle, calm and stubborn. When ridden (%s), you go slower than on other mounts, but the shell holds back 40% of the damage, and none carries as much cargo."
 
 msgid "Draco-das-Chapadas"
 msgstr "Mesa Drake"
@@ -9194,6 +9191,111 @@ msgstr "Caravan"
 msgid "Esta Torre"
 msgstr "This Tower"
 
+msgid "%s veio! Aperte %s para montar."
+msgstr "%s is here! Press %s to ride."
+
+msgid "Você já tem um na sua conta. Deixe este para quem ainda não tem."
+msgstr "You already have one on your account. Leave this one for someone who doesn't."
+
+msgid "+%d%% de velocidade  ·  bolsa de %d espaços  ·  nível %d"
+msgstr "+%d%% speed  ·  %d-slot bag  ·  level %d"
+
+msgid "A bolsa da montaria está cheia."
+msgstr "The mount's bag is full."
+
+msgid "A bolsa dele se abre no nível %d desta temporada."
+msgstr "Its bag opens at level %d this season."
+
+msgid "A escama de geada vem do Carapaçu, o colosso que sobe na noite 4."
+msgstr "The frost scale comes from Carapaçu, the colossus that rises on night 4."
+
+msgid "O fio de brasa vem do Tecelão, o colosso que sobe na noite 8."
+msgstr "The ember thread comes from the Ash Weaver, the colossus that rises on night 8."
+
+msgid "A montaria domada fica na sua conta e vai com você em toda temporada. Montar e usar a bolsa dela depende do seu nível na partida. As apagadas você ainda não domou: elas vivem nas regiões de fora."
+msgstr "A tamed mount stays on your account and joins you every season. Riding it and using its bag depend on your level in the match. You haven't tamed the dimmed ones yet: they live in the outer regions."
+
+msgid "%s: passar entre a mochila e a montaria  ·  %s: passar 10"
+msgstr "%s: move between backpack and mount  ·  %s: move 10"
+
+msgid "Clique: passar entre a mochila e a montaria  ·  Botão direito: passar 10"
+msgstr "Click: move between backpack and mount  ·  Right click: move 10"
+
+msgid "Até ficar com menos de %d kg"
+msgstr "Until you carry less than %d kg"
+
+msgid "Bolsa da montaria"
+msgstr "Mount bag"
+
+msgid "Carga  %d kg  ·  %d%% mais lento"
+msgstr "Load  %d kg  ·  %d%% slower"
+
+msgid "Carga  %d kg  ·  leve até %d"
+msgstr "Load  %d kg  ·  light up to %d"
+
+msgid "Carga pesada"
+msgstr "Heavy load"
+
+msgid "Chamar o meu %s"
+msgstr "Call my %s"
+
+msgid "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha."
+msgstr "With %d kg in the backpack, you walk %d%% slower and roll more slowly. When riding, weight doesn't matter."
+
+msgid "Elas ficam na sua conta, em todas as temporadas. Uma por vez anda com você."
+msgstr "They stay on your account in every season. One at a time travels with you."
+
+msgid "Mandar para o estábulo"
+msgstr "Send to the stable"
+
+msgid "Mochila pesada: você anda e rola mais devagar. Guarde no Baú da Vila ou passe para a montaria."
+msgstr "Heavy backpack: you walk and roll more slowly. Store things in the Village Chest or move them to your mount."
+
+msgid "Nível %d: agora você monta no %s (%s) e usa a bolsa dele!"
+msgstr "Level %d: you can now ride the %s (%s) and use its bag!"
+
+msgid "O %s é seu para sempre! Aperte %s para montar e desmontar. A bolsa dele leva %d tipos de material."
+msgstr "The %s is yours forever! Press %s to mount and dismount. Its bag carries %d kinds of material."
+
+msgid "O %s é seu para sempre! Você monta no %s e usa a bolsa dele a partir do nível %d nesta temporada (está no %d)."
+msgstr "The %s is yours forever! You can ride the %s and use its bag from level %d this season (you are at %d)."
+
+msgid "Você monta no %s e usa a bolsa dele a partir do nível %d nesta temporada (está no %d)."
+msgstr "You can ride the %s and use its bag from level %d this season (you are at %d)."
+
+msgid "O que não coube na bolsa da montaria ficou no chão."
+msgstr "What didn't fit in the mount's bag was left on the ground."
+
+msgid "O que não coube na bolsa da montaria foi para o Baú da Vila."
+msgstr "What didn't fit in the mount's bag went to the Village Chest."
+
+msgid "O que vai aqui não pesa em você."
+msgstr "What goes here doesn't weigh on you."
+
+msgid "Sua montaria foi descansar no estábulo. Chame de volta com %s."
+msgstr "Your mount went to rest in the stable. Call it back with %s."
+
+msgid "Suas montarias"
+msgstr "Your mounts"
+
+msgid "Trocar de montaria"
+msgstr "Change mount"
+
+msgid "Domado, ele fica na sua conta para sempre."
+msgstr "Once tamed, it stays on your account forever."
+
+msgid "Pode domar agora: a sela e a bolsa se abrem quando você chegar ao nível %d."
+msgstr "You can tame it now: the saddle and the bag open when you reach level %d."
+
+msgid "Seu %s vai descansar no estábulo."
+msgstr "Your %s goes to rest in the stable."
+
+msgid "Montaria"
+msgstr "Mount"
+
+msgid "Nenhuma (no estábulo)"
+msgstr "None (in the stable)"
+
 msgid "couro"
 msgstr "leather"
 
@@ -9578,6 +9680,42 @@ msgstr "Snow pelt"
 
 msgid "Carne de caça"
 msgstr "Game meat"
+
+msgid "Na sua conta"
+msgstr "On your account"
+
+msgid "no estábulo"
+msgstr "in the stable"
+
+msgid "monta no nível %d"
+msgstr "rideable at level %d"
+
+msgid "com você"
+msgstr "with you"
+
+msgid "Ainda por domar"
+msgstr "Not tamed yet"
+
+msgid "nas regiões de fora"
+msgstr "in the outer regions"
+
+msgid "%s (ainda não domado)"
+msgstr "%s (not tamed yet)"
+
+msgid "Montaria  ·  a partir do nível %d"
+msgstr "Mount  ·  from level %d"
+
+msgid "Espaços da bolsa"
+msgstr "Bag slots"
+
+msgid "Como é"
+msgstr "About"
+
+msgid "Para domar"
+msgstr "To tame"
+
+msgid "Montarias"
+msgstr "Mounts"
 
 msgid "Munição comum"
 msgstr "Common ammo"

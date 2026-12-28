@@ -536,10 +536,10 @@ static func morre(x: Cena) -> void:
 		x.som("sombra", c, 0.0, 0.6))
 	# o fogo entra pelas pontas das patas e fecha no casulo
 	var arde := x.quadro(66)
-	var dura := 3.3
+	var dura := 4.1
 	x.pele("come_modo", 1)
 	x.pele("come_largo", 7.0)
-	x.pele("come_alto", 6.0)
+	x.pele("come_alto", 10.0)  # o bastante para chegar ao meio do casulo e à ponta da coroa
 	x.pele("come_cor", x.pal["energia"])
 	x.pele("come_fio", x.pal["nucleo"])
 	x.pele_vai("come", 0.0, 1.0, dura, arde)
@@ -553,13 +553,13 @@ static func morre(x: Cena) -> void:
 			Malhas.linguas(x.chefe, 2.7, 3.4, x.pal, {"qtd": 12, "tam": 3.0, "dura": 2.3, "ritmo": 0.7}))
 	x.depois(arde + 1.1, func() -> void:
 		if is_instance_valid(x.chefe):
-			Malhas.linguas(x.chefe, 1.3, 3.8, x.pal, {"qtd": 9, "tam": 3.0, "dura": 1.8, "ritmo": 0.75})
+			Malhas.linguas(x.chefe, 1.3, 3.8, x.pal, {"qtd": 9, "tam": 3.0, "dura": 2.5, "ritmo": 0.75})
 		# o que sobra: chão chamuscado
 		var carvao := {"nucleo": Color(0.1, 0.09, 0.09), "energia": Color(0.055, 0.05, 0.05), "borda": Color(0.02, 0.02, 0.02), "fumaca": x.pal["fumaca"], "acento": x.pal["energia"]}
 		Malhas.clarao(x.mundo, c, 2.6, carvao, {"tinge": 1.0, "luz": 0.0, "dura": 5.0, "escurece": 0.9, "sobe": 0.03})
 		x.som("mg_chama", c, 1.0, 0.55))
 	for i in 7:
-		x.depois(arde + 0.3 + 0.42 * i, func() -> void:
+		x.depois(arde + 0.3 + 0.54 * i, func() -> void:
 			var alt := 0.6 + 0.85 * i
 			var q := c + Vector3(randf_range(-1.8, 1.8), alt, randf_range(-1.8, 1.8))
 			Malhas.faiscas(x.mundo, q, 1.8, x.pal, {"qtd": 9, "vel": 5.0, "alto": 2.4})
@@ -571,7 +571,7 @@ static func morre(x: Cena) -> void:
 			var p := x.osso("fuso_%d" % i).origin
 			var chao := x.no_chao(p)
 			var fora := Vector3(p.x - c.x, 0, p.z - c.z).normalized()
-			pecas.append({"malha": "fuso", "pos": chao, "acima": maxf(0.3, p.y - chao.y - 1.2), "esc": Vector3(1.9, 3.4, 1.9), "pende": fora * 0.6, "vem": Vector3.ZERO, "atraso": 0.09 * pecas.size(), "fica": 0.02, "fim": "solta",
+			pecas.append({"malha": "fuso", "pos": chao, "acima": maxf(0.3, p.y - chao.y - 1.2), "esc": Vector3(1.9, 3.4, 1.9), "pende": fora * 0.6, "vem": Vector3.ZERO, "atraso": 0.09 * pecas.size(), "fica": 0.02, "fim": "solta", "descansa": 2.4,
 					"vel": fora * randf_range(1.2, 2.4) + Vector3.UP * 2.0})
 		Malhas.pecas(x.mundo, pecas, x.pal, {"materia": "fio", "calor": 0.8, "esfria": 2.2}))
 	C.depois(x.mundo, arde + dura + 0.8, x.chefe.queue_free)

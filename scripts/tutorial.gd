@@ -105,9 +105,9 @@ func alvo() -> Node3D:
 	return null
 
 
-## O que este jogador tem na mochila (no coop, o que os outros pegam não conta).
+## O que este jogador leva, na mochila e na montaria (no coop, o que os outros pegam não conta).
 func _material() -> int:
-	var m: Dictionary = Game.mochila(null)
+	var m: Dictionary = Game.carregado(null)
 	return int(m.get("madeira", 0)) + int(m.get("pedra", 0))
 
 

@@ -306,6 +306,16 @@ func _run() -> void:
 		check(await ate(func(): return bra.dono == Rede.meu_id() and bra.domando == 0, 10.0), "Brasalisco domado aparece como do convidado")
 		check(p.montado, "o convidado já sai montado")
 		check(main.montarias.de(p.peer_id, true) == bra, "o convidado usa a velocidade e a sela da própria montaria")
+		check(await ate(func(): return main.montarias.da_conta().has("brasalisco") and main.montarias.ativa_da_conta() == "brasalisco", 10.0), "o Brasalisco fica guardado na conta do convidado")
+		check(await ate(func(): return Game.espacos_alforje(p) == 6, 10.0), "a bolsa do Brasalisco chega à tela do convidado")
+		var leva: Array = Game.mochila(p).keys()
+		if not leva.is_empty():
+			var k: String = leva[0]
+			var tinha := int(Game.mochila(p)[k]) + int(Game.alforje(p).get(k, 0))
+			main.inventario.abrir("inventario")
+			main.inventario._pedir("montaria", k, -1)
+			check(await ate(func(): return int(Game.alforje(p).get(k, 0)) == tinha and not Game.mochila(p).has(k), 10.0), "o convidado passa material da mochila para a montaria")
+			main.inventario.fechar()
 	# emotes e ping
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_emote(2)
@@ -350,8 +360,8 @@ func _run() -> void:
 	check(apertar("Carregar: Munição de gelo"), "o convidado põe munição de gelo")
 	check(await ate(func(): return tor_c.mun_tipo == "gelo" and tor_c.municao == 12 and int(Game.stock.get("mun_raio", 0)) == 7, 10.0), "a torre troca de munição e a de raio volta para o baú")
 	main.menu.close()
-	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele)
-	check(await ate(func(): return int(Game.mochila(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
+	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele, ou ido para a montaria)
+	check(await ate(func(): return int(Game.carregado(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
 	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
