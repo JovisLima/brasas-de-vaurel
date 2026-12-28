@@ -1002,6 +1002,18 @@ msgstr "For the Bell!"
 msgid "  (leva a sala junto)"
 msgstr "  (takes the room along)"
 
+msgid "  (a sala fecha)"
+msgstr "  (the room closes)"
+
+msgid "Salvar e sair do jogo"
+msgstr "Save and quit the game"
+
+msgid "O Desafio da Semana não fica salvo: esta tentativa termina aqui."
+msgstr "The Weekly Challenge isn't saved: this attempt ends here."
+
+msgid "A partida continua com o grupo. Para voltar, entre de novo com o convite."
+msgstr "The match goes on with the group. To come back, join again with the invite."
+
 msgid "Salvar e voltar ao lobby"
 msgstr "Save and go back to the lobby"
 

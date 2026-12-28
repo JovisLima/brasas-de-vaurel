@@ -5095,7 +5095,8 @@ func _open_pause() -> void:
 	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
 	if TesteDevScript.liberado() and not Rede.cliente():
 		options.append(_opt("Menu de teste (F1)", true, func(): teste_dev.abrir.call_deferred()))
-	options.append(_opt("Sair do jogo", true, fechar_jogo))
+	var fecha_sala := "  (a sala fecha)" if Rede.host() else ""
+	options.append(_opt("Sair do jogo" if Rede.cliente() or desafio.ativo else "Salvar e sair do jogo" + fecha_sala, true, _sair_do_jogo))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
@@ -5570,6 +5571,16 @@ func _salvar_meio_se_der() -> bool:
 		return false
 	Save.save_season(self, true)
 	return true
+
+
+## Sair do jogo pela pausa: salva como o X da janela. Só pergunta quando a partida não tem como ser salva.
+func _sair_do_jogo() -> void:
+	if _salvar_meio_se_der():
+		fechar_jogo()
+		return
+	menu.open("Sair do jogo?", "O Desafio da Semana não fica salvo: esta tentativa termina aqui." if desafio.ativo \
+		else "A partida continua com o grupo. Para voltar, entre de novo com o convite.",
+		[_opt("Voltar", true, _open_pause), _opt("Sair do jogo", true, fechar_jogo)])
 
 
 func _salvar_e_sair() -> void:
