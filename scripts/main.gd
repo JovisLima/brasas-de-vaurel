@@ -5956,8 +5956,10 @@ func _build_walls() -> void:
 				no_portao = true
 			if dist_portao < PORTAO_MEIO + 4.0:
 				perto_portao = true
+		# entre dois portões há uma torreta com braseiro (vila_arte._torres_da_muralha): ali não vai pilar
+		var na_torreta := portoes.any(func(g): return absf(angle_difference(meio, g + PI / 4.0)) * MURO_RAIO < 3.0)
 		seg += 1
-		if not perto_portao and seg % 6 == 0:
+		if not perto_portao and not na_torreta and seg % 6 == 0:
 			# pilar de pedra com braseiro (Tripo) a cada seis trechos, longe dos portões
 			var pil := Node3D.new()
 			add_child(pil)
