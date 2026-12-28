@@ -199,8 +199,8 @@ static func fileira(main: Node, pos: Vector3, dir: Vector3, comp: float, meia: f
 		M.estilhacos(main, q, 0.5, pal, {"qtd": 6, "tam": 0.12, "vel": 4.4, "dir": dir * 0.5, "atraso": tempo * (0.3 + 0.3 * j)})
 	M.poeira(main, fim, 1.1, pal, {"qtd": 9, "atraso": tempo, "cor": E.PO_FRIO, "alfa": 0.32, "rumo": dir, "arco": 1.6})
 	M.petalas(main, fim, meia * 1.05, 1.5, pal, {"atraso": tempo, "pontas": "agulha", "petalas": 1.0, "boca": 0.5, "dura": 0.32, "dupla": false, "pende": dir * 0.6})
-	E._ao_bater(main, pos + dir * comp * 0.5, 0.02, "gelo_brota", -3.0, 0.2)
-	C.depois(main, 1.25, func() -> void: Fx.play_em("gelo_brota", pos + dir * comp * 0.5, -12.0, 0.1, 1.5))
+	E._ao_bater(main, pos + dir * comp * 0.5, 0.02, "gelo_brota", 5.5, 0.2, true)
+	C.depois(main, 1.25, func() -> void: Fx.play_perto("gelo_brota", pos + dir * comp * 0.5, -3.0, 0.1, 1.5))
 
 
 ## O raio sai da ponta do cajado e pula de um em um; cada salto é um risco grosso com ramos, que pisca duas vezes.
@@ -227,7 +227,7 @@ static func cadeia(main: Node, de: Vector3, pontos: Array) -> void:
 			M.clarao(main, pontos[i], 1.5 if i == 0 else 1.1, pal, M._com(G.CHAO, {"dura": 0.32, "atraso": at, "luz": 2.4 if i == 0 else 0.0}))
 		if i == 0:
 			M.cratera(main, pontos[i], 1.5, pal, {"atraso": at, "abre": 0.08, "vida": 0.9, "esfria": 0.4})
-	Fx.play_em("raio_cai", pontos[0], -5.0, 0.08, 1.25)
+	Fx.play_perto("raio_cai", pontos[0], -1.5, 0.08, 1.25)
 
 
 ## Uma fagulha do elemento salta de um inimigo para outro (passiva do Cajado da Tríade).
@@ -278,7 +278,7 @@ static func conjuncao(main: Node, pos: Vector3, r: float, de_quem: Vector3, temp
 	M.impacto(main, pos, r * 0.92, G.com_chao(fogo, main, pos), {"atraso": t0, "peso": 1.2, "clarao": G.CHAO, "petalas": {"pontas": "chama", "altura": r * 0.8, "corpo": 0.95},
 		"lajes": {"ergue": r * 0.14, "vida": t1 - t0 + 0.2}, "cratera": {"vida": t1 - t0 + 0.5}, "poeira": {"qtd": 8, "cor": fogo["fumaca"]}})
 	E._fogo_no_chao(main, pos, r * 0.8, t0, maxf(0.1, t1 - t0 - 0.1), fogo)
-	E._ao_bater(main, pos, t0, "fogo_brota", 0.0, 0.5)
+	E._ao_bater(main, pos, t0, "fogo_brota", -3.0, 0.5, true)
 	# --- vento que arrasta para o meio
 	if puxa:
 		K.redemoinho(main, pos, r, gelo, {"atraso": t1 - 0.42, "abre": 0.12, "segura": 0.25, "some": 0.2, "voltas": 1.4})
@@ -300,7 +300,7 @@ static func conjuncao(main: Node, pos: Vector3, r: float, de_quem: Vector3, temp
 	E.poca(main, pos, r, "gelo", {"atraso": t1 - 0.05, "nasce": 0.2, "vida": t2 - t1 + 0.8, "some": 0.8})
 	M.clarao(main, pos, r * 0.7, gelo, M._com(G.CHAO, {"atraso": t1, "dura": 0.4, "luz": 0.0}))
 	M.poeira(main, pos, r * 0.85, gelo, {"atraso": t1, "qtd": 12, "cor": E.PO_FRIO, "alfa": 0.3})
-	E._ao_bater(main, pos, t1, "gelo_brota", 1.0, 0.35)
+	E._ao_bater(main, pos, t1, "gelo_brota", 1.0, 0.35, true)
 	# --- raio: três de uma vez, em volta e no meio
 	for i in 3:
 		var onde: Vector3 = pos if i == 0 else M._no_chao(terreno, pos + Vector3(sin(giro + PI * i), 0, cos(giro + PI * i)) * r * 0.55)
@@ -310,4 +310,4 @@ static func conjuncao(main: Node, pos: Vector3, r: float, de_quem: Vector3, temp
 	K.aro(main, Transform3D(Basis.IDENTITY, pos + CIMA * 0.2), 0.6, r * 1.08, raio, {"atraso": t2, "pontas": "agulha", "largura": r * 0.3, "some": 0.35})
 	M.estilhacos(main, pos, r * 0.75, gelo, {"atraso": t2 + 0.02, "qtd": 26, "tam": 0.22, "vel": 7.5, "alto": 0.8})
 	M.faiscas(main, pos + CIMA * 0.5, r * 0.7, raio, {"atraso": t2, "qtd": 20, "cor_luz": raio["acento"]})
-	E._ao_bater(main, pos, t2, "raio_cai", 1.0, 0.6)
+	E._ao_bater(main, pos, t2, "raio_cai", -2.0, 0.6, true)
