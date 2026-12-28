@@ -145,10 +145,15 @@ func abrir(who) -> void:
 	elif bool(atual["feita"]):
 		txt = "Pedido de hoje cumprido! Amanhã tem outro."
 	else:
-		txt = "%s pede:\n%s\n\nRecompensa: %s. Vale até o próximo amanhecer." % [atual["quem"], fala(), Game.cost_str(recompensa())]
+		txt = "%s\nPedido de %s. Vale até o próximo amanhecer." % [fala(), atual["quem"]]
+		var ficha := {"titulo": texto(), "tipo": "Pedido de %s" % atual["quem"]}
 		if atual["tipo"] == "entregar":
 			var custo := {String(atual["alvo"]): int(atual["qtd"])}
-			ops.append(main._opt("Entregar %s" % Game.cost_str(custo), Game.can_pay(custo), entregar.bind(who), Color(1.0, 0.85, 0.6), main.icone_de(custo)))
+			var entrega := "Entregar %s" % Game.cost_str(custo)
+			ops.append(main._cartao(entrega, Game.can_pay(custo), entregar.bind(who), main.icone_de(custo), {"nome": entrega, "verbo": "Entregar", "custo": custo, "recebe": recompensa(), "ficha": ficha}))
+		else:
+			ficha["stats"] = [["Feito", int(atual["prog"]), null, false, " / %d" % int(atual["qtd"]), int(atual["qtd"])]]
+			ops.append(main._cartao(texto(), false, Callable(), "espada" if atual["tipo"] == "cacar" else "mapa", {"nome": texto(), "estado": "em andamento", "selo": "andamento", "recebe": recompensa(), "ficha": ficha}))
 	ops.append(main._opt("Fechar", true, Callable()))
 	main.menu.open("Quadro de Pedidos", txt, ops)
 

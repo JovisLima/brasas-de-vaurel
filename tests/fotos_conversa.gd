@@ -36,17 +36,14 @@ func ir(pos: Vector3, s: float = 1.2) -> void:
 	await espera(s)
 
 
-## Põe o foco (como o teclado ou o mouse) no botão `i` da lista aberta.
-func focar(i: int, s: float = 0.6) -> void:
-	var lista: Control = main.menu.list
-	var n := 0
-	for c in lista.get_children():
-		if c is Button:
-			if n == i:
-				c.grab_focus()
-				break
-			n += 1
-	await espera(s)
+## Põe o cursor (como o teclado ou o mouse) na opção que tem `trecho` no rótulo.
+func focar(trecho: String, s: float = 0.6) -> void:
+	for c in main.menu.list.get_children():
+		if c is Button and String(c.get_meta("rotulo", c.text)).contains(trecho):
+			c.grab_focus()
+			await espera(s)
+			return
+	push_error("fotos_conversa: não há opção com \"%s\"" % trecho)
 
 
 func _run() -> void:
@@ -69,52 +66,37 @@ func _run() -> void:
 	await ir(main.ivo.global_position + Vector3(0, 0, 2.0), 0.6)
 	main._talk(main.ivo)
 	await espera(0.5)
-	await focar(1)
+	await focar("Machado de Pedra")
 	if OS.get_cmdline_user_args().has("--medir"):
 		_medir(main.menu.conversa.janela, 0)
 	await foto("conversa_01_ivo_arma")
-	await focar(3)
+	await focar("Martelo-Brasa")
 	await foto("conversa_02_ivo_sem_material")
 	main.menu.close()
 	Game.stock["brasa"] = 25
 	main._talk(main.ivo)
 	await espera(0.4)
-	await focar(4)
+	await focar("Racha-Névoa")
 	await foto("conversa_03_ivo_rara_trancada")
-	var n_ivo := 0
-	for c in main.menu.list.get_children():
-		if c is Button:
-			n_ivo += 1
-	await focar(n_ivo - 2)
+	await focar("Melhorar a oficina")
 	await foto("conversa_04_ivo_oficina")
 	main.menu.close()
 	# Nena: armadura com comparação de vida e defesa
 	await ir(main.nena.global_position + Vector3(0, 0, 2.0), 0.6)
 	main._talk(main.nena)
 	await espera(0.5)
-	await focar(0)
+	await focar("Gibão de Lã")
 	await foto("conversa_05_nena_armadura")
-	await focar(1)
+	await focar("Couraça de Pedra")
 	await foto("conversa_06_nena_outra")
 	main.menu.close()
-	# NPC só de conversa e vigias
-	main._talk_pipa()
-	await espera(0.5)
-	await foto("conversa_07_pipa")
-	main.menu.close()
-	main._open_vigias()
-	await espera(0.5)
-	await focar(0)
-	await foto("conversa_08_vigias")
-	main.menu.close()
-	main._talk_voz()
-	await espera(0.5)
-	await foto("conversa_09_voz")
-	main.menu.close()
-	main._talk_ilda()
-	await espera(0.5)
-	await foto("conversa_10_ilda")
-	main.menu.close()
+	# quem só conversa, e o que sobe de nível
+	for tela in [["07_pipa", main._talk_pipa], ["08_vigias", main._open_vigias], ["09_voz", main._talk_voz], ["10_ilda", main._talk_ilda],
+			["11_sino", main._open_bell], ["12_muralha", main._open_muralha], ["13_tobias", main._open_caravan]]:
+		tela[1].call()
+		await espera(0.5)
+		await foto("conversa_" + tela[0])
+		main.menu.close()
 	get_tree().quit()
 
 

@@ -574,7 +574,7 @@ const JOY_NOMES := {
 }
 ## Teclas dos menus e das cenas, que não se trocam: [no teclado, no controle]. Servem para `tecla` e `com_teclas`.
 const TECLAS_FIXAS := {"ui_accept": ["Enter", "A"], "ui_cancel": ["Esc", "B"], "avancar": ["Espaço", "A"],
-	"escolher": ["Setas ou mouse", "Direcional"], "abas": ["Q e E", "LB e RB"], "clicar": ["Clique", "Aperte A"],
+	"escolher": ["Setas ou mouse", "Direcional"], "abas": ["Q e E", "LB e RB"], "rolar": ["PgUp e PgDn", "Analógico direito"], "clicar": ["Clique", "Aperte A"],
 	"qualquer": ["Clique ou aperte qualquer tecla", "Aperte qualquer botão"]}
 ## Nome dos botões do mouse nos avisos e no menu Controles (os números são do MouseButton da Godot).
 const MOUSE_NOMES := {MOUSE_BUTTON_LEFT: "Botão esquerdo", MOUSE_BUTTON_RIGHT: "Botão direito", MOUSE_BUTTON_MIDDLE: "Botão do meio",
@@ -1202,6 +1202,12 @@ func espacos_bau() -> int:
 		if int(stock[k]) > 0:
 			n += 1
 	return n
+
+
+## Nome de um material do estoque para um título ou rótulo ("Minério de ferro").
+func nome_material(k: String) -> String:
+	var n := String(NOMES_ESTOQUE.get(k, k))
+	return n.left(1).to_upper() + n.substr(1)
 
 
 func cost_str(cost: Dictionary) -> String:

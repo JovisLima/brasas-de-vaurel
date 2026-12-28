@@ -9,6 +9,9 @@ const NpcScript = preload("res://scripts/npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const VigiaScript = preload("res://scripts/vigia.gd")
+const VidaNpc = preload("res://scripts/vida_npc.gd")
+const CapaViva = preload("res://scripts/capa_viva.gd")
 
 ## Velocidade do giro (rad/s). 0 = parado.
 var giro := 0.45
@@ -257,6 +260,8 @@ func mostrar_npc(kind: String) -> void:
 	if kind == "vigias":
 		# o mesmo modelo que os vigias usam na vila (veterano, nível 2)
 		Tripo.personagem(pivo, "npc_vigia_veterano", 1.8)
+	elif kind.begins_with("ofc_"):  # os viajantes das estradas (encontros.gd)
+		Tripo.personagem(pivo, kind, 1.8)
 	else:
 		var npc := StaticBody3D.new()
 		npc.set_script(NpcScript)
@@ -282,6 +287,55 @@ func mostrar_npc(kind: String) -> void:
 	pivo.rotation.y = PI - 0.35
 	_enquadrar_busto()
 	_busto = 3  # as pernas de pau do Tobias só erguem o corpo no quadro seguinte
+
+
+## Um vigia de corpo inteiro, com o equipamento do nível `n` (1 a 3).
+func mostrar_vigia(n: int) -> void:
+	var chave := "vigia:%d" % n
+	if chave == _chave:
+		return
+	limpar()
+	_chave = chave
+	pivo = Node3D.new()
+	palco.add_child(pivo)
+	vigia(pivo, n)
+	pivo.rotation.y = PI - 0.45
+	camera.position = Vector3(0, 1.3, 4.7)
+	camera.look_at(Vector3(0, 1.12, 0))
+
+
+static func vigia(pai: Node3D, n: int) -> void:
+	var modelo := Tripo.personagem(pai, VigiaScript.MODELOS[clampi(n, 1, 3) - 1], 1.8)
+	Equipamento.arma(Equipamento.punho(modelo), VigiaScript.lanca_do_nivel(n))
+	VidaNpc.armar(modelo)
+	if n >= 3:
+		CapaViva.vestir_guarda(modelo)
+
+
+## Obras da vila pelo nome do modelo (o Sino, um trecho de muralha, a Serraria e a Pedreira lado a lado...).
+func mostrar_obras(arquivos: Array) -> void:
+	var chave := "obras:" + ",".join(arquivos)
+	if chave == _chave:
+		return
+	limpar()
+	_chave = chave
+	pivo = Node3D.new()
+	pivo.position = Vector3(0, 1.0, 0)
+	palco.add_child(pivo)
+	var largo := 2.1 / arquivos.size()
+	for i in arquivos.size():
+		var no := Node3D.new()
+		pivo.add_child(no)
+		obra(no, String(arquivos[i]))
+		_centrar(no, largo if arquivos.size() > 1 else 1.9)
+		no.position.x += (i - (arquivos.size() - 1) / 2.0) * largo
+	pivo.rotation.y = -0.45
+	camera.position = Vector3(0, 1.75, 4.4)
+	camera.look_at(Vector3(0, 1.0, 0))
+
+
+static func obra(pai: Node3D, arquivo: String) -> void:
+	Tripo.objeto(pai, arquivo, Vector3(0, 2.0, 0))
 
 
 func _enquadrar_busto() -> void:

@@ -215,6 +215,8 @@ func _run() -> void:
 		await wait(0.3)
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
+	var quadros: Array = main.menu.list.get_children().filter(func(b): return String(b.get_meta("forma", "")) == "quadro")
+	check(quadros.size() > 10 and quadros.all(func(b): return b.get_meta("opt").has("ficha") and b.get_meta("opt").has("imagem")) and main.menu.conversa.ficha.visible, "a loja chega em vitrine, com a foto e a ficha de cada arma")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
 	check(await ate(func(): return p.weapon_id == "machado_pedra", 20.0), "arma nova aparece na mão do convidado")
 	main.menu.close()
