@@ -6632,6 +6632,7 @@ func _aviso_para_rede(texto: String, grande: bool, duracao: float) -> void:
 # ---- convidado: menus que o anfitrião abre
 
 func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: bool) -> void:
+	fechar_telas()  # o inventário fica na frente dos menus e taparia a votação
 	var opcoes: Array = []
 	for i in dados.size():
 		var d: Array = dados[i]
@@ -6643,6 +6644,8 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 			o_rede.merge(d[5], true)
 		opcoes.append(o_rede)
 	hud.visible = true
+	if titulo == votacao.TITULO:
+		votacao.resta = 0.0 if fechavel else votacao.TEMPO  # a que se fecha é a do resultado
 	menu.open(titulo, texto, opcoes, fechavel)
 
 
