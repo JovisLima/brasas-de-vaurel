@@ -217,20 +217,17 @@ static func desintegrar(visual: Node3D, dur: float = 1.4, pal: Dictionary = {}) 
 static func _cinzas(raiz: Node, caixa: AABB, dur: float, pal: Dictionary = {}) -> void:
 	pal = M._com(_pal(), pal)
 	var negro: Color = pal["fumaca"]
-	var borda: Color = pal["borda"]
 	var k := clampf(maxf(caixa.size.x, caixa.size.z), 0.5, 4.0)
 	var centro := caixa.get_center()
 	var base := Vector3(centro.x, caixa.position.y, centro.z)
 	var ext := Vector3(caixa.size.x * 0.35, 0.05, caixa.size.z * 0.35)
 	var emissores: Array[CPUParticles3D] = []
-	# fumaça negra + faíscas roxas/âmbar nascendo na altura do corte e subindo 2–3 m (≤ 40 vivas)
-	emissores.append(VfxCamadas.emissor(raiz, "fumaca", false, 0.35 * k, VfxCamadas.n(16), 1.3))
-	emissores.append(VfxCamadas.emissor(raiz, "faisca", true, 0.1 * k, VfxCamadas.n(22), 1.1))
-	emissores[0].color_initial_ramp = VfxCamadas.sorteio([Color(negro, 0.7), Color(borda, 0.55)], [0.75, 0.25])
-	emissores[0].color_ramp = VfxCamadas.rampa(1.0, true)
-	emissores[0].scale_amount_curve = VfxCamadas.curva(0.6, 1.5)
-	emissores[1].color_initial_ramp = VfxCamadas.sorteio([pal["energia"], pal["acento"]], [0.88, 0.12])
-	emissores[1].color_ramp = VfxCamadas.rampa(0.55)
+	# tufos negros e fagulhas da cor da magia nascendo na altura do corte e subindo 2–3 m (≤ 40 vivos)
+	var basico = load("res://scripts/vfx_basico.gd")
+	emissores.append(basico.nuvem_sempre(negro.lerp(pal["energia"], 0.24), 16, 1.6, 0.3 * k, 1.1, 0.4, 0.75))
+	emissores.append(basico.fagulhas_sempre(pal["energia"], 20, 0.2, clampf(0.55 * k, 0.5, 1.3), 1.2, 1.1))
+	for e in emissores:
+		raiz.add_child(e)
 	for e in emissores:
 		e.one_shot = false
 		e.explosiveness = 0.0
@@ -249,7 +246,7 @@ static func _cinzas(raiz: Node, caixa: AABB, dur: float, pal: Dictionary = {}) -
 		tw.tween_interval(1.5)
 		tw.tween_callback(e.queue_free)
 	# sombra de cinzas no chão, some ~1 s depois do corpo
-	Efeitos.chao(raiz, base, "brilho", k * 0.6, dur + 1.0, Color(negro, 0.6), false, 0.5, 0.0, 0.5)
+	M.clarao(raiz, base, k * 0.75, pal, {"dura": dur + 0.6, "escurece": 0.95, "tinge": 0.25, "brilho": 0.0, "luz": 0.0})
 
 
 # ---------------------------------------------------------------- ajudantes

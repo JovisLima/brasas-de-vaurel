@@ -11,6 +11,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 const ESPECIES := {
 	"brasalisco": {
@@ -297,7 +298,7 @@ func _poder(p, delta: float) -> void:
 		_poder_cd = CAVAR_TEMPO
 		if main.drops != null and not main.masmorra.dentro(global_position):
 			main.drops.largar(CAVAR_ACHADOS[randi() % CAVAR_ACHADOS.size()], 1, global_position)
-			Fx.burst(global_position + Vector3(0, 0.3, 0), Color(0.75, 0.65, 0.5), 10, 2.5, 0.08)
+			Bichos.cava(main, global_position, visual.global_basis.z)
 			if modelo != null and modelo.has_method("acao"):
 				modelo.acao("atacar")
 		return
@@ -310,7 +311,7 @@ func _poder(p, delta: float) -> void:
 		e.lento_fator = 0.6
 		pegou = true
 	if pegou:
-		Fx.burst(global_position + Vector3(0, 0.8, 0), Color(0.65, 0.95, 0.95), 14, 3.5, 0.08)
+		Bichos.fiapo(main, global_position, FIAPO_RAIO)
 
 
 func _ir(destino: Vector3, vel: float, delta: float) -> bool:
@@ -368,9 +369,9 @@ func _seguir(p, delta: float) -> void:
 	var d := Util.flat_dist(global_position, p.global_position)
 	if d > 30.0:
 		# ficou muito para trás: alcança o dono de uma vez
-		Fx.smoke(global_position + Vector3(0, 0.8, 0), 0.8)
+		Bichos.montaria_vai(main, global_position, especie, 0.8)
 		global_position = p.global_position - p.facing * 2.0
-		Fx.smoke(global_position + Vector3(0, 0.8, 0), 0.8)
+		Bichos.montaria_chega(main, global_position, especie, 0.9)
 		return
 	_seguindo = d > (SEGUIR_PARA if _seguindo else SEGUIR_COMECA)
 	_vel_segue = move_toward(_vel_segue, clampf((d - SEGUIR_PARA + 0.25) * SEGUIR_FORCA, 0.0, SEGUIR) if _seguindo else 0.0, SEGUIR_ACEL * delta)

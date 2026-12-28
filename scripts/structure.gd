@@ -6,6 +6,8 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
@@ -45,6 +47,7 @@ var prod_t := 0.0
 var placa: Label3D
 ## Nível em que os enfeites foram montados (para não repetir).
 var _nivel_visual := 0
+var _desde := Time.get_ticks_msec()  # quando nasceu ou mudou de nível
 ## Nível desta torre (cada torre sobe sozinha, com V perto dela).
 var nivel_torre := 1
 ## Torre-brasa do Tripo por nível (vil_torre_n1..n3.glb): largura e altura em metros (fundo segue a largura).
@@ -80,6 +83,8 @@ func bonus(chave: String) -> float:
 
 
 func _ready() -> void:
+	if Obra.em_jogo(main):
+		_mostrar_obra.call_deferred()  # quem ergueu ainda vai pôr no lugar
 	if kind == "armadilha":
 		_build_trap()
 		return
@@ -118,6 +123,64 @@ func _ready() -> void:
 	aplicar_nivel()
 	scale = Vector3(0.2, 0.2, 0.2)
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # sobe com as marteladas
+
+
+## A planta (meias medidas), a altura e a matéria desta obra, para os efeitos dela.
+func _medidas() -> Array:
+	var n := nivel()
+	if kind == "torre":
+		var t: Vector3 = TORRE_TAM[n - 1]
+		return [Vector2(t.x, t.z) * 0.5, t.y, "madeira" if n < 3 else "pedra"]
+	if kind == "muro":
+		var m: Vector3 = MuralhaScript.MURO_TAM[n - 1]
+		return [Vector2(1.2, m.z * 0.5), m.y, "madeira" if n < 2 else "pedra"]
+	return [Vector2(2.2, 1.6), 3.0, "madeira" if kind == "serraria" else "pedra"]
+
+
+## Obra nova na partida (a que vem do salvamento, ou para quem acabou de entrar, já está pronta).
+func _mostrar_obra() -> void:
+	if not is_inside_tree():
+		return
+	if kind == "armadilha" or kind == "laco":
+		Obra.arma(main, global_position, TRAP_RADIUS if kind == "armadilha" else LACO_RAIO, kind == "armadilha")
+		return
+	var m := _medidas()
+	Obra.ergue(main, global_position, m[0], m[1], global_rotation.y, m[2])
+
+
+## Subiu de nível. `_desde`: a que acabou de nascer já com um nível a mais só mostra que nasceu.
+func _mostrar_melhora() -> void:
+	if Time.get_ticks_msec() - _desde < 1000 or not Obra.em_jogo(main):
+		return
+	_desde = Time.get_ticks_msec()
+	var m := _medidas()
+	Obra.melhora(main, global_position, m[0], m[1], global_rotation.y)
+
+
+## Vida que voltou (main._consertar_torre; no convidado, pela lista das construções).
+func mostrar_conserto() -> void:
+	if Time.get_ticks_msec() - _desde > 1000 and Obra.em_jogo(main):
+		var m := _medidas()
+		Obra.conserta(main, global_position, m[0], m[1], global_rotation.y, m[2])
+
+
+## Levou um golpe de `de` (null no convidado, que só vê a vida cair).
+func mostrar_golpe(de = null) -> void:
+	Util.flash(body_mesh, base_color)
+	if not Obra.em_jogo(main):
+		return
+	var m := _medidas()
+	var onde: Vector3 = (de as Node3D).global_position if de != null and is_instance_valid(de) else Vector3.INF
+	Obra.apanha(main, self, onde, m[2], minf(m[0].x, m[0].y), minf(1.2, m[1] * 0.4))
+
+
+## Veio abaixo: chamado antes de a obra sair do mundo.
+func mostrar_queda(de = null) -> void:
+	if kind == "armadilha" or kind == "laco" or not Obra.em_jogo(main):
+		return
+	var m := _medidas()
+	var onde: Vector3 = (de as Node3D).global_position if de != null and is_instance_valid(de) else Vector3.INF
+	Obra.cai(main, global_position, m[0], m[1], global_rotation.y, m[2], kind == "torre" and flame != null and flame.visible, onde)
 
 
 ## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa. A terra batida embaixo é de
@@ -184,9 +247,12 @@ func aplicar_nivel() -> void:
 		placa.text = "%s  ·  +%d %s" % [pd["nome"], qtd_produzida(), pd["recurso"]]
 	if kind == "torre" or kind == "muro":
 		_montar_modelo(n)
+	var subiu := _nivel_visual < n
 	while _nivel_visual < n:
 		_nivel_visual += 1
 		_enfeitar(_nivel_visual)
+	if subiu and kind != "muro":  # os muros sobem com a muralha, e a luz dela já corre a vila (main._set_muralha)
+		_mostrar_melhora()
 
 
 ## Troca o modelo do Tripo da torre ou do muro quando o nível muda.
@@ -316,6 +382,7 @@ func _laco_process() -> void:
 			Fx.float_text(e.global_position + Vector3(0, 2.0, 0), "Preso!", Color(0.95, 0.8, 0.5))
 			health = 0.0
 			Fx.play("pano", 0.0, 0.1)
+			Inimigos.laco_aperta(main, global_position, LACO_RAIO)
 			remove_from_group("traps")
 			var tw := spikes.create_tween()
 			tw.tween_property(spikes, "scale", Vector3(0.3, 1.0, 0.3), 0.15)
@@ -352,8 +419,7 @@ func _trap_process(delta: float) -> void:
 
 ## Os espinhos sobem e descem (e o anel do Mestre das Engenhocas).
 func mostrar_disparo(alcance: float) -> void:
-	if alcance > TRAP_RADIUS:
-		Util.ring(main, global_position, Color(0.75, 0.75, 0.78), alcance)
+	Inimigos.espinhos_sobem(main, global_position, maxf(alcance, TRAP_RADIUS), alcance > TRAP_RADIUS)
 	var tw := spikes.create_tween()
 	tw.tween_property(spikes, "position:y", 0.0, 0.05)
 	tw.tween_property(spikes, "position:y", -0.3, 0.4)
@@ -408,13 +474,7 @@ func _shoot(target: Node3D) -> void:
 
 ## A bola de fogo da torre (convidado: só ela, sem dano). Some por conta própria: a torre pode cair no meio do voo.
 static func desenhar_tiro(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_chegar := Callable()) -> void:
-	var bolt := Util.mesh(raiz, Util.sphere(0.15), Color(0.3, 0.27, 0.25)) if fria else Util.mesh(raiz, Util.sphere(0.2), Color(1.0, 0.55, 0.2), Vector3.ZERO, 4.0)
-	bolt.global_position = de
-	var tw := bolt.create_tween()
-	tw.tween_property(bolt, "global_position", ate, 0.18)
-	if ao_chegar.is_valid():
-		tw.tween_callback(ao_chegar)
-	tw.tween_callback(bolt.queue_free)
+	Inimigos.tiro_torre(raiz, de, ate, fria, ao_chegar)
 
 
 func _bolt_hit(target) -> void:
@@ -440,15 +500,17 @@ func mostrar_apagada(sim: bool) -> void:
 	flame.visible = not sim
 	flame_light.visible = not sim and not brasa_fria
 	if sim:
-		Fx.smoke(global_position + Vector3(0, topo, 0), 0.6)
+		Inimigos.torre_apaga(main, global_position + Vector3(0, topo, 0))
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health <= 0.0:
 		return
 	health -= amount * (main.protecao_da_obra(self) if main != null else 1.0)
-	Util.flash(body_mesh, base_color)
-	if health <= 0.0:
+	if health > 0.0:
+		mostrar_golpe(_from)
+	else:
+		mostrar_queda(_from)
 		remove_from_group("village")
 		remove_from_group("structures")
 		queue_free()

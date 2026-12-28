@@ -37,6 +37,12 @@ vec4 em_volta(vec2 uv, float r, float passo, vec2 rep) {
 	return textureLod(ruidos, uv, clamp(log2(max(l, 1.0)), 0.0, 7.0));
 }
 
+// Quanto da peça se vê a esta distância da câmera: a que passa rente à lente (cena do sino, câmera baixa) se desfaz em vez de
+// cobrir a tela. `na_vista` = VERTEX do fragment. No jogo a câmera fica a mais de 12 m e nada muda.
+float longe_da_lente(vec3 na_vista) {
+	return smoothstep(1.5, 7.0, -na_vista.z);
+}
+
 // 0→1 rápido e freando.
 float sai(float k) {
 	float q = 1.0 - clamp(k, 0.0, 1.0);

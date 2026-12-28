@@ -104,9 +104,12 @@ const MarcosScript = preload("res://scripts/marcos.gd")
 const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
 const CarregandoScript = preload("res://scripts/carregando.gd")
+const AqueceVfx = preload("res://scripts/vfx_mundo/aquece.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
@@ -527,6 +530,9 @@ var boss_texto := ""
 var boss_info := {}
 var _foto_anterior := {}
 var ultima_foto_lenta := {}
+## Convidado: a próxima foto lenta traz de uma vez a vila que já estava de pé (acabou de entrar, ou o sino tocou depois de o
+## anfitrião retomar um salvamento). Até lá nada do que aparece é obra nova (Obra.em_jogo).
+var esperando_vila := false
 
 
 func _ready() -> void:
@@ -897,7 +903,9 @@ func _ready() -> void:
 		Rede.chamar_todos(semente, ProgressaoScript.partida_id)
 	if not Game.partida.is_empty():
 		_enter_preparo()  # o sino toca quando a sala inteira estiver no mundo (ver _esperar_sala)
-	_carregou(0.96)
+	_carregou(0.96, "", 0.97)
+	if carregando != null:
+		AqueceVfx.tudo(carregando, player.global_position, _andou)
 	var movimento := MovimentoScript.new()
 	movimento.name = "MovimentoMenus"
 	add_child(movimento)
@@ -1737,20 +1745,9 @@ const ROCHAS_POCO := {
 
 func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	var y := altura(centro)
-	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
-	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
-	# agora é uma mancha escura fosca que se desfaz no chão)
-	Util.moldar(Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y, 0)), relevo.altura_malha)
-	for i in 3:
-		var veu := MeshInstance3D.new()
-		var q := PlaneMesh.new()
-		q.size = Vector2.ONE * (11.0 - i * 2.6)
-		veu.mesh = q
-		veu.material_override = _mat_veu_poco()
-		veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
-		veu.rotation.y = i * 0.9
-		_no_relevo.add_child(veu)
+	for m in EnemyScript.Inimigos.poco(_no_relevo, centro + Vector3(0, y, 0)):
+		if not m in _nevoas_pintadas:
+			_nevoas_pintadas.append(m)
 	# cada bioma cerca o poço com a rocha dele (antes eram as mesmas colunas listradas nos quatro)
 	var pecas: Array = ROCHAS_POCO.get(bioma, [[ROCHA, 1.0, 1.0]])
 	var rochas := {}
@@ -1769,31 +1766,6 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 		rochas[peca[0]][0].append(t)
 	for m in rochas:
 		Modelos.multi(_no_relevo, m, rochas[m][0], rochas[m][1], int(TRIPO_TRIS.get(m, 900)))
-
-
-var _veu_poco: StandardMaterial3D
-
-
-func _mat_veu_poco() -> StandardMaterial3D:
-	if _veu_poco != null:
-		return _veu_poco
-	var tex := GradientTexture2D.new()
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	var g := Gradient.new()
-	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
-	g.set_color(0, Color(0.56, 0.56, 0.64, 0.24))
-	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
-	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.13))
-	tex.gradient = g
-	_veu_poco = StandardMaterial3D.new()
-	_veu_poco.albedo_texture = tex
-	# com luz: de noite escurece junto com o resto, em vez de brilhar
-	_veu_poco.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-	_veu_poco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_veu_poco.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	return _veu_poco
 
 
 ## Tudo que já nasce na altura certa do relevo fica aqui (o assentamento não mexe).
@@ -2994,7 +2966,7 @@ func _spawn_elite():
 		pos = -pos
 	pos.y = 0.3
 	var e = _make_enemy("bruto_elite", pos)
-	Fx.smoke(pos + Vector3(0, 1.0, 0), 2.0)
+	e.Inimigos.surge(e)
 	return e
 
 
@@ -3239,9 +3211,9 @@ func _spawn_enemy(as_colossus: bool) -> void:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
 	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
-	_make_enemy(_wave_kind(), pos)
-	if rng.randf() < 0.35:
-		Fx.smoke(pos + Vector3(0, 0.6, 0), 0.8)
+	var e = _make_enemy(_wave_kind(), pos)
+	rng.randf()  # era o sorteio da fumaça: continua aqui para a mesma semente dar a mesma partida (Desafio da Semana)
+	e.Inimigos.surge(e)
 
 
 ## `variante`: elemento da variante ("" = o colosso de sempre); "?" = a que o tempo de hoje traz.
@@ -3274,7 +3246,7 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 		e.max_health *= fator_coop(ate3, COLOSSO_COOP_GRANDE)
 	e.health = e.max_health
 	colossus = e
-	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
+	e.Inimigos.colosso_chega(self, e.global_position, e.VfxColossos.paleta(e.kind_fx()))
 	if kind == "silencio":
 		_silence(true)
 
@@ -3484,6 +3456,7 @@ func receber_bencao(id: String, faltam: Array = []) -> void:
 	var b: Dictionary = Game.BENCAOS[id]
 	var texto := "Bênção do Sino: %s\n%s" % [b["nome"], b["desc"]]
 	Fx.play("sino", 0.0, 0.0)
+	bell.mostrar_bencao()
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
 	hud.show_message(texto, 5.0)
@@ -3545,7 +3518,7 @@ func _pegar_arma(who, d) -> void:
 		return
 	who.equipar(id)
 	Fx.play("forja")
-	Fx.burst(d.global_position + Vector3(0, 1.0, 0), Equipamento.COR_RARIDADE["lendario"], 20, 5.0, 0.1, 0.6)
+	Festa.lendaria(self, d.global_position, Equipamento.COR_RARIDADE.get(String(w.get("raridade", "lendario")), Equipamento.COR_RARIDADE["lendario"]))
 	hud.toast("Você pegou: %s. %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
 	d.queue_free()
 
@@ -3690,7 +3663,6 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	s.global_position = pos
 	s.rotation.y = PlantaVila.giro_produtora(kind) if produtora else Util.yaw_for(facing)
 	Fx.play("construir")
-	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	if not is_free:
 		diario.anotar(who, "obras", 1)
 	return true
@@ -3902,7 +3874,6 @@ func interact(who) -> void:
 		var found: String = st.open_chest(who)
 		if found != "":
 			Fx.play("bau")
-			Fx.burst(st.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.4), 14, 3.5, 0.1)
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
@@ -4228,11 +4199,16 @@ func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 
 
 func set_oficina(dono: String, n: int) -> void:
-	oficinas[dono] = clampi(n, 1, Game.OFICINAS[dono].size())
+	n = clampi(n, 1, Game.OFICINAS[dono].size())
+	var subiu: bool = n > int(oficinas[dono])
+	oficinas[dono] = n
 	var npc = ivo if dono == "ivo" else nena
 	npc.set_oficina(oficinas[dono])
 	if dono == "ivo":
 		forge.set_oficina(oficinas[dono])
+	if subiu and Obra.em_jogo(self):
+		var obra: Node3D = forge if dono == "ivo" else nena
+		Obra.melhora(self, obra.global_position, Vector2(2.1, 1.7), 3.2 if dono == "ivo" else 2.2, obra.global_rotation.y)
 
 
 # ---------------------------------------------------------------- treino dos vigias
@@ -4278,7 +4254,7 @@ func _treinar_vigia(v) -> void:
 		return
 	v.set_nivel(int(v.nivel) + 1)
 	Fx.play("construir")
-	Fx.burst(v.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.45), 16, 3.5, 0.12)
+	Festa.treino(self, v)
 	hud.toast("%s agora é %s." % [v.nome, prox["nome"]])
 
 
@@ -4411,7 +4387,6 @@ func melhorar(who) -> void:
 		hud.toast("Esta torre agora é %s." % prox["nome"])
 	Fx.play("construir")
 	Fx.shake(0.15)
-	Fx.burst(n.global_position + Vector3(0, 2.0, 0), Color(1.0, 0.75, 0.4), 22, 4.5, 0.14, 0.6)
 
 
 ## Altar dos Ofícios: a classe se escolhe no lobby e não muda durante a partida. Aqui se vê o nível e se abre a
@@ -4721,7 +4696,6 @@ func levantar_caido(quem, alvo) -> void:
 	alvo.levantar()
 	diario.anotar(quem, "salvos", 1)
 	Fx.play("sal")
-	Fx.burst(alvo.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 22, 3.5, 0.1)
 	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
 
 
@@ -6152,12 +6126,23 @@ func lugar_base_torre(dir: Vector3, sinal: float) -> Vector3:
 
 ## Trechos da muralha (os portões sobem cada um sozinho, com V).
 func _set_muralha(n: int) -> void:
-	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
+	n = clampi(n, 1, Game.MURALHA.size())
+	var subiu := n > muralha_nivel
+	muralha_nivel = n
+	if subiu:
+		_luz_na_muralha()
 	for m in get_tree().get_nodes_in_group("muralha"):
 		if not m.portao:
 			# o trecho que tombou com a portaria só volta de pé junto com ela
 			m.set_level(muralha_nivel, not m.tombado)
 	_niveis_nas_obras()
+
+
+## A luz do sino corre a muralha toda e fecha a volta no trecho mais perto do jogador: ela subiu de nível ou foi consertada.
+func _luz_na_muralha(conserto: bool = false) -> void:
+	if Obra.em_jogo(self):
+		var p: Vector3 = player.global_position if is_instance_valid(player) else Vector3.BACK
+		Obra.volta_na_muralha(self, Vector3.ZERO, MURO_RAIO, MuralhaScript.MURO_TAM[muralha_nivel - 1].y, atan2(p.z, p.x), conserto)
 
 
 ## Põe todas as torres no nível `n` (testes e salvamentos antigos). No jogo, cada torre sobe com V.
@@ -6276,7 +6261,7 @@ func _consertar_torre(s) -> void:
 		return
 	s.health = s.max_health
 	Fx.play("construir")
-	Fx.burst(s.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.75, 0.4), 16, 3.5, 0.12, 0.5)
+	s.mostrar_conserto()
 	hud.toast("Torre consertada.")
 
 
@@ -6295,6 +6280,7 @@ func _repair_muralha() -> void:
 		return
 	for m in get_tree().get_nodes_in_group("muralha"):
 		m.reerguer()
+	_luz_na_muralha(true)
 	Fx.play("construir")
 	hud.toast("Muralha consertada.")
 
@@ -6426,6 +6412,7 @@ func _badalar(depois: Callable = Callable(), nova: bool = false) -> void:
 
 ## Convidado: o anfitrião tocou o sino. O dia vem junto: a foto com ele ainda não chegou, e a partida pode ser retomada.
 func receber_badalada(dia: int, noite: bool, nova: bool) -> void:
+	esperando_vila = true
 	preparo = false
 	day = dia
 	is_night = noite
@@ -6456,6 +6443,7 @@ func _entrar_como_convidado() -> void:
 	hud.ganhos.zerar({})
 	# sem isto o convidado lia a montaria do anfitrião (velocidade e altura da sela) e não achava a dele no E
 	player.peer_id = Rede.meu_id()
+	esperando_vila = true
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
 	Rede.fim_da_espera(1)
@@ -6928,7 +6916,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 			hud.show_message("Você entrou na partida!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
-		Util.flash(bell.body_mesh, bell.base_color)
+		bell.mostrar_golpe(null, bell.health - float(sino[0]))
+	elif float(sino[0]) > bell.health + 40.0 and int(sino[2]) == bell.level:
+		bell.mostrar_cura()
 	bell.health = float(sino[0])
 	bell.max_health = float(sino[1])
 	if int(sino[2]) != bell.level or int(f["frag"]) != Game.fragments:
@@ -7147,6 +7137,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 				e.Combate.apagar_preparo(e.body_mesh)
 				if e._tw_preparo != null and e._tw_preparo.is_valid():
 					e._tw_preparo.kill()  # interrompido no meio: sem isto o encolhimento terminava depois e ele ficava achatado
+				e.Inimigos.garra(e, true)
 				e.visual.create_tween().tween_property(e.visual, "scale", Vector3.ONE, 0.08)
 		e.set_meta("atacando", atacando)
 	for id in inimigos_rede.keys():
@@ -7157,7 +7148,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
 					if not e.is_colossus:
-						Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 1.0)
+						e.Inimigos.fim(e)
 				if e.has_meta("morte_profana") and not e.is_colossus:
 					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
 					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
@@ -7166,6 +7157,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 					e.VfxColossos.morte(e.visual, e.kind_fx(), self)
 				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)
+					e.Inimigos.desfaz(e)
 				e.queue_free()
 
 
@@ -7192,6 +7184,8 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			hud.toast("A névoa subiu e engoliu: %s." % ", ".join(eng))
 	var bc: Array = f.get("bencaos", [])
 	if bc != bencaos:
+		if bc.size() > bencaos.size():
+			bell.mostrar_bencao()
 		bencaos = bc.duplicate()
 		player.apply_loadout()
 	var tp := String(f.get("tempo", ""))
@@ -7223,8 +7217,16 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		set_produtoras(int(f.get("prd_n", 1)))
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
+	# trecho que voltou de uma vez, e agora nenhum estragado: o anfitrião consertou tudo. O Bento conserta aos poucos (vila_viva.gd)
+	var subiu := false
+	var inteira := true
 	for i in mini(trechos.size(), mur.size()):
+		var antes: float = trechos[i].health
 		trechos[i].aplicar_vida(float(mur[i]), primeira)
+		subiu = subiu or trechos[i].health - antes > trechos[i].max_health * 0.02
+		inteira = inteira and trechos[i].health >= trechos[i].max_health * 0.98
+	if subiu and inteira:
+		_luz_na_muralha(true)
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	var vig: Array = f["vig"]
 	for i in mini(vigias.size(), vig.size()):
@@ -7256,7 +7258,12 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			n.max_health = float(d[6])
 		if d.size() > 7 and n.kind == "torre":
 			n.mostrar_apagada(bool(d[7]))
-		n.health = float(d[4]))
+		var vida := float(d[4])
+		if vida < n.health - 0.5 - incendios.perda_por_foto(n):
+			n.mostrar_golpe()
+		elif n.kind == "torre" and vida > n.health + 20.0:
+			n.mostrar_conserto()
+		n.health = vida)
 	var recs := get_tree().get_nodes_in_group("recursos")
 	var rec: Array = f["rec"]
 	for i in mini(recs.size(), rec.size()):
@@ -7270,6 +7277,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	_aplicar_lista(ancoras_rede, f["anc"], _criar_ancora, func(n, d: Array): n.health = float(d[2]))
 	contract_done = f["contrato"]
 	blessing_day = int(f["bencao"])
+	esperando_vila = false
 
 
 func _criar_estrutura(d: Array) -> Node3D:
@@ -7316,5 +7324,7 @@ func _aplicar_lista(tabela: Dictionary, lista: Array, criar: Callable, atualizar
 	for id in tabela.keys():
 		if not vistos.has(id):
 			if is_instance_valid(tabela[id]):
+				if tabela[id].has_method("mostrar_queda"):
+					tabela[id].mostrar_queda()
 				tabela[id].queue_free()
 			tabela.erase(id)

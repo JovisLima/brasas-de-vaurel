@@ -467,7 +467,8 @@ static func poeira(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: D
 ## Pedaços da matéria do golpe: sobem rápido, freiam no ar, caem devagar, quicam e somem.
 ## op: "qtd" (14), "tam" (raio·0,13), "vel" (5,5·√raio m/s), "dir" (Vector3: puxa a chuva para um lado), "alto" (1: mais
 ##   para cima), "vida" (1,8), "g_sobe" (26), "g_cai" (13), "forma" ("lasca", "cristal", "espinho", "caco"; "gota" para lodo e água),
-##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`).
+##   "chao" (y do chão, para o que se solta no alto; sem isso cai até `pos`), "plano" (true: cai até a altura de `pos` e não
+##   até o relevo: superfície da água, telhado).
 static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -479,7 +480,7 @@ static func estilhacos(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, o
 	var gs := float(op.get("g_sobe", 26.0))
 	var gc := float(op.get("g_cai", 13.0))
 	var vida := float(op.get("vida", 1.8))
-	var terreno := Efeitos._terreno(raiz) if _segue(raiz, pos) or op.has("chao") else null
+	var terreno := Efeitos._terreno(raiz) if not op.get("plano", false) and (_segue(raiz, pos) or op.has("chao")) else null
 	var piso := float(op.get("chao", pos.y))
 	var forma := String(op.get("forma", "lasca"))
 	var tres := forma in ["lasca", "cristal", "espinho", "caco"]  # as que têm três malhas
@@ -834,7 +835,7 @@ static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 
 ## Letras de sino gravadas no chão em faixas, até `raio` m: acendem quando o som passa por elas e esfriam.
 ## op: "vel" (20 m/s), "dura" (1,2 s), "rumo" + "meio_ang" (só uma fatia), "letra" (0,09 do raio, até 1 m), "torto" (0; 1 = sino
-##   rachado), "faixas" (Vector3, frações do raio).
+##   rachado), "faixas" (Vector3, frações do raio), "frente" (1; 0 = sem a onda clara que corre, só as letras).
 static func friso(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -849,6 +850,7 @@ static func friso(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: Di
 	m.set_shader_parameter("meio_ang", float(op.get("meio_ang", PI)))
 	m.set_shader_parameter("letra", float(op.get("letra", clampf(raio * 0.1, 0.35, 1.05))))
 	m.set_shader_parameter("torto", float(op.get("torto", 0.0)))
+	m.set_shader_parameter("luz_frente", float(op.get("frente", 1.0)))
 	if op.has("faixas"):
 		m.set_shader_parameter("faixas", op["faixas"])
 	m.set_shader_parameter("semente", randf())

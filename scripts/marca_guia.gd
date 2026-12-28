@@ -3,6 +3,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const COR := Color(1.0, 0.5, 0.1)
 ## Altura da ponta da seta acima do alvo: a padrão e a das coisas altas (por grupo ou nó).
 const ALTO := 2.3
@@ -17,18 +18,8 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	# cor chapada (sem luz nem brilho, que de dia estourava em branco), com um contorno escuro por fora
-	for parte in [[0.46, 0.8, Color(0.16, 0.07, 0.02), BaseMaterial3D.CULL_FRONT], [0.36, 0.62, COR, BaseMaterial3D.CULL_BACK]]:
-		var cone := MeshInstance3D.new()
-		cone.mesh = Util.cyl(parte[0], 0.0, parte[1], 12)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = parte[2]
-		mat.cull_mode = parte[3]
-		cone.material_override = mat
-		cone.position.y = 0.4
-		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(cone)
+	# divisas de luz que descem para o alvo, com a tinta escura por fora: lê de dia e de noite sem estourar
+	Festa.sinal(self, 0.4, 1.35, COR)
 	visible = false
 
 
@@ -61,8 +52,7 @@ func _process(delta: float) -> void:
 		visible = false
 		return
 	visible = Util.flat_dist(alvo.global_position, main.player.global_position) > PERTO
-	global_position = alvo.global_position + Vector3(0, _altura() + 0.18 * sin(_t * 4.0), 0)
-	rotation.y = _t * 1.5
+	global_position = alvo.global_position + Vector3(0, _altura() + 0.1 * sin(_t * 2.4), 0)
 
 
 ## Chamado pelo minimapa.

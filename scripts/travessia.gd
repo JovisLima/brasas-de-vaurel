@@ -12,6 +12,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 ## Quanto a Pedra-Portal pode virar para os lados (radianos): a câmera olha do sul e o portal tem de aparecer.
 const PORTAL_GIRO := 0.55
@@ -257,9 +258,17 @@ func atravessar(who, id: String, ida: bool) -> void:
 	var c: Dictionary = ilhas[id]
 	var destino: Node3D = c["cais_i"] if ida else c["cais_c"]
 	Fx.play_em("agua", who.global_position, -6.0)
-	Fx.burst(who.global_position + Vector3(0, 0.3, 0), Color(0.7, 0.85, 0.95), 14, 3.0)
+	_remada(c["cais_c"] if ida else c["cais_i"])
 	_teleportar(who, destino.global_position + destino.get_meta("terra") * 3.0 + Vector3(0, 0.6, 0))
-	Fx.burst(destino.global_position + Vector3(0, 0.3, 0), Color(0.7, 0.85, 0.95), 14, 3.0)
+	# a câmera ainda está do outro lado: o respingo da chegada espera por ela
+	get_tree().create_timer(0.15).timeout.connect(_remada.bind(destino))
+
+
+## A balsa bate na água, ao lado do cais.
+func _remada(cais: Node3D) -> void:
+	if is_instance_valid(cais):
+		var p := cais.to_global(Vector3(2.7, 0, -6.4))
+		Agua.respingo(main, Vector3(p.x, RelevoScript.MAR_NIVEL, p.z), 2.0)
 
 
 func teleportar_portal(who, id: String, ida: bool) -> void:

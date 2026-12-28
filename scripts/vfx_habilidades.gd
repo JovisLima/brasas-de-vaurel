@@ -19,6 +19,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const Combos = preload("res://scripts/combos.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
 const Util = preload("res://scripts/util.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const Fichas = preload("res://scripts/armas/fichas.gd")
 
 const CIMA := Vector3.UP
@@ -298,7 +299,7 @@ static func _mare_lodo(e: Efeito) -> void:
 	K.mare(e.main, e.pos, 0.8, r, 0.75, 2.0, e.pal, M._com(lama, {"some": 0.55}))
 	K.mare(e.main, e.pos, 0.6, r * 0.6, 0.7, 1.1, e.pal, M._com(lama, {"some": 0.45, "atraso": 0.22}))
 	_respinga(e.main, e.pal, e.pos, 2.1, 3.2, {"dupla": true, "dura": 0.6})
-	Efeitos.chao(e.main, e.pos, "lodo", r * 0.95, 2.6, Color(0.6, 0.66, 0.5, 0.95), false, 0.25)
+	M.poca(e.main, e.pos, r * 0.95, e.pal, {"vida": 2.9, "abre": 0.65, "seca": 1.2, "bolhas": 0.85, "calor": 0.0})
 	M.estilhacos(e.main, e.pos, r * 0.35, e.pal, {"qtd": 24, "tam": 0.24, "vel": 8.0})
 	for i in 8:
 		var d := Vector3.FORWARD.rotated(CIMA, TAU * i / 8.0 + 0.3)
@@ -917,7 +918,7 @@ static func _cura(e: Efeito) -> void:
 
 
 static func _brilho_cura(e: Efeito) -> void:
-	_cura_em(e.main, _jogador(e), 0.0)
+	Festa.cura(e.main, _jogador(e))
 
 
 # ---------------------------------------------------------------- peças

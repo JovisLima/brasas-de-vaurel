@@ -24,9 +24,14 @@ varying vec3 v_m;
 
 const float VOLTA = 6.28318;
 
+// Meio lado do quadro, em raios: no círculo pequeno a luz do risco precisa de mais folga, senão sai cortada em linha reta.
+float folga() {
+	return max(1.1, 1.0 + 0.26 / raio);
+}
+
 void vertex() {
 	vec3 no = MODEL_MATRIX[3].xyz;
-	VERTEX = vec3(VERTEX.x, 0.0, VERTEX.z) * raio * 1.1;
+	VERTEX = vec3(VERTEX.x, 0.0, VERTEX.z) * raio * folga();
 	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y = chao_em(m.xz, no.y) - no.y + 0.07;
 	v_m = m;
@@ -120,7 +125,7 @@ float desenha(vec2 p, vec2 q, float r, float a, float par, float passo) {
 }
 
 void fragment() {
-	vec2 p = (UV * 2.0 - 1.0) * 1.1;
+	vec2 p = (UV * 2.0 - 1.0) * folga();
 	// círculo pequeno é o de 2,4 m encolhido: com o grão do tamanho do chão, o risco dele viraria um borrão
 	float miudo = max(1.0, 2.4 / raio);
 	vec2 onde = v_m.xz * miudo;
@@ -171,8 +176,10 @@ void fragment() {
 	}
 	float dentro = smoothstep(1.02, 0.96, r);
 	float luz = linha * giz * vivo;
-	float halo = exp(-d / (larg * 3.2)) * 0.5 * vivo;
-	float escuro = (1.0 - smoothstep(larg, larg * 4.0 + 0.08, d)) * 0.5 * vivo;
+	// luz e tinta de fora morrem antes da beira do quadro
+	float beira = 1.0 - smoothstep(1.0, folga() - 0.035, r);
+	float halo = exp(-d / (larg * 3.2)) * 0.5 * vivo * beira;
+	float escuro = (1.0 - smoothstep(larg, larg * 4.0 + 0.08, d)) * 0.5 * vivo * beira;
 	float tinta = enche * dentro * cheio * (0.35 + 0.65 * smoothstep(0.35, 1.0, r)) * (0.7 + 0.6 * grao) + onda * dentro * cheio * 0.45;
 	if (desenho == 1) {
 		// rede de luz no fundo da água

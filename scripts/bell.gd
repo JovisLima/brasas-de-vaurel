@@ -9,6 +9,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
 const VfxCamadas = preload("res://scripts/vfx_camadas.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -28,6 +29,7 @@ var modelo: Node3D
 ## Peças que mostram o nível do sino (braseiros, estandartes, coroa de brasa).
 var enfeites: Node3D
 var _nivel_visual := 1
+var _refeito := false  # o reforjo já foi mostrado
 ## O bronze separado da armação, só enquanto balança (ver badalar).
 var _eixo: Node3D
 var _balanco: Tween
@@ -112,13 +114,42 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	elif int(get_meta("dobre_ate", 0)) > Time.get_ticks_msec():
 		amount *= 0.7
 	health = maxf(health - amount, 0.0)
-	piscar()
+	mostrar_golpe(_from, amount)
 	glow.light_energy = 0.6 + 1.6 * health / max_health
 	if health <= 0.0:
 		destroyed.emit()
 
 
+## O bronze levou um golpe de `de` (null no convidado, que só vê a vida cair). `quanto`: o dano, para o tamanho.
+func mostrar_golpe(de = null, quanto: float = 20.0) -> void:
+	piscar()
+	if not Obra.em_jogo(get_parent()):
+		return
+	var onde: Vector3 = (de as Node3D).global_position if de != null and is_instance_valid(de) else Vector3.INF
+	Obra.apanha_sino(get_parent(), self, onde, 0.7 + quanto / 60.0)
+
+
+## Onde está o bronze, em metros acima do pé do sino: [boca, alto].
+func _bronze() -> Array:
+	var b: Array = BRONZE[clampi(level, 1, BRONZE.size()) - 1]
+	return [BASE_ALTURA + float(b[0]), BASE_ALTURA + float(b[1])]
+
+
+func mostrar_cura() -> void:
+	if Obra.em_jogo(get_parent()):
+		Obra.cura_sino(get_parent(), global_position, _bronze()[0], _bronze()[1])
+
+
+## A bênção da noite foi escolhida (main.receber_bencao; no convidado, pela foto).
+func mostrar_bencao() -> void:
+	if Obra.em_jogo(get_parent()):
+		Obra.bencao(get_parent(), global_position, BASE_ALTURA + float(ALTURA_NIVEL[clampi(level, 1, ALTURA_NIVEL.size()) - 1]))
+
+
 func heal(amount: float) -> void:
+	# a bênção Sino Vivo cura um fio por quadro: isso não se mostra
+	if amount >= 40.0 and health < max_health * 0.97:
+		mostrar_cura()
 	health = minf(max_health, health + amount)
 	glow.light_energy = 0.6 + 1.6 * health / max_health
 
@@ -158,6 +189,7 @@ func reforge() -> void:
 	glow.omni_range = 18.0
 	_refresh_label()
 	_brilho_reforjado()
+	_mostrar_reforjo()
 
 
 ## Sobe o sino de nível, se houver material. Retorna true se deu certo.
@@ -187,8 +219,21 @@ func upgrade(custo: Dictionary = {}) -> bool:
 func mostrar_nivel() -> void:
 	_nivel_visual = level
 	if modelo == null or int(modelo.get_meta("nivel", 0)) != level:
+		var subiu := modelo != null and int(modelo.get_meta("nivel", 0)) < level
 		_montar_modelo()
+		if subiu and Obra.em_jogo(get_parent()):
+			Obra.nivel_sino(get_parent(), global_position, _bronze()[0], _bronze()[1])
 	_brilho_reforjado()
+	_mostrar_reforjo()
+
+
+## Os quatro fragmentos se juntam no bronze: uma vez só, e não ao retomar uma partida em que isso já aconteceu.
+func _mostrar_reforjo() -> void:
+	if _refeito or Game.fragments < 4:
+		return
+	_refeito = true
+	if Obra.em_jogo(get_parent()):
+		Obra.nivel_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], true)
 
 
 func _montar_modelo() -> void:
@@ -214,6 +259,8 @@ const BALANCO_S := 7.0
 ## Quando o badalo bate: na ponta do primeiro balanço, e outra vez, mais fraco, na ponta seguinte.
 const BATIDA_S := VAIVEM_S * 0.25
 const COR_BADALADA := Color(1.0, 0.66, 0.3)
+## Por nível: onde começa a boca e onde acaba a coroa do bronze, em metros no modelo (os mesmos cortes de _e_bronze).
+const BRONZE := [[1.0, 3.92], [2.16, 5.3], [0.98, 4.05]]
 ## Nível -> [malha da armação, malha do bronze].
 static var _partes := {}
 
@@ -229,14 +276,7 @@ func _soar(forca: float) -> void:
 	Fx.play("sino", lerpf(-14.0, 5.0, forca), 0.0, 0.82)
 	Fx.shake(0.32 * forca)
 	piscar(COR_BADALADA, 0.3 * forca, 0.9)
-	var mundo := get_parent()
-	var alto := Vector3(0, BASE_ALTURA + ALTURA_NIVEL[clampi(level, 1, 3) - 1] * 0.5, 0)
-	VfxCamadas.aneis(mundo, global_position, 15.0 * forca + 2.0, [Color(COR_BADALADA, 0.75), Color(1.0, 0.86, 0.55, 0.6)], 3 if forca > 0.5 else 1, 0.17, "anel_choque", 1.0)
-	VfxCamadas.onda_ar(mundo, global_position + alto, 11.0 * forca + 2.0, Color(1.0, 0.78, 0.45, 0.5 * forca), 0.8)
-	VfxCamadas.luz(self, alto + Vector3(0, 0, 1.6), COR_BADALADA, 3.0 * forca, 18.0, 1.1)
-	if forca > 0.5:
-		var pontos := VfxCamadas.temporario(mundo, global_position + Vector3(0, BASE_ALTURA + 0.4, 0), "FaiscasDoSino", 2.5)
-		VfxCamadas.faiscas_rasantes(pontos, Vector3.ZERO, 3.2, 0.16, 46, 1.2, [COR_BADALADA, Color(1.0, 0.86, 0.5), Color(1.0, 0.45, 0.15)], [3.0, 2.0, 2.0])
+	Obra.badalada(get_parent(), global_position, _bronze()[0], _bronze()[1], forca)
 
 
 func _balancar() -> void:
@@ -399,7 +439,7 @@ func _physics_process(delta: float) -> void:
 		pulse_cd = OLHAR
 		return
 	pulse_cd = PULSE_INTERVAL
-	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
+	Obra.pulso(get_parent(), global_position, PULSE_RADIUS)
 	if Rede.host():
 		Rede.a_todos(&"efeito", ["pulso_sino", global_position, [PULSE_RADIUS]])
 	for e in targets:

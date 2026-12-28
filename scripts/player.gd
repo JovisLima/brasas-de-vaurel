@@ -24,6 +24,7 @@ const Tiro = preload("res://scripts/tiro.gd")
 const Mago = preload("res://scripts/mago.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const EstadosElementais = preload("res://scripts/estados_elementais.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const ALTURA := 1.85
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 
@@ -1415,7 +1416,7 @@ func set_montado(sim: bool) -> void:
 func cair_da_sela() -> void:
 	var de_lado := facing.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
 	velocity = de_lado * 7.0 + Vector3(0, 3.0, 0)
-	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.6)
+	Festa.tombo(main, global_position, 1.5)
 	_mov("queda")
 
 
@@ -1438,7 +1439,7 @@ func rolar(direcao: Vector3) -> void:
 	facing = dash_dir
 	_cancelar_golpe()
 	Fx.play("golpe", -4.0, 0.0)
-	Fx.smoke(global_position + Vector3(0, 0.2, 0), 0.4)
+	Festa.rola(main, global_position, dash_dir)
 	_comecar_cambalhota()
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, "rolar", [])
@@ -3124,6 +3125,7 @@ func levantar() -> void:
 			corpo.morto = false
 	collision_layer = 0 if remoto else 1
 	velocity = Vector3.ZERO
+	Festa.levanta(main, self)
 	if not remoto:
 		main.hud.toast("Um aliado te levantou!")
 
@@ -3152,6 +3154,7 @@ func cair_morto() -> void:
 		corpo.morrer()
 	else:
 		Modelos.tocar(modelo, "death", 0.05)
+	Festa.caiu(main, self)
 	_mostrar_armas(false)
 	_mostrar_escudo(false)
 	collision_layer = 0
@@ -3194,6 +3197,7 @@ func _respawn() -> void:
 	males.clear()
 	empurrao = Vector3.ZERO
 	ir_para(spawn_point)
+	Festa.chegada(main, spawn_point)
 
 
 ## Depois de um teleporte (renascer, voltar da Fenda, salvamento) o ponto pode ter ficado abaixo do

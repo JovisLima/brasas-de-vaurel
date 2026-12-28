@@ -8,6 +8,7 @@ extends Node
 
 const Tema = preload("res://scripts/tema.gd")
 const Util = preload("res://scripts/util.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## "forca": quanto o bicho puxa; "zona": meia largura da faixa boa (0–1); "tempo": segundos na faixa para
 ## encher a confiança; "empina": intervalo entre empinadas (s); "vel": quanto ele corre pelo lugar (m/s).
@@ -158,11 +159,11 @@ func _sinal(qual: String) -> void:
 			Fx.entrada.vibrar(0.3)
 		"acalmou":
 			Fx.play("sal", -4.0)
-			Fx.burst(bicho.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.85, 0.5), 10, 2.5, 0.08)
+			Bichos.acalma(bicho, bicho.global_position + Vector3(0, 1.35, 0), 1.0)
 		"tranco":
 			Fx.play("golpe", -4.0)
 			Fx.shake(0.2)
-			Fx.smoke(bicho.global_position + Vector3(0, 0.2, 0), 0.6)
+			Bichos.tranco(main, bicho.global_position)
 	_painel.sinal(qual)
 
 

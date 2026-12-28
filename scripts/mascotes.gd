@@ -7,12 +7,13 @@
 extends Node
 
 const MascoteCorpo = preload("res://scripts/mascote_corpo.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## Chance de cada jogador ganhar o mascote quando o colosso cai (o Silêncio é ainda mais raro).
 const CHANCE := 0.03
 const CHANCE_SILENCIO := 0.015
 ## "voa": altura do voo em metros (sem isso, anda no chão); "deita": o corpo acompanha a ladeira (quatro patas ou mais);
-## "rastro": o que se solta dele (ver RASTROS em mascote_corpo.gd), na cor "brilho"; "luz": cor da luz da noite, se não
+## "rastro": o que se solta dele (Bichos.rastro), na cor "brilho"; "luz": cor da luz da noite, se não
 ## for a do "brilho".
 const MASCOTES := {
 	"carapacu": {"nome": "Carapacinho", "desc": "Um caranguejo encouraçado de gelo, com uma torre em ruínas nas costas.",
@@ -74,7 +75,7 @@ func ganhar(id: String) -> bool:
 		main.player.mascote = id
 		main.hud.show_message("Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas." % [_nome_colosso(id), MASCOTES[id]["nome"], MASCOTES[id]["desc"]], 8.0)
 		Fx.play("sino", -2.0, 0.0)
-		Fx.burst(main.player.global_position + Vector3(0, 1.5, 0), MASCOTES[id]["brilho"], 30, 5.0, 0.12, 0.8)
+		Bichos.mascote(main, main.player.global_position + Vector3(0, 2.0, 0), MASCOTES[id]["brilho"])
 	return true
 
 
