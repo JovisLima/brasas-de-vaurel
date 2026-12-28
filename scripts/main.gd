@@ -2138,7 +2138,9 @@ func _decorate() -> void:
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
 		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), giro, 6000)
-		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		# no meio da Ruína do Sino Velho está o sino caído (_build_ruins): a fogueira fica na frente dele, não dentro
+		var onde := Vector3(0, 0, 3.2) if r["nome"] == "Ruína do Sino Velho" else Vector3(-1.0, 0, -1.0)
+		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + onde)
 		Fx.fogo(fogueira, Vector3(0, 0.2, 0), 1.2, true, 7.0)
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
