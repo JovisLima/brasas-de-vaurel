@@ -20,6 +20,7 @@ extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
 const Solido = preload("res://scripts/acampamento_solido.gd")
+const ChaoScript = preload("res://scripts/chao.gd")
 const SHADER := "res://shaders/camp_fort_painterly.gdshader"
 const ATLAS_COR := "res://assets/texturas/acampamento_forte/acf_cor.jpg"
 const ATLAS_NORMAL := "res://assets/texturas/acampamento_forte/acf_normal.jpg"
@@ -48,26 +49,37 @@ const LONGE_GRANDE := 240.0
 const LONGE_MIUDO := 90.0
 
 static var _mat: ShaderMaterial = null
+static var _cor: Texture2D = null
+static var _normal: Texture2D = null
 static var _tex_terra: Texture2D = null
 static var _tex_trilha: Texture2D = null
+
+
+## Lê o atlas uma vez só e com mipmaps: sem eles a casca e a lona saíam granuladas e chiavam com a câmera andando.
+static func _ler_atlas() -> void:
+	if _cor == null:
+		_cor = ChaoScript.com_mipmaps(ATLAS_COR)
+		_normal = ChaoScript.com_mipmaps(ATLAS_NORMAL)
 
 
 ## Material único de todas as peças do forte.
 static func material() -> ShaderMaterial:
 	if _mat == null:
+		_ler_atlas()
 		_mat = ShaderMaterial.new()
 		_mat.shader = load(SHADER)
-		_mat.set_shader_parameter("atlas_cor", load(ATLAS_COR))
-		_mat.set_shader_parameter("atlas_normal", load(ATLAS_NORMAL))
+		_mat.set_shader_parameter("atlas_cor", _cor)
+		_mat.set_shader_parameter("atlas_normal", _normal)
 	return _mat
 
 
 ## Pinta com o atlas o material comum de uma peça acf_* posta fora do forte (Tripo.objeto): o arquivo dela traz só uma
 ## cor lisa de 4x4. O shader do forte não serve ali: suja e escurece o primeiro metro, e um banco de 40 cm sai preto.
 static func pintar(m: StandardMaterial3D) -> void:
-	m.albedo_texture = load(ATLAS_COR)
+	_ler_atlas()
+	m.albedo_texture = _cor
 	m.normal_enabled = true
-	m.normal_texture = load(ATLAS_NORMAL)
+	m.normal_texture = _normal
 	m.normal_scale = 0.8
 
 
