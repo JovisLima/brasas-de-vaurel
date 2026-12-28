@@ -682,15 +682,20 @@ func _assentar(sk: Skeleton3D, osso: String, antes: Dictionary, peso: float) -> 
 	sk.set_bone_pose_rotation(i, q)
 
 
+## Quanto a mão se afasta do peito no meio das emendas, nas armas largas: a guarda do espadão e as unhas da âncora raspavam nele.
+const FOLGA := {"montante": 0.9, "ancora": 0.9}
+
+
 ## Onde a mão está neste instante: do lugar que o golpe pede para a guarda (na volta) e a partir de onde ela estava na
 ## tela (no começo), contornando `centro` pela frente do corpo, do lado dela.
 func _caminho(pedida: Vector3, centro: Vector3, lado: String, guarda: Dictionary, frente: Vector3) -> Vector3:
 	var v := pedida - centro
 	var fora := frente + Vector3(0.6 if lado == "Left" else -0.6, 0.0, 0.0)
+	var folga := float(FOLGA.get(corpo.tipo, 0.0)) if lado == "Right" else 0.0
 	if _peso < 1.0:
-		v = _em_volta(v, (guarda["pega"] as Vector3) - centro, 1.0 - _peso, fora)
+		v = _em_volta(v, (guarda["pega"] as Vector3) - centro, 1.0 - _peso, fora) * (1.0 + folga * _peso * (1.0 - _peso))
 	if _falta > 0.0:
-		v = _em_volta(v, (_saiu[lado]["pega"] as Vector3) - centro, _falta, fora)
+		v = _em_volta(v, (_saiu[lado]["pega"] as Vector3) - centro, _falta, fora) * (1.0 + folga * _falta * (1.0 - _falta))
 	return centro + v
 
 
