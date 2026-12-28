@@ -2007,8 +2007,8 @@ msgstr "Weak alone, but it comes in packs. Fight near a wall or an ember tower a
 msgid "Rastejante"
 msgstr "Crawler"
 
-msgid "Pequeno, baixo e rápido como caranguejo de pedra. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás."
-msgstr "Small, low and fast like a rock crab. It runs along the trails ahead of the wave and bites the heels of whoever falls behind."
+msgid "Fumaça que se enfiou num pote de barro rachado e saiu andando em patinhas finas. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás."
+msgstr "Smoke that crammed itself into a cracked clay pot and walked off on thin little legs. It runs along the trails ahead of the wave and bites the heels of whoever falls behind."
 
 msgid "Morre com dois golpes, mas chega primeiro. Armadilhas (%s) nos portões da muralha cuidam deles antes de você."
 msgstr "Dies in two hits, but arrives first. Traps (%s) at the wall gates take care of them before you do."
@@ -2043,8 +2043,8 @@ msgstr "It takes a lot and hits hard, but it is slow. Fight as a group and use t
 msgid "Pavio Apagado"
 msgstr "Snuffed Wick"
 
-msgid "Encapuzado, com um apagador de vela na mão. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres."
-msgstr "Hooded, with a candle snuffer in hand. The Wicks come from the Order that wants the mist in the dark and don't care about people: they want to snuff out the towers."
+msgid "Encapuzado, e o capuz é um apagador de vela. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres."
+msgstr "Hooded, and the hood is a candle snuffer. The Wicks come from the Order that wants the mist in the dark and don't care about people: they want to snuff out the towers."
 
 msgid "As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo."
 msgstr "Towers can't see the Wick. Stand guard near them; a snuffed tower relights by itself after a while."
@@ -7209,8 +7209,8 @@ msgstr "It stops before spitting: roll aside and close the distance. Getting hit
 msgid "Sapinho-Badalo"
 msgstr "Bell Toadlet"
 
-msgid "Filhote do Sapo-Badalo, ainda sem sino na barriga. Coaxa no Charco do Lodo e cospe bolas de lodo que grudam nas botas."
-msgstr "Offspring of the Bell Toad, still without a bell in its belly. It croaks in the Mud Marsh and spits balls of mud that stick to your boots."
+msgid "Filhote do Sapo-Badalo, já com um sininho no papo. Coaxa no Charco do Lodo e cospe bolas de lodo que grudam nas botas."
+msgstr "Offspring of the Bell Toad, already with a little bell in its throat. It croaks in the Mud Marsh and spits balls of mud that stick to your boots."
 
 msgid "Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende."
 msgstr "It spits from afar and the mud slows you. The Marsh Cloak ignores the slow. Up close it barely defends itself."
