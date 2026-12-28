@@ -10,6 +10,9 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 ## Uma pata encostou no chão (rastros.gd: marca, poeira e som).
 signal pisou(onde: Vector3, qual: int)
 
+## Um golpe de corpo inteiro está tocando (inimigo_tripo.gd). Só pes_vivos.gd usa.
+var golpe := false
+
 ## Altura da ponta no clipe (m): acima da primeira é ele quem está levando a pata; abaixo da segunda ela pousou.
 const NO_AR := 0.17
 const POUSOU := 0.08

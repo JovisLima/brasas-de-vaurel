@@ -24,7 +24,7 @@ uniform float torre_y = 0.42;
 uniform vec4 inteira = vec4(0.0);  // o que segue como era em qualquer elemento (o sino): x e z do meio, raio, altura mínima
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
-uniform float olho_brando = 0.0;  // 1 = o que acende é grande (os carretéis do Tecelão): guarda a cor em vez de estourar em branco
+uniform float olho_brando = 0.0;  // 1 = o que acende é grande (os carretéis do Tecelão, a espiral do Eco): guarda a cor em vez de estourar em branco
 uniform vec3 est = vec3(0.0);   // fase, fúria, rachada
 uniform float brilho = 0.0;     // apanhou
 uniform float preparo = 0.0;    // vai bater

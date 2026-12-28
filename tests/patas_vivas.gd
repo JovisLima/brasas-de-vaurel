@@ -12,6 +12,7 @@ var palco
 var c
 var quem
 var falhas := 0
+var assenta := 1.4  # quanto ele leva, parado, para pôr todas as patas no lugar delas (s)
 var _antes := {}
 var _pior := {}
 var _conta := 0
@@ -139,9 +140,9 @@ func _rodar(so: Array) -> void:
 	await _novo()
 	await _passar(2.0)
 	c.stun_left = 3.2
-	await _passar(1.4)
+	await _passar(assenta)
 	_zerar()
-	await _passar(1.6)
+	await _passar(3.0 - assenta)
 	if _pior["passos"] > 0:
 		falhas += 1
 	_conferir("tonto (passos: 0)")

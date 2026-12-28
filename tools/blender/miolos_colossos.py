@@ -17,12 +17,12 @@ from mathutils.bvhtree import BVHTree
 
 # modelo, tamanho do bloco com que ele quebra (m no jogo) e altura dele no jogo
 QUEM = {
-    "eco": ("col_eco", 1.9),
+    "eco": ("col_eco", 1.5),
     "sentinela": ("che_sentinela", 2.2),
     "carapacu": ("col_carapacu", 1.5),
 }
-ALTURA = {"eco": 13.0, "sentinela": 12.0, "carapacu": 10.8}
-MAXIMO = 130
+ALTURA = {"eco": 13.8, "sentinela": 12.0, "carapacu": 10.8}
+MAXIMO = {"eco": 330, "sentinela": 130, "carapacu": 130}
 
 
 def ler_glb(caminho):
@@ -105,7 +105,7 @@ def pontos(quem):
     fica = []
     for folga in (0.95, 0.75, 0.6):
         for r, p, o in cand:
-            if len(fica) >= MAXIMO:
+            if len(fica) >= MAXIMO[quem]:
                 break
             if all(np.linalg.norm(p - q) * esc > folga * (r + s) for s, q, _o in fica):
                 fica.append((r, p, o))
