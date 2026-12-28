@@ -2,8 +2,10 @@
 ## companheiros (Cogumelo-Lanterna, Casquinha, Fiapo). Selvagem, passeia perto de casa. Domada, segue o
 ## dono; as montarias também podem ser montadas ("vel": quanto correm). Onde o cavaleiro senta: "sela" é a altura
 ## do quadril dele (uns 10 cm acima do couro, senão ele afunda), "sela_z" quanto vai para a frente do meio do
-## bicho e "pernas" onde o pé fica a partir da coxa (para fora, para baixo, para a frente). Conferir com
-## tests/fotos_sela.tscn, que mede quanto o corpo entra no bicho.
+## bicho e "pernas" onde o pé fica a partir da coxa (para fora, para baixo, para a frente). "rolo" é a carga amarrada
+## atrás da sela, em que a capa esbarra: altura e distância para trás a partir do quadril, meia largura e raio. Conferir com
+## tests/fotos_sela.tscn, que mede quanto o corpo entra no bicho. "bolsa" é quantos quadradinhos de material ela leva
+## (quanto mais rápida, menos leva) e "nivel" o nível na temporada em que o dono passa a montar e a usar a bolsa.
 ## Quem simula é o anfitrião (ou o jogo solo); o convidado só recebe posição, giro, dono e se está montado.
 extends Node3D
 
@@ -17,7 +19,7 @@ const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
-		"custo": {"sal": 4, "brasa": 2}, "sela": 1.09, "sela_z": 0.17, "pernas": Vector3(0.34, 0.42, 0.1), "vel": 1.5,
+		"custo": {"sal": 4, "brasa": 2}, "nivel": 5, "bolsa": 6, "sela": 1.09, "sela_z": 0.17, "pernas": Vector3(0.34, 0.42, 0.1), "rolo": Vector4(-0.22, 0.3, 0.2, 0.13), "vel": 1.5,
 		"desc": "Lagarto-de-brasa com o rabo em chama. Montado ({montar}), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
@@ -28,18 +30,20 @@ const ESPECIES := {
 	},
 	"corcel": {
 		"nome": "Corcel-Raiz", "montaria": true,
-		"custo": {"madeira": 12, "sal": 4}, "sela": 1.66, "sela_z": 0.1, "pernas": Vector3(0.3, 0.48, 0.12), "vel": 1.65,
+		"custo": {"escama": 4, "madeira": 12}, "nivel": 7, "bolsa": 8, "sela": 1.66, "sela_z": 0.1, "pernas": Vector3(0.3, 0.48, 0.12), "rolo": Vector4(-0.04, 0.36, 0.24, 0.12), "vel": 1.65,
 		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado ({montar}), é dos mais rápidos em terra firme.",
+		"de_chefe": "A escama de geada vem do Carapaçu, o colosso que sobe na noite 4.",
 	},
 	"tartaruga": {
 		"nome": "Cascudo", "montaria": true,
-		"custo": {"madeira": 6, "sal": 3}, "sela": 1.42, "sela_z": -0.05, "pernas": Vector3(0.46, 0.3, 0.2), "vel": 1.3, "casco": 0.6,
-		"desc": "Tartaruga de carga, calma e teimosa. Montado ({montar}), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
+		"custo": {"madeira": 6, "sal": 3}, "nivel": 3, "bolsa": 12, "sela": 1.42, "sela_z": -0.05, "pernas": Vector3(0.5, 0.46, 0.08), "rolo": Vector4(-0.12, 0.4, 0.33, 0.12), "vel": 1.3, "casco": 0.6,
+		"desc": "Tartaruga de carga, calma e teimosa. Montado ({montar}), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano e nenhuma outra leva tanta carga.",
 	},
 	"draco": {
 		"nome": "Draco-das-Chapadas", "montaria": true,
-		"custo": {"brasa": 12, "sal": 8}, "sela": 1.31, "sela_z": 0.2, "pernas": Vector3(0.2, 0.4, 0.2), "vel": 1.8,
+		"custo": {"fio": 4, "brasa": 12}, "nivel": 10, "bolsa": 4, "sela": 1.31, "sela_z": 0.2, "pernas": Vector3(0.2, 0.4, 0.2), "vel": 1.8,
 		"desc": "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar.",
+		"de_chefe": "O fio de brasa vem do Tecelão, o colosso que sobe na noite 8.",
 	},
 	"eremita": {
 		"nome": "Casquinha", "montaria": false,
@@ -178,7 +182,10 @@ func _process(delta: float) -> void:
 		return
 	var p = main.jogador_por_peer(dono)
 	if p == null or not is_instance_valid(p):
-		main.montarias.soltar(self, false)
+		if e_montaria():
+			main.montarias.recolher(self)
+		else:
+			main.montarias.soltar(self, false)
 		return
 	if montado:
 		if p.dead:

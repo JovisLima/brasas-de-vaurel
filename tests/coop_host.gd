@@ -180,6 +180,7 @@ func _run() -> void:
 	Game.add("peixe", 2)
 	main.pesca.cozinhar("caldo")
 	check(main.player.refeicao == "caldo" and c.refeicao == "caldo", "banquete vale para o anfitrião e o convidado")
+	main.montarias.livres[c.peer_id] = ["brasalisco"]  # o nível para montar é conferido no smoke
 	c.escudo_left = 120.0  # o convidado confere o ícone no HUD dele
 	check(await ate(func():
 		# sem monstros em volta do convidado: eles assustam o bicho e batem em quem está na sela
@@ -187,6 +188,7 @@ func _run() -> void:
 			if Util_dist(m.global_position, c.global_position) < 40.0:
 				m.queue_free()
 		return c.montado and main.montarias.de(c.peer_id, true) != null, 150.0), "convidado doma e monta um Brasalisco")
+	check(main.montarias.conta_de(c.peer_id)["ativa"] == "brasalisco" and Game.espacos_alforje(c) == 6, "a montaria do convidado entra na conta dele e abre a bolsa")
 	check(await ate(func(): return main.comunicacao.balao_de(c) != null and main.comunicacao.balao_de(c).text == "Vamos!", 20.0), "emote do convidado aparece no anfitrião")
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
 	main.comunicacao._espera = 0.0

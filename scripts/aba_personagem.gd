@@ -1,4 +1,4 @@
-## A aba Personagem: corpo, cabelo, rosto (bigode, barba, cicatrizes, pintura), adornos, roupa, enfeites, mascote, nome
+## A aba Personagem: corpo, cabelo, rosto (bigode, barba, cicatrizes, pintura), adornos, roupa, enfeites, mascote, montaria, nome
 ## e título. O que se escolhe aparece no personagem na
 ## hora e já fica na conta. Na conta nova ela é a criação do personagem, que só vale depois de confirmar.
 ## A aba Loja (aba_loja.gd) é esta mesma, só com os enfeites.
@@ -6,6 +6,8 @@ extends "res://scripts/aba.gd"
 
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Adornos = preload("res://scripts/adornos.gd")
+const Montarias = preload("res://scripts/montarias.gd")
+const Bicho = preload("res://scripts/bicho.gd")
 const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 
 const LARGURA := 540.0
@@ -20,6 +22,7 @@ const SECOES := {
 	"capa": ["Capa", "costas"],
 	"pintura": ["Pintura", "costas"],
 	"mascote": ["Mascote", "mascote"],
+	"montaria": ["Montaria", "inteiro"],
 	"nome": ["Nome", "inteiro"],
 }
 
@@ -155,6 +158,8 @@ func _refazer() -> void:
 			_secao_enfeite()
 		"mascote":
 			_secao_mascote()
+		"montaria":
+			_secao_montaria()
 		"nome":
 			_secao_nome()
 	_caber.call_deferred()
@@ -414,6 +419,30 @@ func _secao_mascote() -> void:
 		v.add_child(Pecas.texto(d["nome"], 18, Color(d["brilho"]).lerp(Color.WHITE, 0.4) if tenho else Tema.TEXTO_APAGADO, true, 600))
 		if d["desc"] != "":
 			v.add_child(Pecas.paragrafo(d["desc"] if tenho else _de_onde_vem(id), 14, Tema.TEXTO_SUAVE if tenho else Tema.TEXTO_APAGADO))
+		g.add_child(b)
+
+
+func _secao_montaria() -> void:
+	_corpo.add_child(Pecas.paragrafo("A montaria domada fica na sua conta e vai com você em toda temporada. Montar e usar a bolsa dela depende do seu nível na partida. As apagadas você ainda não domou: elas vivem nas regiões de fora.", 16))
+	var g := _grade(2)
+	var tem := Montarias.da_conta()
+	var atual := Montarias.ativa_da_conta()
+	var todas: Array = Bicho.ESPECIES.keys().filter(Montarias.especie_de_montaria)
+	todas.sort_custom(func(a, b): return Montarias.nivel_de(a) < Montarias.nivel_de(b))
+	for id in [""] + todas:
+		var tenho: bool = id == "" or tem.has(id)
+		var b := Pecas.botao_chato(Vector2(0, 92), func():
+			Save.account["montaria"] = id
+			_salvar(), id == atual)
+		b.disabled = not tenho
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := Pecas.coluna(0)
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		b.add_child(v)
+		v.add_child(Pecas.texto(Bicho.ESPECIES[id]["nome"] if id != "" else "Nenhuma (no estábulo)", 18, Tema.TEXTO if tenho else Tema.TEXTO_APAGADO, true, 600))
+		if id != "":
+			v.add_child(Pecas.paragrafo(Montarias.resumo(id), 14, Tema.TEXTO_SUAVE if tenho else Tema.TEXTO_APAGADO))
 		g.add_child(b)
 
 

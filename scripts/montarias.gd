@@ -1,7 +1,10 @@
 ## Pets e montarias (bicho.ESPECIES): vivem nas regiões de fora.
 ## Fale com um (F) e ofereça um petisco do estoque: companheiro já fica; montaria ainda tem de ser domada
-## na sela (doma.gd). Cada jogador tem no máximo uma montaria e um companheiro; F monta e desmonta.
-## O anfitrião decide; o convidado recebe a lista.
+## na sela (doma.gd). Cada jogador anda com uma montaria e um companheiro por vez; F monta e desmonta.
+## A montaria domada fica na conta (Save.account "montarias"; "montaria" = a que está com ele) e volta sozinha em toda
+## temporada; as outras descansam no estábulo. Montar e usar a bolsa dela (Game.alforjes) só a partir do nível da
+## espécie (bicho.ESPECIES "nivel") na temporada. O companheiro é só da temporada.
+## O anfitrião decide; o convidado recebe a lista, manda a conta dele ("montarias_conta") e guarda o que ganhou.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -22,11 +25,22 @@ const ALCANCE_CHAMADO := 30.0
 const DOMA_LIMITE := 120.0
 ## Com monstro a esta distância (m) a doma não começa: na sela o jogador não tem como se defender.
 const PERIGO := 12.0
+## Depois que alguém leva uma montaria do mapa, outra da mesma espécie aparece no lugar (s), para quem ainda não tem.
+const RENASCE := 180.0
 
 var main
 ## Convidado: bichos que chegam pela rede (id do anfitrião → nó).
 var rede := {}
 var _checar := 0.0
+## Anfitrião: a conta de cada convidado (peer → {"tem": [espécies], "ativa": espécie}). A de quem está neste computador
+## sai direto do Save.
+var contas := {}
+## Montarias que o jogador já usava numa temporada salva antes de existir o nível mínimo: nela, seguem liberadas.
+var livres := {}
+## Montarias que vão reaparecer no mapa: [espécie, lugar, quanto falta (s)].
+var _renascem: Array = []
+## peer → a montaria que ele ainda não pode montar (para avisar quando o nível chegar).
+var _esperando := {}
 
 
 func lista() -> Array:
@@ -84,6 +98,12 @@ func pernas_na_sela(peer: int) -> Vector3:
 	return BichoScript.ESPECIES[b.especie].get("pernas", Corpo.PERNAS_SELA) if b != null else Corpo.PERNAS_SELA
 
 
+## A carga que a sela dele leva atrás do cavaleiro (ver "rolo" em bicho.ESPECIES), para a capa cair por cima.
+func rolo_da_sela(peer: int) -> Vector4:
+	var b = debaixo_de(peer)
+	return BichoScript.ESPECIES[b.especie].get("rolo", Vector4.ZERO) if b != null else Vector4.ZERO
+
+
 ## Bicho do jogador `peer` (montaria ou companheiro), ou null.
 func de(peer: int, montaria: bool) -> Node3D:
 	for b in lista():
@@ -100,6 +120,195 @@ func debaixo_de(peer: int) -> Node3D:
 	return de(peer, true)
 
 
+# ---- conta, nível e bolsa
+
+static func especie_de_montaria(esp: String) -> bool:
+	return BichoScript.ESPECIES.has(esp) and bool(BichoScript.ESPECIES[esp]["montaria"])
+
+
+## As montarias guardadas na conta deste computador, sem repetir e sem nome desconhecido.
+static func da_conta() -> Array:
+	return _limpa(Save.account.get("montarias", []))
+
+
+## A que está com o jogador ("" = todas no estábulo).
+static func ativa_da_conta() -> String:
+	var a := String(Save.account.get("montaria", ""))
+	return a if da_conta().has(a) else ""
+
+
+static func _limpa(l: Array) -> Array:
+	var r: Array = []
+	for x in l:
+		if x is String and especie_de_montaria(x) and not r.has(x):
+			r.append(x)
+	return r
+
+
+## Guarda a montaria na conta deste computador, já como a que está com o jogador.
+func ganhar(esp: String) -> void:
+	if not especie_de_montaria(esp):
+		return
+	var l := da_conta()
+	if not l.has(esp):
+		l.append(esp)
+	Save.account["montarias"] = l
+	ativar(esp)
+
+
+## Troca qual montaria da conta está com o jogador ("" = nenhuma).
+func ativar(esp: String) -> void:
+	Save.account["montaria"] = esp if da_conta().has(esp) else ""
+	Save.save_account()
+
+
+## Anfitrião: o convidado `peer` disse o que tem na conta.
+func receber_conta(peer: int, tem: Array, ativa: String) -> void:
+	var l := _limpa(tem)
+	contas[peer] = {"tem": l, "ativa": ativa if l.has(ativa) else ""}
+
+
+func conta_de(peer: int) -> Dictionary:
+	if peer == Rede.meu_id():
+		return {"tem": da_conta(), "ativa": ativa_da_conta()}
+	return contas.get(peer, {"tem": [], "ativa": ""})
+
+
+## A montaria `esp` entra na conta de `who` e passa a ser a que está com ele.
+func _na_conta(who, esp: String) -> void:
+	if who.peer_id == Rede.meu_id():
+		ganhar(esp)
+		return
+	var c := conta_de(who.peer_id)
+	var tem: Array = c["tem"].duplicate()
+	if not tem.has(esp):
+		tem.append(esp)
+	contas[who.peer_id] = {"tem": tem, "ativa": esp}
+	if Rede.host():
+		Rede.sinal.rpc_id(who.peer_id, "montaria", who.peer_id, [esp])
+
+
+func _ativar_de(who, esp: String) -> void:
+	if who.peer_id == Rede.meu_id():
+		ativar(esp)
+		return
+	contas[who.peer_id] = {"tem": conta_de(who.peer_id)["tem"], "ativa": esp}
+	if Rede.host():
+		Rede.sinal.rpc_id(who.peer_id, "montaria_ativa", who.peer_id, [esp])
+
+
+static func nivel_de(esp: String) -> int:
+	return int(BichoScript.ESPECIES[esp].get("nivel", 1))
+
+
+static func espacos_de(esp: String) -> int:
+	return int(BichoScript.ESPECIES[esp].get("bolsa", 0))
+
+
+## `who` já pode montar (e usar a bolsa de) um bicho desta espécie nesta temporada?
+func pode_usar(who, esp: String) -> bool:
+	return who.nivel >= nivel_de(esp) or Array(livres.get(who.peer_id, [])).has(esp) or bool(Game.settings.get("tudo_liberado", false))
+
+
+## Avisa só o jogador `who` (o convidado recebe na tela dele).
+func _avisar(who, txt: String) -> void:
+	if who == main.player or main.ator_rede == who:
+		main.hud.toast(txt)
+	else:
+		main._como(who.peer_id, main.hud.toast.bind(txt))
+
+
+## A montaria `esp` da conta de `who` aparece ao lado dele.
+func chamar(who, esp: String) -> Node3D:
+	var b = criar(esp, who.global_position + Vector3(1.6, 0, 1.0))
+	b.dono = who.peer_id
+	Bichos.montaria_chega(main, b.global_position, esp)
+	_espacos(who)
+	return b
+
+
+## A montaria volta para o estábulo: sai do mapa, mas continua na conta.
+func recolher(b) -> void:
+	var p = main.jogador_por_peer(b.dono)
+	if b.montado and p != null and is_instance_valid(p):
+		desmontar(p)
+	b.dono = 0
+	b.remove_from_group("bichos")
+	Bichos.montaria_vai(main, b.global_position, b.especie)
+	b.queue_free()
+
+
+## `who` troca de montaria (`esp` da conta dele, ou "" = manda a de agora para o estábulo).
+func trocar(who, esp: String) -> void:
+	if who.dead or (esp != "" and not conta_de(who.peer_id)["tem"].has(esp)):
+		return
+	var b = debaixo_de(who.peer_id)
+	if b != null and b.domando != 0:
+		return
+	_ativar_de(who, esp)
+	if b != null:
+		if b.especie == esp:
+			return
+		recolher(b)
+	_sobra_da_bolsa(who, espacos_de(esp) if esp != "" and pode_usar(who, esp) else 0)
+	if esp == "":
+		_espacos(who)
+		main.hud.toast("Sua montaria foi descansar no estábulo. Chame de volta com {montar}.")
+		return
+	chamar(who, esp)
+	if pode_usar(who, esp):
+		main.hud.toast("%s veio! Aperte {montar} para montar." % BichoScript.ESPECIES[esp]["nome"])
+	else:
+		main.hud.toast(_falta_nivel(who, esp))
+
+
+## A bolsa nova tem menos quadradinhos: o que não coube na troca vai para o Baú da Vila, ou fica no chão se ele está longe dela.
+func _sobra_da_bolsa(who, espacos: int) -> void:
+	var na_vila: bool = main.bau_vila != null and Util.flat_dist(who.global_position, main.bau_vila.global_position) < main.MURO_RAIO
+	var sobra := Game.tirar_sobra_do_alforje(who, espacos)
+	if sobra.is_empty():
+		return
+	for k in sobra:
+		if na_vila:
+			Game.add(k, int(sobra[k]))
+		else:
+			main.drops.largar(k, int(sobra[k]), who.global_position)
+	_avisar(who, "O que não coube na bolsa da montaria foi para o Baú da Vila." if na_vila else "O que não coube na bolsa da montaria ficou no chão.")
+
+
+## Quantos quadradinhos a montaria de `who` dá agora.
+func _espacos(who) -> void:
+	var b = de(who.peer_id, true)
+	var n := espacos_de(b.especie) if b != null and pode_usar(who, b.especie) else 0
+	if n != Game.espacos_alforje(who):
+		Game.alforje_espacos[who.peer_id] = n
+		Game.stock_changed.emit()
+
+
+func _falta_nivel(who, esp: String) -> String:
+	return "Você monta no %s e usa a bolsa dele a partir do nível %d nesta temporada (está no %d)." % [BichoScript.ESPECIES[esp]["nome"], nivel_de(esp), who.nivel]
+
+
+## Uma linha com o que a montaria faz: quanto corre, quanto leva e a partir de que nível.
+static func resumo(esp: String) -> String:
+	var info: Dictionary = BichoScript.ESPECIES[esp]
+	return "+%d%% de velocidade  ·  bolsa de %d espaços  ·  nível %d" % [roundi((float(info["vel"]) - 1.0) * 100.0), espacos_de(esp), nivel_de(esp)]
+
+
+## Estábulo: escolher qual das montarias da conta fica com o jogador.
+func abrir_estabulo(who) -> void:
+	var c := conta_de(who.peer_id)
+	var b = de(who.peer_id, true)
+	var ops: Array = []
+	for esp in c["tem"]:
+		var aqui: bool = b != null and b.especie == esp
+		ops.append(main._opt("%s%s\n%s" % [BichoScript.ESPECIES[esp]["nome"], " (com você)" if aqui else "", resumo(esp)], not aqui, trocar.bind(who, esp)))
+	if b != null:
+		ops.append(main._opt("Mandar para o estábulo", true, trocar.bind(who, "")))
+	ops.append(main._opt("Fechar", true, Callable()))
+	main.menu.open("Suas montarias", "Elas ficam na sua conta, em todas as temporadas. Uma por vez anda com você.", ops)
+
+
 ## Tecla F perto de um bicho.
 func interagir(who, b) -> void:
 	var peer: int = who.peer_id
@@ -108,15 +317,29 @@ func interagir(who, b) -> void:
 		return
 	if b.selvagem():
 		var custo: Dictionary = info["custo"]
+		if b.e_montaria() and conta_de(peer)["tem"].has(b.especie):
+			var minha = de(peer, true)
+			var aqui: bool = minha != null and minha.especie == b.especie
+			main.menu.open(b.nome() + " selvagem", "%s\n\nVocê já tem um na sua conta. Deixe este para quem ainda não tem." % info["desc"], [
+				main._opt("Chamar o meu %s" % b.nome(), not aqui, trocar.bind(who, b.especie), Color(0.6, 1.0, 0.6)),
+				main._opt("Deixar em paz", true, Callable()),
+			])
+			return
 		var comeu: bool = b.petiscos.has(peer)
 		var txt := "%s\n\nOfereça um petisco (%s) para domá-lo." % [info["desc"], Game.cost_str(custo)]
 		if comeu:
 			txt = "%s\n\nEle já comeu o seu petisco: é só tentar de novo." % info["desc"]
 		if b.e_montaria():
+			txt += "\n\nDomado, ele fica na sua conta para sempre.\n%s" % resumo(b.especie)
+			if info.has("de_chefe") and not comeu:
+				txt += "\n" + String(info["de_chefe"])
+			if not pode_usar(who, b.especie):
+				txt += "\nPode domar agora: a sela e a bolsa se abrem quando você chegar ao nível %d." % nivel_de(b.especie)
+		if b.e_montaria():
 			txt += "\nEle vai corcovear: equilibre-se contra a seta e aperte {interact} quando ele empinar."
 		var antigo = de(peer, b.e_montaria())
 		if antigo != null:
-			txt += "\nSeu %s atual volta para a natureza." % antigo.nome()
+			txt += ("\nSeu %s vai descansar no estábulo." if b.e_montaria() else "\nSeu %s atual volta para a natureza.") % antigo.nome()
 		main.menu.open(b.nome() + " selvagem", txt, [
 			main._opt("Domar (já comeu)" if comeu else "Domar (%s)" % Game.cost_str(custo), comeu or Game.can_pay(custo), domar.bind(who, b), Color(0.6, 1.0, 0.6)),
 			main._opt("Deixar em paz", true, Callable()),
@@ -124,10 +347,16 @@ func interagir(who, b) -> void:
 	elif b.dono == peer:
 		var ops: Array = []
 		if b.e_montaria():
-			ops.append(main._opt("Desmontar" if b.montado else "Montar ({montar})", true, alternar.bind(who)))
-		ops.append(main._opt("Soltar na natureza", true, soltar.bind(b)))
+			ops.append(main._opt("Desmontar" if b.montado else "Montar ({montar})", b.montado or pode_usar(who, b.especie), alternar.bind(who)))
+			ops.append(main._opt("Trocar de montaria", true, abrir_estabulo.bind(who)))
+			ops.append(main._opt("Mandar para o estábulo", true, trocar.bind(who, "")))
+		else:
+			ops.append(main._opt("Soltar na natureza", true, soltar.bind(b)))
 		ops.append(main._opt("Fechar", true, Callable()))
-		main.menu.open(b.nome(), info["desc"], ops)
+		var texto := String(info["desc"])
+		if b.e_montaria():
+			texto += "\n\n" + (resumo(b.especie) if pode_usar(who, b.especie) else _falta_nivel(who, b.especie))
+		main.menu.open(b.nome(), texto, ops)
 
 
 ## Dá o petisco. Companheiro já fica com o jogador; montaria começa a doma.
@@ -184,16 +413,27 @@ func fim_da_doma(who, n: int, conseguiu: bool, b = null) -> void:
 
 func ficar_com(who, b) -> void:
 	var antigo = de(who.peer_id, b.e_montaria())
-	if antigo != null:
-		soltar(antigo)
+	if antigo != null and antigo != b:
+		if b.e_montaria():
+			recolher(antigo)
+		else:
+			soltar(antigo)
 	b.dono = who.peer_id
 	b.petiscos.clear()
 	Fx.play("bau")
 	Bichos.domou(main, b.global_position, b.especie)
-	if b.e_montaria():
-		main.hud.toast("O %s agora é seu! Aperte {montar} para montar e desmontar." % b.nome())
-	else:
+	if not b.e_montaria():
 		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome() if b.especie == "cogumelo" else "%s agora segue você!" % b.nome())
+		return
+	_renascem.append([b.especie, b.casa, RENASCE])
+	_na_conta(who, b.especie)
+	_sobra_da_bolsa(who, espacos_de(b.especie) if pode_usar(who, b.especie) else 0)
+	_espacos(who)
+	if pode_usar(who, b.especie):
+		main.hud.toast("O %s é seu para sempre! Aperte {montar} para montar e desmontar. A bolsa dele leva %d tipos de material." % [b.nome(), espacos_de(b.especie)], 5.0)
+		return
+	desmontar(who)
+	main.hud.toast("O %s é seu para sempre! %s" % [b.nome(), _falta_nivel(who, b.especie)], 6.0)
 
 
 func soltar(b, avisar: bool = true) -> void:
@@ -216,7 +456,10 @@ func alternar(who) -> void:
 		return
 	var b = de(who.peer_id, true)
 	if b == null:
-		main.hud.toast("Você não tem montaria. Dome uma nas regiões de fora.")
+		if conta_de(who.peer_id)["tem"].is_empty():
+			main.hud.toast("Você não tem montaria. Dome uma nas regiões de fora.")
+		else:
+			abrir_estabulo(who)
 		return
 	if b.montado:
 		desmontar(who)
@@ -227,6 +470,9 @@ func alternar(who) -> void:
 func montar(who) -> void:
 	var b = de(who.peer_id, true)
 	if b == null or b.montado or who.dead:
+		return
+	if not pode_usar(who, b.especie):
+		main.hud.toast(_falta_nivel(who, b.especie))
 		return
 	if Util.flat_dist(b.global_position, who.global_position) > ALCANCE_CHAMADO:
 		main.hud.toast("Seu %s está longe demais para ouvir o chamado." % b.nome())
@@ -253,12 +499,38 @@ func _process(delta: float) -> void:
 	_checar -= delta
 	if _checar > 0.0:
 		return
+	_cuidar(2.0 - _checar)
 	_checar = 2.0
 	# a névoa que sobe leva os bichos selvagens das regiões engolidas
 	for b in lista():
 		if b.selvagem() and b.domando == 0 and main.na_nevoa(b.casa):
 			Bichos.nevoa_leva(main, b.global_position)
 			b.queue_free()
+
+
+## De tempos em tempos: a montaria de cada um vem da conta, a bolsa dela se abre com o nível, e as levadas reaparecem.
+func _cuidar(passou: float) -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.dead or main.masmorra.dentro(p.global_position):
+			continue
+		var b = de(p.peer_id, true)
+		var ativa: String = conta_de(p.peer_id)["ativa"]
+		if b == null and ativa != "" and debaixo_de(p.peer_id) == null:
+			b = chamar(p, ativa)
+		_espacos(p)
+		if b == null:
+			continue
+		if not pode_usar(p, b.especie):
+			_esperando[p.peer_id] = b.especie
+		elif _esperando.get(p.peer_id, "") == b.especie:
+			_esperando.erase(p.peer_id)
+			_avisar(p, "Nível %d: agora você monta no %s ({montar}) e usa a bolsa dele!" % [p.nivel, b.nome()])
+	for r in _renascem.duplicate():
+		r[2] -= passou
+		if r[2] <= 0.0:
+			_renascem.erase(r)
+			if not main.na_nevoa(r[1]):
+				criar(r[0], Vector3(r[1].x, main.altura(r[1]), r[1].z)).casa = r[1]
 
 
 # ---- rede
@@ -270,22 +542,46 @@ func foto() -> Array:
 	return l
 
 
-## Temporada salva: os bichos do anfitrião (ou solo) voltam com ele, sem domar de novo.
-func para_salvar() -> Array:
-	return lista().filter(func(b): return b.dono == 1).map(func(b): return b.especie)
+## Temporada salva: o companheiro volta com o dono, sem domar de novo. A montaria vem da conta.
+func para_salvar(peer: int = 1) -> Array:
+	return lista().filter(func(b): return b.dono == peer and not b.e_montaria()).map(func(b): return b.especie)
 
 
+## Montaria nesta lista só vem de salvamento antigo, de antes de ela ficar na conta: entra na conta de `p` agora e
+## continua liberada nesta temporada, mesmo abaixo do nível.
 func carregar_salvos(especies: Array, p = null) -> void:
 	if p == null:
 		p = main.player
 	for esp in especies:
 		if not BichoScript.ESPECIES.has(esp):
 			continue
+		if especie_de_montaria(esp):
+			livres[p.peer_id] = Array(livres.get(p.peer_id, [])) + [esp]
+			_na_conta(p, esp)
+			var atual = de(p.peer_id, true)
+			if atual == null or atual.especie != esp:
+				if atual != null:
+					recolher(atual)
+				chamar(p, esp)
+			continue
 		# um dos selvagens vira o dele, para o mapa não ganhar bicho a mais
-		var livres := lista().filter(func(b): return b.especie == esp and b.selvagem())
-		var b = livres[0] if not livres.is_empty() else criar(esp, p.global_position)
+		var soltos := lista().filter(func(b): return b.especie == esp and b.selvagem())
+		var b = soltos[0] if not soltos.is_empty() else criar(esp, p.global_position)
 		b.dono = p.peer_id
 		b.global_position = p.global_position + Vector3(1.6, 0, 1.0)
+
+
+## O jogador `peer` saiu da partida: a montaria vai com ele, o companheiro volta a ser selvagem.
+func saiu(peer: int) -> void:
+	for b in lista():
+		if b.dono == peer:
+			if b.e_montaria():
+				recolher(b)
+			else:
+				soltar(b, false)
+	contas.erase(peer)
+	livres.erase(peer)
+	_esperando.erase(peer)
 
 
 func aplicar_rede(l: Array) -> void:
