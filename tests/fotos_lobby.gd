@@ -36,7 +36,7 @@ func _abrir(conta: Dictionary, temporada: Dictionary = {}) -> void:
 		cena.queue_free()
 		await get_tree().process_frame
 	Rede.sair()
-	for k in ["personagem", "feitos", "classes", "classes_vistas", "lascas", "compras", "capa", "pintura", "cor", "mascotes", "mascote", "conquistas", "titulo", "nome", "xp_conta", "bagagem"]:
+	for k in ["personagem", "feitos", "classes", "classes_vistas", "lascas", "compras", "capa", "pintura", "cor", "mascotes", "mascote", "montarias", "montaria", "conquistas", "titulo", "nome", "xp_conta", "bagagem"]:
 		Save.account.erase(k)
 	Save.account.merge(conta, true)
 	Save.save_account()
@@ -70,7 +70,7 @@ func conta_pronta() -> Dictionary:
 		"nome": "Nilo", "oficio": "baluarte", "xp_conta": 5200, "lascas": 64, "melhor_noite": 9, "temporadas": 4, "vitorias": 1,
 		"personagem": {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": "barba_01"},
 		"feitos": {"colossos": 1, "sal": 86, "abates": 214, "fendas": 1, "pedidos": 5, "noites": 9}, "classes": ["fundidor"],
-		"compras": ["capa_la"], "capa": "capa_la", "mascotes": ["carapacu"], "mascote": "carapacu", "conquistas": ["vitoria", "noite10"], "titulo": "vitoria",
+		"compras": ["capa_la"], "capa": "capa_la", "mascotes": ["carapacu"], "mascote": "carapacu", "montarias": ["tartaruga", "corcel"], "montaria": "corcel", "conquistas": ["vitoria", "noite10"], "titulo": "vitoria",
 	}
 
 
@@ -137,7 +137,7 @@ func _rodar() -> void:
 	cena.tela.ir_para("personagem")
 	await espera(1.4)
 	await foto("11_personagem")
-	for s in ["cabelo", "roupa", "mascote", "nome"]:
+	for s in ["cabelo", "roupa", "mascote", "montaria", "nome"]:
 		cena.tela.paginas["personagem"].ir(s)
 		await espera(1.2)
 		await foto("12_personagem_" + s)

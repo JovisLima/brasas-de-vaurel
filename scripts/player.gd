@@ -134,6 +134,8 @@ const ROLL_CD := 0.9
 ## Vezes SPEED: 9 m/s. Com a freada no fim, o rolamento anda uns 4 m (andava 8,6: o usuário achou longe
 ## demais em 22/12) e acaba junto com a animação (Corpo.CLIPE_ROLA_DUR). Medir: tests/pes_calcamento.tscn.
 const ROLL_SPEED := 1.8
+## Com a mochila no peso máximo, o rolamento vai esta fração menos longe.
+const PESO_ROLA_DIST := 0.15
 ## Golpe carregado: segure o ataque; ao soltar depois de CARGA_MIN segundos sai um golpe largo e forte.
 const CARGA_MIN := 0.75
 const CARGA_DANO := Combos.CARGA_DANO
@@ -220,6 +222,9 @@ var modelo: Node3D
 var corpo = null
 ## Cambalhota: quanto falta (o corpo vira para a frente em volta do quadril).
 var _rola_t := 0.0
+## Quanto dura a cambalhota de agora e quanto da velocidade normal ela tem (o peso da mochila muda as duas).
+var _rola_dur := ROLL_TIME
+var _rola_vel := 1.0
 ## Último golpe/cambalhota de outro jogador que chegou pela rede (para não repetir).
 var _rede_golpe := ""
 var _rede_rola := ""
@@ -891,6 +896,8 @@ func _physics_process(delta: float) -> void:
 		spd *= 1.1
 	if montado:
 		spd *= main.montarias.dado_da_montaria(peer_id, "vel", VEL_MONTADO) if main != null else VEL_MONTADO
+	else:
+		spd *= 1.0 - Game.PESO_LENTO * Game.fator_peso(self)  # mochila pesada; montado, quem carrega é o bicho
 	if domando:
 		spd = main.doma.velocidade()
 	# correr: segura o Rolar depois do rolamento (só a pé, andando, com estamina)
@@ -929,7 +936,7 @@ func _physics_process(delta: float) -> void:
 		rolar(dir if dir.length() > 0.01 else facing)
 	if dash_left > 0.0:
 		dash_left -= delta
-		var rs: float = dash_vel if dash_vel > 0.0 else SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0)
+		var rs: float = dash_vel if dash_vel > 0.0 else SPEED * ROLL_SPEED * (1.3 if Game.unlocks.has("gancho") else 1.0) * _rola_vel
 		velocity.x = dash_dir.x * rs
 		velocity.z = dash_dir.z * rs
 	baluarte.passo()
@@ -1163,6 +1170,7 @@ func _sela_no_corpo() -> void:
 	corpo.montado = montado
 	if montado and main != null:
 		corpo.pernas_sela = main.montarias.pernas_na_sela(peer_id)
+		corpo.rolo_sela = main.montarias.rolo_da_sela(peer_id)
 
 
 ## Passos: um a cada ~1,7 m andados no chão. O som depende do chão (neve, areia, folhas, madeira... ver paisagem_sonora.gd).
@@ -1448,12 +1456,20 @@ func altura_montado() -> float:
 	return sela - Corpo.QUADRIL_MONTADO if corpo != null else sela
 
 
-## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante.
+## Quanto o rolamento demora agora: com a mochila pesada ele sai mais lento (Game.PESO_*).
+func tempo_do_rolamento() -> float:
+	return ROLL_TIME * (1.0 + Game.PESO_ROLA_DUR * Game.fator_peso(self))
+
+
+## Rolamento: avança rápido na direção dada e fica sem levar dano por um instante. O peso alonga o movimento, encurta
+## um pouco a distância e demora mais a deixar rolar de novo; o tempo sem levar dano não muda.
 func rolar(direcao: Vector3) -> void:
 	if dead or dash_cd > 0.0:
 		return
-	dash_cd = ROLL_CD * (0.6 if Game.unlocks.has("gancho") else 1.0)
-	dash_left = ROLL_TIME
+	var pesado := Game.fator_peso(self)
+	dash_cd = ROLL_CD * (0.6 if Game.unlocks.has("gancho") else 1.0) * (1.0 + Game.PESO_ROLA_CD * pesado)
+	dash_left = tempo_do_rolamento()
+	_rola_vel = (1.0 - PESO_ROLA_DIST * pesado) * ROLL_TIME / dash_left
 	dash_vel = 0.0
 	esquiva_left = maxf(esquiva_left, ROLL_TIME + 0.05)
 	dash_dir = direcao.normalized()
@@ -1468,10 +1484,12 @@ func rolar(direcao: Vector3) -> void:
 
 ## Cambalhota para a frente (a cabeça vai na direção do rolamento), girando em volta do quadril encolhido.
 func _comecar_cambalhota() -> void:
-	_rola_t = ROLL_TIME
+	_rola_dur = tempo_do_rolamento()
+	_rola_t = _rola_dur
 	_rola_n += 1
 	if corpo != null:
-		corpo.rolando = ROLL_TIME
+		corpo.rola_lento = _rola_dur / ROLL_TIME
+		corpo.rolando = _rola_dur
 
 
 func _cambalhota(delta: float) -> void:
@@ -1489,7 +1507,7 @@ func _cambalhota(delta: float) -> void:
 			visual.position = Vector3(0, base_y, 0)
 		return
 	_rola_t -= delta
-	var u := clampf(1.0 - _rola_t / ROLL_TIME, 0.0, 1.0)
+	var u := clampf(1.0 - _rola_t / _rola_dur, 0.0, 1.0)
 	# o modelo olha para -Z do visual: girar em X no sentido negativo leva a cabeça para a frente
 	# gira em volta do corpo encolhido como uma bola, rente ao chão (Corpo.giro_cambalhota)
 	var giro: Array = Corpo.giro_cambalhota(u, corpo != null)

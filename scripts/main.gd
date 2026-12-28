@@ -197,6 +197,8 @@ const CLIMA_DANO_FUNDO := 14.0
 const FORCA_POR_NOITE := 0.05
 ## Material que cada colosso deixa para os trajes (por jogador na partida).
 const MATERIAL_DO_CHEFE := {"carapacu": "escama", "tecelao": "fio"}
+## Dá para forjar o traje (2) e domar a montaria (4) no mesmo colosso.
+const MATERIAL_POR_JOGADOR := 6
 ## Os colossos de um elemento sobem sempre do ninho do seu bioma (Geleira e Campo de Cinzas).
 const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
@@ -3360,18 +3362,28 @@ func _on_enemy_died(e) -> void:
 
 ## O Silêncio se desfaz: estouro de sombra e anéis de luz voltando sobre a vila.
 ## (anfitrião e solo; o convidado vê a cena final pela mudança de estado.)
-## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
+## O colosso de um elemento deixa o material do traje e do petisco da montaria que gosta dele: MATERIAL_POR_JOGADOR
+## para cada um na partida. Devolve o aviso.
 func _material_do_chefe(kind: String) -> String:
 	if not MATERIAL_DO_CHEFE.has(kind):
 		return ""
 	var mat: String = MATERIAL_DO_CHEFE[kind]
-	var qtd := 2 * maxi(1, get_tree().get_nodes_in_group("players").size())
+	var qtd := MATERIAL_POR_JOGADOR * maxi(1, get_tree().get_nodes_in_group("players").size())
 	Game.add(mat, qtd)
 	var traje := "Traje de Geada" if mat == "escama" else "Traje de Brasa"
-	return " Deixou %s ×%d: leve ao Ivo para forjar o %s." % [Game.NOMES_ESTOQUE[mat], qtd, traje]
+	var montaria := "Corcel-Raiz" if mat == "escama" else "Draco-das-Chapadas"
+	return " Deixou %s ×%d: serve para o Ivo forjar o %s e para domar o %s." % [Game.NOMES_ESTOQUE[mat], qtd, traje, montaria]
 
 
 # ---- Modo Sem Fim
+
+## Salvamento de quando os colossos deixavam só o material do traje: completa o que os já vencidos teriam deixado para
+## domar as montarias, senão elas ficariam fora do alcance nessa temporada.
+func _material_que_faltou() -> void:
+	for kind in MATERIAL_DO_CHEFE:
+		if Game.unlocks.has(BOSS_REWARDS[kind][0]):
+			Game.add(MATERIAL_DO_CHEFE[kind], MATERIAL_POR_JOGADOR - 2)
+
 
 ## Colosso desta noite ("" se nenhum). No Sem Fim, um a cada SEM_FIM_CADA noites, em rodízio.
 func chefe_da_noite(d: int) -> String:
@@ -4938,7 +4950,7 @@ func observar_ganhos() -> void:
 		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": icone_armadura(player.armor_id), "raridade": rar_a}
 	if Game.TRAJES.has(player.traje):
 		tem["traje:" + player.traje] = {"tipo": "Traje novo", "nome": Game.TRAJES[player.traje]["nome"], "icone": "fio" if "brasa" in player.traje else "escama", "raridade": "raro"}
-	var mochila: Dictionary = Game.mochila(null)
+	var mochila: Dictionary = Game.carregado(null)
 	for r in hud.RECURSOS:
 		if r[0] in hud.Ganhos.MATERIAIS and int(mochila.get(r[0], 0)) > 0:
 			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0]}
@@ -5674,6 +5686,7 @@ func _apply_save(data: Dictionary) -> void:
 		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
 	pira.aplicar_rede(data.get("pira", []))
+	montarias.livres[player.peer_id] = Array(data.get("montarias_livres", []))
 	montarias.carregar_salvos(data.get("bichos", []))
 	_aplicar_bencaos()
 	sem_fim = bool(data.get("sem_fim", false))
@@ -5704,6 +5717,14 @@ func _apply_save(data: Dictionary) -> void:
 	for k in moch:
 		if int(moch[k]) > 0:
 			minha[k] = int(moch[k])
+	var alf: Dictionary = data.get("alforje", {})
+	var na_montaria := Game.alforje(player)
+	na_montaria.clear()
+	for k in alf:
+		if int(alf[k]) > 0:
+			na_montaria[k] = int(alf[k])
+	if not bool(data.get("montarias_conta", false)):
+		_material_que_faltou()
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -6004,9 +6025,9 @@ func fechar_telas() -> void:
 func operar_bau(who, op: String, k: String, qtd: int) -> void:
 	var n := 0
 	match op:
-		"guardar":
-			n = Game.guardar(who, k, qtd)
-			if n <= 0 and int(Game.mochila(who).get(k, 0)) > 0:
+		"guardar", "guardar_da_montaria":
+			n = Game.guardar(who, k, qtd, op == "guardar_da_montaria")
+			if n <= 0 and int(Game.carregado(who).get(k, 0)) > 0:
 				hud.toast("O baú está cheio de tipos diferentes (%d quadradinhos)." % Game.BAU_ESPACOS)
 		"retirar":
 			n = Game.retirar(who, k, qtd)
@@ -6017,6 +6038,19 @@ func operar_bau(who, op: String, k: String, qtd: int) -> void:
 			hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
 	if n > 0:
 		Fx.play_em("bau", bau_vila.global_position + Vector3(0, 0.8, 0), -10.0, 0.1)
+
+
+## Anfitrião ou solo: passar um material da mochila para a bolsa da montaria (`para` = "montaria") ou de volta ("mochila").
+func operar_bolsa(who, para: String, k: String, qtd: int) -> void:
+	if not para in ["montaria", "mochila"]:
+		return
+	var n := Game.passar(who, para, k, qtd)
+	if n > 0:
+		Fx.play_em("bau", who.global_position + Vector3(0, 0.8, 0), -14.0, 0.15)
+	elif para == "montaria" and Game.espacos_alforje(who) > 0 and int(Game.mochila(who).get(k, 0)) > 0:
+		hud.toast("A bolsa da montaria está cheia.")
+	elif para == "mochila" and int(Game.alforje(who).get(k, 0)) > 0:
+		hud.toast("A mochila não tem espaço para %s." % Game.NOMES_ESTOQUE.get(k, k))
 
 
 ## A mochila de `quem` encheu: o resto ficou no chão. Aviso só de vez em quando.
@@ -6064,7 +6098,7 @@ const DICAS_PIPA := [
 	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com {montar}!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com {montar}! Ela fica na sua conta, e a bolsa dela leva o que pesaria em você.",
 ]
 
 
@@ -6781,10 +6815,13 @@ func remover_remoto(id: int) -> void:
 			var mochila: Dictionary = Game.mochilas.get(id, {})
 			for k in mochila:
 				Game.add(String(k), int(mochila[k]))
+			var alforje: Dictionary = Game.alforjes.get(id, {})
+			for k in alforje:
+				Game.add(String(k), int(alforje[k]))
 		Game.mochilas.erase(id)
-		for b in montarias.lista():
-			if b.dono == id:
-				montarias.soltar(b, false)
+		Game.alforjes.erase(id)
+		Game.alforje_espacos.erase(id)
+		montarias.saiu(id)
 		remotos.erase(id)
 		menus_remotos.erase(id)
 		casas.remover(id)
@@ -6799,7 +6836,8 @@ var convidados_guardados := {}
 
 func _bagagem_do_convidado(p) -> Dictionary:
 	return {"arma": p.weapon_id, "arma_b": p.arma_b, "armadura": p.armor_id, "traje": p.traje, "trajes": p.trajes.duplicate(),
-		"mochila": Game.mochila(p).duplicate(), "bichos": montarias.lista().filter(func(b): return b.dono == p.peer_id).map(func(b): return b.especie)}
+		"mochila": Game.mochila(p).duplicate(), "alforje": Game.alforje(p).duplicate(),
+		"bichos": montarias.para_salvar(p.peer_id), "montarias_livres": Array(montarias.livres.get(p.peer_id, [])).duplicate()}
 
 
 func convidados_para_salvar() -> Dictionary:
@@ -6832,6 +6870,12 @@ func devolver_ao_convidado(p) -> void:
 	for k in guardada:
 		if int(guardada[k]) > 0:
 			m[String(k)] = int(m.get(String(k), 0)) + int(guardada[k])
+	var a := Game.alforje(p)
+	var no_alforje: Dictionary = d.get("alforje", {})
+	for k in no_alforje:
+		if int(no_alforje[k]) > 0:
+			a[String(k)] = int(a.get(String(k), 0)) + int(no_alforje[k])
+	montarias.livres[p.peer_id] = Array(d.get("montarias_livres", []))
 	montarias.carregar_salvos(d.get("bichos", []), p)
 	p.apply_loadout(true)
 
@@ -6907,6 +6951,12 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			# baú da vila: só perto dele (ou guardar tudo/pegar quando a tela foi aberta perto dele)
 			if not p.dead and Util.flat_dist(p.global_position, bau_vila.global_position) < 6.0:
 				operar_bau(p, String(args[0]), String(args[1]), int(args[2]))
+		"bolsa":
+			# entre a mochila e a bolsa da montaria, de qualquer lugar
+			if not p.dead:
+				operar_bolsa(p, String(args[0]), String(args[1]), int(args[2]))
+		"montarias_conta":
+			montarias.receber_conta(id, Array(args[0]), String(args[1]))
 		"montar":
 			if not p.dead:
 				montarias.alternar(p)
@@ -7083,6 +7133,7 @@ func foto_rapida() -> Dictionary:
 	return {
 		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
+		"alf": Game.alforjes, "alf_n": Game.alforje_espacos,
 		"jog": jog, "ini": ini, "mortos": _mortos.keys(), "arenas": arenas, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
 		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
 		"ruina": ruina_andante.foto(),
@@ -7206,9 +7257,13 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		bell.mostrar_nivel()
 	var est: Dictionary = f["est"]
 	var moch: Dictionary = f.get("moch", {})
-	if est != Game.stock or moch != Game.mochilas:
+	var alf: Dictionary = f.get("alf", {})
+	var alf_n: Dictionary = f.get("alf_n", {})
+	if est != Game.stock or moch != Game.mochilas or alf != Game.alforjes or alf_n != Game.alforje_espacos:
 		Game.stock = est.duplicate()
 		Game.mochilas = moch.duplicate(true)
+		Game.alforjes = alf.duplicate(true)
+		Game.alforje_espacos = alf_n.duplicate()
 		Game.stock_changed.emit()
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])

@@ -856,11 +856,19 @@ func _teclas_novas() -> void:
 	set_objetivo(_objetivo_pedido, _objetivo_titulo_pedido)
 
 
-## Canto de cima: o que está na mochila deste jogador (o baú da vila se vê no próprio baú e no inventário).
+var _avisou_peso := false
+
+
+## Canto de cima: o que este jogador leva, na mochila e na montaria, e quanto pesa (o baú da vila se vê no próprio baú e no inventário).
 func _refresh_stock() -> void:
-	var moch: Dictionary = Game.mochila(null)
+	var moch: Dictionary = Game.carregado(null)
 	if mochila_label != null:
-		mochila_label.text = "Mochila %d/%d  ·  %s: inventário" % [Game.espacos_usados(null), Game.MOCHILA_ESPACOS, Game.tecla("inventario")]
+		var pesado := Game.fator_peso(null)
+		mochila_label.text = "Mochila %d/%d  ·  %d kg  ·  %s: inventário" % [Game.espacos_usados(null), Game.MOCHILA_ESPACOS, roundi(Game.peso(null)), Game.tecla("inventario")]
+		mochila_label.modulate = Color.WHITE.lerp(Color(1.0, 0.5, 0.35), minf(1.0, pesado * 2.0)) if pesado > 0.0 else Color.WHITE
+		if pesado > 0.0 and not _avisou_peso and visible:
+			_avisou_peso = true
+			toast("Mochila pesada: você anda e rola mais devagar. Guarde no Baú da Vila ou passe para a montaria.", 5.0)
 	for r in RECURSOS:
 		var n := int(moch.get(r[0], 0))
 		var it: Array = stock_itens[r[0]]
