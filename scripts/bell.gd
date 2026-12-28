@@ -327,7 +327,11 @@ static func caido(pai: Node3D) -> Node3D:
 	var sino := Node3D.new()
 	pai.add_child(sino)
 	var bronze := MeshInstance3D.new()
-	bronze.mesh = _partes[1][1]
+	var so_ele := SurfaceTool.new()
+	so_ele.create_from(_partes[1][1], 0)
+	so_ele.deindex()
+	so_ele.index()  # joga fora os vértices da armação, que esticavam a caixa da peça
+	bronze.mesh = so_ele.commit()
 	var mat := (malha.material_override if malha.material_override != null else malha.get_active_material(0)).duplicate() as StandardMaterial3D
 	mat.albedo_color *= Color(0.8, 0.95, 0.86)
 	bronze.material_override = mat
