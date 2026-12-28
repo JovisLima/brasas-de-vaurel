@@ -28,6 +28,8 @@ const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const CIMA := Vector3.UP
 const LOTE := 4
 const JANELA := 140  # ms
+const TONTO_MINIMO := 0.45  # s: atordoo mais curto que isto não ganha estrelas
+const TETO := 12  # suprema em cima da leva: daí em diante o corpo só cai e se apaga
 
 ## Enfumado da noite: brasa por dentro, a fumaça roxa dele por fora.
 const NEVOA := {"nucleo": Color(1.0, 0.88, 0.64), "energia": Color(1.0, 0.42, 0.12), "borda": Color(0.2, 0.07, 0.09), "fumaca": Color(0.1, 0.085, 0.135),
@@ -108,7 +110,10 @@ static func morre(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0) -> v
 	var pal := paleta(kind)
 	var piso := _piso(raiz, pos)
 	var peito := Vector3(pos.x, maxf(piso.y, pos.y) + 0.8 * tam, pos.z)
-	var inteiro := _cabe("morre") or tam > 1.5
+	var vez := _vez("morre")
+	if vez > TETO and tam <= 1.5:
+		return
+	var inteiro := vez <= LOTE or tam > 1.5
 	_fagulhas(raiz, peito, Vector3(0.28, 0.5, 0.28) * tam, pal["energia"], 15 if inteiro else 7, 0.48 * sqrt(tam), 1.05, 2.9)
 	B.cinzas(raiz, peito, (pal["corpo"] as Color).lerp(pal["queimado"], 0.5), 9 if inteiro else 5, 0.4 * tam, 1.3)
 	_resto(raiz, piso, pal, tam, inteiro)
@@ -176,7 +181,10 @@ static func _apaga(visual: Node3D, kind: String, tam: float, dura: float) -> voi
 		elif e is Light3D:
 			tw.tween_property(e, "light_energy", 0.0, dura * 0.5)
 	tw.chain().tween_callback(visual.queue_free)
-	var inteiro := _cabe("desfaz") or tam > 1.5
+	var vez := _vez("desfaz")
+	if vez > TETO and tam <= 1.5:
+		return
+	var inteiro := vez <= LOTE or tam > 1.5
 	var meio := Vector3(clampf(caixa.size.x, 0.4, 5.0), maxf(caixa.size.y, 0.3), clampf(caixa.size.z, 0.4, 5.0)) * 0.36
 	var c := caixa.get_center()
 	# a mancha fica quando ele já não está
@@ -402,7 +410,7 @@ static func acertou(raiz: Node, onde: Vector3, dir: Vector3, kind: String, tam: 
 
 ## Tonto: três estrelas dão a volta por cima da cabeça enquanto durar.
 static func tonto(e, tempo: float) -> void:
-	if tempo < 0.45 or not vale(e, e.global_position, 0.5) or _longe_da_camera(e, 34.0):
+	if tempo < TONTO_MINIMO or not vale(e, e.global_position, 0.5) or _longe_da_camera(e, 34.0):
 		return
 	var velho = e.get_node_or_null("Tonto")
 	if velho != null:
@@ -809,13 +817,18 @@ static func vale(raiz: Node, pos: Vector3, raio: float = 1.0) -> bool:
 
 ## Ainda cabe um efeito inteiro de `qual` nesta janela?
 static func _cabe(qual: String, lote: int = LOTE) -> bool:
+	return _vez(qual) <= lote
+
+
+## Quantos de `qual` já saíram nesta janela, com este.
+static func _vez(qual: String) -> int:
 	var agora := Time.get_ticks_msec()
 	var l: Array = _lotes.get(qual, [0, 0])
 	if agora - int(l[0]) > JANELA:
 		l = [agora, 0]
 	l[1] = int(l[1]) + 1
 	_lotes[qual] = l
-	return int(l[1]) <= lote
+	return int(l[1])
 
 
 static func _longe_da_camera(no: Node3D, d: float) -> bool:

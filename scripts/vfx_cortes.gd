@@ -777,37 +777,38 @@ static func contorno(no: Node, pal: Dictionary, dura: float = 0.15, forca: float
 class Luz extends Node:
 	var m: ShaderMaterial
 	## O corpo inteiro acende (o contorno dele é um material só para todas as malhas): a luz entra no fim da fila dele.
-	## Senão (a arma, que divide o contorno com o jogador) cada malha ganha uma cópia da fila.
+	## Senão (a arma, que divide a marca da silhueta com a outra mão) ela entra na frente, com um passe para cada fila.
 	var junto := false
-	var _malhas: Array = []  # [malha, overlay de antes]
-	var _filas: Array = []  # materiais que ganharam a luz no fim
+	var _malhas: Array = []
+	var _filas: Array = []  # onde começa cada fila em que ela entrou
+	var _passes := {}  # fila -> o passe desta luz posto na frente dela
 	var _tw: Tween
 
 	func vestir(mi: MeshInstance3D) -> void:
-		var antes := mi.material_overlay
-		if antes == null:
-			_malhas.append([mi, null])
+		var fila := mi.material_overlay
+		if _meu(fila):
+			return
+		_malhas.append(mi)
+		if fila == null:
 			mi.material_overlay = m
 			return
+		if fila not in _filas:
+			_filas.append(fila)
 		if not junto:
-			_malhas.append([mi, antes])
-			antes = antes.duplicate()
-			mi.material_overlay = antes
-		var fim := antes
-		while fim.next_pass != null:
-			if fim.next_pass == m:
-				return
-			if not junto:
-				fim.next_pass = fim.next_pass.duplicate()
-			fim = fim.next_pass
-		if fim == m:
+			if not _passes.has(fila):
+				_passes[fila] = m.duplicate()
+				_passes[fila].next_pass = fila
+			mi.material_overlay = _passes[fila]
 			return
-		fim.next_pass = m
-		if junto:
-			_filas.append(fim)
+		while fila.next_pass != null and fila != m:
+			fila = fila.next_pass
+		if fila != m:
+			fila.next_pass = m
 
 	func forca(x: float) -> void:
 		m.set_shader_parameter("forca", x)
+		for f in _passes:
+			_passes[f].set_shader_parameter("forca", x)
 
 	func piscar(x: float, dura: float) -> void:
 		if _tw != null and _tw.is_valid():
@@ -824,16 +825,31 @@ class Luz extends Node:
 			tw.tween_method(forca, float(m.get_shader_parameter("forca")), 0.0, s)
 			tw.tween_callback(apagar)
 			return
-		for x in _malhas:
-			if is_instance_valid(x[0]):
-				(x[0] as MeshInstance3D).material_overlay = x[1]
+		for mi in _malhas:
+			if is_instance_valid(mi):
+				(mi as MeshInstance3D).material_overlay = _sem((mi as MeshInstance3D).material_overlay)
 		for f in _filas:
-			if is_instance_valid(f) and (f as Material).next_pass == m:
-				(f as Material).next_pass = m.next_pass
+			_sem(f)
 		_malhas.clear()
 		_filas.clear()
+		_passes.clear()
 		name = "Apagada"
 		queue_free()
+
+	## A fila que começa em `f` sem os passes desta luz. Outra luz pode ter entrado antes ou depois dela, em qualquer ponto.
+	func _sem(f: Material) -> Material:
+		while _meu(f):
+			f = f.next_pass
+		var g := f
+		while g != null and g.next_pass != null:
+			if _meu(g.next_pass):
+				g.next_pass = g.next_pass.next_pass
+			else:
+				g = g.next_pass
+		return f
+
+	func _meu(f: Material) -> bool:
+		return f != null and (f == m or f in _passes.values())
 
 
 # ---------------------------------------------------------------- ajudantes
