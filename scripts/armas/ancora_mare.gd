@@ -213,6 +213,7 @@ static func _mat_agua(qual: String, raiz: Node, pos: Vector3, pal: Dictionary, o
 	m.set_shader_parameter("corpo", float(op.get("corpo", 1.0)))
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("dia", lerpf(0.55, 1.0, M.claridade()))
+	m.set_shader_parameter("leito", M.cor_chao(raiz, pos))
 	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	return m
 
@@ -364,8 +365,9 @@ static func _malha_onda(chave: String, n: int, onde: Callable) -> Mesh:
 			nr.append(Vector3(p[3].x, p[3].y, 0.0))
 			uv.append(Vector2(float(i) / n, p[0]))
 			uv2.append(Vector2(p[1], p[2]) * float(o[1]))
-	for i in n:
-		for c in q - 1:
+	# em faixas ao longo da onda: coluna por coluna, onde a crista cobre a frente a mistura sai pintada em pente
+	for c in q - 1:
+		for i in n:
 			var a := i * q + c
 			ix.append_array([a, a + 1, a + q, a + 1, a + q + 1, a + q])
 	var arr := []
