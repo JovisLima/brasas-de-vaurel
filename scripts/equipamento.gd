@@ -132,22 +132,25 @@ static func punho(modelo: Node3D) -> Node3D:
 ## Punho dentro da mão fechada, pelos ossos dos dedos (corpos com mão de dedos, como os do Meshy): o cabo passa
 ## pela palma, logo abaixo dos nós dos dedos, de través (do mindinho para o indicador, a lâmina sai do lado do
 ## polegar), um pouco inclinado para o pulso como numa pegada de verdade; o fio fica para o lado dos nós.
-## Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
+## Vale para a mão do osso dado (direita ou esquerda). Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
 static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) -> Transform3D:
-	var pre := osso_mao.trim_suffix("RightHand")
+	var lado := "Left" if osso_mao.ends_with("LeftHand") else "Right"
+	var pre := osso_mao.trim_suffix(lado + "Hand")
+	if sk.find_bone(pre + "Hips") < 0:
+		return Transform3D()
 	var ids := {}
-	for o in ["RightHand", "RightHandMiddle1", "RightHandIndex1", "RightHandPinky1", "Hips"]:
-		var i := sk.find_bone(pre + o)
+	for o in ["", "Middle1", "Index1", "Pinky1"]:
+		var i := sk.find_bone(osso_mao + o)
 		if i < 0:
 			return Transform3D()
 		ids[o] = i
 	var em := func(o: String) -> Vector3: return sk.get_bone_global_rest(ids[o]).origin
-	var mao: Vector3 = em.call("RightHand")
-	var meio: Vector3 = em.call("RightHandMiddle1")
+	var mao: Vector3 = em.call("")
+	var meio: Vector3 = em.call("Middle1")
 	var dedos: Vector3 = (meio - mao).normalized()
-	var palma := MaoFechada.palma(sk, pre, "Right")
+	var palma := MaoFechada.palma(sk, pre, lado)
 	# cabo: do mindinho para o indicador, de través na mão, puxado um pouco para o pulso
-	var cabo: Vector3 = (em.call("RightHandIndex1") as Vector3) - (em.call("RightHandPinky1") as Vector3)
+	var cabo: Vector3 = (em.call("Index1") as Vector3) - (em.call("Pinky1") as Vector3)
 	cabo = (cabo - dedos * cabo.dot(dedos)).normalized()
 	cabo = (cabo - dedos * PEGADA_INCLINA).normalized()
 	var fio := (dedos - cabo * dedos.dot(cabo)).normalized()
@@ -161,7 +164,7 @@ static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) ->
 		if n is Node3D:
 			esc *= (n as Node3D).scale.x
 		n = n.get_parent()
-	var r := sk.get_bone_global_rest(ids["RightHand"]).basis.orthonormalized().inverse()
+	var r := sk.get_bone_global_rest(ids[""]).basis.orthonormalized().inverse()
 	return Transform3D(r * desejo, r * (centro - mao) * esc)
 
 

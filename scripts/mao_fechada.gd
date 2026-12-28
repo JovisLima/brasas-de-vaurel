@@ -19,6 +19,9 @@ var esquerda := false
 ## Gesto em andamento (camada_acoes.gd), que manda nas mãos no lugar da arma: "duas", "direita", "esquerda" (só o
 ## frasco: a direita segue com a arma), "harpa" (a esquerda segura, a direita toca), "abertas" ou "" (nenhum).
 var gesto := ""
+## Quanto cada mão fecha por ordem de uma pose de ofício (pose_oficio.gd): [direita, esquerda], de 0 (aberta) a 1. Negativo,
+## ou lista vazia, é sem ordem: vale o que está acima.
+var oficio := []
 var _fecho := {"Right": 0.0, "Left": 0.0}
 ## lado -> lista de [osso, rotação de descanso, eixo local, graus]
 var _dedos := {}
@@ -128,9 +131,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		var alvo := 1.0 if (punhos and gesto == "") or (quer_dir if lado == "Right" else quer_esq) else 0.0
 		if coreo and alvo == 0.0:
 			alvo = SOLTA_NO_GOLPE
+		var ordem := -1.0 if oficio.is_empty() else float(oficio[0 if lado == "Right" else 1])
+		if ordem >= 0.0:
+			alvo = ordem
 		_fecho[lado] = move_toward(float(_fecho[lado]), alvo, passo)
 		var f: float = _fecho[lado]
-		if f <= 0.0:
+		if f <= 0.0 and ordem < 0.0:
 			continue
 		for d in _dedos[lado]:
 			var q: Quaternion = (d[1] as Quaternion) * Quaternion(d[2] as Vector3, float(d[3]) * f)

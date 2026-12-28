@@ -269,7 +269,8 @@ func _montar_postos() -> void:
 	c = lugar(rng, 1.4, 11.0, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
-		_peca("pr_bancada", 0.86, c, Util.yaw_for(d), 0.55)
+		# a bigorna do lado esquerdo dele e perto da beira, para o martelo bater nela
+		_peca("pr_bancada", 0.86, c, Util.yaw_for(-d), 0.55)
 		postos["bancada"] = [[c + d * 0.72, c]]
 	# panela da Rosa: caldeirão no fogo, com o caldo logo abaixo da boca e o cabo da concha do lado esquerdo dela
 	c = lugar(rng, 1.4, 10.5, LONGE)
