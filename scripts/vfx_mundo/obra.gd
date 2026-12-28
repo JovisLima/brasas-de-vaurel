@@ -264,7 +264,7 @@ static func cai(raiz: Node, pos: Vector3, meio: Vector2, altura: float, giro: fl
 	M.poeira(raiz, pos, raio * 1.6, pal, {"qtd": 14, "tam": raio * 1.2, "de": raio * 0.7, "anda": raio * 1.1, "sobe": 0.9, "dura": 1.3, "alfa": 0.9, "cor": po, "calor": 0.0})
 	B.nuvem(raiz, pos + Vector3(0, altura * 0.42, 0), po, 12, 1.4, raio * 0.62, 1.2, -0.6, 0.8, Vector3(meio.x, altura * 0.3, meio.y))
 	C.depois(raiz, bate * 0.85, func() -> void:
-		B.nuvem(raiz, longe + Vector3(0, 0.5, 0), po, 20, 3.0, 0.5 + raio * 0.6, 1.7, 0.5, 0.88, Vector3(raio * 0.9, 0.3, raio * 0.9)))
+		B.nuvem(raiz, longe + Vector3(0, 0.5, 0), po, 18, 3.0, 0.5 + raio * 0.6, 1.7, 0.5, 0.88, Vector3(raio * 0.9, 0.3, raio * 0.9)))
 	M.jato(raiz, longe, raio * 1.5, altura * 0.34, pal, {"cor": po, "pontas": "chama", "curva": 1.15, "abre": 0.18, "dura": 0.9, "cai": 0.5, "calor": 0.0, "alfa": 0.9, "atraso": bate * 0.85})
 	M.poeira(raiz, longe, raio * 1.4, pal, {"qtd": 12, "tam": 0.8 + raio * 0.5, "de": raio * 0.8, "anda": raio * 1.6 + altura * 0.3, "sobe": 0.35, "dura": 1.1, "alfa": 0.85, "cor": po, "calor": 0.0, "arco": 1.9, "rumo": para, "atraso": bate * 0.9})
 	M.estilhacos(raiz, pos + Vector3(0, altura * 0.35, 0), raio, pal, {"qtd": 16, "tam": 0.42 if pau else 0.32, "vel": 5.5, "dir": para * 0.7, "vida": 1.8, "chao": pos.y, "forma": "espinho" if pau else "caco", "atraso": 0.06})
@@ -742,6 +742,7 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 					pulso(raiz, pos, 8.5)
 				"apanha_sino":
 					var alvo := Node3D.new()
+					alvo.set_meta("cenario", true)
 					raiz.add_child(alvo)
 					alvo.global_position = pos
 					apanha_sino(raiz, alvo, bate)
@@ -751,6 +752,7 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 static func _modelo(raiz: Node, arquivo: String, tam: Vector3, pos: Vector3, nasce: bool = false) -> Node3D:
 	var no := Node3D.new()
 	no.name = "Modelo"
+	no.set_meta("cenario", true)
 	raiz.add_child(no)
 	no.global_position = pos
 	if arquivo.begins_with("npc_"):
