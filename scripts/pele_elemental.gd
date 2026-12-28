@@ -301,6 +301,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	V._por_materia(mp, pal, {}, self, Vector3.INF)
 	mp.set_shader_parameter("metros", metros)
 	mp.set_shader_parameter("calor_base", float(carne["calor"]))
+	mp.set_shader_parameter("nitido", float(CORPOS[kind].get("nitido", 0.0)))
 	if el == "terra":
 		# a rocha do corpo não puxa a cor do chão do lugar: é a mesma em todo bioma
 		mp.set_shader_parameter("cor_a", carne["a"])
@@ -542,6 +543,7 @@ static func _pele(kind: String, el: String) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(k)
 	var mt := Monte.new()
+	mt.pe_fino = CORPOS[kind].has("nitido")
 	var pontas: Array = []
 	var esc := float(CORPOS[kind]["tam"])
 	for g in PECAS_DE.get(kind, PECAS)[el]:
@@ -691,10 +693,12 @@ class Monte extends RefCounted:
 	var o := PackedInt32Array()
 	var w := PackedFloat32Array()
 	var i := PackedInt32Array()
+	var pe_fino := false  # a parte enterrada afina: onde a pele faz curva ela aparece, e cortada reta parece encostada, não brotada
 	static var _fontes := {}
 
 	func _fonte(forma: String) -> Dictionary:
-		if not _fontes.has(forma):
+		var chave := forma + "|fino" if pe_fino else forma
+		if not _fontes.has(chave):
 			var a := (load("res://assets/efeitos/malhas/%s.res" % forma) as Mesh).surface_get_arrays(0)
 			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			if forma.begins_with("pedregulho") or forma.begins_with("lasca") or forma == "bloco":
@@ -703,12 +707,11 @@ class Monte extends RefCounted:
 				for k in vs.size():
 					vs[k] = Vector3(vs[k].x / meio * 0.5, vs[k].y / meio * 0.675 + 0.325, vs[k].z / meio * 0.5)
 			else:
-				# o pé enterrado afina: onde a pele faz curva ele aparece, e cortado reto parece encostado, não brotado
 				for k in vs.size():
-					var l := (0.55 if vs[k].y < 0.0 else 1.0) / 0.55
+					var l := (0.55 if pe_fino and vs[k].y < 0.0 else 1.0) / 0.55
 					vs[k] = Vector3(vs[k].x * l, vs[k].y, vs[k].z * l)
-			_fontes[forma] = {"v": vs, "n": a[Mesh.ARRAY_NORMAL], "c": a[Mesh.ARRAY_COLOR], "i": a[Mesh.ARRAY_INDEX]}
-		return _fontes[forma]
+			_fontes[chave] = {"v": vs, "n": a[Mesh.ARRAY_NORMAL], "c": a[Mesh.ARRAY_COLOR], "i": a[Mesh.ARRAY_INDEX]}
+		return _fontes[chave]
 
 	## `tam` = altura fora da pele, `larg` = largura pela altura (fração do colosso). `solta` = 2: flutua.
 	func peca(forma: String, p: Vector3, dir: Vector3, tam: float, larg: float, ossos: Array, pesos: Array, rng: RandomNumberGenerator, solta: float) -> void:

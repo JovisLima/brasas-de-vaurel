@@ -557,9 +557,14 @@ static func _despir(visual: Node3D, x: Cena) -> void:
 				continue
 			var fim := src.duplicate() as ShaderMaterial
 			fim.shader = src.get_meta("morte") if src.has_meta("morte") else SH_MORTE
-			for par in [["ruidos", Malhas._tex("vfx_ruidos")], ["pe_mundo", pe], ["chao_plano", plano], ["brilho", 0.0], ["preparo", 0.0],
+			for par in [["pe_mundo", pe], ["chao_plano", plano], ["brilho", 0.0], ["preparo", 0.0],
 					["derrete_alto", x.altura()], ["toma_alto", x.altura()], ["come_alto", x.altura()]]:
 				fim.set_shader_parameter(par[0], par[1])
+			if fim.get_shader_parameter("ruidos") == null:  # quem já tem veios próprios morre com o mesmo desenho
+				fim.set_shader_parameter("ruidos", Malhas._tex("vfx_ruidos"))
+			var est = fim.get_shader_parameter("est")
+			if est is Vector3:  # morto no estouro da concha: as fendas não ficam presas no clarão
+				fim.set_shader_parameter("est", Vector3(est.x, est.y, minf(est.z, 1.0)))
 			g.material_override = fim
 			g.set_instance_shader_parameter("progresso", 0.0)
 			# os pedaços voam para fora da caixa da malha

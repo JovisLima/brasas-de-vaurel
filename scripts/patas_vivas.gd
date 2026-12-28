@@ -23,6 +23,8 @@ const TROTA := Vector2(1.0, 0.55)
 const LADEIRA_MAX := deg_to_rad(13.0)
 ## De quantos metros em volta do corpo sai a inclinação dele.
 const APOIO := 4.4
+## Até quantos metros abaixo dos pés dele uma pata desce por fora de uma beira.
+const DESCE := 1.3
 ## Mais longe que isto da câmera, fica só o clipe (as marcas no chão vão até aí).
 const LONGE := 130.0
 
@@ -33,9 +35,10 @@ class Pata:
 	var ponta := Vector3.ZERO     # no espaço do último osso
 	var grupo := 0                # as três que pisam juntas
 	var fila := 0                 # 0 = da frente
-	var vizinhas: Array[Pata] = []  # a do outro lado e as de antes e depois: nunca no ar com ela
+	var vizinhas := PackedInt32Array()  # em `patas`: a do outro lado e as de antes e depois, nunca no ar com ela
 	var ideal := Vector3.ZERO     # onde o clipe a quer (mundo, só x e z)
 	var vel := Vector3.ZERO       # a que velocidade esse lugar anda
+	var raiz := Vector3.ZERO      # onde a perna sai do corpo (mundo)
 	var aqui := Vector3.ZERO      # onde ela está
 	var sobra := Vector3.ZERO     # quanto falta devolver ao clipe enquanto ele a leva pelo ar
 	var alto := 0.0
@@ -92,9 +95,9 @@ static func prender(esq: Skeleton3D, corpo: String, nomes: Array) -> SkeletonMod
 			p.ponta = Vector3(0, -r.origin.y / minf(-0.05, r.basis.y.y), 0)
 			m.patas.append(p)
 	for p: Pata in m.patas:
-		for o: Pata in m.patas:
-			if o.grupo != p.grupo and absi(o.fila - p.fila) <= 1:
-				p.vizinhas.append(o)
+		for i: int in m.patas.size():
+			if m.patas[i].grupo != p.grupo and absi(m.patas[i].fila - p.fila) <= 1:
+				p.vizinhas.append(i)
 	esq.add_child(m)
 	return m
 
@@ -131,6 +134,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		var reta := p.pa.origin.distance_to(p.pb.origin) + p.pb.origin.distance_to(p.pt)
 		p.longe_do_chao = p.pa.origin.distance_to(Vector3(p.pt.x, 0.0, p.pt.z)) > reta * 0.96
 		var onde := g * Vector3(p.pt.x, 0.0, p.pt.z)
+		onde.y = g.origin.y  # tonto, o corpo balança; o lugar das patas no chão, não
+		p.raiz = g * p.pa.origin
+		onde = _na_beira(onde, p.raiz)
 		if _novo or delta <= 0.0 or onde.distance_squared_to(p.ideal) > 9.0:
 			p.vel = Vector3.ZERO
 		else:
@@ -207,7 +213,7 @@ func _pisar(delta: float, escala: float) -> void:
 
 ## Onde o passo próprio vai pousar: o lugar da pata quando ele acabar, e um pouco além, porque o corpo continua virando.
 func _mira(p: Pata, k: float) -> Vector3:
-	return p.ideal + (p.vel * (p.dura * (1.0 - k) + 0.07)).limit_length(1.5)
+	return _na_beira(p.ideal + (p.vel * (p.dura * (1.0 - k) + 0.07)).limit_length(1.5), p.raiz)
 
 
 func _duracao(p: Pata) -> float:
@@ -216,8 +222,8 @@ func _duracao(p: Pata) -> float:
 
 ## Alguma vizinha está no meio de um passo próprio?
 func _vizinha_no_passo(p: Pata) -> bool:
-	for o in p.vizinhas:
-		if o.passo >= 0.0 and o.passo < 0.88:
+	for i in p.vizinhas:
+		if patas[i].passo >= 0.0 and patas[i].passo < 0.88:
 			return true
 	return false
 
@@ -240,7 +246,7 @@ func _escolher(delta: float) -> void:
 			continue
 		p.torta = p.torta + delta if d > 0.22 and p.vel.length_squared() < 0.6 else 0.0
 		p.falta = d / _folga(p)
-		if (d > 0.2 or p.esticada > 1.0) and (p.torta > 0.35 or p.esticada > 0.965):  # já parou tudo: endireita; perna no fim: solta
+		if d > 0.2 and (p.torta > 0.35 or p.esticada > 0.965):  # já parou tudo: endireita; perna no fim: solta
 			p.falta = maxf(p.falta, 1.01) + maxf(0.0, p.esticada - 0.965) * 20.0
 		if p.falta > 1.0 and (vai == null or p.falta > vai.falta) and _pode(p):
 			vai = p
@@ -256,7 +262,8 @@ func _escolher(delta: float) -> void:
 func _pode(p: Pata) -> bool:
 	if p.falta > 2.2 or p.esticada > 1.0:  # não alcança mais o lugar em que pisou: dá o passo em vez de escorregar
 		return true
-	for o in p.vizinhas:
+	for i in p.vizinhas:
+		var o := patas[i]
 		if o.no_clipe or o.passo >= 0.0 and o.passo < (0.88 if _trote else 0.7):
 			return false
 	return true
@@ -273,6 +280,27 @@ func _pousou(p: Pata, i: int) -> void:
 
 
 # ---------------------------------------------------------------- o chão
+
+## O lugar da pata ficou fora de uma beira (a estrada alta dos portões, um barranco)? Ela se segura mais perto do corpo, na
+## encosta que ainda alcança, em vez de ficar no ar por cima do vão.
+func _na_beira(onde: Vector3, raiz: Vector3) -> Vector3:
+	if not _segue:
+		return onde
+	var fundo := onde.y - DESCE
+	var fora := Efeitos.altura_chao(_terreno, onde)
+	if fora >= fundo:
+		return onde
+	raiz.y = onde.y
+	var q := onde
+	for i in 5:
+		var r := onde.lerp(raiz, 0.2 * (i + 1))
+		var h := Efeitos.altura_chao(_terreno, r)
+		if h >= fundo:
+			return q.lerp(r, (fundo - fora) / (h - fora))
+		q = r
+		fora = h
+	return onde  # nem embaixo do corpo há chão
+
 
 func _ver(delta: float, pe: Vector3) -> void:
 	_olha -= delta
@@ -306,7 +334,7 @@ func _deitar(delta: float, g: Transform3D) -> void:
 		var w := Efeitos.altura_chao(_terreno, o - Vector3(APOIO, 0, 0))
 		var s := Efeitos.altura_chao(_terreno, o + Vector3(0, 0, APOIO))
 		var t := Efeitos.altura_chao(_terreno, o - Vector3(0, 0, APOIO))
-		n = Vector3((w - e) / (2.0 * APOIO), 1.0, (t - s) / (2.0 * APOIO)).normalized()
+		n = Vector3(_ladeira(w - o.y, o.y - e), APOIO, _ladeira(t - o.y, o.y - s)).normalized()
 		var ang := Vector3.UP.angle_to(n)
 		if ang > LADEIRA_MAX:
 			n = Vector3.UP.slerp(n, LADEIRA_MAX / ang)
@@ -314,8 +342,14 @@ func _deitar(delta: float, g: Transform3D) -> void:
 	var k := 1.0 - exp(-2.6 * delta) if postura != Transform3D.IDENTITY or delta > 0.0 else 1.0
 	_normal = _normal.lerp(n, k).normalized()
 	_sobe = lerpf(_sobe, sobe, k)
-	var cima := (g.basis.inverse() * _normal).normalized()
-	postura = Transform3D(Basis(Quaternion(Vector3.UP, cima)), Vector3(0, _sobe / g.basis.get_scale().y, 0))
+	# a ladeira entra por cima do que o corpo já faz (o balanço de quem está tonto), sem desfazer
+	var ate := g.basis.inverse()
+	postura = Transform3D(Basis(Quaternion((ate * Vector3.UP).normalized(), (ate * _normal).normalized())), Vector3(0, _sobe / g.basis.get_scale().y, 0))
+
+
+## Quanto o chão sobe em APOIO metros, dadas as duas metades. Beira, lombada e vala não inclinam o corpo: só ladeira.
+static func _ladeira(a: float, b: float) -> float:
+	return 0.0 if a * b <= 0.0 else (a if absf(a) < absf(b) else b)
 
 
 # ---------------------------------------------------------------- dobra

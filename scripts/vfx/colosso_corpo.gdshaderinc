@@ -177,6 +177,11 @@ void fragment() {
 		esp = 0.05;
 	}
 	emi *= vivo;
+	if (modo == 4 && est.z > 0.01) {
+		// a torre do Carapaçu rachada: a luz do elemento vaza
+		float t = smoothstep(torre_y, torre_y + 0.1, v_p.y / metros);
+		emi += mix(cor_luz, cor_miolo, 0.3) * smoothstep(0.7, 0.9, veio) * t * est.z * (1.8 + 0.6 * sin(TIME * 3.0));
+	}
 
 	if (inteira.z > 0.0) {
 		// o sino segue de bronze, só com a luz do elemento batendo nele
@@ -192,11 +197,6 @@ void fragment() {
 	float acesa = pintura_acesa(cor.rgb, olhos);
 	vec3 cor_olho = mix(mix(cor_luz, cor_miolo, 0.45), cor.rgb, 1.0 - longe);
 	emi += (cor_olho * luz * acesa + cor.rgb * pintura_brasa(cor.rgb, olhos)) * forca_olhos * vivo;
-	if (modo == 4 && est.z > 0.01) {
-		// a torre do Carapaçu rachada: a luz do elemento vaza
-		float t = smoothstep(torre_y, torre_y + 0.1, v_p.y / metros);
-		emi += mix(cor_luz, cor_miolo, 0.3) * smoothstep(0.7, 0.9, veio) * t * est.z * (1.8 + 0.6 * sin(TIME * 3.0));
-	}
 #ifndef MORTE
 	// dano e preparo acendem a beira e a própria pintura
 	float beirada = pow(fres, 1.6);

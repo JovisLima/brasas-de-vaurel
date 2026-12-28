@@ -1,7 +1,8 @@
 ## Patas do Carapaçu no chão de verdade (scripts/patas_vivas.gd): em cada golpe, para todos os lados, andando, virando e na
 ## ladeira, mede quanto a ponta de uma pata pousada escorrega, quanto ela fica acima ou abaixo do chão e quantas estão no
 ## ar ao mesmo tempo. Também mede o tempo da conta.
-##   godot --headless --path . --fixed-fps 60 res://tests/patas_vivas.tscn -- [ladeira=10] [golpe,...]
+## Por fim deixa ele parado e tonto: nenhuma pata pode dar passo.
+##   godot --headless --path . --fixed-fps 60 res://tests/patas_vivas.tscn -- [ladeira=10] [estrada=0.6] [golpe,...]
 extends Node3D
 
 const P = preload("res://tests/palco_colossos.gd")
@@ -21,6 +22,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("ladeira="):
 			P.Palco.ladeira = float(a.substr(8))
+		elif a.begins_with("estrada="):
+			P.Palco.estrada = float(a.substr(8))
 		elif a != "ver":
 			so = Array(a.split(","))
 	palco = P.Palco.new()
@@ -28,7 +31,7 @@ func _ready() -> void:
 	Fx.world = palco
 	var piso := StaticBody3D.new()
 	var forma := CollisionShape3D.new()
-	forma.shape = WorldBoundaryShape3D.new() if P.Palco.ladeira == 0.0 else P.malha_do_morro().create_trimesh_shape()
+	forma.shape = WorldBoundaryShape3D.new() if P.Palco.plano() else P.malha_do_morro().create_trimesh_shape()
 	piso.add_child(forma)
 	add_child(piso)
 	_rodar.call_deferred(so)
@@ -55,11 +58,15 @@ func _novo() -> void:
 	c.global_position = Vector3.ZERO
 	quem.global_position = P.no_morro(Vector3(0, 0, -30))
 	c.attack_cd = 1e9
-	_antes.clear()
-	_pior = {"escorrega": 0.0, "acima": 0.0, "abaixo": 0.0, "no_ar": 0, "estica": 0.0, "passos": 0}
+	_zerar()
 	var sk: Skeleton3D = c.modelo.malha.get_node(c.modelo.malha.skeleton)
 	sk.skeleton_updated.connect(_olhar.bind(sk))
 	c.modelo.patas.pisou.connect(func(_o: Vector3, _i: int) -> void: _pior["passos"] += 1)
+
+
+func _zerar() -> void:
+	_antes.clear()
+	_pior = {"escorrega": 0.0, "acima": 0.0, "abaixo": 0.0, "no_ar": 0, "passos": 0}
 
 
 ## A pose que aparece na tela, depois dos modificadores.
@@ -70,6 +77,10 @@ func _olhar(sk: Skeleton3D) -> void:
 		var p = c.modelo.patas.patas[i]
 		var ponta: Vector3 = sk.global_transform * (sk.get_bone_global_pose(p.c) * p.ponta)
 		var alto: float = ponta.y - palco.altura(ponta)
+		if P.Palco.estrada != INF:  # agarrada na encosta a pique da estrada: vale o chão a um palmo dali
+			var a: float = palco.altura(ponta + Vector3(0.25, 0, 0))
+			var b: float = palco.altura(ponta - Vector3(0.25, 0, 0))
+			alto = ponta.y - clampf(ponta.y, minf(a, b), maxf(a, b))
 		var solta: bool = p.no_clipe or p.passo >= 0.0 or p.alto > 0.18
 		if alto > 0.25:
 			no_ar += 1
@@ -114,12 +125,23 @@ func _rodar(so: Array) -> void:
 			await _passar(1.0 + randf())
 			var d := Vector3(0, 0, -6.0 if g not in ["geada", "blocos"] else -12.0).rotated(Vector3.UP, c.visual.rotation.y + deg_to_rad(graus))
 			quem.global_position = P.no_morro(c.global_position + d)
-			c.luta.comecar(g, quem, c.luta._metros(c.luta.kit[g]) > 0.0)
+			# na estrada alta o alvo do lado está por cima do vão: vira e bate sem avançar
+			c.luta.comecar(g, quem, c.luta._metros(c.luta.kit[g]) > 0.0 and P.Palco.estrada == INF)
 			c.attack_cd = 1e9
 			_ver_tudo = "ver" in OS.get_cmdline_user_args()
 			await _passar(c.windup_left + 3.0)
 			_ver_tudo = false
 			_conferir("%s %.0f" % [g, graus])
+	# tonto, o corpo balança por cima das patas e nenhuma delas dá passo no mesmo lugar
+	await _novo()
+	await _passar(2.0)
+	c.stun_left = 3.2
+	await _passar(1.4)
+	_zerar()
+	await _passar(1.6)
+	if _pior["passos"] > 0:
+		falhas += 1
+	_conferir("tonto (passos: 0)")
 	# quanto custa
 	var t0 := Time.get_ticks_usec()
 	var sk: Skeleton3D = c.modelo.malha.get_node(c.modelo.malha.skeleton)

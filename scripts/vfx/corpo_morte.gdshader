@@ -14,6 +14,10 @@ uniform float contraluz = 0.0;
 uniform vec3 cor_contraluz : source_color = vec3(0.62, 0.68, 0.9);
 uniform vec4 tinta : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 cor_brilho : source_color = vec3(1.0);
+uniform int modo = 0;
+uniform float torre_y = 0.42;
+uniform vec4 inteira = vec4(0.0);
+uniform vec3 est = vec3(0.0);  // z = concha rachada
 
 uniform float apaga : hint_range(0.0, 1.0) = 0.0;  // os olhos e a brasa apagam
 // o que toma a pele antes do fim: geada, ferrugem, lodo mole. Sobe do chão.
@@ -31,8 +35,12 @@ uniform vec3 come_cor : source_color = vec3(1.0, 0.35, 0.05);
 
 #include "res://scripts/vfx/quebra.gdshaderinc"
 #include "res://scripts/pintura_acesa.gdshaderinc"
+#include "res://scripts/concha_partida.gdshaderinc"
+
+varying vec3 v_corpo;  // na pose, antes de quebrar: as fendas vão com cada bloco
 
 void vertex() {
+	v_corpo = VERTEX;
 	if (come_modo == 1 && come > 0.0) {
 		// o pano encolhe e enrola perto da chama
 		vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - pe_mundo;
@@ -61,6 +69,9 @@ void fragment() {
 	float rug = 0.9;
 	float esp = 0.3;
 
+	if (modo == 4 && est.z > 0.01) {
+		emi += concha_partida(v_corpo, max(cor.r, max(cor.g, cor.b)), est.z, alb) * (1.0 - apaga);
+	}
 	if (toma > 0.0) {
 		float h = p.y / toma_alto;
 		float frente = toma * 1.5 - h - (r1.b - 0.5) * 0.7;

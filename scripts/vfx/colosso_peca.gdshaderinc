@@ -71,14 +71,18 @@ void fragment() {
 	float calor = clamp(calor_base * (0.8 + 0.25 * sin(TIME * 1.4 + v_q.a * 20.0)) + est.y * 0.45 + preparo * 0.7, 0.0, 1.4);
 	pintar(v_p, np, olho, vec4(v_q.r, v_q.g, 0.25 + 0.75 * v_q.b, v_q.a), calor, TIME, alb, emi, rug, esp, metal);
 	if (musgo > 0.0) {
-		// rocha de perto: trincas escuras, grão e musgo em tufos por cima
 		vec2 uvp = uv_face(v_p, np);
-		float cima = (INV_VIEW_MATRIX * vec4(nv, 0.0)).y;
 		float g = texture(ruidos, uvp * 0.5).b;
-		float fino = texture(ruidos, uvp * 1.7 + 0.21).b;
-		alb *= (0.62 + 0.76 * fino) * mix(1.0, 0.4, smoothstep(0.66, 0.92, texture(ruidos, uvp * 0.3 + v_q.a).a));
-		float m = smoothstep(0.35, 0.75, cima + (g - 0.5) * 1.1 + (fino - 0.5) * 0.6) * musgo;
-		alb = mix(alb, cor_musgo * (0.3 + 1.3 * fino), m);
+		float pega = (INV_VIEW_MATRIX * vec4(nv, 0.0)).y + (g - 0.5) * 1.1;
+		float tufo = 0.55 + g;
+		if (nitido > 0.0) {
+			// rocha de perto: trincas escuras, grão e musgo em tufos por cima
+			float fino = texture(ruidos, uvp * 1.7 + 0.21).b;
+			alb *= (0.62 + 0.76 * fino) * mix(1.0, 0.4, smoothstep(0.66, 0.92, texture(ruidos, uvp * 0.3 + v_q.a).a));
+			pega += (fino - 0.5) * 0.6;
+			tufo = 0.3 + 1.3 * fino;
+		}
+		alb = mix(alb, cor_musgo * tufo, smoothstep(0.35, 0.75, pega) * musgo);
 	}
 	emi += cor_ponta * ponta * smoothstep(0.55, 1.0, v_q.b) * (0.6 + 0.4 * sin(TIME * 2.0 + v_q.a * 30.0));
 	float beira = pow(1.0 - reto, 1.6);

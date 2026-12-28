@@ -2,7 +2,7 @@
 ## rescaldo). É o jeito rápido de conferir animação + efeito juntos: ~20 s por golpe com Vulkan por software.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --resolution 960x540 \
 ##     res://tests/palco_colossos.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_lado|jogo_costas|cena|lado|lado2|perto|frente|tras|cima|ancora|x,y,z,ax,ay,az] [chao=vila|arena] [qualidade=alta] \
-##     [plantado=1] [ancoras=1] [ladeira=12] [longe=5.4] [de_lado=1.2] [recuo=1.0] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
+##     [plantado=1] [rachada=1] [ancoras=1] [ladeira=12] [estrada=0] [longe=5.4] [de_lado=1.2] [recuo=1.0] [elemento=fogo] <colosso>:<golpe>[,<golpe>...] ...
 ## `golpe` é o nome no kit do colosso (scripts/golpes_colossos.gd) ou "fase", "morte", "parado", "andar",
 ## "enfurecido" (parado já na fase 2: o que escapa do corpo; também usa tempos=).
 ## "todos" no lugar do golpe = o kit inteiro. filme=1 grava todos os quadros (para virar vídeo com ffmpeg); com
@@ -51,11 +51,19 @@ class Palco extends Node3D:
 	const MAPA_RAIO := 9999.0
 	## ladeira=12: chão inclinado (graus), com ondulação; 0 = plano.
 	static var ladeira := 0.0
+	## estrada=0.6: a estrada alta dos portões (relevo.gd), com o meio dela a 0,6 m do colosso: 7,3 m de tampo e o vão dos dois
+	## lados. INF = sem ela.
+	static var estrada := INF
 
 	func altura(p) -> float:
 		return morro(p)
 
+	static func plano() -> bool:
+		return ladeira == 0.0 and estrada == INF
+
 	static func morro(p: Vector3) -> float:
+		if estrada != INF:
+			return -8.0 * smoothstep(3.65, 5.45, absf(p.x - estrada))
 		return 0.0 if ladeira == 0.0 else tan(deg_to_rad(ladeira)) * (p.x * 0.8 + p.z * 0.6) + 0.35 * sin(p.x * 0.45) * cos(p.z * 0.38)
 
 	func _make_enemy(_k, _p):
@@ -107,6 +115,8 @@ var gravador: AudioEffectRecord
 var _som_de := ""
 var qualidade := "alta"
 var plantado := false
+## rachada=1: a concha do Carapaçu já vem quebrada, como na segunda metade da luta.
+var rachada := false
 var longe := 5.4
 var de_lado := 1.2
 ## cam=cena mais longe (e mirando mais alto), para o colosso alto caber no quadro.
@@ -139,6 +149,8 @@ func _ready() -> void:
 			qualidade = a.substr(10)
 		elif a.begins_with("plantado="):
 			plantado = a.substr(9) == "1"
+		elif a == "rachada=1":
+			rachada = true
 		elif a.begins_with("ancoras="):
 			pass  # lido em Chefe._spawn_anchors
 		elif a.begins_with("longe="):
@@ -151,6 +163,8 @@ func _ready() -> void:
 			elemento = a.substr(9)
 		elif a.begins_with("ladeira="):
 			Palco.ladeira = float(a.substr(8))
+		elif a.begins_with("estrada="):
+			Palco.estrada = float(a.substr(8))
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
 		elif a == "sumindo=1":
@@ -181,7 +195,7 @@ func _ready() -> void:
 	Fx.world = palco
 	var piso := StaticBody3D.new()
 	var forma := CollisionShape3D.new()
-	forma.shape = WorldBoundaryShape3D.new() if Palco.ladeira == 0.0 else malha_do_morro().create_trimesh_shape()
+	forma.shape = WorldBoundaryShape3D.new() if Palco.plano() else malha_do_morro().create_trimesh_shape()
 	piso.add_child(forma)
 	add_child(piso)
 	add_child(cam)
@@ -234,7 +248,7 @@ func _ambiente() -> void:
 	plano.size = Vector2(300, 300)
 	plano.subdivide_depth = 8
 	plano.subdivide_width = 8
-	chao.mesh = plano if Palco.ladeira == 0.0 else malha_do_morro()
+	chao.mesh = plano if Palco.plano() else malha_do_morro()
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/texturas/chao/%s.jpg" % chao_tex)
 	m.uv1_triplanar = true
@@ -471,6 +485,9 @@ func _rodar(pedidos: Array) -> void:
 			await _novo(kind)
 			_corta_som("%s_%s" % [kind, g])
 			_quieto()
+			if rachada:
+				c.shell_hp = 0.0
+				c._visual_estado()
 			print("PALCO CENA %d %s_%s" % [Engine.get_process_frames(), kind, g])
 			await _passar(1.2)
 			# bem à frente do lugar em que ele vai estar na hora da pancada
