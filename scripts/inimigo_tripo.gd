@@ -70,7 +70,6 @@ const TIPOS := {
 		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
-	# Tecelão: patas de aranha embaixo e quatro braços tecendo os fios em cima (modo 6)
 	# Tecelão: aranha de osso com quatro garras à frente e a coroa de carretéis em brasa. Corpo e clipes de tools/blender/chefes
 	# (corpo_tecelao.py, rig_tecelao.py) e golpes_tecelao.py; a brasa se vê pelo rasgo do casulo, atrás
 	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.176, 0.0), "altura": 1.7, "alt_arq": 0.869, "modo": 6,
