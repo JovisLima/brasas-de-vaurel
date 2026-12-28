@@ -170,7 +170,7 @@ func _erguer(b: String, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var frente := corpo.global_transform.basis.z
 	var pb := p + frente * (raio + 0.5)
 	var chest = ChestScript.new()
-	chest.loot = d["loot"]
+	chest.loot = main.Perigo.achados(d["loot"], main.Perigo.grau(b))
 	main.add_child(chest)
 	chest.set_meta("relevo", true)
 	chest.global_position = Vector3(pb.x, main.altura(pb), pb.z)

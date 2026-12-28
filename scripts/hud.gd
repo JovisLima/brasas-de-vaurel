@@ -20,6 +20,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Bardo = preload("res://scripts/bardo.gd")
 const Encaixe = preload("res://scripts/encaixe.gd")
+const Perigo = preload("res://scripts/perigo.gd")
 
 ## [id, nome, cor]. O ícone de cada um é assets/interface/icones/<id>.png.
 const RECURSOS := [
@@ -95,6 +96,8 @@ var mostrador: Mostrador
 var stock_box: GridContainer
 var stock_itens := {}
 var area_label: Label
+## O perigo do lugar, ao lado do nome (perigo.gd).
+var _caveiras: HBoxContainer
 var mochila_label: Label
 ## Aro do minimapa: a seta na borda aponta de que lado vem o colosso (sem posição exata).
 var aro_mapa: Anel
@@ -300,8 +303,26 @@ func _montar_mapa() -> void:
 	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margem.add_child(ev)
 	est.add_child(margem)
-	area_label = _label(17, ev, 4)
+	var lugar := HBoxContainer.new()
+	lugar.add_theme_constant_override("separation", 8)
+	lugar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ev.add_child(lugar)
+	area_label = _label(17, lugar, 4)
 	area_label.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+	_caveiras = HBoxContainer.new()
+	_caveiras.add_theme_constant_override("separation", 0)
+	_caveiras.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lugar.add_child(_caveiras)
+	for i in Perigo.CAVEIRAS_MAX:
+		var cv := TextureRect.new()
+		cv.texture = Tema.tex("mapa/caveira")
+		cv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		cv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cv.custom_minimum_size = Vector2(20, 20)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.visible = false
+		_caveiras.add_child(cv)
 	stock_box = GridContainer.new()
 	stock_box.columns = 3
 	stock_box.add_theme_constant_override("h_separation", 14)
@@ -1128,8 +1149,10 @@ func set_objetivo(text: String, titulo: String = "") -> void:
 	_atualizar_objetivo()
 
 
-func set_area(text: String) -> void:
+func set_area(text: String, perigo: int = 0) -> void:
 	area_label.text = text
+	for i in _caveiras.get_child_count():
+		_caveiras.get_child(i).visible = i < perigo
 
 
 ## Colosso no topo. info: nome, kind, vida, max, fase, extra (estado), onde (distância e rumo).

@@ -18,6 +18,12 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
+## Perigo das terras (`scripts/perigo.gd`, `main.Perigo`)
+- Grau por bioma em `GRAU` (0 campina a 4 cinzas); tabelas `VIDA`, `DANO`, `XP`, `BRASA`, `BAU`, `MATERIAL`, e o que cada dia soma (`VIDA_DIA`...). Morador de uma terra nasce por `main.novo_guarda(kind, pos)`, nunca por `_make_enemy`: é ele que põe a força, o prêmio e a chance de ser veterano. Noite, colossos, Arenas e quem os chefes chamam continuam em `_make_enemy`. `Perigo.amanhecer` põe em dia quem sobrou de ontem.
+- Veterano: `enemy.veterano` = elemento da aura, definido antes do `add_child` (tamanho e aura em `Inimigos.veterano`); vai na foto em `d[9]`.
+- Golpe da terra: `enemy.golpe_terra` (veteranos e quem tem `vida` >= `GRANDE`), usado em `enemy._tentar_golpe_da_terra` → `scripts/golpes_terra.gd` (`main.golpes_terra`, anfitrião): o mesmo desenho dos colossos elementais, `impactos.efeito("elemento", ...)`, e a conta com as mesmas medidas. Revezamento por bando (`VEZ`, `BANDO`).
+- Bioma novo → uma linha em `GRAU`, `ELEMENTO` e `TESOURO`. Teste: `tests/perigo_teste.tscn` (imprime a tabela de força por terra e dia); fotos: `tests/fotos_perigo.tscn`.
+
 ## Elementos (`scripts/elementos.gd`, só tabelas e contas)
 - Seis: fogo, gelo, agua, raio, terra, sombra. `DADOS[el]["forte"]` = quem ele vence; ×`FORTE` (1,4) no alvo fraco, ×`FRACO` (0,75) em quem resiste (quem o vence, ou o mesmo elemento). Média geral ×1,0.
 - Quem tem: toda arma (`Game.WEAPONS[id]["elemento"]`), monstros da terra (`DOS_INIMIGOS`; Enfumados não têm) e colossos (`DOS_COLOSSOS`). O Sino bate com "fogo"; a torre, com o elemento da munição que está nela (a comum não tem). A arma na mão dá o elemento a tudo o que o jogador causa: habilidade com elemento próprio passa `el` no `take_hit`. Dano exato, sem elemento: `take_hit(x, p, "neutro")` (testes).

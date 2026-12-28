@@ -159,6 +159,11 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 			var c = main.inimigos_rede.get(int(args[0]))
 			if c != null and is_instance_valid(c) and c.is_colossus:
 				c.animar_golpe(String(args[1]), float(args[2]), float(args[3]), float(args[4]), bool(args[5]), float(args[6]))
+		"gesto_terra":
+			# veterano ou grande soltando o golpe da terra (enemy._tentar_golpe_da_terra): [id, tempo]
+			var gt = main.inimigos_rede.get(int(args[0]))
+			if gt != null and is_instance_valid(gt):
+				gt.gesto_da_terra(float(args[1]))
 		"chefe_ruge":
 			# o chefe viu um jogador e rugiu (enemy._desafiar): [id]
 			var cr = main.inimigos_rede.get(int(args[0]))

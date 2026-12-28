@@ -5,7 +5,6 @@ extends Node
 const Relevo = preload("res://scripts/relevo.gd")
 const Travessia = preload("res://scripts/travessia.gd")
 const Main = preload("res://scripts/main.gd")
-const RotaCaravana = preload("res://scripts/rota_caravana.gd")
 const Rota = preload("res://tests/patas_rota.gd")
 
 
@@ -43,13 +42,12 @@ func _ready() -> void:
 			ruins += 1 if sobe > 1.1 else 0
 			linha += "  %s %.0f m, vao %.0f%s%s" % [r["id"], r["caminho"][0].get_baked_length(), Vector2(r["de"].x - r["ate"].x, r["de"].z - r["ate"].z).length() - 29.0, " RASPA %.1f" % r["raso"] if ruim else "", (" ALTO %.1f" % alto if alto > 1.2 else "") + (" LADEIRA %.2f" % sobe if sobe > 0.75 else "")]
 		print("mapa ", semente, ": ", rotas.size(), " de ", mapa.relevo.ilhas.size() + mapa.relevo.ilhotas.size(), linha)
-		var rc := RotaCaravana.new(mapa, tr)
-		var t0 := Time.get_ticks_msec()
-		if rc.planejar(rotas):
+		var rc = tr._sal
+		if rc != null:
 			var anda := 0.0
 			for i in rc.terra.size() - 1:
 				anda += rc.terra[i].distance_to(rc.terra[i + 1])
-			print("   caravana: cais a %.0f m da vila, mar %.0f m%s, a pé %.0f m, medido em %d ms" % [rc.cais.length(), rc.sai.get_baked_length(), " RASPA %.1f" % rc.raso if rc.raso > 0.0 else "", anda, Time.get_ticks_msec() - t0])
+			print("   caravana: cais a %.0f m da vila, mar %.0f m%s, a pé %.0f m" % [rc.cais.length(), rc.sai.get_baked_length(), " RASPA %.1f" % rc.raso if rc.raso > 0.0 else "", anda])
 			ruins += 1 if rc.raso > 0.0 else 0
 		else:
 			ruins += 1
