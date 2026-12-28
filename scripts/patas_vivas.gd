@@ -20,11 +20,16 @@ const FOLGA := 0.55
 const FOLGA_VEL := 0.07
 ## Corpo virando depressa (rad/s): entra e sai do trote, em que um trio pousa e o outro sai, sem esperar pelo clipe.
 const TROTA := Vector2(1.0, 0.55)
-const LADEIRA_MAX := deg_to_rad(13.0)
+const LADEIRA_MAX := deg_to_rad(24.0)
 ## De quantos metros em volta do corpo sai a inclinação dele.
 const APOIO := 4.4
-## Até quantos metros abaixo dos pés dele uma pata desce por fora de uma beira.
-const DESCE := 1.3
+## Onde uma pata pisa fora do plano em que o corpo está deitado: até estes metros abaixo dele e acima da raiz da perna, nunca
+## com ela mais esticada que isto (fração dela inteira) nem mais encolhida que o joelho dobra.
+const ABAIXO := 1.6
+const ACIMA := 3.0
+const ESTICA := 0.88
+## O joelho não fecha além disto (vezes a diferença entre os dois ossos).
+const DOBRA := 1.06
 ## Mais longe que isto da câmera, fica só o clipe (as marcas no chão vão até aí).
 const LONGE := 130.0
 
@@ -38,7 +43,12 @@ class Pata:
 	var vizinhas := PackedInt32Array()  # em `patas`: a do outro lado e as de antes e depois, nunca no ar com ela
 	var ideal := Vector3.ZERO     # onde o clipe a quer (mundo, só x e z)
 	var vel := Vector3.ZERO       # a que velocidade esse lugar anda
-	var raiz := Vector3.ZERO      # onde a perna sai do corpo (mundo)
+	var nasce := Vector3.ZERO     # onde a perna sai do corpo em descanso, no espaço do esqueleto
+	var perna := 0.0              # o comprimento dela inteira, idem
+	var dobrada := 0.0            # com o joelho todo fechado, quanto dela sobra (fração)
+	var raiz := Vector3.ZERO      # `nasce` no mundo, com o corpo deitado na ladeira
+	var perto := 0.0              # o menos e o mais longe da raiz que a ponta pisa (m, ao quadrado)
+	var longe := 0.0
 	var aqui := Vector3.ZERO      # onde ela está
 	var sobra := Vector3.ZERO     # quanto falta devolver ao clipe enquanto ele a leva pelo ar
 	var alto := 0.0
@@ -62,10 +72,12 @@ var patas: Array[Pata] = []
 var postura := Transform3D.IDENTITY
 var _corpo := -1
 var _terreno: Node
+var _relevo: Object
 var _segue := false
 var _perto := true
 var _olha := 0.0
 var _novo := true
+var _pe := Vector3.ZERO
 var _normal := Vector3.UP
 var _sobe := 0.0
 var _peso := 1.0
@@ -93,6 +105,12 @@ static func prender(esq: Skeleton3D, corpo: String, nomes: Array) -> SkeletonMod
 				return null
 			var r := esq.get_bone_global_rest(p.c)
 			p.ponta = Vector3(0, -r.origin.y / minf(-0.05, r.basis.y.y), 0)
+			p.nasce = esq.get_bone_global_rest(p.a).origin
+			var joelho := esq.get_bone_global_rest(p.b).origin
+			var coxa := p.nasce.distance_to(joelho)
+			var canela := joelho.distance_to(r * p.ponta)
+			p.perna = coxa + canela
+			p.dobrada = absf(coxa - canela) / p.perna * DOBRA
 			m.patas.append(p)
 	for p: Pata in m.patas:
 		for i: int in m.patas.size():
@@ -112,7 +130,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	if esq == null:
 		return
 	var g := esq.global_transform
-	_ver(delta, g.origin)
+	_pe = g.origin
+	_ver(delta, _pe)
 	if not _perto:
 		_novo = true
 		postura = Transform3D.IDENTITY
@@ -133,10 +152,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		p.pt = p.pb * (esq.get_bone_pose(p.c) * p.ponta)
 		var reta := p.pa.origin.distance_to(p.pb.origin) + p.pb.origin.distance_to(p.pt)
 		p.longe_do_chao = p.pa.origin.distance_to(Vector3(p.pt.x, 0.0, p.pt.z)) > reta * 0.96
-		var onde := g * Vector3(p.pt.x, 0.0, p.pt.z)
+		var onde := g * (postura * Vector3(p.pt.x, 0.0, p.pt.z))
 		onde.y = g.origin.y  # tonto, o corpo balança; o lugar das patas no chão, não
-		p.raiz = g * p.pa.origin
-		onde = _na_beira(onde, p.raiz)
+		p.raiz = g * (postura * p.nasce)
+		p.perto = pow((p.dobrada + 0.08) * p.perna * escala, 2.0)
+		p.longe = pow(ESTICA * p.perna * escala, 2.0)
+		onde = _na_beira(p, onde)
 		if _novo or delta <= 0.0 or onde.distance_squared_to(p.ideal) > 9.0:
 			p.vel = Vector3.ZERO
 		else:
@@ -155,7 +176,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	for p in patas:
 		var t := postura * p.pt
 		if _peso > 0.0:
-			var y := (_chao(p, g.origin.y) if _segue else g.origin.y) + p.alto - CRAVA
+			var y := (_chao(p) if _segue else g.origin.y) + p.alto - CRAVA
 			t = t.lerp(ate * Vector3(p.aqui.x, y, p.aqui.z), _peso)
 		_dobrar(esq, p, novo.basis, t)
 
@@ -213,7 +234,7 @@ func _pisar(delta: float, escala: float) -> void:
 
 ## Onde o passo próprio vai pousar: o lugar da pata quando ele acabar, e um pouco além, porque o corpo continua virando.
 func _mira(p: Pata, k: float) -> Vector3:
-	return _na_beira(p.ideal + (p.vel * (p.dura * (1.0 - k) + 0.07)).limit_length(1.5), p.raiz)
+	return _na_beira(p, p.ideal + (p.vel * (p.dura * (1.0 - k) + 0.07)).limit_length(1.5))
 
 
 func _duracao(p: Pata) -> float:
@@ -246,7 +267,8 @@ func _escolher(delta: float) -> void:
 			continue
 		p.torta = p.torta + delta if d > 0.22 and p.vel.length_squared() < 0.6 else 0.0
 		p.falta = d / _folga(p)
-		if d > 0.2 and (p.torta > 0.35 or p.esticada > 0.965):  # já parou tudo: endireita; perna no fim: solta
+		if d > 0.2 and (p.torta > 0.35 or p.esticada > 0.965 or p.esticada < p.dobrada + 0.03):
+			# já parou tudo: endireita; perna no fim ou joelho todo fechado: solta
 			p.falta = maxf(p.falta, 1.01) + maxf(0.0, p.esticada - 0.965) * 20.0
 		if p.falta > 1.0 and (vai == null or p.falta > vai.falta) and _pode(p):
 			vai = p
@@ -276,69 +298,135 @@ func _folga(p: Pata) -> float:
 func _pousou(p: Pata, i: int) -> void:
 	p.torta = 0.0
 	if _peso >= 1.0:
-		pisou.emit(Vector3(p.aqui.x, _chao(p, p.aqui.y) if _segue else p.aqui.y, p.aqui.z), i)
+		pisou.emit(Vector3(p.aqui.x, _chao(p) if _segue else p.aqui.y, p.aqui.z), i)
 
 
 # ---------------------------------------------------------------- o chão
 
-## O lugar da pata ficou fora de uma beira (a estrada alta dos portões, um barranco)? Ela se segura mais perto do corpo, na
-## encosta que ainda alcança, em vez de ficar no ar por cima do vão.
-func _na_beira(onde: Vector3, raiz: Vector3) -> Vector3:
+## Altura, em `onde`, do plano em que o corpo está deitado: a das patas em descanso.
+func _plano(onde: Vector3) -> float:
+	return _pe.y + _sobe - (_normal.x * (onde.x - _pe.x) + _normal.z * (onde.z - _pe.z)) / _normal.y
+
+
+## Quanto o chão em `onde` está fora do que a perna alcança: negativo, fundo demais; positivo, alto demais; 0, ela pisa ali.
+func _fora(p: Pata, onde: Vector3) -> float:
+	var h := _piso(onde)
+	var plano := _plano(onde)
+	var d := h - plano
+	if d > -0.35 and d < 0.5:
+		return 0.0
+	var l := Vector2(onde.x - p.raiz.x, onde.z - p.raiz.z).length_squared()
+	if d < 0.0:
+		return minf(0.0, h - maxf(plano - ABAIXO, p.raiz.y - sqrt(maxf(0.0, p.longe - l))))
+	return maxf(0.0, h - p.raiz.y - (minf(ACIMA, sqrt(maxf(0.0, p.longe - l))) if l > p.perto else -sqrt(p.perto - l)))
+
+
+## No lugar da pata o chão ficou fundo ou alto demais (a beira da estrada alta dos portões, um barranco)? Ela se segura mais
+## perto do corpo, na encosta que ainda alcança, em vez de ficar no ar por cima do vão ou enterrada no paredão.
+func _na_beira(p: Pata, onde: Vector3) -> Vector3:
 	if not _segue:
 		return onde
-	var fundo := onde.y - DESCE
-	var fora := Efeitos.altura_chao(_terreno, onde)
-	if fora >= fundo:
+	var pior := absf(_fora(p, onde))
+	if pior == 0.0:
 		return onde
-	raiz.y = onde.y
+	var raiz := Vector3(p.raiz.x, onde.y, p.raiz.z)
+	var meio := Vector3(_pe.x, onde.y, _pe.z)
+	var melhor := onde
 	var q := onde
-	for i in 5:
-		var r := onde.lerp(raiz, 0.2 * (i + 1))
-		var h := Efeitos.altura_chao(_terreno, r)
-		if h >= fundo:
-			return q.lerp(r, (fundo - fora) / (h - fora))
+	for i in 7:
+		var r := onde.lerp(raiz, 0.2 * (i + 1)) if i < 5 else raiz.lerp(meio, 0.5 * (i - 4))
+		var e := absf(_fora(p, r))
+		if e == 0.0:  # a beira está entre os dois
+			for j in 4:
+				var m := q.lerp(r, 0.5)
+				if _fora(p, m) == 0.0:
+					r = m
+				else:
+					q = m
+			return r
+		if e < pior:
+			pior = e
+			melhor = r
 		q = r
-		fora = h
-	return onde  # nem embaixo do corpo há chão
+	return melhor
 
 
 func _ver(delta: float, pe: Vector3) -> void:
 	_olha -= delta
-	if _olha > 0.0:
-		return
-	_olha = 0.25
-	var cam := get_viewport().get_camera_3d()
-	_perto = cam == null or cam.global_position.distance_squared_to(pe) < LONGE * LONGE
-	if _terreno == null or not is_instance_valid(_terreno):
-		_terreno = Efeitos._terreno(self)
-	# na Arena, em cima de construção ou fora do relevo, o chão é o plano dos pés dele
-	_segue = _terreno != null and absf(Efeitos.altura_chao(_terreno, pe) - pe.y) < 1.6
+	if _olha <= 0.0:
+		_olha = 0.25
+		var cam := get_viewport().get_camera_3d()
+		_perto = cam == null or cam.global_position.distance_squared_to(pe) < LONGE * LONGE
+		if _terreno == null or not is_instance_valid(_terreno):
+			_terreno = Efeitos._terreno(self)
+		_relevo = _terreno.relevo if _terreno != null else null
+	if _perto:
+		_segue = _terreno != null and _no_relevo(pe)
 
 
-func _chao(p: Pata, plano: float) -> float:
-	if p.chao_em != p.aqui:
+## O chão que se vê em `onde`: a malha do relevo ou, se for mais alto, o tampo da ponte.
+func _piso(onde: Vector3) -> float:
+	var h: float = _relevo.altura_malha(onde) if _relevo != null else float(_terreno.altura(onde))
+	return h if Efeitos.ponte == null else maxf(h, Efeitos.ponte.altura_em(onde))
+
+
+## Ele está em cima do relevo? Na Arena, numa construção ou fora do mapa, o chão das patas é o plano dos pés dele. Numa
+## encosta o corpo se apoia pela borda, e o meio dele fica mais longe do chão quanto mais íngreme ela for.
+func _no_relevo(pe: Vector3) -> bool:
+	var vao := pe.y - _piso(pe) - (0.5 if _segue else 0.0)
+	if absf(vao) < 1.6:
+		return true
+	if vao < 0.0 or vao > 6.0:
+		return false
+	var x := _piso(pe + Vector3(1.5, 0, 0)) - _piso(pe - Vector3(1.5, 0, 0))
+	var z := _piso(pe + Vector3(0, 0, 1.5)) - _piso(pe - Vector3(0, 0, 1.5))
+	return vao < 0.6 + 0.8 * Vector2(x, z).length()
+
+
+func _chao(p: Pata) -> float:
+	var plano := _plano(p.aqui)
+	if p.chao_em != p.aqui or Efeitos.ponte != null:  # a ponte sobe e desce por baixo de quem está parado
 		p.chao_em = p.aqui
-		p.chao = Efeitos.altura_chao(_terreno, p.aqui)
-		if Efeitos.ponte != null and p.chao < plano - 1.2:
-			p.chao = plano  # a pata passou da beira da ponte: fica na altura das lajes, em vez de buscar o fundo do mar
-	return clampf(p.chao, plano - 1.9, plano + 1.9)
+		p.chao = _piso(p.aqui)
+	return clampf(p.chao, plano - 3.0, p.raiz.y + ACIMA)
 
 
-## A inclinação do corpo, do chão em volta dele. Muda devagar: é um castelo.
+static func _volta(i: int) -> Vector3:
+	return Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
+
+
+## Quanto o chão sobe (m) nas oito direções, a APOIO metros do meio do corpo.
+func _em_volta() -> PackedFloat32Array:
+	var h := PackedFloat32Array()
+	for i in 8:
+		h.append(_piso(_pe + _volta(i) * APOIO) - _pe.y)
+	return h
+
+
+## Para onde e quanto o chão sobe por metro. São duas medidas, uma pelos eixos do mundo e outra pelas diagonais, e vale a
+## maior: numa estrada estreita que não segue os eixos, uma delas cai fora da beira.
+static func _rampa(h: PackedFloat32Array) -> Vector3:
+	var a := (_volta(0) * _ladeira(-h[4], h[0]) + _volta(2) * _ladeira(-h[6], h[2])) / APOIO
+	var b := (_volta(1) * _ladeira(-h[5], h[1]) + _volta(3) * _ladeira(-h[7], h[3])) / APOIO
+	return a if a.length_squared() >= b.length_squared() else b
+
+
+## A inclinação e a altura do corpo, do chão em volta dele. Mudam devagar: é um castelo.
 func _deitar(delta: float, g: Transform3D) -> void:
 	var n := Vector3.UP
 	var sobe := 0.0
 	if _segue:
-		var o := g.origin
-		var e := Efeitos.altura_chao(_terreno, o + Vector3(APOIO, 0, 0))
-		var w := Efeitos.altura_chao(_terreno, o - Vector3(APOIO, 0, 0))
-		var s := Efeitos.altura_chao(_terreno, o + Vector3(0, 0, APOIO))
-		var t := Efeitos.altura_chao(_terreno, o - Vector3(0, 0, APOIO))
-		n = Vector3(_ladeira(w - o.y, o.y - e), APOIO, _ladeira(t - o.y, o.y - s)).normalized()
+		var h := _em_volta()
+		var rampa := _rampa(h)
+		n = Vector3(-rampa.x, 1.0, -rampa.z).normalized()
 		var ang := Vector3.UP.angle_to(n)
 		if ang > LADEIRA_MAX:
 			n = Vector3.UP.slerp(n, LADEIRA_MAX / ang)
-		sobe = clampf(((e + w + s + t) * 0.25 - o.y) * 0.5, -0.45, 0.45)
+		# desce até meio caminho do chão embaixo dele e sobe ou desce mais um pouco numa vala ou numa lombada
+		var meio := clampf(_piso(_pe) - _pe.y, -4.0, 0.5)
+		for i in 8:
+			sobe += clampf(h[i] - meio - rampa.dot(_volta(i)) * APOIO, -1.8, 1.8) / 8.0
+		sobe = meio * 0.5 + clampf(sobe * 0.5, -0.45, 0.45)
 	var k := 1.0 - exp(-2.6 * delta) if postura != Transform3D.IDENTITY or delta > 0.0 else 1.0
 	_normal = _normal.lerp(n, k).normalized()
 	_sobe = lerpf(_sobe, sobe, k)
@@ -365,7 +453,7 @@ func _dobrar(esq: Skeleton3D, p: Pata, corpo: Basis, alvo: Vector3) -> void:
 	var l2 := w.length()
 	var u := alvo - a
 	p.esticada = u.length() / (l1 + l2)
-	var d := clampf(u.length(), absf(l1 - l2) * 1.06, (l1 + l2) * 0.99)
+	var d := clampf(u.length(), absf(l1 - l2) * DOBRA, (l1 + l2) * 0.99)
 	var agora := v.angle_to(w)
 	var quer := acos(clampf((l1 * l1 + l2 * l2 - d * d) / (2.0 * l1 * l2), -1.0, 1.0))
 	var eixo := v.cross(w)
