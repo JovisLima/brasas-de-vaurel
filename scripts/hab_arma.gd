@@ -42,11 +42,11 @@ const SONS := {
 	"badalada": ["mg_badalada", -3.0, 1.0], "onda_sal": ["mg_onda_sal", -4.0, 1.0], "estilhacos": ["mg_sal", -3.0, 0.9],
 	# armas elementais (armas_elementais.gd)
 	"transborda": ["fogo_brota", -6.0, 0.9], "casca_pedra": ["terra_brota", -5.0, 1.2], "ceifa": ["sombra_brota", -9.0, 1.35],
-	"colheita": ["mg_fio", -4.0, 0.75], "peso_mare": ["agua_onda", -4.0, 1.05], "arrastao": ["agua_jorro", 0.0, 0.9],
-	"mare_funda": ["mg_afundar", 2.0, 0.75], "mare_quebra": ["agua_onda", 4.0, 0.8], "eco": ["el_raio", -11.0, 1.4],
-	"passo_eco": ["raio_cai", -3.0, 1.35], "passo_eco_volta": ["raio_cai", -7.0, 1.6], "coro_trovoes": ["trovao", 0.0, 1.15],
-	"vigilia": ["mg_gelo", -7.0, 1.3], "flecha_sentinela": ["arco_solta", 3.0, 0.75], "flecha_estoura": ["gelo_brota", 2.0, 0.9],
-	"chuva_vigilia": ["arco_solta", 3.0, 0.85],
+	"colheita": ["mg_fio", -4.0, 0.75], "peso_mare": ["agua_onda", -4.0, 1.05], "arrastao": ["agua_jorro", 5.0, 0.9],
+	"mare_funda": ["mg_afundar", 4.0, 0.75], "mare_quebra": ["agua_onda", 4.0, 0.8], "eco": ["el_raio", -11.0, 1.4],
+	"passo_eco": ["raio_cai", 6.0, 1.15], "passo_eco_volta": ["raio_cai", 2.0, 1.35], "coro_trovoes": ["trovao", 4.0, 1.15],
+	"vigilia": ["mg_gelo", -7.0, 1.3], "flecha_sentinela": ["arco_solta", 8.0, 0.75], "flecha_estoura": ["gelo_brota", 8.0, 0.9],
+	"chuva_vigilia": ["arco_solta", 8.0, 0.85],
 	# Baluarte (escudo de bronze)
 	"aparo": ["metal", -7.0, 1.25], "investida": ["golpe", 0.0, 0.75], "escudada": ["impacto_pesado", -2.0, 1.1],
 	"muralha_viva": ["hab_muralha_viva", 1.0, 1.0], "pancada_escudo": ["hab_muralha_viva", 2.0, 0.78],

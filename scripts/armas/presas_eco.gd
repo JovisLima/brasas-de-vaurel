@@ -596,7 +596,7 @@ static func _coro_trovoes(e) -> void:
 			var o: Vector3 = alvo[0]
 			var rumo: Vector3 = de_onde[0]
 			var s := 1.0 if i % 2 == 0 else -1.0
-			Fx.play_em("raio_cai" if ultimo else "el_raio", o, -1.0 if ultimo else -8.0, 0.08, 1.15 if ultimo else 1.3)
+			Fx.play_em("raio_cai" if ultimo else "el_raio", o, 6.0 if ultimo else -3.0, 0.08, 1.0 if ultimo else 1.3)
 			_corte_solto(main, o - rumo * 1.5 + CIMA * 1.1, rumo, 2.3, 0.45 * s, s, pal)
 			_raio_do_ceu(main, o, pal, 0.26 if ultimo else 0.17)
 			K.raios(main, [[antes[0], o + CIMA * 1.2]], ECO, {"dura": 0.24, "largo": 0.09, "torto": 0.13, "corre": 0.3})

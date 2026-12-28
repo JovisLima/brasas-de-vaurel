@@ -606,7 +606,8 @@ static func _crava(raiz: Node, fim: Vector3, rumo: Vector3, pal: Dictionary) -> 
 	_coroa(raiz, fim, 1.0, 1.6, pal)
 	_pingos(raiz, fim, pal, 16, rumo * 0.3, 0.8, {"chao": fim.y, "vel": 5.8})
 	_quebra(raiz, fim, 1.1, pal)
-	Fx.play_em("metal", fim, -7.0, 0.08, 0.62)
+	Fx.play_em("metal", fim, 1.0, 0.08, 0.62)
+	Fx.play_em("agua_onda", fim, 0.0, 0.08, 1.2)
 
 
 # ---------------------------------------------------------------- Maré Funda
@@ -625,6 +626,8 @@ static func _mare_funda(e) -> void:
 	var n := 4
 	for i in n:
 		var quando := 0.45 + (dur - 1.4) * i / (n - 1)
+		if i % 2 == 1:  # o mar roncando enquanto gira, até a onda quebrar
+			C.depois(main, quando - 0.1, func() -> void: Fx.play_em("agua_jorro", pos, 0.0, 0.06, 0.78))
 		for j in 2:
 			var a := TAU * (0.31 * i + 0.5 * j)
 			_parede(main, pos, Vector3(sin(a), 0, cos(a)), 0.0, 2.1, 0.7, 1.0, Vector2(0.28, 0.5), pal,
