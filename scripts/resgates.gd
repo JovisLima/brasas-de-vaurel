@@ -9,18 +9,22 @@ const NpcScript = preload("res://scripts/npc.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
 
+## "bonus": [nome no cartão da conversa, figura, [atributo, quanto], prévia 3D (opcional)]; quem não tem abre uma banca.
 const PESSOAS := {
 	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(4.9, 0, -15.4),
 		"desc": "abre uma banca de trocas: madeira, pedra, sal-cristal e brasa, uma coisa pela outra",
 		"fala": "\"Trinta anos pesando sal na Feira Baixa, e a névoa me pega no caminho de casa! Obrigada, meu bem. Traga o que sobra, que eu troco pelo que falta.\""},
 	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-15.8, 0, -0.6),
 		"desc": "regula as torres-brasa: elas dão +20% de dano",
+		"bonus": ["Torres-brasa reguladas", "arvore/vila_v10", ["Dano das torres", "+20%"], {"obras": ["vil_torre_n3"]}],
 		"fala": "\"Eu montava as roldanas das torres do Porto Seco. Deixa comigo: as suas vão cuspir brasa mais quente.\""},
 	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-15.3, 0, 3.3),
 		"desc": "faz botas de couro de Enfumado: +6% de velocidade para todos",
+		"bonus": ["Botas de couro de Enfumado", "arvore/vila_v2", ["Velocidade", "+6%"]],
 		"fala": "\"Sola grossa, costura dupla. Com bota minha ninguém escorrega na geleira.\""},
 	"bia": {"nome": "Bia Erva-Doce", "papel": "herbanária", "pos": Vector3(15.5, 0, 3.5),
 		"desc": "prepara chás de raiz-de-névoa: +10% de vida máxima para todos",
+		"bonus": ["Chá de raiz-de-névoa", "arvore/vila_v5", ["Vida máxima", "+10%"]],
 		"fala": "\"Raiz-de-névoa cresce onde ninguém pisa. Um chá por dia e o corpo aguenta mais.\""},
 }
 ## Trocas da banca da Dona Fia: [paga, recebe].
@@ -135,7 +139,14 @@ func _falar(id: String) -> void:
 	if id == "fia":
 		for i in TROCAS.size():
 			var t: Array = TROCAS[i]
-			ops.append(main.opcao_troca("Troca com a Dona Fia", t[0], t[1], trocar.bind(i)))
+			var o: Dictionary = main.opcao_troca("Troca com a Dona Fia", t[0], t[1], trocar.bind(i))
+			o["grupo"] = "Banca de trocas"
+			ops.append(o)
+	else:
+		var b: Array = p["bonus"]
+		ops.append(main._cartao(p["desc"], false, Callable(), b[1], {"nome": b[0], "estado": "ativo", "selo": "bonus",
+			"ficha": {"titulo": b[0], "tipo": "Bônus da vila, vale para todos", "visual": b[3] if b.size() > 3 else {}, "stats": [[b[2][0], b[2][1], null, false, ""]],
+				"nota": "Fica ativo enquanto %s morar na vila." % p["nome"]}}))
 	ops.append(main._opt("Até mais", true, Callable()))
 	main.menu.open("%s, %s" % [p["nome"], p["papel"]], texto, ops, true)
 

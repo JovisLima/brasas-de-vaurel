@@ -11,3 +11,6 @@ assets/modelos/capa/capa_gola_*.jpg
 
 # a cinemática vai com perda no executável (sem isto as pinturas ocupam umas dez vezes mais)
 !assets/cinematica/*.webp.import
+
+# as fotos da vitrine dos NPCs aparecem de 33 a 220 px: precisam dos tamanhos menores prontos (mipmaps)
+!assets/interface/vitrine/*.png.import

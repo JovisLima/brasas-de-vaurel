@@ -3962,6 +3962,38 @@ func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHI
 	return {"label": label, "enabled": enabled, "action": action, "cor": cor, "icone": icone}
 
 
+## Melhoria ou serviço na vitrine dos NPCs: um cartão de linha inteira. `campos`: os outros da opção (ver conversa.gd).
+func _cartao(label: String, enabled: bool, action: Callable, imagem: String, campos: Dictionary) -> Dictionary:
+	var o := _opt(label, enabled, action, Tema.BRASA_CLARA)
+	o["forma"] = "obra"
+	o["imagem"] = imagem
+	o.merge(campos, true)
+	return o
+
+
+## Os níveis de quem melhora por etapas, lado a lado, com a foto de cada um (`foto`_1, `foto`_2...): os que já passaram, o
+## de agora, o próximo e os que ainda dependem dele. `proximo` traz o que só ele tem: label, action, custo e verbo.
+## `ficha`: func(nível) -> Dictionary. `notas`: o que se lê embaixo do nome dos que faltam (sem elas, "nível N").
+func _degraus(grupo: String, foto: String, nomes: Array, atual: int, proximo: Dictionary, ficha: Callable, notas: Array = []) -> Array:
+	var l: Array = []
+	for i in nomes.size():
+		var n := i + 1
+		var o := _opt("%s (nível %d)" % [nomes[i], n], false, Callable(), Tema.BRASA_CLARA)
+		o.merge({"nome": nomes[i], "forma": "degrau", "imagem": "%s_%d" % [foto, n], "niveis": [n, nomes.size()], "grupo": grupo, "estado": notas[i] if not notas.is_empty() else "nível %d" % n, "ficha": ficha.call(n)})
+		if n <= atual:
+			o["selo"] = "feito"
+			o["estado"] = "nível atual" if n == atual else "já passou"
+		elif n == atual + 1:
+			o.merge(proximo, true)
+			o["enabled"] = Game.can_pay(proximo["custo"])
+		else:
+			o["ficha"]["aviso"] = "Antes vem o nível %d." % (n - 1)
+		if n == mini(atual + 1, nomes.size()):
+			o["foco"] = true
+		l.append(o)
+	return l
+
+
 ## Ícone de uma coisa do estoque ("" se não houver).
 static func icone_de(custo: Dictionary) -> String:
 	for k in custo:
@@ -3979,7 +4011,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 	if modo == "arma":
 		# comuns, raras e lendárias, nesta ordem
 		var armas: Array = []
-		for rar in ["comum", "raro", "lendario"]:
+		for rar in GRUPO_DE:
 			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar)
 		for id in armas:
 			if Game.WEAPONS[id].get("oculta", false):
@@ -3987,16 +4019,22 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var o_a := _opcao_arma(who, id, nivel)
 			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
+			var rar_a := String(Game.WEAPONS[id].get("raridade", "comum"))
+			o_a["grupo"] = GRUPO_DE[rar_a]
+			if nivel < int(FORJA_DE[rar_a]):
+				o_a["grupo_nota"] = "abrem na forja nível %d" % int(FORJA_DE[rar_a])
 			options.append(o_a)
 		for id in Game.TRAJES:
 			var o_t := _opcao_traje(who, id)
 			o_t["icone"] = Game.TRAJES[id]["material"]
 			_ficha_traje(o_t, who, id)
+			o_t["grupo"] = "Trajes de clima"
 			options.append(o_t)
 	else:
-		for id in Game.ARMORS:
-			if id == "nenhuma":
-				continue
+		var armaduras: Array = []
+		for rar in GRUPO_DE:
+			armaduras += Game.ARMORS.keys().filter(func(k): return k != "nenhuma" and String(Game.ARMORS[k].get("raridade", "comum")) == rar)
+		for id in armaduras:
 			var a: Dictionary = Game.ARMORS[id]
 			if a.has("requer") and not Game.unlocks.has(a["requer"]):
 				continue
@@ -4018,6 +4056,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor)
 			o_ar["icone"] = icone_armadura(id)
 			_ficha_armadura(o_ar, who, id, nivel)
+			o_ar["grupo"] = GRUPO_DE[rar]
 			options.append(o_ar)
 	var niveis: Array = Game.OFICINAS[dono]
 	if nivel < niveis.size():
@@ -4029,16 +4068,19 @@ func _open_forge(who, modo: String = "arma") -> void:
 		else:
 			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _melhorar_oficina.bind(who, dono))
 		o_of["nome"] = "Melhorar: %s" % prox["nome"]
-		o_of["icone"] = "sino"
+		o_of["imagem"] = "arma_martelo_pedra" if dono == "ivo" else "armadura_couraca_ferro"
 		o_of["cor"] = Tema.BRASA_CLARA
-		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº fragmento" % int(prox["colossos"])
+		o_of["forma"] = "obra"
+		o_of["niveis"] = [nivel, niveis.size()]
+		o_of["verbo"] = "Melhorar"
+		o_of["estado"] = "vai para o nível %d" % (nivel + 1) if falta <= 0 else "após o %dº fragmento do Sino" % int(prox["colossos"])
 		if falta <= 0:
 			o_of["custo"] = custo_vila(prox["custo"])
 		o_of["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], nivel + 1, niveis.size()], "tipo": "Melhoria da oficina de %s" % ("Ivo" if dono == "ivo" else "Nena"),
 			"stats": [["Nível da oficina", nivel + 1, nivel, false, ""]],
 			"texto": [["Libera", String(prox["desc"]).trim_prefix("Libera ").trim_suffix(".")]],
 			"aviso": "Só depois do %dº fragmento do Sino (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
-		options.append(o_of)
+		options.push_front(o_of)  # no alto: é ela que abre as raras e as lendárias
 	var o_fechar := _opt("Fechar", true, Callable())
 	o_fechar["nome"] = "Até mais, %s." % ("Ivo" if dono == "ivo" else "Nena")
 	options.append(o_fechar)
@@ -4050,6 +4092,20 @@ func _open_forge(who, modo: String = "arma") -> void:
 
 
 # ---- fichas das opções nas lojas (tela de conversa: atributos comparados, custo e prévia 3D)
+
+## O título em cima dos itens de cada raridade na vitrine do Ivo e da Nena, e o nível da forja que abre cada uma.
+const GRUPO_DE := {"comum": "Comuns", "raro": "Raras", "lendario": "Lendárias"}
+const FORJA_DE := {"comum": 1, "raro": 2, "lendario": 3}
+
+
+## O maior valor de um atributo entre os itens da loja: o fim da barra na ficha.
+static func _topo_de(tabela: Dictionary, conta: Callable) -> float:
+	var topo := 0.0
+	for id in tabela:
+		if not tabela[id].get("oculta", false):
+			topo = maxf(topo, float(conta.call(tabela[id])))
+	return topo
+
 
 ## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
@@ -4064,50 +4120,62 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 	var rar: String = w.get("raridade", "comum")
 	var na_mao: bool = who.weapon_id == id
 	var cmp = null if na_mao else atual
-	var stats: Array = [
-		["Dano", float(w["dano"]), float(cmp["dano"]) if cmp != null else null, false, ""],
-		["Alcance", float(w["alcance"]), float(cmp["alcance"]) if cmp != null else null, false, " m"],
-		["Intervalo", float(w["recarga"]), float(cmp["recarga"]) if cmp != null else null, true, " s"],
-		["Coleta", float(w["coleta"]), float(cmp["coleta"]) if cmp != null else null, false, ""],
-	]
+	var ritmo := func(x: Dictionary) -> float: return snappedf(1.0 / float(x["recarga"]), 0.1)
+	var stats: Array = []
+	for a in [["Dano", func(x): return float(x["dano"]), ""], ["Alcance", func(x): return float(x["alcance"]), " m"],
+			["Golpes por segundo", ritmo, ""], ["Coleta", func(x): return float(x["coleta"]), ""]]:
+		stats.append([a[0], a[1].call(w), a[1].call(cmp) if cmp != null else null, false, a[2], _topo_de(Game.WEAPONS, a[1])])
 	var texto: Array = []
 	var el := Elementos.da_arma(id)
-	if el != "":
-		texto.append(["Elemento: %s" % Elementos.nome(el), Elementos.texto_arma(el)])
 	if w.has("habilidade"):
 		var h := String(w["habilidade"]).split(" · ", true, 1)
 		texto.append([h[0], h[1] if h.size() > 1 else h[0]])
 	if w.has("especial"):
 		texto.append(["{arma_especial} · %s" % w["especial"]["nome"], w["especial"]["desc"]])
 		texto.append(["{arma_suprema} · %s" % w["suprema"]["nome"], w["suprema"]["desc"]])
+	if el != "":
+		texto.append([Elementos.nome(el), Elementos.DADOS[el]["golpes"]])
 	var tipo := "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
 	if w.has("tipo"):
 		tipo += "  ·  %s" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if el != "":
 		tipo += "  ·  %s" % Elementos.nome(el)
-	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "elemento": el, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	if cmp != null:
+		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(w["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	o["forma"] = "quadro"
+	o["imagem"] = "arma_" + id
+	o["elemento"] = el
+	o["verbo"] = "Forjar"
 	if na_mao:
 		o["estado"] = "na mão"
+		o["selo"] = "uso"
 		f["nota"] = "É a arma que você está usando."
 	elif who.arma_b == id:
 		o["estado"] = "no cinto"
+		o["selo"] = "uso"
+		o["verbo"] = "Pôr na mão"
 		f["nota"] = "É a sua outra arma: {trocar_arma} troca as duas a qualquer hora."
 	elif w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
-		o["estado"] = "forja nível 3"
+		o["estado"] = "nível 3"
 		f["aviso"] = "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."
 	elif Game.unlocks.has("arma:" + id):
 		o["estado"] = "grátis"
+		o["selo"] = "livre"
+		o["verbo"] = "Pegar de volta"
 		f["nota"] = "Você já teve esta arma: pegar de volta não custa nada."
 	elif w.has("chefe"):
 		o["estado"] = "relíquia"
 		f["aviso"] = "Relíquia de um colosso: derrube-o para o Ivo poder forjar."
 	elif int(w.get("oficina", 1)) > nivel:
-		o["estado"] = "forja nível %d" % int(w["oficina"])
+		o["estado"] = "nível %d" % int(w["oficina"])
 		f["aviso"] = "Precisa da forja nível %d." % int(w["oficina"])
+	elif not tem_receita(id):
+		o["estado"] = "receita"
+		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
 	else:
 		o["custo"] = w["custo"]
-		f["nota"] = "A arma de agora fica guardada com o Ivo e volta de graça."
 	o["ficha"] = f
 
 
@@ -4117,21 +4185,30 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 	var rar: String = a.get("raridade", "comum")
 	var vestindo: bool = who.armor_id == id
 	var stats: Array = [
-		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, ""],
-		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%"],
+		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, "", _topo_de(Game.ARMORS, func(x): return float(x["vida"]))],
+		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%", _topo_de(Game.ARMORS, func(x): return float(x["defesa"]) * 100.0)],
 	]
 	var texto: Array = []
 	if a.has("habilidade"):
 		texto.append(["Passiva", a["habilidade"]])
 	var f := {"titulo": a["nome"], "tipo": "Armadura %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower()), "stats": stats, "texto": texto,
-		"visual": _visual_de(who, {"armadura": id, "item": "armadura"})}
+		"visual": _visual_de(who, {"armadura": id, "item": "armadura", "arma": "maos", "cinto": ""})}  # sem armas, que tapam a roupa
+	if not vestindo:
+		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(a["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	o["forma"] = "quadro"
+	o["imagem"] = "armadura_" + id
+	o["verbo"] = "Costurar"
 	if vestindo:
 		o["estado"] = "vestindo"
+		o["selo"] = "uso"
 		f["nota"] = "É a armadura que você está usando."
 	elif int(a.get("oficina", 1)) > nivel:
-		o["estado"] = "curtume nível %d" % int(a["oficina"])
+		o["estado"] = "nível %d" % int(a["oficina"])
 		f["aviso"] = "Precisa do curtume nível %d." % int(a["oficina"])
+	elif not tem_receita(id):
+		o["estado"] = "receita"
+		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
 	else:
 		o["custo"] = a["custo"]
 		f["nota"] = "A nova substitui a antiga."
@@ -4140,14 +4217,21 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 
 func _ficha_traje(o: Dictionary, who, id: String) -> void:
 	var t: Dictionary = Game.TRAJES[id]
-	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]],
-		"visual": _visual_de(who, {"item": "traje"})}
+	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]]}
 	o["nome"] = t["nome"]
+	o["forma"] = "quadro"
+	o["imagem"] = t["material"]
+	o["elemento"] = "gelo" if t["protege"] == "frio" else "fogo"
+	o["verbo"] = "Forjar"
 	if who.traje == id:
 		o["estado"] = "vestindo"
+		o["selo"] = "uso"
+		o["verbo"] = "Tirar"
 		f["nota"] = "Escolha para tirar o traje."
 	elif who.trajes.has(id):
 		o["estado"] = "já é seu"
+		o["selo"] = "livre"
+		o["verbo"] = "Vestir"
 		f["nota"] = "Escolha para vestir."
 	else:
 		o["custo"] = t["custo"]
@@ -4306,19 +4390,21 @@ func _open_vigias(v = null) -> void:
 	var text := "\"Às ordens. Cuido deste portão.\"\n%s: %s (nível %d de %d)  ·  vida %d/%d  ·  dano %d. Cada vigia treina sozinho; caído, levanta em %d s." % [v.nome, info["nome"], n, Game.TREINO_VIGIAS.size(), int(v.health), int(v.max_health), int(v.dano), int(VigiaScript.LEVANTAR)]
 	if v.ensopado():
 		text += "\nMolhado da chuva: ataca mais devagar até secar."
-	var options: Array = []
+	var topo: Dictionary = Game.TREINO_VIGIAS[-1]
+	var ficha := func(k: int) -> Dictionary:
+		var e: Dictionary = Game.TREINO_VIGIAS[k - 1]
+		return {"titulo": e["nome"], "tipo": "Treino só de %s (ou {melhorar} perto dele)" % v.nome, "visual": {"vigia": k}, "texto": [["Equipamento", e["desc"]]] if e.has("desc") else [],
+			"stats": [["Vida", float(e["vida"]), float(info["vida"]) if k > n else null, false, "", float(topo["vida"])],
+				["Dano", float(e["dano"]), float(info["dano"]) if k > n else null, false, "", float(topo["dano"])]]}
+	var proximo := {}
 	if n < Game.TREINO_VIGIAS.size():
 		var prox: Dictionary = Game.TREINO_VIGIAS[n]
-		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _treinar_vigia.bind(v), Color.WHITE, "escudo")
-		o_v["nome"] = "Treinar: %s" % prox["nome"]
-		o_v["estado"] = "nível %d" % (n + 1)
-		o_v["custo"] = custo_vila(prox["custo"])
-		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], n + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino só de %s (ou {melhorar} perto dele)" % v.nome,
-			"stats": [["Vida", float(prox["vida"]), float(info["vida"]), false, ""], ["Dano", float(prox["dano"]), float(info["dano"]), false, ""]],
-			"texto": [["Equipamento", prox["desc"]]]}
-		options.append(o_v)
+		var custo := custo_vila(prox["custo"])
+		proximo = {"label": "Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(custo), prox["desc"]],
+			"action": _treinar_vigia.bind(v), "custo": custo, "verbo": "Treinar"}
 	else:
-		options.append(_opt("%s já está no treino máximo" % v.nome, false, Callable()))
+		text += "\n%s já está no treino máximo." % v.nome
+	var options := _degraus("Treino de %s" % v.nome, "vigia", Game.TREINO_VIGIAS.map(func(e): return e["nome"]), n, proximo, ficha)
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Vigias da vila, %s" % v.nome, text, options)
 
@@ -4523,17 +4609,40 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 
 
 func _open_bell() -> void:
-	var options: Array = []
-	var text := "Nível %d  ·  vida %d/%d." % [bell.level, int(bell.health), int(bell.max_health)]
-	if bell.level < Game.BELL_LEVELS.size():
-		var next: Dictionary = Game.BELL_LEVELS[bell.level]
-		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(custo_vila(next["custo"])), next["desc"]]
-		for k in Game.PRODUTORAS:
-			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
-				label += "\n    Libera a %s: ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
-		options.append(_opt(label, Game.can_pay(custo_vila(next["custo"])), _upgrade_bell, Color.WHITE, "sino"))
-	else:
+	var niveis: int = Game.BELL_LEVELS.size()
+	var agora: int = bell.level
+	var text := "Nível %d  ·  vida %d/%d." % [agora, int(bell.health), int(bell.max_health)]
+	if agora >= niveis:
 		text += " O sino está no nível máximo."
+	text += "\nÉ o coração da vila: se ele quebrar, a temporada acaba."
+	# o desafio da semana pode mudar a vida do Sino: os outros níveis seguem a mesma conta
+	var conta: float = float(bell.max_health) / float(Game.BELL_LEVELS[agora - 1]["vida"])
+	# o que cada Sino novo libera na vila
+	var libera := func(k: int) -> Array:
+		var l: Array = []
+		for p in Game.PRODUTORAS.values():
+			if int(p["sino"]) == k:
+				l.append([p["nome"], "ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [int(p["qtd"]), p["recurso"], int(p["intervalo"])]])
+		return l
+	var ficha := func(k: int) -> Dictionary:
+		var e: Dictionary = Game.BELL_LEVELS[k - 1]
+		var texto: Array = []
+		if String(e["desc"]) != "":
+			texto.append(["Ao subir", e["desc"]])
+		for l in libera.call(k):
+			texto.append(["Libera a %s" % l[0], l[1]])
+		return {"titulo": "Sino-Brasa (nível %d de %d)" % [k, niveis], "tipo": "Vale para a vila toda", "visual": {"obras": ["vil_sino_n%d" % k]}, "texto": texto,
+			"stats": [["Vida", float(e["vida"]) * conta, float(bell.max_health) if k > agora else null, false, "", float(Game.BELL_LEVELS[-1]["vida"]) * conta]]}
+	var proximo := {}
+	if agora < niveis:
+		var next: Dictionary = Game.BELL_LEVELS[agora]
+		var custo := custo_vila(next["custo"])
+		var label := "Subir para o nível %d  ·  %s\n    %s" % [agora + 1, Game.cost_str(custo), next["desc"]]
+		for l in libera.call(agora + 1):
+			label += "\n    Libera a %s: %s" % l
+		proximo = {"label": label, "action": _upgrade_bell, "custo": custo, "verbo": "Reforçar"}
+	var options := _degraus("Níveis do Sino", "sino", range(1, niveis + 1).map(func(k): return "Nível %d" % k), agora, proximo, ficha,
+		Game.BELL_LEVELS.map(func(e): return "vida %d" % roundi(float(e["vida"]) * conta)))
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Sino-Brasa", text, options)
 
@@ -5975,11 +6084,16 @@ func _talk_pipa() -> void:
 
 
 func _combos_pipa() -> void:
-	var linhas: Array = []
+	var options: Array = []
 	for id in Game.COMBOS:
 		var c: Dictionary = Game.COMBOS[id]
-		linhas.append("%s: %s" % [c["nome"], c["desc"]])
-	menu.open("Combos entre classes", "\"Uma classe prepara, outra aproveita. Cada combo também rende +1 brasa.\"\n\n" + "\n".join(linhas), [_opt("Voltar", true, _talk_pipa)])
+		var o := _opt("%s: %s" % [c["nome"], c["desc"]], false, Callable())
+		o.merge({"nome": c["nome"], "forma": "quadro", "imagem": "arvore/galho_" + String(c["quem"]), "selo": "saber", "estado": "x" + String.num(float(c["mult"]), 2).trim_suffix(".0").replace(".", ","),
+			"ficha": {"titulo": c["nome"], "tipo": "Quem fecha o combo: %s" % Game.OFICIOS[c["quem"]]["nome"], "texto": [["Como fazer", c["desc"]]],
+				"nota": "Cada combo também rende +1 brasa."}})
+		options.append(o)
+	options.append(_opt("Voltar", true, _talk_pipa))
+	menu.open("Combos entre classes", "\"Uma classe prepara, outra aproveita. Junte o grupo e tente!\"", options)
 
 
 ## Enfeites da vila conforme o renome da conta (ver Save.RENOME).
@@ -6060,10 +6174,13 @@ func _talk_voz() -> void:
 	var key := 5 if state == "won" else mini(Game.fragments, 4)
 	var text: String = "\"%s\"" % Dialogos.VOZ[key]
 	var options: Array = []
-	if ator().blessing_day != day:
-		options.append(_opt("Pedir a bênção do Eco (+25% de dano até o amanhecer)", true, _bless))
-	else:
-		text += "\n\nVocê já recebeu a bênção hoje."
+	var ja: bool = ator().blessing_day == day
+	var eco := {"nome": "Bênção do Eco", "verbo": "Pedir a bênção", "estado": "uma por dia, de graça",
+		"ficha": {"titulo": "Bênção do Eco", "tipo": "Vale só para você, até o amanhecer", "stats": [["Dano", "+25%", null, false, ""]],
+			"nota": "Peça de novo a cada dia."}}
+	if ja:
+		eco.merge({"estado": "ativa até o amanhecer", "selo": "uso"}, true)
+	options.append(_cartao("Pedir a bênção do Eco (+25% de dano até o amanhecer)" if not ja else "Você já recebeu a bênção hoje.", not ja, _bless if not ja else Callable(), "arvore/andarilho_o5", eco))
 	options.append(_opt("Ir embora", true, Callable()))
 	menu.open("A Voz do Poço", text, options)
 
@@ -6080,38 +6197,81 @@ func _open_caravan(greet: bool = true) -> void:
 	if greet:
 		text = "\"%s\"" % Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
 	var options: Array = []
-	for t in Dialogos.TRADES:
-		var give: Dictionary = t[0]
-		var get_: Dictionary = t[1]
-		options.append(opcao_troca("Troca com o Tobias", give, get_, _trade.bind(give, get_)))
-	var c: Array = Dialogos.CONTRACT
-	if not contract_done:
-		var o_ct := _opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa")
-		o_ct["nome"] = "Contrato: receber %s" % Game.cost_str(c[1])
-		o_ct["estado"] = "1 por visita"
-		o_ct["custo"] = c[0]
-		o_ct["ficha"] = {"titulo": "Contrato da Caravana", "tipo": "Só um por visita do Tobias.", "texto": [["Recebe", Game.cost_str(c[1])]]}
-		options.append(o_ct)
-	else:
-		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
 	for i in caravana.ofertas.size():
-		var o: Dictionary = caravana.ofertas[i]
-		var o_r := _opt("Raro: %s  ·  %s" % [caravana.nome_oferta(o), Game.cost_str(o["custo"])], Game.can_pay(o["custo"]), caravana.comprar.bind(ator(), i), Equipamento.COR_RARIDADE["raro"])
-		o_r["nome"] = "★ %s" % caravana.nome_oferta(o)
-		o_r["estado"] = "raro"
-		o_r["custo"] = o["custo"]
-		options.append(o_r)
+		options.append(_opcao_rara(ator(), i))
+	for t in Dialogos.TRADES:
+		var o_t := opcao_troca("Troca com o Tobias", t[0], t[1], _trade.bind(t[0], t[1]))
+		o_t["grupo"] = "Trocas"
+		options.append(o_t)
+	var c: Array = Dialogos.CONTRACT
+	var o_ct: Dictionary
+	if not contract_done:
+		o_ct = opcao_troca("Só um por visita do Tobias.", c[0], c[1], _trade.bind(c[0], c[1], true))
+		o_ct["label"] = "Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])]
+		o_ct["nome"] = "Contrato da Caravana"
+		o_ct["ficha"]["titulo"] = "Contrato da Caravana"
+		o_ct["verbo"] = "Entregar"
+		o_ct["imagem"] = "mapa"
+	else:
+		o_ct = _cartao("Contrato desta visita já cumprido", false, Callable(), "mapa", {"nome": "Contrato da Caravana", "estado": "cumprido", "selo": "feito",
+			"ficha": {"titulo": "Contrato da Caravana", "tipo": "Contrato desta visita já cumprido"}})
+	o_ct["grupo"] = "Contrato"
+	o_ct["grupo_nota"] = "um por visita"
+	options.append(o_ct)
 	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
 	menu.open("Caravana do Sal", text, options)
 
 
-## Troca de um material por outro (Tobias e Dona Fia): o botão diz o que se recebe, e o custo vai nos ícones da direita.
+## Uma das raridades que o Tobias trouxe nesta visita: a arma ou armadura com a ficha dela, ou o Sal Antigo do Sino.
+func _opcao_rara(who, i: int) -> Dictionary:
+	var oferta: Dictionary = caravana.ofertas[i]
+	var id := String(oferta["id"])
+	var nome: String = caravana.nome_oferta(oferta)
+	var o := _opt("Raro: %s  ·  %s" % [nome, Game.cost_str(oferta["custo"])], Game.can_pay(oferta["custo"]), caravana.comprar.bind(who, i), Equipamento.COR_RARIDADE["raro"])
+	if String(oferta["tipo"]) == "sino":
+		o["forma"] = "quadro"
+		o["imagem"] = "sal"
+		o["ficha"] = {"titulo": nome, "tipo": "Cura o Sino-Brasa", "stats": [["Vida do Sino", minf(bell.health + 200.0, bell.max_health), float(bell.health), false, "", float(bell.max_health)]]}
+	elif Game.WEAPONS.has(id):
+		_ficha_arma(o, who, id, oficinas["ivo"])
+	else:
+		_ficha_armadura(o, who, id, oficinas["nena"])
+	var f: Dictionary = o["ficha"]
+	f.erase("aviso")
+	f.erase("nota")
+	o.erase("selo")
+	o["estado"] = "raro"
+	if String(oferta["tipo"]) == "receita":
+		var arma := Game.WEAPONS.has(id)
+		var nivel := int((Game.WEAPONS if arma else Game.ARMORS)[id].get("oficina", 1))
+		o["estado"] = "receita"
+		f["nota"] = "É só a receita: com ela, %s." % ("o Ivo passa a forjar esta arma na forja nível %d" if arma else "a Nena passa a costurar esta armadura no curtume nível %d") % nivel
+	if caravana._ja_tem(who, oferta):
+		o["enabled"] = false
+		o["selo"] = "livre"
+		o["estado"] = "já é seu"
+	else:
+		o["custo"] = oferta["custo"]
+	o["nome"] = "★ %s" % nome
+	o["verbo"] = "Comprar"
+	o["grupo"] = "Raridades desta visita"
+	return o
+
+
+## Troca de um material por outro (Tobias e Dona Fia): o cartão mostra o que se entrega e o que se recebe, e a ficha,
+## como fica o estoque.
 func opcao_troca(titulo: String, paga: Dictionary, recebe: Dictionary, acao: Callable) -> Dictionary:
 	var ganho := Game.cost_str(recebe)
-	var o := _opt("Trocar %s por %s" % [Game.cost_str(paga), ganho], Game.can_pay(paga), acao, Color.WHITE, icone_de(recebe))
-	o["nome"] = "Receber %s" % ganho
-	o["custo"] = paga
-	o["ficha"] = {"titulo": titulo, "tipo": "Você entrega o custo e recebe %s." % ganho}
+	var pode := Game.can_pay(paga)
+	var o := _opt("Trocar %s por %s" % [Game.cost_str(paga), ganho], pode, acao, Color.WHITE, icone_de(recebe))
+	var stats: Array = []
+	if pode:
+		for lado in [[recebe, 1], [paga, -1]]:
+			for k in lado[0]:
+				var tem := Game.total(k)
+				stats.append([Game.nome_material(k), tem + int(lado[0][k]) * int(lado[1]), tem, false, ""])
+	o.merge({"nome": "Receber %s" % ganho, "forma": "troca", "custo": paga, "recebe": recebe, "verbo": "Trocar",
+		"ficha": {"titulo": "Receber %s" % ganho, "tipo": titulo, "stats": stats, "nota": "É o que fica no estoque depois da troca." if pode else ""}})
 	return o
 
 
@@ -6257,15 +6417,29 @@ func _niveis_nas_obras() -> void:
 		s.aplicar_nivel()
 
 
-## Opção de melhorar um grupo de obras (torres ou produtoras) no menu da muralha.
-func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> Dictionary:
-	if atual >= niveis.size():
-		return _opt("%s: %s (nível máximo)" % [titulo, niveis[atual - 1]["nome"]], false, Callable())
-	var prox: Dictionary = niveis[atual]
-	var falta := colossos_para_oficina(prox)
-	if falta > 0:
-		return _opt("%s: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
-	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), acao, Color(1.0, 0.85, 0.6), icone_de(custo_vila(prox["custo"])))
+## Cartão da Serraria e da Pedreira, que sobem juntas, na tela da muralha.
+func _opcao_produtoras() -> Dictionary:
+	var titulo := "Serraria e Pedreira"
+	var niveis: Array = Game.PRODUTORAS_NIVEL
+	var atual := produtoras_nivel
+	var no_maximo := atual >= niveis.size()
+	var agora: Dictionary = niveis[atual - 1]
+	var novo: Dictionary = agora if no_maximo else niveis[atual]
+	var ficha := {"titulo": novo["nome"], "tipo": titulo, "visual": {"obras": ["vil_serraria", "vil_pedreira"]},
+		"stats": [["Cada uma rende", float(novo["qtd"]), null if no_maximo else float(agora["qtd"]), false, ""],
+			["A cada", float(novo["intervalo"]), null if no_maximo else float(agora["intervalo"]), true, " s"]],
+		"nota": "Cada uma só rende com um morador resgatado trabalhando nela."}
+	var campos := {"nome": "%s: %s" % [titulo, novo["nome"]], "niveis": [atual, niveis.size()], "ficha": ficha}
+	if no_maximo:
+		campos.merge({"estado": "nível máximo", "selo": "maximo"})
+		return _cartao("%s: %s (nível máximo)" % [titulo, agora["nome"]], false, Callable(), "arvore/vila_v1", campos)
+	campos["verbo"] = "Melhorar"
+	if colossos_para_oficina(novo) > 0:
+		campos["estado"] = "após o %dº fragmento do Sino" % int(novo["colossos"])
+		return _cartao("%s: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s" % [titulo, novo["nome"], atual + 1, int(novo["colossos"]), novo["desc"]], false, Callable(), "arvore/vila_v1", campos)
+	var custo := custo_vila(novo["custo"])
+	campos.merge({"estado": "vai para o nível %d" % (atual + 1), "custo": custo})
+	return _cartao("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, novo["nome"], atual + 1, Game.cost_str(custo), novo["desc"]], Game.can_pay(custo), _melhorar_produtoras, "arvore/vila_v1", campos)
 
 
 func _melhorar_produtoras(reabrir: bool = true) -> void:
@@ -6289,20 +6463,30 @@ func _open_muralha() -> void:
 		elif m.health < m.max_health:
 			feridos += 1
 	var info: Dictionary = Game.MURALHA[muralha_nivel - 1]
-	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
-	var portoes_de_pe := get_tree().get_nodes_in_group("portoes").filter(func(g): return not g.caido()).size()
-	text += "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres." % [portoes_de_pe, get_tree().get_nodes_in_group("portoes").size()]
-	text += "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte {melhorar}."
-	var options: Array = []
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	var text := "%s (nível %d de %d)  ·  trechos caídos: %d  ·  danificados: %d  ·  portões de pé: %d de %d." % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos,
+		portoes.filter(func(g): return not g.caido()).size(), portoes.size()]
+	text += "\nOs monstros só batem nos portões e nas torres. Cada portão, torre e vigia sobe sozinho: chegue perto e aperte {melhorar}."
+	var vidas: Array = MuralhaScript.VIDA
+	var ficha := func(k: int) -> Dictionary:
+		return {"titulo": Game.MURALHA[k - 1]["nome"], "tipo": "Vale para a muralha inteira", "visual": {"obras": ["vil_muro_n%d" % k]},
+			"stats": [["Vida de cada trecho", vidas[k - 1], vidas[muralha_nivel - 1] if k > muralha_nivel else null, false, "", vidas[-1]]],
+			"nota": "Os muros que vocês erguem ficam mais fortes junto com a muralha."}
+	var proximo := {}
 	if muralha_nivel < Game.MURALHA.size():
 		var prox: Dictionary = Game.MURALHA[muralha_nivel]
-		options.append(_opt("Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(custo_vila(prox["custo"]))], Game.can_pay(custo_vila(prox["custo"])), _upgrade_muralha))
-	else:
-		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
-	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(custo_conserto()), (caidos + feridos) > 0 and Game.can_pay(custo_conserto()), _repair_muralha))
-	options.append(_opcao_obra("Serraria e Pedreira", Game.PRODUTORAS_NIVEL, produtoras_nivel, _melhorar_produtoras))
+		var custo := custo_vila(prox["custo"])
+		proximo = {"label": "Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(custo)], "action": _upgrade_muralha, "custo": custo, "verbo": "Reforçar"}
+	var options := _degraus("Muralha", "muro", Game.MURALHA.map(func(e): return e["nome"]), muralha_nivel, proximo, ficha)
+	var quebrado := caidos + feridos > 0
+	var conserto := {"nome": "Consertar tudo", "verbo": "Consertar", "grupo": "Obras", "estado": "%d caídos  ·  %d danificados" % [caidos, feridos] if quebrado else "nada quebrado agora",
+		"ficha": {"titulo": "Consertar tudo", "tipo": "Muralha e portões", "stats": [["Trechos caídos", caidos, null, false, ""], ["Danificados", feridos, null, false, ""]],
+			"nota": "Reergue os trechos e os portões caídos e devolve a vida aos danificados."}}
+	if quebrado:
+		conserto["custo"] = custo_conserto()
+	options.append(_cartao("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(custo_conserto()), quebrado and Game.can_pay(custo_conserto()), _repair_muralha, "arvore/vila_v3", conserto))
+	options.append(_opcao_produtoras())
 	options.append(_opt("Fechar", true, Callable()))
-	text += "\nSerraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha." % Game.PRODUTORAS_NIVEL[produtoras_nivel - 1]["nome"]
 	menu.open("Muralha da vila", text, options)
 
 
@@ -6806,7 +6990,7 @@ func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: boo
 		var cb: Callable = o.get("action", Callable())
 		acoes.append(cb)
 		var extra := {}
-		for k in ["nome", "custo", "estado", "ficha"]:
+		for k in MenuScript.Conversa.NA_REDE:
 			if o.has(k):
 				extra[k] = o[k]
 		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", "")), extra])

@@ -308,7 +308,7 @@ static func _info(k: String) -> Array:
 	for r in Hud.RECURSOS:
 		if r[0] == k:
 			return r
-	return [k, String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), Color(0.8, 0.75, 0.7)]
+	return [k, Game.nome_material(k), Color(0.8, 0.75, 0.7)]
 
 
 func _quadradinho(k: String, n: int, lado: String) -> Button:
