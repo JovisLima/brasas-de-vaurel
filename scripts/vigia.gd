@@ -34,6 +34,8 @@ const LENTO := 1.5
 const RUA := 8.5
 ## De guarda, olha para a estrada: um ponto a esta distância (m) para fora do portão dele.
 const ESTRADA := 6.0
+## Meia grossura da portaria com o corpo dele (m): virar antes disto raspa no batente.
+const GROSSURA := 1.6
 
 var main
 var post := Vector3.ZERO
@@ -64,6 +66,7 @@ var placa: Label3D
 var corpo
 var _portao
 var _setor := 0
+var _no_vao := false  # atravessando o portão
 ## 0 seco, 1 ensopado.
 var molhado := 0.0
 var _pingos: CPUParticles3D
@@ -235,19 +238,25 @@ func _vivo(t) -> bool:
 ## Velocidade para chegar a `pos` sem entrar em ninguém nem nas construções. Do outro lado da muralha, passa pelo
 ## vão do portão dele (se estiver aberto ou caído; fechado, encosta nele e bate através das folhas).
 func _rumo(pos: Vector3, vel: float, delta: float) -> Vector3:
-	var lim: float = main.MURO_RAIO - main.multidao.DENTRO
-	var aqui_dentro := Util.flat_dist(global_position, Vector3.ZERO) < lim
-	var la_dentro := Util.flat_dist(pos, Vector3.ZERO) < lim
+	var aqui := Util.flat_dist(global_position, Vector3.ZERO)
+	var la := Util.flat_dist(pos, Vector3.ZERO)
 	var ir := pos
-	if aqui_dentro != la_dentro and _passagem_livre():
-		# primeiro se alinha com o vão, depois atravessa
+	if not _passagem_livre():
+		_no_vao = false
+	else:
 		var meio: Vector3 = _portao.to_global(Vector3(_portao.ARCO_X, 0, 0))
-		var fora: Vector3 = _portao.dir
-		var lado := fora.cross(Vector3.UP).normalized()
-		var torto := absf((global_position - meio).dot(lado))
-		if torto > 0.7 or absf((global_position - meio).dot(fora)) < 2.4:
-			ir = meio + fora * 2.4 * ((-1.0 if aqui_dentro else 1.0) if torto > 0.7 else (1.0 if aqui_dentro else -1.0))
-	var v: Vector2 = main.multidao.rumo(corpo, ir, vel, delta, not (aqui_dentro and la_dentro))
+		var saida: Vector3 = _portao.dir * (1.0 if la > main.MURO_RAIO else -1.0)
+		var passou := (global_position - meio).dot(saida)
+		var torto := absf((global_position - meio).dot(saida.cross(Vector3.UP)))
+		if (aqui > main.MURO_RAIO) != (la > main.MURO_RAIO):
+			_no_vao = true
+		elif passou > GROSSURA or torto > 1.3:
+			_no_vao = false
+		if _no_vao:
+			# primeiro se alinha com o vão, depois vai reto até sair da portaria do outro lado
+			ir = meio + saida * 2.4 * (1.0 if torto < (0.7 if passou < -GROSSURA else 1.3) else -1.0)
+	var lim: float = main.MURO_RAIO - main.multidao.DENTRO
+	var v: Vector2 = main.multidao.rumo(corpo, ir, vel, delta, aqui > lim or la > lim)
 	return Vector3(v.x, 0, v.y)
 
 
