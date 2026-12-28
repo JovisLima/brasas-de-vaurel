@@ -38,6 +38,8 @@ const GIRO_PASSAGEM := 15.0
 const FREIO := 0.05
 ## Quanto a ponta da arma pode entrar no chão (m); o golpe que crava tem a chave "crava".
 const NO_CHAO := 0.06
+## A que distância (m) do meio da cabeça a arma passa na volta à guarda.
+const CABECA := 0.17
 
 static var _feitos := {}
 
@@ -498,6 +500,7 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 			mao = _voltar("arma", guarda_d["mao"], mao, _peso)
 		if _falta > 0.0:
 			mao = _sair("arma", _saiu["Right"]["mao"], mao)
+		mao = _fora_da_cabeca(mao, segura, maxf(4.0 * _peso * (1.0 - _peso), 4.0 * _falta * (1.0 - _falta)))
 		mao = _fora_do_chao(mao, segura, float(f.get("crava", NO_CHAO)))
 		_segurar("Right", segura, Basis(mao), polo, corpo.tipo in ["lamina", "machado", "gemeas", "montante", "foice"], dt)
 		for n in ["RightArm", "RightForeArm", "RightHand"]:
@@ -677,7 +680,7 @@ func _caminho(pedida: Vector3, centro: Vector3, lado: String, guarda: Dictionary
 static func _em_volta(a: Vector3, b: Vector3, u: float, fora: Vector3) -> Vector3:
 	var de := a.normalized()
 	var ate := b.normalized()
-	var meio := (de + ate + fora * smoothstep(0.0, 1.0, 0.5 - 0.5 * de.dot(ate))).normalized()
+	var meio := (de + ate + fora * (6.0 * smoothstep(0.0, 1.0, 0.5 - 0.5 * de.dot(ate)))).normalized()
 	return de.slerp(meio, u).slerp(meio.slerp(ate, u), u) * lerpf(a.length(), b.length(), u)
 
 
@@ -817,6 +820,26 @@ func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float, pegada = null
 		return mao
 	var sobe := clampf((-fundo - segura.y) / comprido, -0.99, 0.99)
 	return (_arco(d, plano.normalized() * sqrt(1.0 - sobe * sobe) + Vector3(0, sobe, 0)) * mao).normalized()
+
+
+## Entre o golpe e a guarda a arma gira pelo caminho mais curto, que às vezes passa pela cabeça: ali ela abre e contorna.
+func _fora_da_cabeca(mao: Quaternion, segura: Vector3, peso: float) -> Quaternion:
+	if peso <= 0.0:
+		return mao
+	var d := (Basis(mao) * (corpo.pegada() as Basis)).y.normalized()
+	var meio: Vector3 = (corpo._pos("Head") as Vector3) + (corpo._base("Head") as Basis) * (corpo._b("Head") as Basis).inverse() * Vector3(0, 0.1, 0.02)
+	var v := meio - segura
+	var longe := v.length()
+	if longe < CABECA or longe > float(corpo.comprimento) + CABECA:
+		return mao
+	v /= longe
+	var falta := asin(CABECA / longe) - d.angle_to(v)
+	if falta <= 0.0:
+		return mao
+	var fora := d - v * d.dot(v)
+	if fora.length() < 0.02:
+		fora = (corpo._base("Head") as Basis) * (corpo._b("Head") as Basis).inverse() * Vector3(0, 0, 1)
+	return (Quaternion(v.cross(fora).normalized(), falta * minf(peso * 2.0, 1.0)) * mao).normalized()
 
 
 ## Gira a arma dentro da mão direita.
