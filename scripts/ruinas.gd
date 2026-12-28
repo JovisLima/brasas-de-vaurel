@@ -63,7 +63,8 @@ func _montar(id: String) -> void:
 		if def["coluna"] == "nat_coluna":
 			Tripo.tom(Tripo.objeto(pe, "nat_coluna", Vector3(1.6, 4.2 * alto, 1.6), a, 1500), 0.0, def["tom"])
 		else:
-			Tripo.tom(Tripo.objeto(pe, def["coluna"], Vector3(0, 4.2 * alto, 0), a, 2500), 1.0, Color(2.0, 1.9, 1.9))
+			# malha inteira (3 mil triângulos): a versão leve dela sai cheia de buracos
+			Tripo.tom(Tripo.objeto(pe, def["coluna"], Vector3(0, 4.2 * alto, 0), a, 3100), 1.0, Color(2.0, 1.9, 1.9))
 	var laje := Tripo.objeto(raiz, "rel_laje_a", Vector3(4.2, 0.4, 4.2), 0.0, 3000)
 	laje.position.y -= 0.25
 	Tripo.tom(laje, 0.0, def["tom"])
