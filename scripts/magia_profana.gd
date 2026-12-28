@@ -246,7 +246,7 @@ static func _cinzas(raiz: Node, caixa: AABB, dur: float, pal: Dictionary = {}) -
 		tw.tween_interval(1.5)
 		tw.tween_callback(e.queue_free)
 	# sombra de cinzas no chão, some ~1 s depois do corpo
-	Efeitos.chao(raiz, base, "brilho", k * 0.6, dur + 1.0, Color(negro, 0.6), false, 0.5, 0.0, 0.5)
+	M.clarao(raiz, base, k * 0.75, pal, {"dura": dur + 0.6, "escurece": 0.95, "tinge": 0.25, "brilho": 0.0, "luz": 0.0})
 
 
 # ---------------------------------------------------------------- ajudantes
