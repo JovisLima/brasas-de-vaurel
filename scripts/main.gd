@@ -5091,7 +5091,7 @@ func _open_pause() -> void:
 	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
 	if TesteDevScript.liberado() and not Rede.cliente():
 		options.append(_opt("Menu de teste (F1)", true, func(): teste_dev.abrir.call_deferred()))
-	options.append(_opt("Sair do jogo", true, get_tree().quit))
+	options.append(_opt("Sair do jogo", true, fechar_jogo))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
@@ -5578,7 +5578,19 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# fechar a janela salva antes de sair (o fechamento automático fica desligado no _ready)
 		_salvar_meio_se_der()
-		get_tree().quit()
+		fechar_jogo()
+
+
+var _fechando := false
+## Some da tela na hora e sai um instante depois, com tudo parado: fechada enquanto a placa de vídeo ainda montava o
+## shader de um efeito novo, a Godot podia travar com a janela aberta. Pedir de novo sai na hora.
+func fechar_jogo() -> void:
+	if not _fechando:
+		_fechando = true
+		get_tree().paused = true
+		get_window().mode = Window.MODE_MINIMIZED
+		await get_tree().create_timer(0.8, true, false, true).timeout
+	get_tree().quit()
 
 
 ## Renome: o nível da conta. Mostra o título, o que falta para o próximo e o que o renome libera.
