@@ -463,6 +463,9 @@ msgstr "Back"
 msgid "V: melhorar %s → %s (nível %d)  ·  %s"
 msgstr "V: upgrade %s → %s (level %d)  ·  %s"
 
+msgid "V: melhorar %s → nível %d  ·  %s"
+msgstr "V: upgrade %s → level %d  ·  %s"
+
 # pira de oferenda e nomes de galho
 msgid "Classe (%s)"
 msgstr "Class (%s)"
@@ -3780,9 +3783,6 @@ msgstr "Ivo's workshop"
 msgid "o curtume da Nena"
 msgstr "Nena's tannery"
 
-msgid "Sino-Brasa nível %d"
-msgstr "Emberbell level %d"
-
 msgid "o Sino-Brasa"
 msgstr "the Emberbell"
 
@@ -3791,6 +3791,12 @@ msgstr "%s: max level (%d)"
 
 msgid "V: melhorar %s → %s (nível %d)"
 msgstr "V: upgrade %s → %s (level %d)"
+
+msgid "V: melhorar %s → nível %d"
+msgstr "V: upgrade %s → level %d"
+
+msgid "V: melhorar %s → %s (nível %d)  ·  depois do %dº fragmento do Sino"
+msgstr "V: upgrade %s → %s (level %d)  ·  after Bell fragment #%d"
 
 msgid "  ·  depois do %dº fragmento do Sino"
 msgstr "  ·  after Bell fragment #%d"

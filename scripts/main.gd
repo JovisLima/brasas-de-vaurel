@@ -4315,10 +4315,7 @@ func _info_melhoria(n) -> Dictionary:
 		return {"nome": "a oficina do Ivo" if dono == "ivo" else "o curtume da Nena", "nivel": o, "max": lista.size(), "prox": lista[o] if o < lista.size() else {}}
 	if n == bell:
 		var b: int = int(bell.level)
-		var prox_b: Dictionary = Game.BELL_LEVELS[b].duplicate() if b < Game.BELL_LEVELS.size() else {}
-		if not prox_b.is_empty():
-			prox_b["nome"] = "Sino-Brasa nível %d" % (b + 1)
-		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": prox_b}
+		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": Game.BELL_LEVELS[b] if b < Game.BELL_LEVELS.size() else {}}
 	return {}
 
 
@@ -4332,7 +4329,9 @@ func texto_melhoria(who) -> String:
 	if prox.is_empty():
 		return "%s: nível máximo (%d)" % [String(inf["nome"]).capitalize() if String(inf["nome"]).begins_with("esta") else inf["nome"], int(inf["max"])]
 	var falta := colossos_para_oficina(prox)
-	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox.get("nome", "nível %d" % (int(inf["nivel"]) + 1)), int(inf["nivel"]) + 1]
+	# o sino não tem um nome para cada nível: sem isto o aviso dizia o nível duas vezes
+	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox["nome"], int(inf["nivel"]) + 1] if prox.has("nome") \
+		else "V: melhorar %s → nível %d" % [inf["nome"], int(inf["nivel"]) + 1]
 	if falta > 0:
 		return rot + "  ·  depois do %dº fragmento do Sino" % int(prox["colossos"])
 	return rot + "  ·  " + Game.cost_str(prox["custo"])
