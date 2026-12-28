@@ -5602,13 +5602,13 @@ func _salvar_meio_se_der() -> bool:
 	return true
 
 
-## Sair do jogo pela pausa: salva como o X da janela. Só pergunta quando a partida não tem como ser salva.
+## Sair do jogo pela pausa: salva como o X da janela. Só pergunta quando a partida andando não tem como ser salva.
 func _sair_do_jogo() -> void:
-	if _salvar_meio_se_der():
+	if _salvar_meio_se_der() or state != "playing" or not (Rede.cliente() or desafio.ativo):
 		fechar_jogo()
 		return
-	menu.open("Sair do jogo?", "O Desafio da Semana não fica salvo: esta tentativa termina aqui." if desafio.ativo \
-		else "A partida continua com o grupo. Para voltar, entre de novo com o convite.",
+	menu.open("Sair do jogo?", "A partida continua com o grupo. Para voltar, entre de novo com o convite." if Rede.cliente() \
+		else "O Desafio da Semana não fica salvo: esta tentativa termina aqui.",
 		[_opt("Voltar", true, _open_pause), _opt("Sair do jogo", true, fechar_jogo)])
 
 
