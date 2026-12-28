@@ -2,8 +2,8 @@
 ## afundam e somem aos poucos, material levantando ao correr, e as marcas grandes dos colossos.
 ## Roda em todo computador (anfitrião e convidados) olhando os bonecos que já estão na cena: nada vai pela rede.
 ## - O momento do passo vem do osso do pé (Skeleton3D.skeleton_updated, já com o corpo por código e o IK dos
-##   pés por cima): a marca nasce quando o pé encosta, no lugar em que encostou. Sem pés no esqueleto
-##   (caranguejo, aranha, montaria), sai uma marca a cada tantos metros.
+##   pés por cima): a marca nasce quando o pé encosta, no lugar em que encostou. Quem crava as patas no mapa
+##   (Carapaçu, patas_vivas.gd) avisa cada toque. Sem nada disso (aranha, montaria), sai uma marca a cada tantos metros.
 ## - Pegadas pequenas: um MultiMesh só (uma chamada de desenho), em anel: a mais velha dá lugar à nova.
 ##   A idade é contada no shader (pegada.gdshader); a CPU só escreve quando alguém pisa.
 ## - Marcas de colosso: uma malha por marca, que segue o relevo.
@@ -54,6 +54,9 @@ const COLOSSOS := {
 	"carapacu": [FUROS, Vector2(0.75, 0.75), 0.4, 0.5],
 	"tecelao": [FUROS, Vector2(0.7, 0.7), 0.4, 0.45],
 }
+## Furo de uma pata cravada (m) e fundura dele (vezes a da pegada).
+const FURO_TAM := 1.3
+const FURO_FUNDO := 2.4
 
 ## Cor do que sobe do chão, por tipo: [torrões, poeira].
 const CORES := [
@@ -105,6 +108,10 @@ class Pes extends RefCounted:
 	var vel := 0.0
 	var lado := 0
 	var cb: Callable
+	var patas: Node              # patas_vivas.gd: avisa cada toque
+	var pancada := -9.0          # quando soou a última pancada, o último toque leve e a última poeira das patas
+	var toque := -9.0
+	var poeira := -9.0
 
 
 func _ready() -> void:
@@ -250,6 +257,11 @@ func _seguir(quem: Node3D, colosso: String) -> void:
 	_pes[id] = p
 	if not (modelo is Node3D):
 		return
+	if modelo.get("patas") != null:
+		p.patas = modelo.patas
+		p.cb = _pata.bind(id)
+		p.patas.pisou.connect(p.cb)
+		return
 	var pares := [["LeftFoot", "LeftToeBase"], ["RightFoot", "RightToeBase"]] if colosso == "" else [["pe_e", ""], ["pe_d", ""]]
 	for sk in (modelo as Node3D).find_children("*", "Skeleton3D", true, false):
 		var ossos := []
@@ -277,6 +289,8 @@ func _soltar(id: int) -> void:
 	var p: Pes = _pes[id]
 	if p.sk != null and is_instance_valid(p.sk) and p.sk.skeleton_updated.is_connected(p.cb):
 		p.sk.skeleton_updated.disconnect(p.cb)
+	if p.patas != null and is_instance_valid(p.patas) and p.patas.pisou.is_connected(p.cb):
+		p.patas.pisou.disconnect(p.cb)
 	_pes.erase(id)
 
 
@@ -320,6 +334,8 @@ func _andar(p: Pes, delta: float) -> void:
 	if delta > 0.0:
 		p.vel = lerpf(p.vel, d / delta, minf(1.0, delta * 10.0))
 	p.desde += d
+	if p.patas != null:
+		return
 	var montado: bool = p.colosso == "" and p.quem.montado
 	var passo := 2.6 * p.s
 	if montado:
@@ -393,6 +409,33 @@ func _pisar(id: int) -> void:
 					frente = f2.normalized()
 				onde = torn.lerp(ponta, 0.6)
 			_marcar(p, onde, frente, i, BOTA if p.colosso == "" else int(COLOSSOS[p.colosso][0]))
+
+
+## Uma pata cravou: cada ponta fura o chão no lugar dela. São seis, quase sempre aos trios, e no trote de quem vira depressa
+## passam de quinze por segundo: a pancada funda sai uma vez por trio, as outras só estalam, e a poeira tem descanso.
+func _pata(onde: Vector3, qual: int, id: int) -> void:
+	var p: Pes = _pes.get(id)
+	if p == null or not is_instance_valid(p.quem) or not _vale(p):
+		return
+	var forte := _t - p.pancada > 0.55
+	if forte:
+		p.pancada = _t
+		VfxGolpes.passo(main, p.colosso, onde)
+	elif _t - p.toque > 0.09:
+		p.toque = _t
+		VfxGolpes.toque(main, p.colosso, onde)
+	var ponte := _ponte(p, onde)
+	if ponte != null:
+		ponte.pisada(onde, 1.0 if forte else 0.5)  # na laje não fica marca: ela acende
+		return
+	var tipo := tipo_em(onde, true)
+	if tipo < 0:
+		return
+	ultimo_tipo = tipo
+	_marca(onde, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), qual % 2, ARRASTO, tipo, Vector2.ONE * FURO_TAM * randf_range(0.88, 1.12), FURO_FUNDO)
+	if _t - p.poeira > 0.1 or p.vel > 0.5 and qual % 3 == 0:
+		p.poeira = _t
+		_levantar(onde, _frente(p), tipo, 2.4, 0.7)
 
 
 # ---------------------------------------------------------------- o chão

@@ -16,6 +16,7 @@ uniform float faixas = 0.0;      // >0: faixas finas deitadas, como onda de som
 uniform float rabo = 1.5;        // comprimento do pó que fica para trás (vezes a altura)
 uniform float corpo = 0.85;      // opacidade
 uniform float fio = 1.0;         // força do risco claro no pé
+uniform float macia = 0.0;       // 1 = o pé nasce esgarçado e o perfil se desfaz, sem linha dura (neve, névoa)
 uniform float brilho = 1.0;
 uniform float semente = 0.0;
 uniform vec3 cor_luz : source_color = vec3(1.0, 0.7, 0.4);
@@ -25,6 +26,7 @@ uniform vec3 cor_po : source_color = vec3(0.6, 0.54, 0.46);
 
 varying float v_r;
 varying float v_a;
+varying vec3 v_fora;             // para onde a parede anda, no mundo
 varying vec2 v_q;                // x: rabo (0 atrás, 1 no pé da parede), y: parede (0 pé, 1 crista)
 
 // Na volta inteira as duas pontas da fita se encontram atrás de `rumo`: ali o ruído de um lado passa para o do outro, senão a
@@ -65,6 +67,7 @@ void vertex() {
 	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(d.x * vai, 0.7, d.y * vai), v_q.y));
 	v_r = r;
 	v_a = a;
+	v_fora = normalize(mat3(MODEL_MATRIX) * vec3(d.x, 0.0, d.y)) * vai;
 }
 
 void fragment() {
@@ -85,6 +88,14 @@ void fragment() {
 	a *= smoothstep(corte - 0.25, corte + 0.2, nuvem * 0.6 + risco * 0.4 + 0.12 * (1.0 - v_q.y));
 	float beira = meio_ang > 3.1 ? 1.0 : 1.0 - smoothstep(0.72, 1.0, abs(UV.x * 2.0 - 1.0) + (nuvem - 0.5) * 0.25);
 	a *= beira * corpo * mix(1.0, 0.75, v_q.y);
+	vec3 olho = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+	float solto = v_q.y > 0.0 ? smoothstep(0.0, 0.34, v_q.y + (risco - 0.62) * 0.3) : 1.0 - smoothstep(0.5, 0.95, v_q.x);
+	solto = mix(1.0, solto, smoothstep(-0.1, 0.4, dot(v_fora, olho)));
+	if (v_q.y > 0.0) {  // some também onde a parede dá a volta e fica de perfil
+		solto *= smoothstep(0.02, 0.4, abs(dot(normalize(v_fora * 0.86 - vec3(0.0, 2.0 * tomba * v_q.y, 0.0)), olho)));
+	}
+	solto = mix(1.0, solto, macia);
+	a *= solto;
 	float linha = 0.0;
 	if (faixas > 0.0) {
 		linha = pow(0.5 + 0.5 * sin(v_q.y * faixas * 6.2832 - t * 22.0 + nuvem * 1.5), 5.0) * (1.0 - v_q.y * 0.6) * step(0.001, v_q.y);
@@ -94,7 +105,7 @@ void fragment() {
 	vec3 cor = mix(cor_borda, cor_po, smoothstep(0.15, 0.62, claro));
 	cor = mix(cor, cor_po * 1.4, smoothstep(0.62, 1.0, claro));
 	float some = 1.0 - smoothstep(0.8, 1.0, k);
-	float pe = (1.0 - smoothstep(0.0, 0.16, v_q.y)) * smoothstep(0.75, 1.0, v_q.x) * fio * beira * some;
+	float pe = (1.0 - smoothstep(0.0, 0.16, v_q.y)) * smoothstep(0.75, 1.0, v_q.x) * fio * beira * some * solto;
 	float aceso = fino * 0.45 + risco * 0.55;
 	vec3 luz = mix(cor_luz, cor_miolo, smoothstep(0.35, 0.8, aceso)) * pe * (0.4 + 0.5 * aceso);
 	luz += cor_luz * linha * beira * some * 0.4 * (0.4 + 0.6 * a);

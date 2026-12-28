@@ -86,28 +86,29 @@ const KITS := {
 		"furia": {"clipe": "furia", "bate": 48, "quadros": 100, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"carapacu": {
+		# não tem cintura: é o corpo inteiro que vira para o alvo ("torce" 0), andando nas patas (patas_vivas.gd)
 		# a pinça fechada desce como martelo e uma touceira de cristal brota da pancada
-		"martelo": {"clipe": "martelo", "lados": true, "bate": 30, "quadros": 54, "solta": 44, "anda": 1.0, "de": 2.4, "ate": 7.8, "vila": true,
-			"segue": "varredura", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.1, "lado": -0.7, "a": 2.6, "dano": 1.35}]},
+		"martelo": {"clipe": "martelo", "lados": true, "bate": 30, "quadros": 54, "solta": 44, "anda": 1.0, "de": 2.4, "ate": 7.8, "vila": true, "torce": 0.0, "vira": 3.3,
+			"segue": "varredura", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.6, "lado": -0.9, "a": 2.6, "dano": 1.35}]},
 		# as duas pinças abrem e se fecham na frente: o corte cruza e as lascas seguem em leque fino
-		"tesoura": {"clipe": "tesoura", "bate": 29, "quadros": 56, "solta": 44, "anda": 1.0, "de": 1.5, "ate": 9.5, "cd": 4.0, "vila": true,
+		"tesoura": {"clipe": "tesoura", "bate": 29, "quadros": 56, "solta": 44, "anda": 1.0, "de": 1.5, "ate": 9.5, "cd": 4.0, "vila": true, "torce": 0.0, "vira": 3.3,
 			"antecipa": 0.2, "zonas": [{"forma": CONE, "a": 10.5, "b": 0.32, "c": 3.0, "vel": 32.0, "dano": 1.25}]},
 		# a pinça rala o chão de um lado ao outro e deixa uma crista de gelo atrás dela
-		"varredura": {"clipe": "varrer", "lados": true, "bate": 32, "quadros": 60, "solta": 46, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 2.5, "vila": true,
+		"varredura": {"clipe": "varrer", "lados": true, "bate": 32, "quadros": 60, "solta": 46, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 2.5, "vila": true, "torce": 0.0, "vira": 3.3,
 			"zonas": [{"forma": CONE, "a": 7.6, "b": 0.98, "c": 1.4, "dano": 1.15}]},
 		# enterra a pinça e o frio corre por baixo da terra
-		"geada": {"clipe": "geada", "lados": true, "bate": 36, "quadros": 82, "solta": 64, "anda": 0.0, "de": 5.0, "ate": 18.0, "cd": 9.0, "peso": 1.5,
-			"antecipa": 0.5, "zonas": [{"forma": LINHA, "frente": 4.2, "lado": -0.4, "a": 17.0, "b": 1.3, "c": 1.9, "vel": 22.0, "dano": 1.4}]},
-		# sobe nas pontas das patas e solta a torre: o chão congelado se parte em três anéis de placas
-		"torre": {"clipe": "torre", "bate": 40, "quadros": 88, "solta": 68, "anda": 0.0, "de": 0.0, "ate": 8.0, "cd": 14.0, "peso": 1.5,
+		"geada": {"clipe": "geada", "lados": true, "bate": 36, "quadros": 82, "solta": 64, "anda": 0.0, "de": 5.0, "ate": 18.0, "cd": 9.0, "peso": 1.5, "torce": 0.0, "vira": 3.3,
+			"antecipa": 0.5, "zonas": [{"forma": LINHA, "frente": 5.2, "lado": -0.7, "a": 16.0, "b": 1.3, "c": 1.9, "vel": 22.0, "dano": 1.4}]},
+		# sobe nas pontas das patas e solta o casco: o chão congelado se parte em três anéis de placas
+		"torre": {"clipe": "torre", "bate": 40, "quadros": 88, "solta": 68, "anda": 0.0, "de": 0.0, "ate": 8.0, "cd": 14.0, "peso": 1.5, "torce": 0.0, "vira": 3.3,
 			"zonas": [{"forma": RODA, "a": 9.0, "b": 2.5, "vel": 26.0, "dano": 1.5}]},
-		# a torre vira funda e joga três pedras das ameias
-		"blocos": {"clipe": "lancar", "bate": 36, "quadros": 66, "solta": 52, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 6.5, "troca": true, "antecipa": 0.9, "um_so": true,
+		# crava as pinças, joga o casco para trás e para a frente, e três pedras das ameias voam
+		"blocos": {"clipe": "lancar", "bate": 36, "quadros": 66, "solta": 52, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 6.5, "troca": true, "antecipa": 0.9, "um_so": true, "torce": 0.0, "vira": 3.3,
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.2, "t": 0.78, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": -1.6, "lado": 3.4, "a": 2.2, "t": 0.9, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": 3.4, "lado": -1.8, "a": 2.2, "t": 1.02, "dano": 1.15}]},
 		# fúria: chama as pedras de volta para a torre (boss._interromper)
-		"furia": {"clipe": "rugido", "bate": 32, "quadros": 80, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
+		"furia": {"clipe": "rugido", "bate": 32, "quadros": 80, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "vira": 3.3, "zonas": []},
 	},
 	"tecelao": {
 		# o fio que pende do fuso se desenrola rente ao chão e estala na ponta; furioso, volta com a outra mão

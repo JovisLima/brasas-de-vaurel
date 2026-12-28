@@ -1,13 +1,16 @@
 ## Mede a luta dos colossos: cada um anda na rota com um jogador grudado nele. Conta os golpes, confere que
 ## nenhum se repete em seguida, que o corpo não pula e que ele avança (com alguém grudado, ao menos 30% do que andaria
 ## sozinho), e soma o dano por segundo.
-## godot --headless --path . res://tests/colosso_golpes.tscn -- [segundos] [tipos...]
+## godot --headless --path . res://tests/colosso_golpes.tscn -- [volta] [semente=7] [segundos] [tipos...]
 ## Um tipo pode levar o elemento da variante: carapacu+fogo.
+## "volta": o jogador dá a volta nele e fica parado no mapa durante cada golpe, em vez de grudado na frente e girando
+## junto com o corpo. É a medida justa para comparar quem vira o corpo inteiro com quem só torce o tronco.
 extends Node
 
 const Estados = preload("res://scripts/estados_elementais.gd")
 const TIPOS := ["eco", "carapacu", "mae_lodo", "tecelao", "arauto", "sentinela", "silencio"]
 var falhas := 0
+var volta := false
 
 
 func _ready() -> void:
@@ -20,10 +23,16 @@ func _ready() -> void:
 
 
 func _rodar() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args := Array(OS.get_cmdline_user_args())
+	volta = "volta" in args
+	args.erase("volta")
+	var semente := 7
+	for a: String in args.filter(func(x: String) -> bool: return x.begins_with("semente=")):
+		semente = int(a.substr(8))
+		args.erase(a)
 	var tempo := float(args[0]) if args.size() > 0 else 60.0
-	var tipos: Array = Array(args.slice(1)) if args.size() > 1 else TIPOS
-	seed(7)
+	var tipos: Array = args.slice(1) if args.size() > 1 else TIPOS
+	seed(semente)
 	Engine.time_scale = 4.0
 	Engine.physics_ticks_per_second = 240  # mesmo passo de física de 1/60 s com o tempo acelerado
 	Engine.max_physics_steps_per_frame = 32
@@ -59,12 +68,15 @@ func _medir(main, tipo: String, tempo: float) -> void:
 	var antes := ""
 	var maior := 0.0
 	var t := 0.0
-	var y: float = c.visual.position.y
+	var a := 0.0
 	while t < tempo and is_instance_valid(c):
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		# grudado na frente, um pouco de lado, à distância de quem luta com espada
-		var a: float = c.visual.rotation.y + 0.7 * sin(t * 0.6)
+		if not volta:
+			a = c.visual.rotation.y + 0.7 * sin(t * 0.6)
+		elif not novo or c.golpe == "":
+			a = t * 0.9
 		var onde: Vector3 = c.global_position + Vector3(-sin(a), 0, -cos(a)) * (float(c.hit_radius) + 1.3)
 		p.global_position = Vector3(onde.x, main.altura(onde) + 0.1, onde.z)
 		p.velocity = Vector3.ZERO

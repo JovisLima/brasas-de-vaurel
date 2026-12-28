@@ -85,7 +85,7 @@ const KINDS := {
 	# colossos (chefes): ver boss.gd
 	# colossos: 10 a 14 m de altura (o dobro do que eram até 22/12). Vida, dano e velocidade não mudaram; "raio" e
 	# "alcance" cresceram só o que o corpo cresceu, para a luta continuar à mesma distância da pele dele.
-	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 4.0, "raio": 3.4, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 6.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
+	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 4.0, "raio": 3.4, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 6.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true, "giro": 1.7},
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 3.6, "raio": 3.7, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 6.4, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
 	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 4.3, "raio": 3.3, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.8, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
 	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 4.3, "raio": 3.4, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.4, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
@@ -233,8 +233,10 @@ var knockback := Vector3.ZERO
 ## Passo atual (sem o empurrão): chega na velocidade pedida em 1/ARRANCADA s, em vez de sair e parar de uma vez.
 var _anda := Vector3.ZERO
 const ARRANCADA := 8.0
-## Rapidez com que o colosso volta a olhar para onde anda (1/s).
+## Rapidez com que o colosso volta a olhar para onde anda (1/s). Quem tem "giro" no KINDS (rad/s) nunca passa dele, e entra
+## na volta aos poucos: seis patas de pedra não acompanham um pião.
 const GIRO_COLOSSO := 2.6
+var _girando := 0.0
 ## Depois do golpe o inimigo comum espera o corpo terminar; ao levar dano, freia (fração da velocidade que sobra).
 const GOLPE_FIM := 0.3
 const DANO_TEMPO := 0.45
@@ -523,9 +525,18 @@ func _physics_process(delta: float) -> void:
 		if dist > 0.05:
 			var quer := Util.yaw_for(to.normalized())
 			if is_colossus:
-				# pesado: vira devagar e só anda para onde já está olhando, em vez de deslizar de lado
-				move *= smoothstep(-0.1, 0.75, cos(wrapf(quer - visual.rotation.y, -PI, PI)))
-				if parado_left <= 0.0:
+				# pesado: vira devagar e só anda para onde já está olhando, em vez de deslizar de lado. Quem crava as patas
+				# no chão (KINDS "giro") pode sair de lado, como caranguejo.
+				var olha := cos(wrapf(quer - visual.rotation.y, -PI, PI))
+				move *= smoothstep(-0.7, 0.45, olha) if KINDS[kind].has("giro") else smoothstep(-0.1, 0.75, olha)
+				if parado_left > 0.0:
+					_girando = 0.0
+				elif KINDS[kind].has("giro"):
+					var ate := float(KINDS[kind]["giro"])
+					var falta := angle_difference(visual.rotation.y, quer)
+					_girando = move_toward(_girando, clampf(falta * GIRO_COLOSSO, -ate, ate), ate * 4.0 * delta)
+					visual.rotation.y += _girando * delta
+				else:
 					visual.rotation.y = lerp_angle(visual.rotation.y, quer, 1.0 - exp(-GIRO_COLOSSO * delta))
 			else:
 				visual.rotation.y = lerp_angle(visual.rotation.y, quer, 10.0 * delta)
