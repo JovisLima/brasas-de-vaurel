@@ -13,7 +13,7 @@ const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 const CHANCE := 0.03
 const CHANCE_SILENCIO := 0.015
 ## "voa": altura do voo em metros (sem isso, anda no chão); "deita": o corpo acompanha a ladeira (quatro patas ou mais);
-## "rastro": o que se solta dele (ver RASTROS em mascote_corpo.gd), na cor "brilho"; "luz": cor da luz da noite, se não
+## "rastro": o que se solta dele (Bichos.rastro), na cor "brilho"; "luz": cor da luz da noite, se não
 ## for a do "brilho".
 const MASCOTES := {
 	"carapacu": {"nome": "Carapacinho", "desc": "Um caranguejo encouraçado de gelo, com uma torre em ruínas nas costas.",

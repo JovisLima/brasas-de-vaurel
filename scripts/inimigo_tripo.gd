@@ -519,21 +519,31 @@ func _desfiar() -> void:
 
 ## Ruína Andante e Ruininha: a lareira ainda está acesa, e um fio de fumaça sai da chaminé (`boca`, no arquivo) e fica no ar.
 func _chamine(boca: Vector3) -> void:
-	var p := Camadas.emissor(self, "fumaca_4x4", false, 0.19 * altura, Camadas.n(8), 2.1, true)
-	p.one_shot = false
-	p.explosiveness = 0.0
+	var p := CPUParticles3D.new()
+	p.name = "Chamine"
+	p.amount = Camadas.n(9)
+	p.lifetime = 2.3
+	p.lifetime_randomness = 0.2
 	p.preprocess = p.lifetime
 	p.local_coords = false
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.mesh = Fx.malha_fumaca(snappedf(0.26 * altura, 0.02), Color.WHITE, 0.45)
 	p.direction = Vector3.UP
 	p.spread = 9.0
 	p.initial_velocity_min = 0.13 * altura
 	p.initial_velocity_max = 0.2 * altura
 	p.gravity = Vector3(0.03, 0.01, 0.02) * altura
-	p.scale_amount_curve = Camadas.curva(0.6, 1.5)
-	p.anim_speed_min = 1.0
-	p.anim_speed_max = 1.0
-	p.color_ramp = Camadas.rampa(0.55, true)
-	p.color_initial_ramp = Camadas.sorteio([Color(0.62, 0.6, 0.58), Color(0.46, 0.45, 0.45)], [0.6, 0.4])
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = 0.75
+	p.scale_amount_max = 1.2
+	p.scale_amount_curve = Camadas.curva(0.5, 1.5)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
+	g.colors = PackedColorArray([Color(0.2, 0.18, 0.18, 0.0), Color(0.26, 0.24, 0.24, 0.75), Color(0.5, 0.48, 0.47, 0.0)])
+	p.color_ramp = g
+	add_child(p)
 	# espera o osso chegar no lugar: no primeiro quadro a baforada saía entre os pés
 	if is_inside_tree():
 		get_tree().create_timer(0.1).timeout.connect(p.set_emitting.bind(true))

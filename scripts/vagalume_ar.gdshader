@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 #include "res://scripts/vagalume.gdshaderinc"
 
 uniform float passeio = 0.5;  // m
+uniform float varia = 1.0;    // 0 = todos na mesma cor
 varying vec4 v_cor;
 
 void vertex() {
@@ -15,7 +16,7 @@ void vertex() {
 	float k = fract(TIME * mix(0.24, 0.42, fract(f * 1.7)) + f);
 	float pisca = smoothstep(0.0, 0.14, k) * smoothstep(0.72, 0.3, k);
 	// uns esverdeados, outros mais âmbar
-	v_cor = vec4(COLOR.rgb * mix(vec3(0.8, 1.0, 0.85), vec3(1.15, 0.92, 0.7), fract(f * 3.1)), pisca * COLOR.a);
+	v_cor = vec4(COLOR.rgb * mix(vec3(1.0), mix(vec3(0.8, 1.0, 0.85), vec3(1.15, 0.92, 0.7), fract(f * 3.1)), varia), pisca * COLOR.a);
 	float tam = length(MODEL_MATRIX[0].xyz) * step(0.004, v_cor.a);
 	VERTEX = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + onde, 1.0)).xyz + vec3(VERTEX.xy * tam, 0.0);
 	MODELVIEW_MATRIX = mat4(1.0);

@@ -8,17 +8,7 @@ extends Node3D
 const Modelos = preload("res://scripts/modelos.gd")
 const Util = preload("res://scripts/util.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
-const Camadas = preload("res://scripts/vfx_camadas.gd")
-
-## O que se solta de cada mascote ("rastro" em mascotes.gd). lado = tamanho em metros; sobe = puxão para cima (ou baixo);
-## cor = no lugar do "brilho" do mascote.
-const RASTROS := {
-	"geada": {"textura": "floco_gelo", "luz": false, "lado": 0.07, "quantos": 7, "vida": 2.0, "sobe": -0.12, "gira": 60.0, "forca": 0.8},
-	"fio": {"textura": "fio", "luz": true, "lado": 0.2, "quantos": 6, "vida": 1.8, "sobe": 0.06, "gira": 40.0, "forca": 0.6},
-	"luzes": {"textura": "brilho", "luz": true, "lado": 0.055, "quantos": 7, "vida": 2.4, "sobe": 0.05, "gira": 0.0, "forca": 0.9},
-	"brasas": {"textura": "brasa", "luz": true, "lado": 0.06, "quantos": 7, "vida": 1.5, "sobe": 0.35, "gira": 30.0, "forca": 1.0},
-	"sombra": {"textura": "fumaca_4x4", "luz": false, "lado": 0.34, "quantos": 16, "vida": 0.9, "sobe": 0.05, "gira": 20.0, "forca": 0.3, "cor": Color(0.1, 0.08, 0.16)},
-}
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## Lugar ao lado do dono (metros): para o lado e para trás. Com o dono em cima de alguma coisa (ponte, muralha, telhado,
 ## pedra), vale o mais perto destes que tenha onde pisar na altura dele; sem nenhum, fica embaixo, no chão atrás dele.
@@ -104,8 +94,10 @@ func _montar(dados: Dictionary, altura_reserva: float) -> void:
 	set_meta("modelo", modelo)
 	if InimigoTripo.tem("masc_" + id):
 		_altura = float(InimigoTripo.dados("masc_" + id)["altura"])
-	if RASTROS.has(dados.get("rastro", "")):
-		_soltar(RASTROS[dados["rastro"]], dados["brilho"])
+	if dados.has("rastro"):
+		var rastro := Bichos.rastro(dados["rastro"], dados["brilho"])
+		rastro.position = Vector3(0, 0.45, 0)
+		_pivo.add_child(rastro)
 	_por_luz(dados.get("luz", dados["brilho"]))
 
 
@@ -124,34 +116,6 @@ func _iluminar(delta: float) -> void:
 	var escuro: bool = main.is_night or main.masmorra.dentro(global_position)
 	_luz.light_energy = move_toward(_luz.light_energy, LUZ_FORCA if escuro else 0.0, delta * 0.5)
 	_luz.visible = _luz.light_energy > 0.0
-
-
-## O que se solta do corpo, miúdo e ralo, e fica no ar por onde ele passa.
-func _soltar(r: Dictionary, cor: Color) -> void:
-	var p := Camadas.emissor(_pivo, r["textura"], r["luz"], r["lado"], Camadas.n(int(r["quantos"])), r["vida"], String(r["textura"]).ends_with("4x4"))
-	p.one_shot = false
-	p.explosiveness = 0.0
-	p.randomness = 0.5
-	p.preprocess = p.lifetime
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.34
-	p.position = Vector3(0, 0.45, 0)
-	p.direction = Vector3.UP
-	p.spread = 60.0
-	p.initial_velocity_min = 0.05
-	p.initial_velocity_max = 0.22
-	p.gravity = Vector3(0, float(r["sobe"]), 0)
-	p.angular_velocity_min = -float(r["gira"])
-	p.angular_velocity_max = float(r["gira"])
-	p.anim_speed_min = 1.0
-	p.anim_speed_max = 1.0
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.15
-	p.color_ramp = Camadas.rampa(r["forca"], true)
-	p.color = r.get("cor", cor)
-	p.add_to_group("particulas_fixas")
-	p.emitting = true
 
 
 ## Põe o mascote no lugar dele de uma vez (acabou de nascer ou ficou para trás).

@@ -10,6 +10,7 @@
 ##   acalma(raiz, pos) · tranco(raiz, pos) · domou(raiz, pos, especie)   a doma, passo a passo
 ##   fiapo(raiz, pos, raio)             o campo que deixa os inimigos lentos
 ##   mascote(raiz, pos, cor)            mascote novo: a orbe da cor dele cresce e estoura em festa
+##   rastro(tipo, cor)                  o que se solta dele o tempo todo: geada, fio, luzes, brasas ou sombra
 extends RefCounted
 
 const C = preload("res://scripts/vfx_camadas.gd")
@@ -19,6 +20,7 @@ const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 const FOLHA = preload("res://scripts/vfx/folha.gdshader")
 
 ## A luz de cada montaria (montarias.ESPECIES).
@@ -26,7 +28,8 @@ const CORES := {"brasalisco": Color(1.0, 0.45, 0.1), "corcel": Color(0.55, 0.85,
 	"draco": Color(0.95, 0.3, 0.25), "cogumelo": Color(0.45, 0.95, 0.7), "eremita": Color(1.0, 0.72, 0.4), "fiapo": Color(0.62, 0.86, 1.0)}
 const OURO := Color(1.0, 0.72, 0.28)
 
-const MOSTRA := ["terra", "cava", "folhas", "penas", "montaria", "montaria_vai", "nevoa_leva", "acalma", "tranco", "domou", "fiapo", "mascote"]
+const MOSTRA := ["terra", "cava", "folhas", "penas", "montaria", "montaria_vai", "nevoa_leva", "acalma", "tranco", "domou", "fiapo", "mascote",
+	"rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra", "chamine_ruina"]
 
 static var _cache := {}
 
@@ -304,6 +307,82 @@ static func mascote(raiz: Node, pos: Vector3, cor: Color) -> void:
 		no.add_child(outra))
 
 
+## O que se solta de um mascote (0,4 a 1 m de corpo) e fica no ar por onde ele passa: miúdo e ralo. tipo: "geada", "fio",
+## "luzes", "brasas" ou "sombra". Quem chama põe na cena, na altura do meio do corpo.
+static func rastro(tipo: String, cor: Color) -> CPUParticles3D:
+	var p: CPUParticles3D
+	if tipo == "sombra":
+		p = Inimigos.nevoa_do_corpo(Color(0.1, 0.08, 0.16), 0.22, 0.5, C.n(12), 0.5, 0.1)
+		p.add_to_group("particulas_fixas")
+		return p
+	p = CPUParticles3D.new()
+	p.name = "Rastro"
+	p.lifetime_randomness = 0.3
+	p.randomness = 0.5
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.42
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 0.05
+	p.initial_velocity_max = 0.22
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	p.color = cor.srgb_to_linear()  # os shaders de partícula leem a cor como luz
+	p.color_ramp = C.rampa(1.0, true)
+	match tipo:
+		"geada":
+			p.amount = C.n(9)
+			p.lifetime = 2.2
+			p.gravity = Vector3(0, -0.12, 0)
+			p.mesh = _quadro("geada", Vector2(0.11, 0.11), "res://scripts/floco_ar.gdshader", {"cor": Color(0.8, 0.93, 1.0)})
+		"fio":
+			p.amount = C.n(6)
+			p.lifetime = 2.2
+			p.gravity = Vector3(0, 0.05, 0)
+			p.mesh = _quadro("fio", Vector2(1.0, 1.0), "res://scripts/vfx/seda.gdshader", {}, 10)
+		"luzes":
+			p.amount = C.n(8)
+			p.lifetime = 2.6
+			p.gravity = Vector3(0, 0.05, 0)
+			p.mesh = _quadro("luzes", Vector2(0.24, 0.24), "res://scripts/vagalume_ar.gdshader", {"passeio": 0.16, "varia": 0.0})
+		_:
+			p.amount = C.n(8)
+			p.lifetime = 1.5
+			p.gravity = Vector3(0, 0.4, 0)
+			p.tangential_accel_min = -0.5
+			p.tangential_accel_max = 0.7
+			p.particle_flag_align_y = true
+			p.mesh = Fx.malha_brasa()
+			p.scale_amount_min = 0.35
+			p.scale_amount_max = 0.7
+			p.scale_amount_curve = Fx._curva_brasa
+			p.color = Color.WHITE  # branca = fogo
+			p.color_ramp = Fx._rampa_brasa
+	p.preprocess = p.lifetime
+	p.add_to_group("particulas_fixas")
+	p.emitting = false  # liga no fim do quadro, com quem o carrega já no lugar
+	p.ready.connect(func() -> void: p.set_deferred("emitting", true), CONNECT_ONE_SHOT)
+	return p
+
+
+static func _quadro(nome: String, lado: Vector2, shader: String, usa: Dictionary, partes: int = 0) -> QuadMesh:
+	var k := "rastro|" + nome
+	if not _cache.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load(shader)
+		m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
+		for u in usa:
+			m.set_shader_parameter(u, usa[u])
+		var q := QuadMesh.new()
+		q.size = lado
+		q.subdivide_depth = partes
+		q.material = m
+		_cache[k] = q
+	return _cache[k]
+
+
 ## Para o mostruário (tests/palco_mundo.tscn).
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 	match nome:
@@ -331,3 +410,20 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			fiapo(raiz, pos)
 		"mascote":
 			mascote(raiz, pos + Vector3(0, 1.2, 0), Color(0.55, 0.4, 1.0))
+		"rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra":
+			var tipo := nome.trim_prefix("rastro_")
+			var dono: String = {"geada": "carapacu", "fio": "tecelao", "luzes": "arauto", "brasas": "eco", "sombra": "silencio"}[tipo]
+			var no := Node3D.new()
+			no.set_meta("cenario", true)
+			raiz.add_child(no)
+			no.global_position = pos
+			load("res://scripts/inimigo_tripo.gd").criar(no, "masc_" + dono, 1.0, 0.3)
+			var p := rastro(tipo, load("res://scripts/mascotes.gd").MASCOTES[dono]["brilho"])
+			p.position = Vector3(0, 0.45, 0)
+			no.add_child(p)
+		"chamine_ruina":
+			var casa := Node3D.new()
+			casa.set_meta("cenario", true)
+			raiz.add_child(casa)
+			casa.global_position = pos
+			load("res://scripts/inimigo_tripo.gd").criar(casa, "masc_ruina", 1.0, 0.3)

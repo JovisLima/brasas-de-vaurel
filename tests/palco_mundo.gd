@@ -23,7 +23,7 @@ const SECO := ["balde", "apaga", "vapor", "banquete"]  # os efeitos da água que
 ## Ficam ligados de propósito: quem os criou é que os apaga.
 const FICAM := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_cor", "brasas_centelha", "incendio", "chamine", "vapor", "vagalumes",
 	"pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "corpo_enfumado", "corpo_vulto", "corpo_chefe", "pega", "apagando", "bau", "nasce", "nasce_gelo",
-	"nasce_chefe", "prepara", "garra", "punho", "tonto", "arma_rara", "borda", "borda_leve"]
+	"nasce_chefe", "prepara", "garra", "punho", "tonto", "arma_rara", "borda", "borda_leve", "rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra", "chamine_ruina"]
 const GRANDES := ["colosso", "smoke_colosso", "desperta", "pira", "nivel", "badalada", "pulso", "bencao", "estrela", "estrela_bate", "ergue_portaria", "melhora_portaria", "portaria",
 	"muralha_volta", "baleia", "vila", "vulcao", "lava", "reforja"]
 
