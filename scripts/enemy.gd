@@ -87,7 +87,7 @@ const KINDS := {
 	# "alcance" cresceram só o que o corpo cresceu, para a luta continuar à mesma distância da pele dele.
 	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 4.0, "raio": 3.4, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 6.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true, "giro": 1.7},
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 3.6, "raio": 3.7, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 6.4, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
-	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 4.3, "raio": 3.3, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.8, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
+	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 4.3, "raio": 3.3, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.8, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true, "giro": 2.2},
 	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 4.3, "raio": 3.4, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.4, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
 	# animais selvagens: "bicho" diz o jeito (foge, revida, lobo = caça em bando à noite); "drop" o que deixam
 	"carneiro": {"vida": 35.0, "vel": Vector2(2.4, 2.8), "dano": 0.0, "alcance": 1.0, "raio": 0.6, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.9, 0.9, 0.88), "brasa": 0, "bicho": "foge", "drop": {"la": 2, "carne": 1}},

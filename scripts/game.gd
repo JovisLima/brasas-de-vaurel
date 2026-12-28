@@ -594,11 +594,13 @@ var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
 	"texto": 100, "teclas": {}, "controles_versao": 1, "brilho": 100, "brilho_noite": 100,
-	"qualidade": "", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt"}
+	"qualidade": "", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt", "enviar_erros": false}
 ## Limites de FPS nas Opções > Gráficos (0 = sem limite). 30 ajuda PCs fracos a manter o ritmo estável.
 const LIMITES_FPS := [0, 30, 60, 90, 120, 144]
 ## Relatório de erros e contador de FPS (scripts/diagnostico.gd).
 var diagnostico: Node
+## Conquistas e situação na Steam (scripts/loja_steam.gd); não faz nada sem a Steam.
+var steam: Node
 ## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
 const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
 const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
@@ -673,6 +675,9 @@ func _ready() -> void:
 	diagnostico = preload("res://scripts/diagnostico.gd").new()
 	diagnostico.name = "Diagnostico"
 	add_child(diagnostico)
+	steam = preload("res://scripts/loja_steam.gd").new()
+	steam.name = "Steam"
+	add_child(steam)
 
 
 ## Evento de um código de ACTIONS (tecla física ou, se negativo, botão do mouse).

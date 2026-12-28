@@ -152,6 +152,8 @@ def _pedacos(de, viz):
 def _acertar_tamanho(uv, p, normal, area, ilha, peso):
     """Deixa as ilhas (uv, mudado aqui) na mesma escala da malha. A que o desdobrar não resolveu (sai um disco repuxado, ou
     uma lasca sem área) vai pela sombra dela no plano para onde olha."""
+    uv[~np.isfinite(uv)] = 0.0
+    area = np.maximum(area, 1e-14)
     a, b = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
     na_uv = np.maximum(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2, 1e-16)
     k = ilha.max() + 1
@@ -163,7 +165,9 @@ def _acertar_tamanho(uv, p, normal, area, ilha, peso):
     quer = np.sqrt(np.bincount(ilha, peso * area, k) / massa)
     for i in range(k):
         fs = np.flatnonzero(ilha == i)
-        if torta[i] > 0.4 or len(fs) < 4:
+        # ilha que virou um risco sem área cresceria mil vezes, e todas as outras sumiriam da textura
+        comprida = np.ptp(uv[fs].reshape(-1, 2), axis=0).max() * escala[i] > 4.0 * np.ptp(p[fs].reshape(-1, 3), axis=0).max()
+        if comprida or not torta[i] <= 0.4 or len(fs) < 4:
             z = (normal[fs] * area[fs, None]).sum(0)
             z = z / np.linalg.norm(z) if np.linalg.norm(z) > 1e-15 else np.array([0.0, 0.0, 1.0])  # lasca sem área não tem direção
             x = np.cross(z, (0, 0, 1) if abs(z[2]) < 0.9 else (1, 0, 0))

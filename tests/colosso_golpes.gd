@@ -65,6 +65,8 @@ func _medir(main, tipo: String, tempo: float) -> void:
 	var novo: bool = "golpe" in c
 	var conta := {}
 	var ordem: Array = []
+	var por_golpe := {}  # dano médio de cada golpe por vez usado: não depende de quantas vezes o sorteio trouxe cada um
+	var vida: float = p.health
 	var antes := ""
 	var maior := 0.0
 	var t := 0.0
@@ -72,6 +74,10 @@ func _medir(main, tipo: String, tempo: float) -> void:
 	while t < tempo and is_instance_valid(c):
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
+		if p.health < vida and novo and not c.luta.ultimos.is_empty():
+			var qual: String = c.luta.ultimos[0]
+			por_golpe[qual] = float(por_golpe.get(qual, 0.0)) + vida - p.health
+		vida = p.health
 		# grudado na frente, um pouco de lado, à distância de quem luta com espada
 		if not volta:
 			a = c.visual.rotation.y + 0.7 * sin(t * 0.6)
@@ -93,7 +99,9 @@ func _medir(main, tipo: String, tempo: float) -> void:
 		if ordem[i] == ordem[i - 1]:
 			repete += 1
 	var dps: float = (1e7 - p.health) / t
-	print("%s: %s, repetidos %d, corpo fora do chão até %.2f m, avançou %.0f m, dano por segundo %.1f" % [tipo, conta, repete, maior, c.global_position.distance_to(ini), dps])
+	for n in por_golpe:
+		por_golpe[n] = snappedf(por_golpe[n] / maxi(1, conta.get(n, 1)), 0.1)
+	print("%s: %s, repetidos %d, corpo fora do chão até %.2f m, avançou %.0f m, dano por segundo %.1f, dano de cada golpe %s" % [tipo, conta, repete, maior, c.global_position.distance_to(ini), dps, por_golpe])
 	if novo and (repete > 0 or conta.size() < 3 or maior > 0.7 or c.global_position.distance_to(ini) < sozinho * 0.3):
 		falhas += 1
 		print("  FALHOU")

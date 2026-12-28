@@ -5338,6 +5338,9 @@ func _open_relatorio(back: Callable) -> void:
 			dg.salvar_agora()),
 		_opt("Voltar", true, _open_options.bind(back, "jogo")),
 	]
+	if dg.envio.disponivel():
+		options.insert(2, _opt_chave("Enviar erros pela internet", "enviar_erros", bool(Game.settings["enviar_erros"])))
+		texto += "\n\nSe você ligar o envio, cada erro vai para quem faz o jogo, com os dados da máquina e a situação da partida. Seu nome e seu endereço de internet são retirados do texto do erro, mas o caminho da pasta do jogo vai junto. Se o jogo cair, vai também um retrato da memória dele naquele instante."
 	menu.open("Relatório de erros", texto, options, false)
 
 
@@ -5438,6 +5441,8 @@ func _definir_opcao(valor, key: String) -> void:
 		Fx.entrada.amostra()
 	if key == "mostrar_fps":
 		Game.diagnostico.mostrar_fps(bool(valor))
+	if key == "enviar_erros":
+		Game.diagnostico.envio.atualizar()
 
 
 # ---------------------------------------------------------------- salvamento e renome
