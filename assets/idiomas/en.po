@@ -279,8 +279,11 @@ msgstr "Inventory"
 msgid "%s  ·  nível %d"
 msgstr "%s  ·  level %d"
 
-msgid "I, F ou Esc fecham  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
-msgstr "I, F or Esc close  ·  Store what you gathered in the Village Chest, next to the forge"
+msgid "%s, %s ou Esc fecham  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+msgstr "%s, %s or Esc close  ·  Store what you gathered in the Village Chest, next to the forge"
+
+msgid "B fecha  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+msgstr "B closes  ·  Store what you gathered in the Village Chest, next to the forge"
 
 msgid "Baú da Vila"
 msgstr "Village Chest"
