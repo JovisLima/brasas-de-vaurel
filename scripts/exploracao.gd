@@ -1205,6 +1205,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 		if c is Node3D and (c as Node3D).position.length() > 1.5:
 			var g: Vector3 = (c as Node3D).global_position
 			(c as Node3D).position.y += main.altura(g) - raiz.global_position.y
+			if String(c.name).begins_with("Pele"):
+				main.relevo.deitar(c)
 
 
 ## Trecho de muro do santuário da Geleira, na direção `a` do meio: três blocos de gelo com neve em cima, juntos e em
@@ -1281,7 +1283,11 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 	_luz(raiz, Color(1.0, 0.55, 0.25), 1.8, 12.0)
 	for i in 1 + n_tam / 2:
 		var a := rng.randf() * TAU
-		Tripo.objeto(raiz, "cz_tapete", Vector3(2.8 * k, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(3.0, 4.5)
+		var pele := Node3D.new()
+		pele.name = "Pele%d" % i
+		raiz.add_child(pele)
+		Tripo.objeto(pele, "cz_tapete", Vector3(2.8 * k, 0, 0), rng.randf() * TAU)
+		pele.position = Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(3.0, 4.5)
 	var n_tendas := 2 + n_tam
 	for i in n_tendas:
 		var a := TAU * (i + 0.5) / float(n_tendas) + 0.2
