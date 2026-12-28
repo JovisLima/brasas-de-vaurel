@@ -93,7 +93,7 @@ CRIATURAS["ini_rastejante"]["anim"] = anim_volta_fluida(
     "ini_rastejante", (16, 0.58, 0.07, 0.05), (11, 0.5, 0.095, 0.07), extras_antigos("ini_rastejante"), False,
     [Mola(["boca"], 3.0, 0.3)], vira=2.6, n=3, juntas=3)
 CRIATURAS["fen_escorpiao_sal"]["anim"] = anim_volta_fluida(
-    "fen_escorpiao_sal", (20, 0.6, 0.07, 0.045), (14, 0.52, 0.1, 0.06), extras_antigos("fen_escorpiao_sal"), False,
+    "fen_escorpiao_sal", (20, 0.6, 0.07, 0.045), (14, 0.46, 0.165, 0.07), extras_antigos("fen_escorpiao_sal"), False,
     [Mola(["rabo_c", "rabo_e"], 3.6, 0.6, 0.5), Mola(["pinca_d_b", "pinca_d_c", "pinca_e_b", "pinca_e_c"], 4.0, 0.5, 0.8)],
     vira=0.12, n=4, juntas=3)
 
