@@ -5914,7 +5914,7 @@ func _bless() -> void:
 func _open_caravan(greet: bool = true) -> void:
 	var text := ""
 	if greet:
-		text = Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
+		text = "\"%s\"" % Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
 	var options: Array = []
 	for t in Dialogos.TRADES:
 		var give: Dictionary = t[0]
