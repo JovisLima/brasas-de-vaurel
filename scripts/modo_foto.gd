@@ -197,6 +197,7 @@ func posicionar() -> void:
 func _input(event: InputEvent) -> void:
 	if not ativo:
 		if event.is_action_pressed("modo_foto") and pode_abrir():
+			Game.usou_botao()
 			get_viewport().set_input_as_handled()
 			abrir()
 		return
@@ -245,6 +246,7 @@ func _input(event: InputEvent) -> void:
 					_aplicar_congelar()
 				main.comunicacao.pedir_emote(i)
 	_atualizar_texto()
+	Game.usou_botao()
 	get_viewport().set_input_as_handled()
 
 

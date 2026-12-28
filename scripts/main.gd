@@ -5027,7 +5027,7 @@ func _atualizar_placas() -> void:
 		return
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
-	var tecla := "  (%s)" % Game.tecla("interact")
+	var tecla := "  (%s)" % tr(Game.tecla("interact"))  # "Botão direito" também tem nome em inglês
 	var sem_placas: bool = (camera_cena and cenas.ativo) or camera_foto or (menu.is_open and menu.em_conversa)
 	for l in get_tree().get_nodes_in_group("placas"):
 		if sem_placas:

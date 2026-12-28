@@ -233,13 +233,17 @@ func _botoes_do_controle() -> void:
 	await _botao(JOY_BUTTON_X, true)
 	check(Input.is_action_pressed("interact") and not Input.is_action_pressed("melhorar"), "solto o LB, o X volta a interagir")
 	await _botao(JOY_BUTTON_X, false)
+	# como no jogo de verdade, a tela aberta para o mundo (este teste continua andando mesmo parado)
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	main.menu.open("Teste", "", [main._opt("Um", true, Callable())])
 	await wait(0.3)
 	main.hud.toast("")
+	check(get_tree().paused, "a tela aberta para o jogo de quem está sozinho")
 	await _botao(JOY_BUTTON_B, true)
 	await wait(0.3)
 	check(not main.menu.is_open and main.hud.toast_label.text == "", "o B fecha a tela e não arma armadilha junto (%s)" % main.hud.toast_label.text)
 	await _botao(JOY_BUTTON_B, false)
+	main.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _botao(b: JoyButton, desce: bool) -> void:

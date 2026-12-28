@@ -659,6 +659,7 @@ func _ready() -> void:
 		if not InputMap.has_action(row[0]):
 			InputMap.add_action(row[0], 0.3)
 		var ja := InputEventJoypadMotion.new()
+		ja.device = -1  # qualquer controle ligado, não só o primeiro
 		ja.axis = row[1]
 		ja.axis_value = row[2]
 		InputMap.action_add_event(row[0], ja)
@@ -897,6 +898,7 @@ func _input(event: InputEvent) -> void:
 
 static func _botao_joy(b: int) -> InputEventJoypadButton:
 	var ev := InputEventJoypadButton.new()
+	ev.device = -1  # qualquer controle ligado, não só o primeiro
 	ev.button_index = b as JoyButton
 	return ev
 
@@ -924,6 +926,12 @@ func _combinar(ev: InputEventJoypadButton) -> void:
 	for row in JOY_COMBOS:
 		if not Input.is_joy_button_pressed(ev.device, row[2]):
 			_por_camada(row[2])
+
+
+## Uma tela ficou com o botão antes de ele chegar aqui: o LB ou RB segurado já fez parte de uma combinação e, ao soltar,
+## não ergue nada.
+func usou_botao() -> void:
+	_joy_desceu.clear()
 
 
 ## A ação que o botão `b` tem com o LB ou RB que está segurado; "" = a de sempre.
