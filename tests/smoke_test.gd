@@ -754,7 +754,8 @@ func _run() -> void:
 	check(vistos.size() == 3 and not repetiu and vistos.keys().all(func(x): return Game.EVENTOS[x]["fase"] == "dia"), "sorteio de eventos do dia")
 	main.day = dia0
 	main.definir_evento("caravana")
-	check(main.tobias.visible and main.day % 2 == 1, "Caravana Fora de Hora traz o Tobias em dia ímpar")
+	check(main.caravana.aqui() and main.day % 2 == 1, "Caravana Fora de Hora traz o Tobias em dia ímpar")
+	main.caravana.parar()
 	main.definir_evento("colheita")
 	var arv = null
 	for r in get_tree().get_nodes_in_group("hittable"):
@@ -773,23 +774,29 @@ func _run() -> void:
 	forte.queue_free()
 	normal.queue_free()
 	main.is_night = false
+	main.caravana.dia_iniciado = -1
 	main._update_caravan()
-	check(not main.tobias.visible, "sem evento, Tobias só vem em dia par")
-	# Caravana do Sal com escolta
+	check(not main.caravana.aqui(), "sem evento, Tobias só vem em dia par")
+	# Caravana do Sal com escolta (o caminho inteiro, com portão e obstáculos, é de tests/caravana_teste.tscn)
 	var dia_c: int = main.day
 	main.day = 6
 	main.caravana.dia_iniciado = -1
 	main._update_caravan()
 	var car = main.caravana
-	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 80.0, "Caravana surge numa chapada de fora (%s)" % car.regiao)
+	check(car.estado == "chegando" and car.modo == "vem" and main.relevo.no_mar(car.barca.global_position), "a Caravana vem de barca pelo mar")
+	var passos_c := 0
+	while not car.a_caminho() and passos_c < 200:
+		car._process(0.5)
+		passos_c += 1
+	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 60.0, "Tobias desembarca no Cais do Sal (%d passos)" % passos_c)
 	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_guard and Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
 	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
-	var passos_c := 0
-	while car.a_caminho() and passos_c < 800:
+	passos_c = 0
+	while car.estado == "caminho" and passos_c < 800:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if not e.is_colossus and Util.flat_dist(e.global_position, main.tobias.global_position) < 20.0:
 				e.take_hit(1e6, null)
-		car._process(0.5)
+		car._process(0.25)
 		passos_c += 1
 	check(car.estado == "chegou" and car.ofertas.filter(func(o_c): return o_c["tipo"] != "receita").size() == 2 and car.ofertas.any(func(o_c): return o_c["tipo"] == "receita") and Util.flat_dist(main.tobias.global_position, car.destino()) < 1.0, "escolta leva o Tobias até a vila (%d passos)" % passos_c)
 	Game.add("brasa", 100)
@@ -809,6 +816,8 @@ func _run() -> void:
 	car.parar()
 	car.dia_iniciado = -1
 	main._update_caravan()
+	while not car.a_caminho() and car.tempo_mar < 100.0:
+		car._process(0.5)
 	car.ferir(1000.0)
 	check(car.estado == "fugiu" and not main.tobias.visible, "Tobias foge se cair na escolta")
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -2774,7 +2783,7 @@ func _run() -> void:
 		main.receber_bencao("vigor")
 		check(is_equal_approx(p.max_health, vida_max0 * 1.2), "Vigor do Sino dá +20% de vida")
 	main.menu.close()
-	# ilhas do outro lado do mar: Geleira e Campo de Cinzas; balsa e Pedra-Portal
+	# ilhas do outro lado do mar: Geleira e Campo de Cinzas; barca e Pedra-Portal (a viagem inteira: tests/barca_teste.tscn)
 	var trv = main.travessia
 	check(trv.ilhas.has("gelo") and trv.ilhas.has("cinzas"), "Geleira e Campo de Cinzas ficam em ilhas")
 	var il_g: Dictionary = trv.ilhas["gelo"]
@@ -2793,15 +2802,13 @@ func _run() -> void:
 	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
 	Game.unlocks.erase("balsa:gelo")
 	Game.unlocks.erase("portal:gelo")
-	trv.atravessar(p, "gelo", true)
-	await wait(0.1)
 	# sem espera entre encher o baú e pagar: a Serraria e a Pedreira da vila poderiam render no meio da conta
 	Game.mochila(p).clear()  # o teste confere o baú: a mochila fica vazia
 	Game.stock["madeira"] = 100
 	Game.stock["pedra"] = 100
 	Game.stock["brasa"] = 100
 	trv.consertar("gelo")
-	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a balsa custa madeira e pedra")
+	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a barca custa madeira e pedra")
 	p.set_montado(false)
 	trv.interagir(p, il_g["cais_c"])
 	check(main.menu.is_open and main.menu.info.text.contains("montado"), "a balsa só atravessa com um bicho puxando (montado)")

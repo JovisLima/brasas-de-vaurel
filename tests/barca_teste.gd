@@ -73,6 +73,7 @@ func limpar() -> void:
 
 func _run() -> void:
 	await get_tree().create_timer(2.0).timeout
+	print("semente ", main.semente)
 	tr = main.travessia
 	p = main.player
 	if main.menu.is_open:

@@ -5410,14 +5410,26 @@ msgstr "Now the mist sleeps. Thank you for listening to me."
 msgid "Sal Antigo (+200 de vida ao Sino-Brasa)"
 msgstr "Ancient Salt (+200 health to the Emberbell)"
 
-msgid "A Caravana do Sal vem de %s, a %s.\nEscolte o Tobias até a vila: os Enfumados querem o sal dele!\nA carroça é pesada: vá montado (%s) que o bicho puxa e ela anda mais depressa."
-msgstr "The Salt Caravan is coming from %s, to the %s.\nEscort Tobias to the village: the Smokeborn want his salt!\nThe cart is heavy: go mounted (%s) so your animal pulls and it moves faster."
+msgid "A Caravana do Sal vem pelo mar, a %s.\nEspere o Tobias no Cais do Sal e o escolte até a vila: os Enfumados querem o sal dele!\nA carga é pesada: vá montado (%s) que o bicho puxa e ele anda mais depressa."
+msgstr "The Salt Caravan is coming by sea, to the %s.\nWait for Tobias at the Salt Pier and escort him to the village: the Smokeborn want his salt!\nThe load is heavy: go mounted (%s) so your animal pulls and he moves faster."
+
+msgid "Anoiteceu antes de o Tobias chegar: ele voltou para o mar.\nSem Caravana do Sal hoje."
+msgstr "Night fell before Tobias arrived: he went back to sea.\nNo Salt Caravan today."
+
+msgid "Tobias desembarcou no Cais do Sal. Escolte-o até a vila!"
+msgstr "Tobias has landed at the Salt Pier. Escort him to the village!"
+
+msgid "Tobias fica mais um dia na vila, com raridades novas."
+msgstr "Tobias is staying one more day in the village, with new rarities."
+
+msgid "Tobias juntou a carga e vai embora pelo mar. Ele volta em outro dia."
+msgstr "Tobias packed his load and is leaving by sea. He'll be back another day."
 
 msgid "Tobias largou a carga e fugiu de volta para a névoa.\nSem Caravana do Sal hoje."
 msgstr "Tobias dropped his load and fled back into the mist.\nNo Salt Caravan today."
 
-msgid "A Caravana do Sal chegou à vila!\nTobias trouxe itens raros para vender."
-msgstr "The Salt Caravan has arrived at the village!\nTobias brought rare items to sell."
+msgid "A Caravana do Sal chegou à vila!\nTobias trouxe itens raros para vender e fica até amanhã de manhã."
+msgstr "The Salt Caravan has arrived at the village!\nTobias brought rare items to sell and is staying until tomorrow morning."
 
 msgid "Receita: %s (%s)"
 msgstr "Recipe: %s (%s)"
@@ -5437,20 +5449,98 @@ msgstr "Portal to %s"
 msgid "F: consertar o bote (%s)"
 msgstr "F: repair the boat (%s)"
 
-msgid "F: remar até %s"
-msgstr "F: row to %s"
+msgid "F: tocar o sino e chamar a barca"
+msgstr "F: ring the bell and call the ferry"
 
-msgid "F: remar de volta"
-msgstr "F: row back"
+msgid "A barca está chegando"
+msgstr "The ferry is arriving"
 
-msgid "F: atravessar de balsa para %s"
-msgstr "F: cross by ferry to %s"
+msgid "A barca volta em seguida"
+msgstr "The ferry will be right back"
 
-msgid "F: consertar a balsa (%s)"
+msgid "A barca já vem"
+msgstr "The ferry is on its way"
+
+msgid "A barca sai em %d s"
+msgstr "The ferry leaves in %d s"
+
+msgid "F: falar com o barqueiro"
+msgstr "F: talk to the ferryman"
+
+msgid "Suba na barca e fale com o barqueiro"
+msgstr "Board the ferry and talk to the ferryman"
+
+msgid "A barca está aqui: suba a bordo e fale com o barqueiro."
+msgstr "The ferry is here: climb aboard and talk to the ferryman."
+
+msgid "O barqueiro já vai soltar a corda."
+msgstr "The ferryman is about to cast off."
+
+msgid "Barqueiro"
+msgstr "Ferryman"
+
+msgid "Zarpar"
+msgstr "Set off"
+
+msgid "a outra margem"
+msgstr "the other shore"
+
+msgid "O baú tinha: %s."
+msgstr "The chest held: %s."
+
+msgid "Cais do Sal"
+msgstr "Salt Pier"
+
+msgid "F: consertar a barca (%s)"
 msgstr "F: repair the ferry (%s)"
 
-msgid "F: voltar de balsa"
-msgstr "F: return by ferry"
+msgid "\"Suba, suba. Levo você até %s num instante. Pode andar pelo convés, e o bicho vai junto.\""
+msgstr "\"Come aboard. I'll have you at %s in no time. Walk the deck all you like, and your animal comes along.\""
+
+msgid "\"Lá os bichos são mais fortes que você. Eu levo, mas fique perto do cais.\""
+msgstr "\"The beasts over there are stronger than you. I'll take you, but stay close to the pier.\""
+
+msgid "\"Sem o %s, %s mata devagar: não vá longe da praia.\""
+msgstr "\"Without the %s, %s kills slowly: don't stray far from the beach.\""
+
+msgid "\"Lá os bichos são mais fortes que você. Eu levo, mas fique perto do cais. Sem o %s, %s mata devagar: não vá longe da praia.\""
+msgstr "\"The beasts over there are stronger than you. I'll take you, but stay close to the pier. Without the %s, %s kills slowly: don't stray far from the beach.\""
+
+msgid "o frio"
+msgstr "the cold"
+
+msgid "o calor"
+msgstr "the heat"
+
+msgid "A bordo: %s."
+msgstr "Aboard: %s."
+
+msgid "ninguém ainda"
+msgstr "no one yet"
+
+msgid "A barca para %s sai em %d s. Subam a bordo!"
+msgstr "The ferry to %s leaves in %d s. Climb aboard!"
+
+msgid "Há um colosso atravessando: o barqueiro não sai até ele passar."
+msgstr "A colossus is crossing: the ferryman won't leave until it passes."
+
+msgid "O barqueiro puxou você da água."
+msgstr "The ferryman pulled you out of the water."
+
+msgid "Algo subiu a bordo! A barca parou."
+msgstr "Something climbed aboard! The ferry stopped."
+
+msgid "O convés está limpo. A barca segue viagem."
+msgstr "The deck is clear. The ferry moves on."
+
+msgid "O que sobrou pulou de volta para a água. A barca segue viagem."
+msgstr "What was left jumped back into the water. The ferry moves on."
+
+msgid "A névoa fechou em volta da barca. O barqueiro segue devagar, no tato."
+msgstr "The mist closed in around the ferry. The ferryman goes slowly, by feel."
+
+msgid "Um baú passou boiando e o barqueiro o puxou para o convés!"
+msgstr "A chest floated by and the ferryman hauled it onto the deck!"
 
 msgid "F: voltar à vila pela Pedra-Portal"
 msgstr "F: return to the village through the Portal Stone"
@@ -5464,29 +5554,14 @@ msgstr "F: go to %s through the portal"
 msgid "Portal apagado: acenda a pedra gêmea em %s"
 msgstr "Portal unlit: light the twin stone in %s"
 
-msgid "Um bote velho, com o fundo rachado, aponta para %s.\nConsertar custa %s e vale para todo o grupo nesta temporada."
-msgstr "An old boat with a cracked hull points toward %s.\nRepairing it costs %s and works for the whole group this season."
+msgid "A barca para %s está encalhada, com um rombo no convés e a prancha solta.\nConsertar custa %s e vale para todo o grupo nesta temporada."
+msgstr "The ferry to %s is aground, with a hole in the deck and a loose gangplank.\nRepairing it costs %s and works for the whole group this season."
 
-msgid "A balsa para %s está furada e com a corda podre.\nConsertar custa %s e vale para todo o grupo nesta temporada."
-msgstr "The ferry to %s is holed and its rope is rotten.\nRepairing it costs %s and works for the whole group this season."
-
-msgid "Cais do bote"
-msgstr "Boat pier"
-
-msgid "Cais da balsa"
+msgid "Cais da barca"
 msgstr "Ferry pier"
 
-msgid "Consertar o bote"
-msgstr "Repair the boat"
-
-msgid "Consertar a balsa"
+msgid "Consertar a barca"
 msgstr "Repair the ferry"
-
-msgid "A balsa é pesada demais para ir no remo. Venha montado num bicho domado (%s) que ele puxa a corda até o outro lado."
-msgstr "The ferry is too heavy to row. Come mounted on a tamed animal (%s) and it will pull the rope to the other side."
-
-msgid "Atravessar o braço de mar %s?"
-msgstr "Cross the sea channel %s?"
 
 msgid "até %s"
 msgstr "to %s"
@@ -5512,7 +5587,7 @@ msgstr "Return to the village"
 msgid "Portal apagado"
 msgstr "Portal unlit"
 
-msgid "Este portal só acende quando alguém acender a Pedra-Portal gêmea, lá em %s.\nAté lá, o jeito é ir de balsa."
+msgid "Este portal só acende quando alguém acender a Pedra-Portal gêmea, lá em %s.\nAté lá, o jeito é ir de barca."
 msgstr "This portal only lights up when someone lights the twin Portal Stone, over in %s.\nUntil then, the way is by ferry."
 
 msgid "Portal"
@@ -5524,11 +5599,8 @@ msgstr "Go to %s?"
 msgid "Atravessar o portal"
 msgstr "Go through the portal"
 
-msgid "O bote para %s está pronto!"
-msgstr "The boat to %s is ready!"
-
-msgid "A balsa para %s está pronta!"
-msgstr "The ferry to %s is ready!"
+msgid "A barca para %s está pronta! Suba a bordo e fale com o barqueiro."
+msgstr "The ferry to %s is ready! Climb aboard and talk to the ferryman."
 
 msgid "A Pedra-Portal de %s acendeu: o portal da vila leva até lá."
 msgstr "The Portal Stone of %s lit up: the village portal leads there."
@@ -8300,8 +8372,8 @@ msgstr "Ruin"
 msgid "Marco"
 msgstr "Landmark"
 
-msgid "Balsa"
-msgstr "Raft"
+msgid "Barca"
+msgstr "Ferry"
 
 msgid "Bicho selvagem"
 msgstr "Wild animal"

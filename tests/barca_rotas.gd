@@ -5,11 +5,13 @@ extends Node
 const Relevo = preload("res://scripts/relevo.gd")
 const Travessia = preload("res://scripts/travessia.gd")
 const Main = preload("res://scripts/main.gd")
+const RotaCaravana = preload("res://scripts/rota_caravana.gd")
 const Rota = preload("res://tests/patas_rota.gd")
 
 
 class Mapa extends Node3D:
 	const MAPA_RAIO := Main.MAPA_RAIO
+	const MURO_RAIO := Main.MURO_RAIO
 	var relevo
 
 
@@ -35,7 +37,18 @@ func _ready() -> void:
 			var alto := maxf(mapa.relevo.altura(r["de"]), mapa.relevo.altura(r["ate"])) - Relevo.MAR_NIVEL
 			linha += "  %s %.0f m, vao %.0f%s%s" % [r["id"], r["caminho"][0].get_baked_length(), Vector2(r["de"].x - r["ate"].x, r["de"].z - r["ate"].z).length() - 29.0, " RASPA %.1f" % r["raso"] if ruim else "", " ALTO %.1f" % alto if alto > 1.2 else ""]
 		print("mapa ", semente, ": ", rotas.size(), " de ", mapa.relevo.ilhas.size() + mapa.relevo.ilhotas.size(), linha)
+		var rc := RotaCaravana.new(mapa, tr)
+		var t0 := Time.get_ticks_msec()
+		if rc.planejar(rotas):
+			var anda := 0.0
+			for i in rc.terra.size() - 1:
+				anda += rc.terra[i].distance_to(rc.terra[i + 1])
+			print("   caravana: cais a %.0f m da vila, mar %.0f m%s, a pé %.0f m, medido em %d ms" % [rc.cais.length(), rc.sai.get_baked_length(), " RASPA %.1f" % rc.raso if rc.raso > 0.0 else "", anda, Time.get_ticks_msec() - t0])
+			ruins += 1 if rc.raso > 0.0 else 0
+		else:
+			ruins += 1
+			print("   caravana: SEM LUGAR")
 		tr.free()
 		mapa.free()
-	print("ROTAS OK" if ruins == 0 else "ROTAS: %d raspam no fundo" % ruins)
+	print("ROTAS OK" if ruins == 0 else "ROTAS: %d com defeito" % ruins)
 	get_tree().quit(0 if ruins == 0 else 1)

@@ -74,7 +74,7 @@ func _montar(com_piso: bool) -> void:
 	_furada.rotation = Vector3(0.05, 0.0, 0.13)
 	_furada.position.y = -0.18
 	# a chama do lampião da proa
-	_luz = Fx.fogo(_inteira, Vector3(0.0, 3.05, -6.45), 0.2, true, 7.0)
+	_luz = Fx.fogo(_inteira, Vector3(-0.47, 2.95, -6.75), 0.18, true, 7.0)
 	_barqueiro()
 	if com_piso:
 		_montar_piso()

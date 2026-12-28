@@ -135,14 +135,13 @@ func _run() -> void:
 	main._open_caravan(false)
 	await focar("Receita")
 	await menu_foto("13_caravana_vende_receita")
-	# balsa pede montaria
+	# o barqueiro avisa quem vai sem o traje
 	var trv = main.travessia
 	if trv.ilhas.has("gelo"):
 		Game.unlocks["balsa:gelo"] = true
-		p.set_montado(false)
-		await ir(trv.ilhas["gelo"]["cais_c"].global_position + Vector3(0, 0, 0), 0.6)
-		trv.interagir(p, trv.ilhas["gelo"]["cais_c"])
-		await menu_foto("14_balsa_pede_montaria")
+		await ir(trv.ilhas["gelo"]["cais_c"].global_position, 0.6)
+		trv._falar(p, "gelo")
+		await menu_foto("14_barqueiro_avisa")
 	# produtora parada sem morador
 	main.bell.level = 2
 	main.resgates.na_vila = []

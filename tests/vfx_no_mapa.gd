@@ -337,8 +337,7 @@ func _c_travessia() -> void:
 		Game.add(k, 900)
 	await _serie("travessia_cais", c["cais_c"].global_position, func(): t.consertar(id), [0.2, 0.8], 0.9)
 	await _serie("travessia_portal", c["portal_vila"].global_position, func(): t.acender(id), [0.3, 1.2], 0.8, Vector3(1.0, 0, 3.0))
-	# de volta da ilha: o respingo da balsa e a saída pelo portal da vila
-	await _serie("travessia_rema", c["cais_c"].global_position, func(): t.atravessar(main.player, id, false), [0.3, 0.6], 0.9)
+	# de volta da ilha: a saída pelo portal da vila (a barca em si: tests/fotos_barca.tscn)
 	await _serie("travessia_chega", c["portal_vila"].global_position, func(): t.teleportar_portal(main.player, id, false), [0.15, 0.6], 0.8, Vector3(3.0, 0, 5.0))
 
 

@@ -1,4 +1,4 @@
-## Fotos das ilhas do outro lado do mar (Geleira e Campo de Cinzas), da balsa, da Pedra-Portal e
+## Fotos das ilhas do outro lado do mar (Geleira e Campo de Cinzas), da barca, da Pedra-Portal e
 ## de um colosso atravessando o vau. Precisa de tela ou xvfb:
 ## godot --path . --rendering-driver opengl3 --resolution 1600x900 res://tests/fotos_ilhas.tscn -- <pasta>
 ## Não grava nada na conta do jogador: usa arquivos de salvamento próprios.
@@ -68,7 +68,7 @@ func _run() -> void:
 		cam(alvo + para_vila * 150.0 + lado * 50.0 + Vector3(0, 85, 0), alvo + para_vila * 30.0, 55.0)
 		await espera(1.5)
 		await foto("ilha_%s_01_vista" % id)
-	# cais com a balsa furada e depois consertada
+	# cais com a barca furada e depois consertada
 	var cais: Node3D = trv.ilhas["gelo"]["cais_c"]
 	var terra: Vector3 = cais.get_meta("terra")
 	var ld := Vector3(-terra.z, 0, terra.x)
@@ -77,16 +77,16 @@ func _run() -> void:
 	main.hud.visible = true
 	main.hud.set_prompt(trv.texto_prompt(cais))
 	await espera(1.2)
-	await foto("ilha_02_cais_balsa_furada")
+	await foto("ilha_02_cais_barca_furada")
 	Game.stock["madeira"] = 100
 	Game.stock["pedra"] = 100
 	Game.stock["brasa"] = 100
 	trv.consertar("gelo")
 	main.hud.set_prompt(trv.texto_prompt(cais))
 	await espera(1.2)
-	await foto("ilha_03_cais_balsa_pronta")
+	await foto("ilha_03_cais_barca_pronta")
 	# do outro lado
-	trv.atravessar(p, "gelo", true)
+	p.ir_para(trv.entrada(trv.ilhas["gelo"]["cais_i"]))
 	await espera(0.6)
 	var ci: Node3D = trv.ilhas["gelo"]["cais_i"]
 	var ti: Vector3 = ci.get_meta("terra")

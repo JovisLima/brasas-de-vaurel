@@ -1,5 +1,5 @@
 ## Fotos dos modelos do Tripo dos lotes 9 e 10 no jogo (antes/depois): colossos, Sentinela, Cuspidor,
-## Lodinho, Fio-âncora e as peças dos kits (acampamentos, pilares, peças, portal, arena, balsas, Pedra-Portal,
+## Lodinho, Fio-âncora e as peças dos kits (acampamentos, pilares, peças, portal, arena, barcas, Pedra-Portal,
 ## ilhotas, baús, fogueira, objetos dos NPCs). Precisa de tela ou xvfb:
 ## godot --path . res://tests/fotos_lote10.tscn -- <pasta de saída>   (FOTOS=colossos ou FOTOS=pecas para só uma parte)
 extends Node
@@ -232,7 +232,7 @@ func _pecas() -> void:
 		main.camera.look_at(arena + Vector3(0, 2.0, -6.0))
 		await _esperar(1.0)
 		await _foto("arena_colunas")
-	# cais e balsa (inteira e furada), Pedra-Portal
+	# cais e barca, Pedra-Portal
 	var cais := _achar("travessia")
 	var balsa_ok := false
 	var portal_ok := false

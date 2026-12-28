@@ -132,7 +132,7 @@ func _formas() -> Array:
 	for a in (main as Node3D).get_world_3d().direct_space_state.intersect_shape(q, 4096):
 		var corpo = a["collider"]
 		# gente e bicho saem do lugar; a muralha é o limite de dentro (as portarias, não: as torres delas avançam)
-		if not corpo is StaticBody3D or corpo.is_in_group("muralha") or corpo == main.corpo_chao:
+		if not corpo is StaticBody3D or corpo.is_in_group("muralha") or corpo == main.corpo_chao or corpo == main.tobias:
 			continue
 		var dono: Node3D = corpo.shape_owner_get_owner(corpo.shape_find_owner(a["shape"]))
 		if dono == null:

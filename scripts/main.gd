@@ -5943,20 +5943,11 @@ func _pick_color(id: String) -> void:
 
 # ---------------------------------------------------------------- personagens (Ilda, Tobias, Voz do Poço)
 
-## A Caravana do Sal aparece a cada dois dias, só de dia, perto da trilha do Bosque Alto.
+## A Caravana do Sal chega de barca a cada dois dias, dorme na vila e vai embora na manhã seguinte (caravana.gd).
 func _update_caravan() -> void:
 	if Rede.cliente():
 		return  # o convidado recebe a caravana na fotografia
-	var hoje: bool = not is_night and not preparo and state == "playing" and (day % 2 == 0 and not guiada.adiar("caravana") or evento == "caravana")
-	if not hoje:
-		if caravana.estado != "longe":
-			caravana.parar()
-		else:
-			tobias.visible = false
-			tobias.get_child(0).disabled = true
-		caravana.dia_iniciado = -1
-	elif caravana.estado == "longe":
-		caravana.iniciar()
+	caravana.atualizar(day % 2 == 0 and not guiada.adiar("caravana") or evento == "caravana")
 
 
 ## Mensagem para todos os jogadores (mesmo quando a ação veio de um convidado).
@@ -6061,7 +6052,9 @@ func _talk(npc) -> void:
 		"ilda":
 			_talk_ilda()
 		"tobias":
-			if caravana.a_caminho():
+			if caravana.estado in ["saindo", "mar"]:
+				menu.open("Tobias Quatro-Pés", "\"Já fechei a carga, freguês. A maré não espera ninguém. Daqui a pouco eu volto.\"", [_opt("Boa viagem, Tobias.", true, Callable())])
+			elif caravana.estado != "chegou":
 				menu.open("Tobias Quatro-Pés", "\"Aqui não, freguês! Me leve até a vila primeiro, longe desses Enfumados. Lá a gente negocia.\"", [_opt("Vamos, eu cuido de você.", true, Callable())])
 			else:
 				_open_caravan()
@@ -7125,7 +7118,7 @@ func foto_rapida() -> Dictionary:
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
 		"alf": Game.alforjes, "alf_n": Game.alforje_espacos,
 		"jog": jog, "ini": ini, "mortos": _mortos.keys(), "arenas": arenas, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
-		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
+		"tob": caravana.foto(),
 		"ruina": ruina_andante.foto(),
 		"barcas": travessia.foto(),
 		"bichos": montarias.foto(),
@@ -7192,14 +7185,7 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	for id in f.get("mortos", []):
 		if is_instance_valid(inimigos_rede.get(id)):
 			inimigos_rede[id].health = 0.0
-	var tob: Array = f.get("tob", [])
-	if tob.size() == 5:
-		tobias.visible = bool(tob[0])
-		tobias.get_child(0).disabled = not tobias.visible
-		tobias.global_position = tob[1]
-		tobias.rotation.y = float(tob[2])
-		caravana.vida = float(tob[3])
-		caravana.estado = String(tob[4])
+	caravana.aplicar_rede(f.get("tob", []))
 	ruina_andante.aplicar_rede(f.get("ruina", []))
 	travessia.aplicar_rede(f.get("barcas", []))
 	day = int(f["dia"])

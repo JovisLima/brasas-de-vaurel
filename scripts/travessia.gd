@@ -23,6 +23,7 @@ const VilaArteScript = preload("res://scripts/vila_arte.gd")
 const Barca = preload("res://scripts/barca.gd")
 const ChestScript = preload("res://scripts/chest.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
+const RotaCaravana = preload("res://scripts/rota_caravana.gd")
 ## Quanto a Pedra-Portal pode virar para os lados (radianos): a câmera olha do sul e o portal tem de aparecer.
 const PORTAL_GIRO := 0.55
 
@@ -76,6 +77,8 @@ var _em := {}
 const CELULA := 16.0
 var _celulas := {}
 var _mar: Node
+## O caminho da Caravana (rota_caravana.gd), ou null.
+var _sal
 var _na_agua := 0.0
 var _perto: Array = []  # monstros perto de um cais ou barca com gente
 var _conta_perto := 0
@@ -93,8 +96,15 @@ func _init() -> void:
 # ---------------------------------------------------------------- montagem
 
 func montar() -> void:
-	for r in planejar():
+	var rotas := planejar()
+	for r in rotas:
 		_criar_barca(r["id"], r["dados"], r["de"], r["ate"], r["caminho"])
+	# o cais por onde a Caravana do Sal chega e vai embora
+	var sal := RotaCaravana.new(main, self)
+	if sal.planejar(rotas):
+		_sal = sal
+		_cais("sal", "cais_sal", sal.cais, sal.para_agua)
+	main.caravana.montar(_sal)
 	for il in main.relevo.ilhas:
 		var id := String(il["bioma"])
 		if not ilhas.has(id):
@@ -285,8 +295,9 @@ func _curva(a: Transform3D, b: Transform3D, l: Vector3, forma: Vector2, vao: flo
 
 
 ## Quanto do caminho passa por água rasa, por terra ou pela beira do mapa (0 = livre).
-func _raso(c: Curve3D) -> float:
+func _raso(c: Curve3D, raio: float = 0.0) -> float:
 	var r := 0.0
+	raio = main.MAPA_RAIO - 4.0 if raio == 0.0 else raio
 	var comp := c.get_baked_length()
 	var s := 0.0
 	while s <= comp:
@@ -296,7 +307,7 @@ func _raso(c: Curve3D) -> float:
 		for q in [Vector2(0, 6.5), Vector2(0, -5.0), Vector2(2.7, 2.0), Vector2(-2.7, 2.0), Vector2(2.7, -4.0), Vector2(-2.7, -4.0)]:
 			var o: Vector3 = p + f * q.y + l * q.x
 			var h: float = main.relevo.altura(o) - RelevoScript.MAR_NIVEL
-			if h > -0.4 or Vector2(o.x, o.z).length() > main.MAPA_RAIO - 4.0:
+			if h > -0.4 or Vector2(o.x, o.z).length() > raio:
 				r += 1.0 + maxf(h, 0.0)
 		s += 2.0
 	return r
@@ -317,7 +328,11 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	var nivel: float = RelevoScript.MAR_NIVEL - pos.y
 	# cais do Tripo (a ponta com o lampião vai para a água); as estacas afundam no mar
 	var cais := Tripo.objeto(n, "trv_cais", Vector3(0, 0, 8.4), 0.0, 4000)
-	cais.position += Vector3(0, nivel + TABLADO - float(cais.get_meta("altura")) * CAIS_TABUA, -3.0)
+	cais.scale.y *= CAIS_ALTO
+	cais.position = Vector3(cais.position.x, nivel + TABLADO - float(cais.get_meta("altura")) * CAIS_ALTO * CAIS_TABUA, cais.position.z - 3.0)
+	# as estacas do modelo são curtas: estas vão até o fundo
+	for q in [Vector2(-0.95, -7.0), Vector2(0.95, -7.0), Vector2(-0.95, -4.4), Vector2(0.95, -4.4), Vector2(-0.95, -1.8), Vector2(0.95, -1.8)]:
+		Util.mesh(n, Util.cyl(0.13, 0.16, 3.4, 7), Color(0.3, 0.22, 0.16), Vector3(q.x, nivel + TABLADO - 1.8, q.y))
 	# o piso: o tablado e, do lado da terra, uma rampa que nasce do chão
 	var corpo := StaticBody3D.new()
 	corpo.collision_layer = 1
@@ -326,27 +341,37 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	var y := nivel + TABLADO
 	_laje(corpo, Vector3(0, y, 0.6), Vector3(0, y, -7.3))
 	_laje(corpo, Vector3(0, y - 0.8, 2.6), Vector3(0, y, 0.5))
+	n.set_meta("cais", true)
+	_guardar(n)
+	if id == "sal":
+		Util.sign_label(n, "Cais do Sal", Vector3(0, 2.4, 1.0)).modulate = Color(0.95, 0.9, 0.75)
+		return n
 	# o sino, ao lado da entrada
-	var sino := Tripo.objeto(n, "trv_sino_cais", Vector3(0, 2.9, 0), SINO_GIRO)
+	var sino := Tripo.objeto(n, "trv_sino_cais", Vector3(0, 2.9, 0))
 	var ps := Vector3(-1.75, 0, 1.1)
 	ps.y = main.relevo.altura(n.to_global(ps)) - pos.y - 0.08
 	sino.position += ps
+	# o braço (na diagonal do modelo) aponta para a entrada do cais, atravessado na tela: de topo ninguém vê o sino
+	sino.global_rotation.y = PI / 4.0 if n.global_basis.x.x > 0.0 else PI * 1.25
 	n.set_meta("sino", sino)
 	var placa := Util.sign_label(n, "Cais da barca", Vector3(0, 2.4, 1.0))
 	placa.modulate = Color(0.75, 0.88, 1.0)
-	var cel := Vector2i(floori(pos.x / CELULA), floori(pos.z / CELULA))
+	return n
+
+
+func _guardar(n: Node3D) -> void:
+	var cel := Vector2i(floori(n.global_position.x / CELULA), floori(n.global_position.z / CELULA))
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:
 			var k: Vector2i = cel + Vector2i(dx, dz)
 			if not _celulas.has(k):
 				_celulas[k] = []
 			_celulas[k].append(n)
-	return n
 
 
 ## Altura do tablado do cais do Tripo, em fração da altura do modelo (o resto são as estacas).
-const CAIS_TABUA := 0.62
-const SINO_GIRO := 0.0
+const CAIS_TABUA := 0.3
+const CAIS_ALTO := 1.35
 
 
 func _laje(corpo: StaticBody3D, a: Vector3, b: Vector3) -> void:
@@ -397,6 +422,11 @@ func pontos_ocupados() -> Array:
 			while s < curva.get_baked_length():
 				r.append(curva.sample_baked(s))
 				s += 5.0
+	if _sal != null:
+		r.append_array([_sal.cais, _sal.cais + _sal.para_agua * 5.0, _sal.berco.origin])
+		for i in mini(4, _sal.terra.size() - 1):
+			r.append(_sal.terra[i])
+			r.append(_sal.terra[i].lerp(_sal.terra[i + 1], 0.5))
 	return r
 
 
@@ -853,6 +883,16 @@ func _prender(p) -> void:
 		if _mar != null:
 			p.add_collision_exception_with(_mar)
 	var id: String = e["id"]
+	if not ilhas.has(id):
+		# o Cais do Sal: só o tablado
+		var cais: Node3D = e["cais"]
+		var lc: Vector3 = cais.global_transform.affine_inverse() * pos
+		var qc := Vector3(clampf(lc.x, CAIS.position.x, CAIS.end.x), lc.y, clampf(lc.z, CAIS.position.y, CAIS.end.y))
+		if lc.distance_to(qc) > 5.0 or lc != qc and _seco(pos):
+			_soltar(p)
+		elif lc != qc:
+			p.global_position = cais.global_transform * qc
+		return
 	var c: Dictionary = ilhas[id]
 	var b: Node3D = c["barca"]
 	var aberta: bool = balsa_pronta(id) and not c["viaja"] and b.pronta()
@@ -935,7 +975,7 @@ func _entrar(_p, pos: Vector3) -> Dictionary:
 	for n in _celulas.get(Vector2i(floori(pos.x / CELULA), floori(pos.z / CELULA)), []):
 		var l: Vector3 = n.global_transform.affine_inverse() * pos
 		if CAIS.has_point(Vector2(l.x, l.z)):
-			return {"id": String(n.get_meta("ilha")), "em": String(n.get_meta("travessia"))}
+			return {"id": String(n.get_meta("ilha")), "em": String(n.get_meta("travessia")), "cais": n}
 	for id in _ordem:
 		var b: Node3D = ilhas[id]["barca"]
 		if not balsa_pronta(id) or absf(b.position.x - pos.x) > 9.0 or absf(b.position.z - pos.z) > 9.0:
@@ -1009,6 +1049,8 @@ func lugar_para_salvar(p) -> Vector3:
 	var e: Dictionary = _em.get(p.get_instance_id(), {})
 	if e.is_empty():
 		return p.global_position
+	if not ilhas.has(e["id"]):
+		return entrada(e["cais"])
 	var c: Dictionary = ilhas[e["id"]]
 	return entrada(c[("cais_i" if int(c["lado"]) == 1 else "cais_c") if e["em"] == "barca" else e["em"]])
 

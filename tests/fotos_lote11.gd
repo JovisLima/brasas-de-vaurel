@@ -248,7 +248,7 @@ func _lugares() -> void:
 		await _esperar(1.2)
 		await _foto("acampamento_forte")
 		break
-	# cais e balsa
+	# cais e barca
 	for n in _achar("travessia"):
 		var tipo := String(n.get_meta("travessia"))
 		if tipo.begins_with("cais") and not String(n.get_meta("ilha")).begins_with("ilhota"):

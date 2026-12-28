@@ -114,7 +114,7 @@ func fora_da_vila(p: Vector3) -> bool:
 	return Vector2(p.x, p.z).length() > main.MURO_RAIO
 
 
-## O que muda o caminho lá fora: muro ou torre erguidos fora da muralha, portaria que desabou, a Caravana parada.
+## O que muda o caminho lá fora: muro ou torre erguidos fora da muralha, portaria que desabou.
 func _ver_obras() -> void:
 	if fora.medindo():
 		return
@@ -124,7 +124,6 @@ func _ver_obras() -> void:
 			agora.append(s.get_instance_id())
 	for g in get_tree().get_nodes_in_group("portoes"):
 		agora.append(g.desabado)
-	agora.append(main.caravana.estado == "chegou")
 	if agora != _obras or not fora.pronto:
 		_obras = agora
 		fora.medir()
