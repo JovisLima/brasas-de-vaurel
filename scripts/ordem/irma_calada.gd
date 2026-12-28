@@ -225,7 +225,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 	var antes = target
 	super(amount, from, el)
 	if from == null or not is_instance_valid(from) or not from.is_in_group("players"):
-		target = antes  # torre e vigia não a tiram do duelo
+		target = antes if is_instance_valid(antes) else null  # torre e vigia não a tiram do duelo
 
 
 func _die() -> void:

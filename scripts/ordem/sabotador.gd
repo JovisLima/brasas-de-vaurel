@@ -213,7 +213,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 	if health <= 0.0:
 		return
 	if from == null or not is_instance_valid(from) or not (from.is_in_group("players") or from.is_in_group("vigias")):
-		target = antes  # o tiro da torre não o tira do trabalho
+		target = antes if is_instance_valid(antes) else null  # o tiro da torre não o tira do trabalho
 		return
 	_visto = SOME
 	if modo == SUBINDO:
