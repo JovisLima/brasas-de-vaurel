@@ -763,8 +763,9 @@ const KIT_TRIPO := {
 	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0)}},
 	"gibao_la": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}},
 	"couraca_pedra": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95}},
-	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9}},
+	# "cobre": o crânio furava as faces grandes do capuz; "queixo": o fecho do capuz ficava em cima da boca (_fazer_kit_na_pele)
+	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95}, "elmo": {"cobre": true}},
+	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9}, "elmo": {"queixo": 0.075}},
 	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
 	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}},
 	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
@@ -982,6 +983,20 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 		if fonte == null:
 			continue
 		var local := _encaixe(nome, dd, fonte.mesh, d, osso)
+		var molda := Callable()
+		var cobre := PackedInt32Array()
+		if nome == "elmo":
+			var cab := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Head"]))
+			if dd.has("cobre"):
+				# o crânio, as têmporas e as orelhas ficam dentro do elmo; o rosto não, que aparece na abertura
+				for i in ArmaduraPele.regiao(d, ["Head", "HeadTop_End"]):
+					var p: Vector3 = ((d["pos"] as PackedVector3Array)[i] - cab.get_center()) / (cab.size * 0.5)
+					if p.y > 0.4 or p.z < 0.3:
+						cobre.append(i)
+			if dd.has("queixo"):
+				# estica para baixo o que fica abaixo do meio da cabeça: tantos metros na altura do queixo
+				molda = func(p: Vector3) -> Vector3:
+					return p - Vector3(0, float(dd["queixo"]) * maxf((cab.get_center().y - p.y) / (cab.size.y * 0.5), 0.0), 0)
 		var lados := ["Left", "Right"] if dd.get("par", false) else [""]
 		for lado in lados:
 			var pele: Array = NA_PELE[nome].duplicate()
@@ -992,7 +1007,7 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 			if lado == "Right":
 				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * local
 				pele = pele.map(func(o): return String(o).replace("Left", "Right"))
-			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo)
+			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo, ArmaduraPele.FOLGA, 0.06, Callable(), molda, cobre)
 			if m == null:
 				continue
 			for s in m.get_surface_count():

@@ -21,6 +21,8 @@ const POUSO_DUR := 0.38
 const POUSO_FUNDO := 0.16
 const POUSO_INCL := deg_to_rad(17.0)
 const POUSO_VEL := 11.0
+## Até quanto (m) o corpo passa do pé que pousou antes de ele ir junto.
+const PASSA := 0.45
 
 ## Pés a partir da junta do quadril (m: para fora, para cima, para a frente) e quanto a ponta deles aponta para baixo:
 ## [perna da frente, perna de trás], no ar e chegando ao chão.
@@ -41,6 +43,7 @@ var _peso_tronco := 0.0
 var _outra := false  # outra ação tinha o corpo inteiro
 var _frente := 1.0  # perna da frente: 1 = esquerda, -1 = direita
 var _tempo := 0.0
+var _onde := Vector3.ZERO  # onde ele pousou
 var _pouso_t := POUSO_DUR
 var _forca := 0.0
 
@@ -111,6 +114,8 @@ func _medir(dt: float) -> void:
 	var y: float = corpo.dono.global_position.y
 	var desceu := y - _y if _y != INF else 0.0
 	_y = y
+	if caindo:
+		_onde = corpo.dono.global_position
 	_pouso_t += dt
 	if absf(desceu) > 1.5 or _ocupado():
 		_vy = 0.0  # teletransporte, ou a descida é de outra ação
@@ -127,7 +132,9 @@ func _medir(dt: float) -> void:
 			_pouso_t = 0.0
 			_forca = clampf(_vel / POUSO_VEL, 0.0, 1.0)
 			if _peso >= 1.0:
-				corpo.pousar("Left" if _frente > 0.0 else "Right", (PERNAS_CHAO[0][0] as Vector3).z)
+				var lado := "Left" if _frente > 0.0 else "Right"
+				var ponta: Vector3 = (corpo._p(lado + "ToeBase") as Vector3) - (corpo._p(lado + "Foot") as Vector3)
+				corpo.pousar(lado, (PERNAS_CHAO[0][0] as Vector3).z + ponta.z)
 	elif _chao > ALTO:
 		caindo = true
 		_vel = 0.0
@@ -168,11 +175,18 @@ func _pose(sk: Skeleton3D) -> void:
 		for n in corpo.OSSOS:
 			sk.set_bone_pose_rotation(o[n], (antes[n] as Quaternion).slerp(sk.get_bone_pose_rotation(o[n]), tronco))
 	var pernas := nas_pernas()
+	var ficou := Vector3.ZERO
+	if not caindo:
+		# já no chão, o pé da frente fica onde pousou e o corpo passa por cima dele
+		ficou = (corpo.modelo as Node3D).global_basis.orthonormalized().inverse() * (_onde - corpo.dono.global_position)
+		ficou = Vector3(ficou.x, 0.0, ficou.z).limit_length(PASSA)
 	for lado in ["Left", "Right"]:
 		var s := 1.0 if lado == "Left" else -1.0
 		var i := 0 if s == _frente else 1
 		var pe: Vector3 = (PERNAS[i][0] as Vector3).lerp(PERNAS_CHAO[i][0], perto)
 		pe.x *= s
+		if i == 0:
+			pe += ficou
 		var ponta := lerpf(PERNAS[i][1], PERNAS_CHAO[i][1], perto)
 		corpo._perna(lado, (corpo._pos(lado + "UpLeg") as Vector3) + pe, Vector3(0.12 * s, 0.0, 1.0).normalized(),
 			Basis(Vector3.RIGHT, deg_to_rad(ponta)) * (corpo._b(lado + "Foot") as Basis))

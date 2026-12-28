@@ -351,10 +351,16 @@ static func _separar(malha: Mesh, no_suporte: Transform3D, n: int) -> Array:
 static func _e_bronze(n: int, p: Vector3) -> bool:
 	if n == 2:
 		return p.y > 2.16
+	# o limite fica no meio do vão que separa o bronze da armação e dos panos em cada altura
+	var y := p.y
 	var raio := Vector2(p.x, p.z - EIXO_Z[n - 1]).length()
 	if n == 3:
-		return p.y > 0.98 and p.y < 4.03 and raio < (1.16 if p.y < 2.2 else (0.9 if p.y < 3.5 else 0.5))
-	return p.y > 1.0 and p.y < 3.92 and raio < (1.12 if p.y < 1.95 else (0.8 if p.y < 2.3 else (0.72 if p.y < 3.15 else 0.45)))
+		return y > 0.98 and y < 4.03 and raio < (1.1 if y < 3.5 else 0.6)
+	if y < 1.0 or y > 3.92:
+		return false
+	if y < 2.15:
+		return raio < (0.9 if y < 1.35 else 1.12)
+	return raio < (0.775 if y < 3.05 else (0.62 if y < 3.2 else (0.5 if y < 3.3 else 0.4)))
 
 
 ## O sino de outra vila, caído e meio enterrado (Ruína do Sino Velho): só o bronze do modelo do nível 1, azinhavrado.
