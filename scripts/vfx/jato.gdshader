@@ -53,7 +53,7 @@ void fragment() {
 	float corte = smoothstep(0.08, 1.0, idade) * 1.55 - (1.0 - UV.y) * 0.35;
 	float vivo = smoothstep(corte - 0.16, corte + 0.12, risco * 0.2 + largo * 0.25 + bolo * 0.3 + grumo * 0.25);
 	float a = corpo * vivo * (1.0 - smoothstep(0.85, 1.0, idade));
-	vec3 nv = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 nv = faceta(dFdx(VERTEX), dFdy(VERTEX), VIEW);
 	nv = dot(nv, VIEW) < 0.0 ? -nv : nv;
 	a *= smoothstep(0.02, 0.25, abs(dot(nv, VIEW)));   // de perfil a folha vira um risco duro
 	NORMAL = normalize(nv + vec3(grumo - 0.5, bolo - 0.5, 0.0) * 1.6);

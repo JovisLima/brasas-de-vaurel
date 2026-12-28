@@ -44,7 +44,7 @@ void vertex() {
 void fragment() {
 	vec3 px = dFdx(VERTEX);
 	vec3 py = dFdy(VERTEX);
-	vec3 nv = normalize(cross(px, py));
+	vec3 nv = faceta(px, py, VIEW);
 	nv = dot(nv, VIEW) < 0.0 ? -nv : nv;
 	if (facetas) {
 		NORMAL = nv;
@@ -52,7 +52,7 @@ void fragment() {
 	// quem olha, no espaço da peça em repouso: o plano do triângulo é o mesmo nos dois espaços
 	vec3 rx = dFdx(v_p);
 	vec3 ry = dFdy(v_p);
-	vec3 np = normalize(cross(rx, ry));
+	vec3 np = faceta(rx, ry, vec3(0.0, 1.0, 0.0));
 	float a = dot(px, px);
 	float b = dot(px, py);
 	float c = dot(py, py);

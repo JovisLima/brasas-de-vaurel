@@ -96,7 +96,8 @@ vec3 normal_macia(vec3 p, vec3 da_malha) {
 }
 
 void fragment() {
-	vec3 face = normalize(cross(dFdx(mundo), dFdy(mundo)));
+	vec3 face = cross(dFdx(mundo), dFdy(mundo));
+	face = length(face) > 1e-12 ? normalize(face) : nmundo;
 	// a beira da rocha do barranco se quebra no ruído (~3 m), sem o desenho dos triângulos de 2 m
 	float n4 = texture(ruido, mundo.xz * 0.31 + vec2(0.17, 0.83)).r;
 	float encosta = max(extra.z, smoothstep(0.4, 0.75, barranco * (1.0 + (1.0 - barranco) * (n4 - 0.5) * 1.6)));
