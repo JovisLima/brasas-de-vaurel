@@ -21,8 +21,9 @@ varying float v_h;
 
 void vertex() {
 	vec3 fora = normalize(VERTEX + vec3(0.0001, 0.0, 0.0));
-	float n = textureLod(ruidos, VERTEX.xz * 0.11 * max(roda.x, 1.0) + semente, 3.0).b * 0.6 + textureLod(ruidos, VERTEX.xz * 0.31 * max(roda.x, 1.0) - semente, 3.0).b * 0.4;
-	n = smoothstep(0.22, 0.78, n);
+	// o nível da textura vai com o passo da malha: mais fino, a crista sai em dentes
+	float n = textureLod(ruidos, VERTEX.xz * 0.11 * max(roda.x, 1.0) + semente, 4.6).b * 0.6 + textureLod(ruidos, VERTEX.xz * 0.31 * max(roda.x, 1.0) - semente, 5.8).b * 0.4;
+	n = smoothstep(0.24, 0.76, n);
 	v_cai = clamp((t - tempo) / some, 0.0, 1.0);
 	// sobe num arranco e desaba cada vez mais depressa
 	float h = altura * mix(1.0 - falha, 1.0 + falha * 0.35, n) * mix(0.35, 1.0, sai(t / (tempo * 0.5))) * (1.0 - v_cai * v_cai);
@@ -56,9 +57,10 @@ void fragment() {
 	float ponta = pontas * (1.0 - smoothstep(0.0, 0.2, UV.x) * smoothstep(1.0, 0.8, UV.x));
 	float corte = ponta * 0.75 + v_cai * (1.2 - 0.35 * v) - 0.12;
 	float vivo = smoothstep(corte, corte + 0.1, furo);
-	esp = max(esp, (1.0 - smoothstep(corte + 0.06, corte + 0.3, furo)) * renda(vec2(u, corre) * 1.5, 0.75) * smoothstep(0.05, 0.3, v_cai + ponta) * 0.8 * espuma);
-	vec4 c = agua(n, ver, fina, esp);
-	float a = c.a * smoothstep(0.0, 0.34, v + (furo - 0.5) * 0.16) * (1.0 - 0.7 * smoothstep(0.88, 1.0, v)) * vivo * corpo;
-	ALBEDO = c.rgb * a;
-	ALPHA = a;
+	esp = max(esp, (1.0 - smoothstep(corte + 0.06, corte + 0.3, furo)) * renda(vec2(u, corre) * 2.0, 0.75) * smoothstep(0.05, 0.3, v_cai + ponta) * 0.8 * espuma);
+	float pe = smoothstep(0.0, 0.34, v + (furo - 0.5) * 0.16);
+	vec4 c = agua(n, ver, max(fina, 1.0 - pe), esp);
+	c = filtra(c.rgb, c.a * pe * (1.0 - 0.7 * smoothstep(0.88, 1.0, v)) * vivo * corpo);
+	ALBEDO = c.rgb;
+	ALPHA = c.a;
 }

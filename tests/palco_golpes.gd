@@ -2,7 +2,7 @@
 ## fotografa os instantes que importam. É o jeito rápido de conferir animação + efeito juntos.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --resolution 640x480 \
 ##     res://tests/palco_golpes.tscn -- <pasta> [dia|noite] [cam=jogo|jogo_costas|lado|frente|tras|perto|cima|corpo|corpo_tras|corpo_esq|corpo_dir] [zoom=0.56] \
-##     [chao=vila] [qualidade=alta] [segura=0.9] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
+##     [chao=vila|areia|neve|...] [qualidade=alta] [segura=0.9] [depois=0.0,0.08,...] <arma>:<golpe>[,<golpe>...] ...
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
@@ -50,6 +50,9 @@ const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
 const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada", "transborda", "ceifa", "vigilia", "eco"]
 
+## Chão claro, onde efeito escuro ou transparente se perde: a areia da praia e a neve da Geleira.
+const LISOS := {"areia": Color(0.91, 0.8, 0.58), "neve": Color(0.86, 0.9, 0.95)}
+
 ## Efeitos que correm para longe: o quadro do jogo anda junto (m).
 const LONGE := {"flecha_da_sentinela": 5.0, "chuva_de_vigilia": 3.0}
 ## Segundos a partir do acerto.
@@ -65,8 +68,13 @@ class Palco extends Node3D:
 	var camera: Camera3D
 	var relevo = null  # com altura(): é por estes dois que as lascas acham o chão (Efeitos._terreno)
 
+	var cor := Color(0.42, 0.4, 0.34)
+
 	func altura(_p) -> float:
 		return 0.0
+
+	func cor_do_chao(_p) -> Color:
+		return cor
 
 	func jogador_por_peer(_id: int) -> Node3D:
 		return player
@@ -172,6 +180,7 @@ func _ready() -> void:
 	Game.settings["qualidade"] = qualidade
 	_ambiente()
 	palco = Palco.new()
+	palco.cor = LISOS.get(chao_tex, palco.cor)
 	add_child(palco)
 	palco.camera = cam
 	Fx.world = palco
@@ -222,17 +231,20 @@ func _ambiente() -> void:
 	sh.code = """shader_type spatial;
 render_mode specular_disabled;
 uniform sampler2D tex : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec3 liso : source_color = vec3(0.0);
 varying vec2 v_xz;
 void vertex() { v_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
 	vec3 c = texture(tex, v_xz * 0.111).rgb;
 	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.6);
-	ALBEDO = mix(vec3(0.2, 0.225, 0.1), c * 0.8, 0.4);
+	ALBEDO = liso.r > 0.0 ? liso * (0.5 + 0.6 * c.g) : mix(vec3(0.2, 0.225, 0.1), c * 0.8, 0.4);
 	ROUGHNESS = 1.0;
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
-	m.set_shader_parameter("tex", load("res://assets/texturas/chao/%s.jpg" % chao_tex))
+	m.set_shader_parameter("tex", load("res://assets/texturas/chao/%s.jpg" % ("salinas" if chao_tex in LISOS else chao_tex)))
+	if chao_tex in LISOS:
+		m.set_shader_parameter("liso", LISOS[chao_tex])
 	chao.material_override = m
 	add_child(chao)
 
