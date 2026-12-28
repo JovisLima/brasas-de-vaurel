@@ -166,7 +166,7 @@ const TIPOS := {
 	"marujo_sal": {"arquivo": "kit_marujo_sal", "altura": 1.95, "alt_arq": 0.955, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.261)},
 	"ieti": {"arquivo": "kit_ieti", "altura": 1.8, "alt_arq": 0.891, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.458, 1.123), "pesado": true},
 	"tigre_gelo": {"arquivo": "kit_tigre_gelo", "altura": 1.05, "alt_arq": 0.399, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.581, 2.163)},
-	"jacare_lodo": {"arquivo": "kit_jacare_lodo", "altura": 0.88, "alt_arq": 0.273, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.29, 0.692)},
+	"jacare_lodo": {"arquivo": "kit_jacare_lodo", "altura": 0.88, "alt_arq": 0.273, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.218, 0.462)},
 	"mosquito": {"arquivo": "kit_mosquito", "altura": 0.85, "alt_arq": 0.767, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
 	"brumeiro": {"arquivo": "kit_brumeiro", "altura": 1.7, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.12},
 	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},

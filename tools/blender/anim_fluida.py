@@ -319,8 +319,7 @@ def levantar(esq, pele, poses, membros, laco):
     for raiz, folga in membros.items():
         if raiz not in esq.pai:
             continue
-        ramo = [raiz]
-        ramo += [o for o in esq.ordem if esq.pai[o] in ramo or any(p in ramo for p in ascendentes(esq, o))]
+        ramo = [raiz] + [o for o in esq.ordem if raiz in ascendentes(esq, o)]
         quais = pele.de(ramo)
         sg = -1.0 if esq_ponta_repouso(esq, ramo[-1]).y < esq.rep[raiz].translation.y else 1.0
         falta = np.zeros(n)
@@ -333,16 +332,38 @@ def levantar(esq, pele, poses, membros, laco):
             alto = np.sort(np.cos(angulos)[:, None] * z + sg * np.sin(angulos)[:, None] * y + w * h.z + resto, axis=1)[:, :3].mean(1)
             passa = np.nonzero(alto >= folga)[0]
             falta[f] = angulos[passa[0] if len(passa) else alto.argmax()]
-        # os vizinhos começam a subir antes e acabam depois: sem tranco
-        viz = lambda f, d: falta[(f + d) % n] if laco else falta[min(n - 1, max(0, f + d))]
-        topo = np.array([max(viz(f, d) for d in range(-3, 4)) for f in range(n)])
-        peso = np.exp(-0.5 * (np.arange(-3, 4) / 1.5) ** 2)
-        falta = topo
-        liso = [sum(viz(f, d) * k for d, k in zip(range(-3, 4), peso)) / peso.sum() for f in range(n)]
-        for f in range(n):
-            esq.gira_mundo(poses[f], esq.fk(poses[f]), raiz, Quaternion(X, sg * float(liso[f])))
+        for f, giro in enumerate(sem_tranco(falta, laco)):
+            esq.gira_mundo(poses[f], esq.fk(poses[f]), raiz, Quaternion(X, sg * giro))
         if laco:
             poses[n][raiz] = [poses[0][raiz][0].copy(), poses[0][raiz][1].copy()]
+
+
+def erguer(arm, esq, pele, pernas, poses, alvos, laco, membros):
+    """Bicho rente ao chão: o corpo sobe o que falta para barriga e cotovelos não entrarem nele; as patas seguem onde pisam."""
+    import numpy as np
+    fora = {*membros, *(pe["ossos"][-1] for pe in pernas.pes.values())}  # o que se levanta sozinho, e a pata, que é para encostar
+    quais = pele.de([o for o in esq.ordem if not {o, *ascendentes(esq, o)} & fora])
+    raiz, n = esq.ordem[0], len(poses) - 1 if laco else len(poses)
+    for _ in range(4):
+        falta = np.array([max(0.0, -np.sort(pele.alturas(esq.fk(po), quais))[:5].mean()) for po in poses[:n]])
+        if falta.max() < 0.002:
+            break
+        for po, alvo, dz in zip(poses, alvos, sem_tranco(falta, laco)):
+            po[raiz][1] = po[raiz][1] + l_arm(arm.pose.bones[raiz], (0, 0, dz))
+            pernas.resolver(po, *alvo)
+    if laco:
+        for o in poses[0]:
+            poses[n][o] = [poses[0][o][0].copy(), poses[0][o][1].copy()]
+
+
+def sem_tranco(falta, laco):
+    """O acerto de cada quadro, com os vizinhos começando antes e acabando depois."""
+    import numpy as np
+    n, voltas = len(falta), range(-3, 4)
+    viz = lambda v, f: np.array([v[(f + d) % n if laco else min(n - 1, max(0, f + d))] for d in voltas])
+    topo = np.array([viz(falta, f).max() for f in range(n)])
+    peso = np.exp(-0.5 * (np.array(voltas) / 1.5) ** 2)
+    return [float(viz(topo, f) @ peso / peso.sum()) for f in range(n)]
 
 
 def ascendentes(esq, o):
@@ -355,11 +376,11 @@ def esq_ponta_repouso(esq, n):
     return esq.rep[n] @ Vector((0, esq.comp[n], 0))
 
 
-def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True, antes=None, chao=None):
+def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True, antes=None, chao=None, rente=False):
     """Como rig_lib.amostrar, com pés presos e molas.
     pes(t) -> ({pé: desvio ou None (solto)}, {pé: inclinação da sola}); None = todos parados no lugar.
     antes(po, t): acerto na pose pronta, antes de prender os pés (cabeça até o chão).
-    chao: {membro: folga}, o que não pode entrar no chão (levantar)."""
+    chao: {membro: folga}, o que não pode entrar no chão (levantar); rente: nem a barriga e os cotovelos (erguer)."""
     esq = esq or Esqueleto(arm)
     poses = []
     for f in range(quadros + 1):
@@ -373,6 +394,8 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
         pernas.resolver_clipe(poses, alvos, laco)
         if pernas.pele:
             pernas.firmar(pernas.pele, poses, alvos, laco)
+        if rente:
+            erguer(arm, esq, Pele(arm, esq), pernas, poses, alvos, laco, chao or ())
     if molas:
         aplicar_molas(esq, poses, molas, laco)
     if chao:
@@ -420,14 +443,16 @@ FASES_GALOPE = {"2_e": 0.0, "2_d": 0.1, "1_e": 0.45, "1_d": 0.57}     # galope: 
 FASES_TROTE = {"2_e": 0.0, "1_d": 0.03, "2_d": 0.5, "1_e": 0.53}      # trote: pares cruzados
 
 
-def pernas_quatro(esq):
+def pernas_quatro(esq, abertas=None):
+    """abertas: pernas para os lados (jacaré), com o maior meio passo. O ombro gira de lado, com o cotovelo na mesma altura, e
+    a pata pisa mais perto do corpo se a perna não chega às duas pontas do passo."""
     pn = Pernas(esq)
     pontas = {fl: esq_ponta_repouso(esq, f"pata{fl}_c") for fl in FASES_PASSO}
     pn.comp = {}
     for fl, p in pontas.items():
         o = [f"pata{fl}_{s_}" for s_ in "abc"]
         # a perna leva o tornozelo; o pé tem osso próprio e fica deitado no chão
-        pn.por(fl, o, {o[0]: (X, Y), o[1]: (X,), o[2]: (X,)}, sola=f"pe{fl}")
+        pn.por(fl, o, {n: (X, Y, Z) for n in o} if abertas else {o[0]: (X, Y), o[1]: (X,), o[2]: (X,)}, sola=f"pe{fl}")
         pn.comp[fl] = abs((esq_ponta_repouso(esq, f"pe{fl}") - p).y)
     # para andar, o meio do passo é o meio do par (as patas vêm da foto uma na frente da outra)
     pn.meio = {}
@@ -436,23 +461,32 @@ def pernas_quatro(esq):
         # e nunca muito adiante do ombro, senão a perna só estica e não empurra o corpo
         y = max(y, (esq.rep[f"pata{fr}_d_a"].translation.y + esq.rep[f"pata{fr}_e_a"].translation.y) / 2 - 0.025)
         for l in "de":
-            pn.meio[f"{fr}_{l}"] = Vector((0, y - pontas[f"{fr}_{l}"].y, 0))
+            fl = f"{fr}_{l}"
+            pn.meio[fl] = Vector((0, y - pontas[fl].y, 0))
+            if abertas:
+                quadril, pe = esq.rep[f"pata{fl}_a"].translation, pontas[fl] + pn.meio[fl]
+                longe = (0.94 * sum(esq.comp[o] for o in pn.pes[fl]["ossos"])) ** 2 - (pe.z - quadril.z) ** 2 - (abs(pe.y - quadril.y) + abertas) ** 2
+                pn.meio[fl].x = min(0.0, math.sqrt(max(0.0, longe)) - abs(pe.x - quadril.x)) * (1 if pe.x > quadril.x else -1)
     return pn
 
 
-def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=0.5, molas=(), extra=None, pasta=1.0, gestos=()):
+def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=0.5, molas=(), extra=None, pasta=1.0, gestos=(), chao=None):
     """andar e correr: Marcha. peso 0 (leve) a 1 (pesado): menos salto, mais ginga.
     extra(P, acao, t) mexe no que só alguns têm (asas). pasta: quanto abaixa a cabeça parado.
-    gestos: clipes de descanso que o bicho tem (pastar, farejar, fucar, uivar, empinar)."""
+    gestos: clipes de descanso que o bicho tem (pastar, farejar, fucar, uivar, empinar).
+    chao: bicho rente ao chão; {membro: folga} do que se levanta sozinho (rabo, pescoço), o resto sobe com o corpo."""
     def fn(arm):
         esq = Esqueleto(arm)
-        pn = pernas_quatro(esq)
+        pn = pernas_quatro(esq, max(andar.meio, correr.meio) if chao else None)
+        rente = dict(chao=chao, rente=bool(chao))
         ossos = arm.pose.bones
         orelhas = [l for l in "de" if f"orelha_{l}" in ossos]
 
         def fim(P, acao, t):
             if extra:
                 extra(P, acao, t)
+            if chao and "quadril" in P and acao != "morrer":
+                P["quadril"][1].z *= 0.25  # a barriga já anda quase no chão
             return P
 
         def orelha(P, lado, frente=0.0, abre=0.0):
@@ -505,7 +539,7 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
                     d.z += pn.comp[fl] * math.sin(0.55 * (empurra if u is None else (1 - suave(u / 0.6)))) * 0.9
                     r[fl] = d + pn.meio[fl]
                 return r, so
-            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)
+            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq, **rente)
 
         def parado(t):
             # respira, troca o peso de lado, olha em volta, abaixa para farejar; as patas não saem do lugar
@@ -722,11 +756,11 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             else:
                 amostrar_fluido(arm, g, GESTOS[g][0], gesto(g), False, pn, None, molas, esq, antes=GESTOS[g][1])
 
-        amostrar_fluido(arm, "parado", 150, parado, True, pn, None, molas, esq)
+        amostrar_fluido(arm, "parado", 150, parado, True, pn, None, molas, esq, **rente)
         marcha(andar, "andar")
         marcha(correr, "correr")
-        amostrar_fluido(arm, "atacar", 36, pose_ataque, False, pn, pes_ataque, molas, esq)
-        amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq)
+        amostrar_fluido(arm, "atacar", 36, pose_ataque, False, pn, pes_ataque, molas, esq, **rente)
+        amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq, **rente)
         amostrar_fluido(arm, "morrer", 54, morrer, False, None, None, molas, esq)
         guardar_velocidade(nome, andar, correr)
     return fn

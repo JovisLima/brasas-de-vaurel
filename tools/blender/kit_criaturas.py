@@ -497,6 +497,8 @@ def asas(P, acao, t):
 
 # o que só alguns têm por cima das poses comuns
 EXTRA_QUATRO = {"draco": asas}
+# bichos rentes ao chão: o que se levanta sozinho para não entrar nele (o corpo todo sobe pela barriga e pelos cotovelos)
+RENTES = {}
 
 
 def anim_kit_quatro(nome):
@@ -505,7 +507,7 @@ def anim_kit_quatro(nome):
     molas = [Mola([f"rabo_{s_}" for s_ in "abc"], 2.2, 0.4, 0.8 if bicho in ("javali", "draco") else 1.0), Mola(["orelha_d", "orelha_e"], 4.5, 0.25, 1.5),
              Mola(["cabeca"], 3.5, 0.5, 0.5), Mola(["asa_d_b", "asa_e_b"], 2.6, 0.35, 1.2)]
     return anim_quatro_fluida(nome, Marcha(*andar, FASES_PASSO), Marcha(*correr, fases), ataque, fases is FASES_GALOPE, peso,
-                              molas, EXTRA_QUATRO.get(bicho), pasta, GESTOS_QUATRO.get(bicho, ()))
+                              molas, EXTRA_QUATRO.get(bicho), pasta, GESTOS_QUATRO.get(bicho, ()), RENTES.get(bicho))
 
 
 for _n in BIPEDES_KIT:
