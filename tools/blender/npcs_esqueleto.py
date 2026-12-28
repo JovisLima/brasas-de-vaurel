@@ -74,6 +74,7 @@ JUNTAS = {
              "Shoulder": (0, .04, .575), "Arm": (0, .115, .55), "ForeArm": (.02, .21, .49), "Hand": (.035, .267, .455), "meio": (.052, .347, .415), "polegar": (.062, .32, .49),
              "UpLeg": (.05, .06, .34), "Leg": (.05, .11, .22), "Foot": (.02, .125, .085), "ToeBase": (.10, .17, .025), "Toe_End": (.14, .20, .025),
              "direita": {"Hand": (.022, .265, .455), "meio": (.045, .345, .42), "polegar": (.07, .329, .49)}},
+    "barqueiro": {"Hips": (.010, 0, .438), "Spine": (.010, 0, .497), "Spine1": (0, 0, .565), "Spine2": (-.010, 0, .643), "Neck": (-.010, 0, .779), "Head": (.019, 0, .823), "HeadTop_End": (.019, 0, .974), "Shoulder": (-.029, .049, .765), "Arm": (-.034, .136, .755), "ForeArm": (-.019, .243, .757), "Hand": (.010, .364, .762), "meio": (.035, .442, .760), "polegar": (.066, .419, .781), "UpLeg": (0, .073, .409), "Leg": (0, .122, .243), "Foot": (-.029, .146, .078), "ToeBase": (.058, .180, .024), "Toe_End": (.107, .195, .024), "direita": {"Hand": (.012, .353, .760), "meio": (.033, .436, .760), "polegar": (.072, .419, .779)}},
 }
 # peças que seguem um osso só (nome -> [(osso, (ponto, cor RGB) -> é da peça?)]): a carga das costas que passa rente à
 # cabeça vai com o peito; as abas do elmo do veterano vão com a cabeça e as ombreiras, meio a meio com ombro e braço

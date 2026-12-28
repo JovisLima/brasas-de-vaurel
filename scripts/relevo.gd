@@ -591,6 +591,28 @@ func areia(p: Vector3) -> float:
 	return cache_praia[iz * lado + ix]
 
 
+## Abre no barranco a subida de um cais em `p`, para o lado `para_terra`: corta o que passa da ladeira, em 7 m de largura, e
+## seca as poças do caminho. Só antes de o chão ser montado (main._montar_chao lê a grade depois).
+func abrir_saida(p: Vector3, para_terra: Vector3) -> void:
+	const LADEIRA := 0.42
+	const ATE := 22.0
+	var lado_x := Vector3(-para_terra.z, 0, para_terra.x)
+	var meio := p + para_terra * ATE * 0.5
+	for iz in range(floori((meio.z - ATE) / PASSO) + n, ceili((meio.z + ATE) / PASSO) + n + 1):
+		for ix in range(floori((meio.x - ATE) / PASSO) + n, ceili((meio.x + ATE) / PASSO) + n + 1):
+			if ix < 0 or iz < 0 or ix >= lado or iz >= lado:
+				continue
+			var d := Vector3((ix - n) * PASSO, 0, (iz - n) * PASSO) - p
+			var z := d.x * para_terra.x + d.z * para_terra.z
+			var x := absf(d.x * lado_x.x + d.z * lado_x.z)
+			if z < -1.0 or z > ATE or x > 7.5:
+				continue
+			var i := iz * lado + ix
+			var h := alturas[i]
+			var certo := clampf(h, MAR_NIVEL + 0.55, MAR_NIVEL + 0.75 + LADEIRA * maxf(z, 0.0))
+			alturas[i] = lerpf(h, certo, 1.0 - smoothstep(3.6, 7.5, x))
+
+
 ## Está na água do mar (com folga em metros para fora da linha da costa)?
 func no_mar(p: Vector3, folga: float = 0.0) -> bool:
 	if terras.is_empty():

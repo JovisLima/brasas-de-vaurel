@@ -33,6 +33,8 @@ var levantar_left := 0.0
 ## Segundos que faltam da animação de se levantar do chão: até lá ninguém o faz andar.
 var levantando_left := 0.0
 var _rotulo := ""
+## As pernas de pau do Tobias (pernas_de_pau.gd).
+var pernas: SkeletonModifier3D
 ## Onde ficou a banca quando a pessoa saiu dela (prender_banca).
 var _banca_em := Transform3D.IDENTITY
 var _banca_presa := false
@@ -194,8 +196,8 @@ func _ready() -> void:
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
 			var corpo := Tripo.personagem(visual, "npc_tobias", 1.9)
-			PernasDePau.montar(visual, corpo, 1.9)  # os pés vão nos estribos e as varas dão os passos
-			Util.sign_label(self, "Tobias Quatro-Pés  (F)", Vector3(0, 5.2, 0))
+			pernas = PernasDePau.montar(visual, corpo, 1.9)  # os pés vão nos estribos e as varas dão os passos
+			placa = Util.sign_label(self, "Tobias Quatro-Pés  (F)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)

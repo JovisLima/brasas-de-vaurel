@@ -74,7 +74,7 @@ func _run() -> void:
 		var pos: Vector3 = pl["centro"]
 		pos.y = main.altura(pos)
 		anotar("%s (%s): %s" % [pl["nome"], pl["bioma"], PS.piso(main, pos)])
-	anotar("em cima da balsa / ponte (2 m acima do chão): %s" % PS.piso(main, Vector3(0, main.altura(Vector3(0, 0, 4)) + 2.0, 4)))
+	anotar("em cima da barca / ponte (2 m acima do chão): %s" % PS.piso(main, Vector3(0, main.altura(Vector3(0, 0, 4)) + 2.0, 4)))
 	anotar("no mar raso: %s" % PS.piso(main, Vector3(0, -15.8, 500)))
 
 	# sino do anoitecer: aviso 15 s antes e três badaladas quando a noite chega

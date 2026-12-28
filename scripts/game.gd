@@ -365,7 +365,7 @@ const COMBO_BRASA := 1
 const EVENTOS := {
 	"colheita": {"nome": "Colheita Farta", "fase": "dia", "desc": "Árvores e pedras rendem o dobro hoje."},
 	"vento": {"nome": "Vento de Cauda", "fase": "dia", "desc": "Todos andam 20% mais rápido hoje."},
-	"caravana": {"nome": "Caravana Fora de Hora", "fase": "dia", "desc": "Tobias Quatro-Pés chegou hoje, com contrato novo."},
+	"caravana": {"nome": "Caravana Fora de Hora", "fase": "dia", "desc": "Tobias Quatro-Pés vem hoje, com contrato novo."},
 	"mare": {"nome": "Maré de Névoa", "fase": "noite", "desc": "Metade a mais de Enfumados, mas cada um deixa +1 brasa."},
 	"lua_cinza": {"nome": "Lua de Cinza", "fase": "noite", "desc": "Enfumados com +30% de vida, mas a noite é 25% mais curta."},
 	"calmaria": {"nome": "Calmaria", "fase": "noite", "desc": "A névoa está mansa: metade dos Enfumados esta noite."},

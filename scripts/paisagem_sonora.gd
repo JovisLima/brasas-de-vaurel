@@ -117,6 +117,9 @@ func _musica(delta: float) -> void:
 static func piso(m, pos: Vector3) -> String:
 	if m == null:
 		return "passo_terra"
+	# tablado do cais e convés da barca
+	if m.get("travessia") != null and m.travessia.piso(pos) > pos.y - 0.6:
+		return "passo_madeira"
 	# neve, gelo, poças e leito seco do tempo do dia (clima_mapa.gd)
 	var do_clima: String = m.clima.piso_em(pos) if m.get("clima") != null else ""
 	if do_clima != "":

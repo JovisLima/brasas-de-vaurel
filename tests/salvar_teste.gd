@@ -67,7 +67,9 @@ func _run() -> void:
 	# --- dia 6: caravana já chegou, contrato feito, baús e um relicário abertos, Fenda aberta, alguém perdido
 	main.day = 6
 	main._update_caravan()
-	check(main.caravana.a_caminho(), "dia par: a Caravana sai")
+	check(main.caravana.estado == "chegando", "dia par: a Caravana vem pelo mar")
+	main.tobias.global_position = main.caravana.destino()
+	main.caravana.modo = ""
 	main.caravana._chegar()
 	main.contract_done = true
 	var ofertas: Array = main.caravana.ofertas.duplicate(true)
@@ -137,7 +139,7 @@ func _run() -> void:
 		await continuar("noite, " + caso[0])
 		b = main.colossus
 		check(main.is_night and is_instance_valid(b) and b.kind == caso[0], "%s: volta à noite, com ele vivo" % caso[0])
-		check(main.caravana.estado == "longe" and not main.tobias.visible, "%s: nada de Caravana no escuro" % caso[0])
+		check(main.caravana.estado == "chegou" and main.tobias.visible, "%s: o Tobias passa a noite na vila" % caso[0])
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		check(b.fase == antes["fase"] and b._anchors_alive() == antes["ancoras"] and is_equal_approx(b.damage, antes["dano"]) and b.shield == antes["escudo"],

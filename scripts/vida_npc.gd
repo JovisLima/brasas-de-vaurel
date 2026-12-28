@@ -9,6 +9,7 @@ extends SkeletonModifier3D
 
 ## Velocidade em que o pé não escorrega, em alturas do corpo por segundo (linha PASSO de tools/blender/npcs.py).
 const PASSO := {
+	"npc_barqueiro": {"walk": 0.487, "run": 1.662},
 	"npc_bento": {"walk": 0.462, "run": 1.628, "carregar": 0.259},
 	"npc_bia": {"walk": 0.52, "run": 1.837},
 	"npc_fia": {"walk": 0.478, "run": 1.655},

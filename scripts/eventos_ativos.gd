@@ -75,14 +75,16 @@ static func _fenda(l: Array, main) -> void:
 
 static func _caravana(l: Array, main) -> void:
 	var c = main.caravana
-	if c.a_caminho():
-		var desc := "Tobias vem a caminho da vila. Proteja a carroça das emboscadas até ela chegar."
+	if c.estado == "chegando":
+		_por(l, "caravana", "Caravana do Sal", "Tobias vem de barca pelo mar. Espere por ele no Cais do Sal e escolte-o até a vila.", "mapa/caravana", "Ele já vai desembarcar", "", CHANCE)
+	elif c.a_caminho():
+		var desc := "Tobias vem a pé do Cais do Sal até a vila. Proteja-o das emboscadas até ele chegar."
 		if not c.puxada():
-			desc += "\nEla anda mais depressa com alguém montado por perto."
+			desc += "\nEle anda mais depressa com alguém montado por perto."
 		var pct := int(100.0 * c.vida / c.VIDA)
 		_por(l, "caravana", "Caravana do Sal", desc, "mapa/caravana", "Vida da caravana: %d%%" % pct, "%d%%" % pct, CHANCE)
 	elif c.estado == "chegou":
-		_por(l, "caravana", "Caravana do Sal", "Tobias está na vila com itens raros para vender. Fale com ele ({interact}).", "mapa/caravana", "Até ele ir embora", "", CHANCE)
+		_por(l, "caravana", "Caravana do Sal", "Tobias está na vila com itens raros para vender. Fale com ele ({interact}).", "mapa/caravana", "Até amanhã de manhã", "", CHANCE)
 
 
 static func _pedido(l: Array, main) -> void:

@@ -345,7 +345,7 @@ func _process(delta: float) -> void:
 		if _tempo <= 0.0:
 			_tempo = 1.0 / FOTOS_POR_SEG
 			var p = main.player
-			mover.rpc_id(1, p.global_position, p.visual.rotation.y, p.facing, p.anim_atual())
+			mover.rpc_id(1, p.global_position, p.visual.rotation.y, p.facing, p.anim_atual(), main.travessia.foto_bordo(p))
 
 
 # ---------------------------------------------------------------- conexão
@@ -413,9 +413,9 @@ func pronto() -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func mover(pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
+func mover(pos: Vector3, giro: float, frente: Vector3, anim: String, bordo: Array) -> void:
 	if modo == "host" and no_mundo():
-		main.mover_remoto(multiplayer.get_remote_sender_id(), pos, giro, frente, anim)
+		main.mover_remoto(multiplayer.get_remote_sender_id(), pos, giro, frente, anim, bordo)
 
 
 ## Ação do convidado executada pelo anfitrião: "atacar", "habilidade", "interagir", "construir", "cair",

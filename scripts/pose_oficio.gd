@@ -21,6 +21,9 @@ const DOBRA_CABO := 0.87
 const DOBRA_PALMA := 1.05
 ## Segundos para passar de uma ação a outra (correr com o balde, encher, voltar correndo, jogar).
 const TROCA := 0.22
+## Vara da barca: segundos de uma remada e o comprimento (m).
+const VARA_CICLO := 2.5
+const VARA_COMP := 5.0
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
 	"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
@@ -31,7 +34,7 @@ const SO_BRACOS := ["carregar", "medo", "chuva", "tocha", "arco_leva", "balde_va
 const COMECA := {"encher": 0.0, "jogar": 0.0, "acender": 0.0, "rachar": 0.6}
 ## Ferramenta de cada ação.
 const FERRAMENTA := {"varrer": "vassoura", "martelar": "martelo", "consertar": "martelo", "rachar": "machado", "mexer": "colher", "milho": "tigela", "carregar": "lenha",
-	"balde_vazio": "balde", "encher": "balde", "balde_cheio": "balde", "jogar": "balde", "tocha": "tocha", "acender": "tocha"}
+	"balde_vazio": "balde", "encher": "balde", "balde_cheio": "balde", "jogar": "balde", "tocha": "tocha", "acender": "tocha", "remar": "vara"}
 
 var quem: Node3D
 var altura := 1.7
@@ -246,6 +249,13 @@ func _pose() -> Dictionary:
 			# agacha e encosta a chama no fogo
 			var k := smoothstep(0.0, 0.5, t)
 			return {"e": _v(-0.17, 0.42, 0.12), "giro": 0.1 * k, "incl": 0.5 * k, "cabeca": 0.1 * k, "quadril": _v(0.0, -0.09 * k, -0.05 * k), "dedos": [1.0, -1.0], "maos": _tocha.bind(k)}
+		"remar":
+			# finca a vara na frente, empurra o fundo para trás com o peso do corpo e a traz de volta por cima da água
+			var u := fmod(t / VARA_CICLO, 1.0)
+			_batida(u, 0.04)
+			var k := smoothstep(0.0, 0.6, u) - smoothstep(0.7, 0.98, u)
+			var ergue := smoothstep(0.6, 0.74, u) - smoothstep(0.86, 1.0, u)
+			return {"giro": -0.3 - 0.2 * k, "incl": 0.06 + 0.2 * sin(PI * k), "cabeca": 0.06, "quadril": _v(0.02, -0.03 * sin(PI * k), 0.05 - 0.09 * k), "dedos": [1.0, 1.0], "maos": _remar.bind(k, ergue)}
 	return {}
 
 
@@ -371,6 +381,17 @@ func _tocha(sk: Skeleton3D, k: float) -> Transform3D:
 	var alta := _v(0.24, 0.6 * _ombro + 0.006 * sin(t * 6.0) * (1.0 - k), 0.2) + _balanco(sk) * (1.0 - k)
 	var m := _segurar(sk, "Right", alta.lerp(_v(0.12, 0.33, 0.24), k), _v(0.05, 0.2, 0.06).lerp(_v(0.0, 0.07, 0.2), k), Vector3(_lado * 0.6, -0.8, 0.45))
 	return _ao_longo(m.origin + m.basis.y * 0.19 * altura, m.origin)
+
+
+## A vara da barca, do lado direito dele, até a água (k = 0 fincada na frente, 1 lá atrás). As duas mãos nela, a direita em cima.
+func _remar(sk: Skeleton3D, k: float, ergue: float) -> Transform3D:
+	var pe := Vector3(_lado * 2.4, -2.1 + 0.9 * ergue, lerpf(-1.9, 0.6, k))
+	var topo := _v(0.17, 0.83 - 0.05 * k, 0.24 - 0.14 * k)
+	var d := (pe - topo).normalized()
+	var alta := _segurar(sk, "Right", topo, -d, Vector3(_lado, -0.5, 0.4)).origin
+	d = (pe - alta).normalized()
+	_segurar(sk, "Left", alta + d * 0.17 * altura, -d, Vector3(-_lado, -0.6, 0.4))
+	return _ao_longo(alta - d * 1.5, pe)
 
 
 ## Balde do tamanho de quem carrega: o da criança é menor.
@@ -640,6 +661,10 @@ func _criar_ferramenta(f: String) -> Node3D:
 			Util.mesh(n, Util.cyl(0.022, 0.017, altura * 0.24, 7), mad, Vector3(0, -altura * 0.12, 0))
 			Util.mesh(n, Util.cyl(0.04, 0.03, 0.09, 8), Color(0.2, 0.13, 0.09), Vector3(0, -0.03, 0))
 			Fx.fogo(n, Vector3(0, -0.02, 0), 0.32, true, 4.0)
+		"vara":
+			Util.mesh(n, Util.cyl(0.028, 0.036, VARA_COMP, 8), mad, Vector3(0, -VARA_COMP * 0.5, 0))
+			for y in [0.06, 1.42, 1.9, VARA_COMP - 0.12]:
+				Util.mesh(n, Util.cyl(0.04, 0.04, 0.09, 8), Color(0.62, 0.52, 0.36), Vector3(0, -y, 0))
 		"lenha":
 			var c := altura * 0.4
 			# para a frente, para cima e de que lado está a madeira aberta de cada acha

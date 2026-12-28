@@ -174,10 +174,10 @@ static func _abrir(l: Array, main, p) -> void:
 			pedras.append("%s: %s" % [t.ilhas[id]["nome"], Game.cost_str(t.CUSTO_PORTAL)])
 	var linhas: PackedStringArray = []
 	if barcos[false] > 0:
-		linhas.append("Balsas para as ilhas: %d, cada uma por %s" % [barcos[false], Game.cost_str(t.CUSTO_BALSA)])
+		linhas.append("Barcas para as terras: %d, cada uma por %s" % [barcos[false], Game.cost_str(t.CUSTO_BARCA)])
 	if barcos[true] > 0:
-		linhas.append("Botes para as ilhotas: %d, cada um por %s" % [barcos[true], Game.cost_str(t.CUSTO_BOTE)])
+		linhas.append("Barcas para as ilhotas: %d, cada uma por %s" % [barcos[true], Game.cost_str(t.CUSTO_ILHOTA)])
 	if not linhas.is_empty():
-		_por(l, "barcos", "Balsas e botes para consertar", "\n".join(linhas), "mapa/balsa", "{interact} no cais", "", AZUL)
+		_por(l, "barcos", "Barcas para consertar", "\n".join(linhas), "mapa/balsa", "{interact} no cais", "", AZUL)
 	if not pedras.is_empty():
 		_por(l, "pedras_portal", "Pedra-Portal para acender", "\n".join(pedras), "mapa/portal", "{interact} na pedra da ilha", "", AZUL)

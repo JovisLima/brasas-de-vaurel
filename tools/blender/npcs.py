@@ -61,6 +61,7 @@ JEITO = {
     "vigia_veterano": {"abre": 16, "cabeca": 8, "andar": "Walk_Loop"},
     "vigia_guarda_sino": {"abre": 12, "cabeca": 5, "andar": "Walk_Loop"},
     "odete": {"abre": 14, "curva": 4},
+    "barqueiro": {"abre": 15, "andar": "Walk_Loop"},
     "bento": {"abre": 15, "cabeca": 9, "andar": "Walk_Loop"},
     "lia": {"abre": 8, "cabeca": 6},
     "zeca": {"abre": 16, "andar": "Walk_Loop"},

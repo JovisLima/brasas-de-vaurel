@@ -30,7 +30,7 @@ const ICONES := {
 	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto", "municao": "Torre sem munição",
 	"acampamento": "Acampamento inimigo", "ninho": "Ninho", "segredo": "Pedra de segredo", "pilar_apagado": "Pilar apagado",
 	"pilar": "Pilar aceso", "peca": "Peça de artefato", "portal": "Portal do Guardião", "ruina": "Ruína", "fenda": "Fenda na Névoa",
-	"marco": "Marco", "balsa": "Balsa", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
+	"marco": "Marco", "balsa": "Barca", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
 	"andante": "Ruína Andante", "perdido": "Morador perdido", "aqui": "Marca do grupo", "perigo": "Perigo",
 }
 

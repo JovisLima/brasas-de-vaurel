@@ -145,6 +145,33 @@ func apertar(trecho: String) -> bool:
 	return false
 
 
+## O convidado embarca montado, fala com o barqueiro e atravessa até a Geleira em cima da barca, que é o anfitrião quem leva.
+func _barca(p) -> void:
+	var trv = main.travessia
+	check(await ate(func(): return trv.balsa_pronta("gelo"), 15.0), "a barca consertada pelo anfitrião aparece no convidado")
+	var c: Dictionary = trv.ilhas["gelo"]
+	var b: Node3D = c["barca"]
+	var montado: bool = p.montado
+	p.ir_para(trv.entrada(c["cais_c"]))
+	await wait(1.0)
+	p.global_position = b.to_global(Vector3(0.9, 0.6, -2.7))
+	p.velocity = Vector3.ZERO
+	check(await ate(func(): return trv.bordo_de(p) == "gelo", 5.0), "o convidado sobe na barca")
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Barqueiro", 10.0), "o barqueiro atende o convidado")
+	check(apertar("Zarpar"), "o convidado manda zarpar")
+	main.menu.close()
+	check(await ate(func(): return c["viaja"], 25.0), "a barca parte também na tela do convidado")
+	var no_conves: Vector3 = b.to_local(p.global_position)
+	check(await ate(func(): return not c["viaja"] and int(c["lado"]) == 1, 60.0), "a barca chega à Geleira na tela do convidado")
+	check(trv.bordo_de(p) == "gelo" and b.to_local(p.global_position).distance_to(no_conves) < 1.0 and p.montado == montado, "ele fez a viagem no lugar dele do convés, com o bicho (%s)" % b.to_local(p.global_position))
+	await wait(1.0)
+	p.ir_para(trv.entrada(c["cais_i"]))
+	await wait(1.0)
+	check(main.relevo.ilha_de(p.global_position) != null and trv.bordo_de(p) == "", "o convidado desembarca na Geleira")
+
+
 func _run() -> void:
 	var p = main.player
 	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
@@ -323,6 +350,7 @@ func _run() -> void:
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
+	await _barca(p)
 	# casa do convidado
 	if main.casas.ATIVO:
 		main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
@@ -422,7 +450,7 @@ func _run() -> void:
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
 	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
-	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
+	check(await ate(func(): return main.caravana.estado == "chegando" and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "a barca do Tobias aparece no mar para o convidado")
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
 	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
 	if botoes.size() > 1:

@@ -76,7 +76,7 @@ A névoa também sobe um pouco a cada noite.
 ## Protótipo 0.9: história
 
 - **Mestra Ilda Ferroa**, a guardiã do sino, fica na vila. Ela apresenta a temporada e, a cada fragmento do sino recuperado, conta um pedaço do que aconteceu com Vaurel.
-- **Caravana do Sal** (Tobias, o mercador de pernas de pau): aparece perto da ponte do Bosque nos dias pares. Faz trocas de material e oferece um contrato por visita.
+- **Caravana do Sal** (Tobias, o mercador de pernas de pau): chega de barca nos dias pares, desce no Cais do Sal e vai a pé até a vila. Entra pelo portão, dorme na vila e vai embora pelo mar na manhã seguinte. Faz trocas de material e oferece um contrato por visita.
 - **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
 - **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
 
@@ -92,7 +92,7 @@ A névoa também sobe um pouco a cada noite.
 ## Protótipo 0.11: monstros e colossos
 
 - **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0. Os animais selvagens (carneiro, potro, javali, lhama, lobo) usam o Farm Animals Pack e o Animal Pack Vol.2 do Quaternius (CC0, do OpenGameArt).
-- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de balsa ou pela Pedra-Portal. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
+- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de barca ou pela Pedra-Portal. A barca se chama pelo sino do cais; todos embarcam (com a montaria), andam pelo convés e o barqueiro leva em 9 a 15 segundos. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
 - **Exploração** (scripts/exploracao.gd): em cada terra, sorteados por partida, 3 Pilares de Brasa (mostram no minimapa onde procurar as peças), 3 peças do artefato, o Portal do Guardião com 3 encaixes que leva à Arena do chefe da terra, 3 acampamentos de monstros e bandos de animais. Tudo volta ao amanhecer.
   - Enfumado é um fantasma.
   - Rastejante é um caranguejo.
@@ -663,8 +663,8 @@ Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica sa
 
 ## Protótipo 0.24: escolta da Caravana do Sal
 
-- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele surge numa chapada de fora que a névoa ainda não engoliu e caminha pelas pontes até a vila.
-- Os Enfumados fazem uma emboscada no começo do caminho e outra perto da ponte, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
+- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele chega de barca ao Cais do Sal e caminha pela trilha até a vila; o portão se abre quando ele está chegando.
+- Os Enfumados fazem uma emboscada no começo do caminho e outra no meio da trilha, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
 - **Se ele chegar**: abre as trocas e o contrato, e vende **2 itens raros** sorteados entre:
   - Machado Racha-Névoa;
   - Lança Maré-de-Sal;
@@ -673,6 +673,7 @@ Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica sa
   - Sal Antigo (+200 de vida ao sino).
   
   Os itens raros não dependem do nível da oficina.
+- **Se ele chegar**, fica até a manhã seguinte e volta a pé para a barca, que some no mar aberto.
 - **Se ele cair**: foge para a névoa e não há caravana nesse dia.
 - No coop, todos veem o Tobias andando e a vida dele.
 

@@ -197,6 +197,11 @@ func _run() -> void:
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == c.peer_id), 10.0), "marca do convidado aparece no anfitrião")
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(main.player.global_position + Vector3(4, 0, 0))
+	# barca: o convidado atravessa até a Geleira; o anfitrião, da vila, vê ele a bordo e do outro lado
+	Game.unlocks["balsa:gelo"] = true
+	check(await ate(func(): return main.travessia.bordo_de(c) == "gelo", 40.0), "o anfitrião vê o convidado a bordo da barca")
+	check(await ate(func(): return main.travessia.ilhas["gelo"]["viaja"], 30.0), "a barca parte com o convidado")
+	check(await ate(func(): return main.travessia.bordo_de(c) == "" and main.relevo.ilha_de(c.global_position) != null, 60.0), "o convidado chega à Geleira de barca")
 	if main.casas.ATIVO:
 		check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)
