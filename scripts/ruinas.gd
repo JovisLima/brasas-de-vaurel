@@ -88,7 +88,7 @@ func _montar(id: String) -> void:
 		l.set_meta("lume", i)
 		main.add_child(l)
 		l.global_position = c + Vector3(cos(a), 0, sin(a)) * RAIO_LUMES
-		Tripo.peca(l, "ru_lume", 1.7, Vector3.ZERO, a)
+		Tripo.peca(l, "ru_lume", 1.43, Vector3.ZERO, a)
 		var luz := OmniLight3D.new()
 		luz.name = "Luz"
 		luz.light_color = def["cor"]
@@ -97,7 +97,7 @@ func _montar(id: String) -> void:
 		luz.position = Vector3(0, 1.4, 0)
 		luz.visible = false
 		l.add_child(luz)
-		# acesa, a orbe paira em cima da bacia (que tem 1,7 m)
+		# acesa, a orbe paira em cima dos carvões da bacia (a 1,4 m)
 		var chama := OrbeVfx.criar(l, "lume", {"cor": def["cor"], "pos": Vector3(0, 2.1, 0), "escala": 1.7})
 		chama.name = "Chama"
 		chama.visible = false
