@@ -213,6 +213,8 @@ func _c_oficina() -> void:
 
 func _c_coleta() -> void:
 	var p = main.player
+	var arma = p.weapon_id
+	p.weapon_id = "machado"  # de mãos vazias o golpe cheio só sai a cada três
 	for k in ["madeira", "pedra", "sal"]:
 		var r = _perto_da_vila(get_tree().get_nodes_in_group("recursos"), func(x): return x.kind == k and x.hits_left > 2 and Util.flat_dist(x.global_position, Vector3.ZERO) > 45.0)
 		if r == null:
@@ -224,6 +226,7 @@ func _c_coleta() -> void:
 			r.take_hit(10.0, p)
 			await passar(0.1)
 		await _serie(k + "_cai", onde, func(): r.take_hit(10.0, p), [0.15, 0.6, 1.2])
+	p.weapon_id = arma
 
 
 func _c_bau() -> void:
