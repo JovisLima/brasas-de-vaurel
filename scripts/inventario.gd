@@ -191,11 +191,12 @@ func acabou_de_fechar() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not aberto:
+	if not aberto or event is InputEventMouse:
 		return
+	# as teclas param na janela: o L abria o bestiário atrás dela
+	get_viewport().set_input_as_handled()
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact") or event.is_action_pressed("inventario") or event.is_action_pressed("pause"):
 		fechar()
-		get_viewport().set_input_as_handled()
 
 
 func _montar_equip() -> void:
