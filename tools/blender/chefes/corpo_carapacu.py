@@ -5,14 +5,9 @@
 # Depois: tools/blender/antigos.py com esse .glb no lugar de col_carapacu.glb (esqueleto e animações).
 # Precisa do módulo bpy (pip) e do Pillow; ~40 s de CPU.
 import argparse, math, os, sys, tempfile, time
-import bpy
-import bmesh  # só existe depois do bpy
-import numpy as np
-from mathutils import Matrix, Vector, noise
-from PIL import Image
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from ilhas_uv import desdobrar  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oficina import *  # noqa: E402,F403
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 MOD = os.path.join(RAIZ, "assets", "modelos", "tripo")
@@ -24,7 +19,6 @@ ap.add_argument("--relevo", type=int, default=2048, help="lado do relevo no arqu
 ap.add_argument("--fresta", type=float, default=0.5)
 ap.add_argument("--espiar", action="store_true", help="só monta a malha em alta e salva, sem assar")
 a = ap.parse_args()
-t0 = time.time()
 
 # --- medidas do castelo (unidades do modelo: 1 = largura das patas) -------------------------------------------
 CASTELO_Z = 0.345        # daqui para cima é pedra; o que está abaixo não muda
@@ -38,160 +32,11 @@ ROMBO_R = (0.036, 0.070)      # meia largura e meia altura
 MIOLO = 0.05             # faixa livre no alto da textura: o miolo das juntas, que rig_carapacu.py usa nas tampas das pinças
 
 
-def passo(nome):
-    print("  %5.1f s  %s" % (time.time() - t0, nome), flush=True)
-
-
-bpy.ops.wm.read_factory_settings(use_empty=True)
-cena = bpy.context.scene
-
-
-def coords(o):
-    co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", co)
-    return co.reshape(-1, 3)
-
-
-def por_coords(o, co):
-    o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
-
-
-def so(*objs):
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[-1]
-
-
-def ler(caminho, nome):
-    antes = set(cena.objects)
-    if caminho.endswith(".obj"):
-        bpy.ops.wm.obj_import(filepath=os.path.abspath(caminho), forward_axis="NEGATIVE_Z", up_axis="Y")
-    else:
-        bpy.ops.import_scene.gltf(filepath=caminho)
-    novos = [o for o in cena.objects if o not in antes]
-    malhas = [o for o in novos if o.type == "MESH"]
-    for o in malhas:
-        o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix.Identity(4)
-    for o in novos:
-        if o.type != "MESH":
-            bpy.data.objects.remove(o, do_unlink=True)
-    so(*malhas)
-    if len(malhas) > 1:
-        bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active
-    o.name = nome
-    return o
-
-
-def editar(o, *ops):
-    so(o)
-    bpy.ops.object.mode_set(mode="EDIT")
-    for f in ops:
-        bpy.ops.mesh.select_all(action="SELECT")
-        f()
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-
-def luz_propria(o, imagem=None, cor=(1.0, 1.0, 1.0), satura=1.0, neve=0.0, por_cima=False):
-    # material que só mostra a cor (para assar): a textura tingida ou, sem imagem, madeira velha; neve por cima do que olha para cima
-    m = bpy.data.materials.new(o.name); m.use_nodes = True
-    ns, ls = m.node_tree.nodes, m.node_tree.links
-
-    def no(tipo, **val):
-        n = ns.new(tipo)
-        for k, v in val.items():
-            if k in n.inputs:
-                n.inputs[k].default_value = v
-            else:
-                setattr(n, k, v)
-        return n
-    lugar = no("ShaderNodeTexCoord")
-    if imagem:
-        im = no("ShaderNodeTexImage"); im.image = imagem
-        saida = im.outputs[0]
-    else:
-        fibra = no("ShaderNodeMapping"); fibra.inputs["Scale"].default_value = (14, 260, 260)
-        ls.new(lugar.outputs["Object"], fibra.inputs[0])
-        gr = no("ShaderNodeTexNoise", Scale=1.0, Detail=4.0); ls.new(fibra.outputs[0], gr.inputs["Vector"])
-        ra = no("ShaderNodeValToRGB"); ls.new(gr.outputs[0], ra.inputs[0])
-        ra.color_ramp.elements[0].position = 0.3; ra.color_ramp.elements[0].color = (0.018, 0.013, 0.010, 1)
-        ra.color_ramp.elements[1].position = 0.7; ra.color_ramp.elements[1].color = (0.115, 0.082, 0.060, 1)
-        saida = ra.outputs[0]
-    hs = no("ShaderNodeHueSaturation", Saturation=satura); ls.new(saida, hs.inputs["Color"])
-    ti = no("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
-    ti.inputs[0].default_value = 1.0
-    ls.new(hs.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (*cor, 1)
-    saida = ti.outputs[2]
-    if neve > 0:
-        geo = no("ShaderNodeNewGeometry"); sep = no("ShaderNodeSeparateXYZ"); ls.new(geo.outputs["Normal"], sep.inputs[0])
-        ru = no("ShaderNodeTexNoise", Scale=70.0, Detail=5.0); ls.new(lugar.outputs["Object"], ru.inputs["Vector"])
-        so1 = no("ShaderNodeMath", operation="MULTIPLY_ADD"); ls.new(ru.outputs[0], so1.inputs[0]); so1.inputs[1].default_value = 0.9
-        ls.new(sep.outputs[2], so1.inputs[2])
-        fx = no("ShaderNodeMapRange"); ls.new(so1.outputs[0], fx.inputs[0])
-        fx.inputs[1].default_value = 1.32 - 0.4 * neve; fx.inputs[2].default_value = 1.47 - 0.4 * neve
-        mi = no("ShaderNodeMix", data_type="RGBA"); ls.new(fx.outputs[0], mi.inputs[0]); ls.new(saida, mi.inputs[6])
-        mi.inputs[7].default_value = (0.50, 0.58, 0.68, 1)
-        saida = mi.outputs[2]
-    if por_cima:  # pintura feita ponto a ponto (pintar): cor e quanto ela cobre
-        at = no("ShaderNodeAttribute"); at.attribute_name = "por_cima"
-        mi = no("ShaderNodeMix", data_type="RGBA"); ls.new(at.outputs["Alpha"], mi.inputs[0]); ls.new(saida, mi.inputs[6]); ls.new(at.outputs["Color"], mi.inputs[7])
-        saida = mi.outputs[2]
-    em = no("ShaderNodeEmission", name="luz"); ls.new(saida, em.inputs[0])
-    ls.new(em.outputs[0], ns["Material Output"].inputs[0])
-    m.cycles.emission_sampling = "NONE"
-    o.data.materials.clear(); o.data.materials.append(m)
-
-
-def cor_de(o):  # a imagem de cor do material que veio no .glb
-    for m in o.data.materials:
-        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if b and b.inputs["Base Color"].links:
-            n = b.inputs["Base Color"].links[0].from_node
-            while n.type != "TEX_IMAGE":
-                n = next(i.links[0].from_node for i in n.inputs if i.links)
-            return n.image
-
-
-def soldar(o):  # o .glb vem aberto nas costuras da UV: sem soldar, a malha leve sai rachada
-    editar(o, lambda: bpy.ops.mesh.remove_doubles(threshold=2e-5), lambda: bpy.ops.mesh.normals_make_consistent(inside=False))
-
-
-def pedra_lisa(o, img):  # um ponto da textura com a cor média da peça e pouco contraste, para tampar cortes
-    w, h = img.size
-    px = np.empty(w * h * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)[:, :, :3]
-    uv = np.empty(len(o.data.loops) * 2); o.data.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)[::7] % 1.0
-    r = max(4, w // 64)
-    ix = np.clip((uv * (w, h)).astype(int), r, (w - r - 1, h - r - 1))
-    media = px[ix[:, 1], ix[:, 0]].mean(0)
-    nota = [np.abs(px[y - r:y + r, x - r:x + r].reshape(-1, 3).mean(0) - media).sum() + px[y - r:y + r, x - r:x + r].std() * 2 for x, y in ix]
-    return uv[int(np.argmin(nota))]
-
-
-def cortar(o, ponto, normal, tampa_uv=None):  # joga fora o lado da normal; tampa o corte com a cor de um ponto da textura
-    bm = bmesh.new(); bm.from_mesh(o.data)
-    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=ponto, plane_no=normal, clear_outer=True)
-    if tampa_uv is not None:
-        bordas = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
-        novas = bmesh.ops.triangle_fill(bm, edges=bordas, use_beauty=True)["geom"]
-        uv = bm.loops.layers.uv.active
-        for f in novas:
-            if isinstance(f, bmesh.types.BMFace):
-                for l in f.loops:
-                    l[uv].uv = (tampa_uv[0] + (l.vert.co.x + l.vert.co.y) * 0.03, tampa_uv[1] + l.vert.co.z * 0.03)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    bm.to_mesh(o.data); bm.free(); o.data.update()
-
-
 # --- o caranguejo -------------------------------------------------------------------------------------------
 corpo = ler(a.obj, "corpo")
 co = coords(corpo) @ np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.0]]).T
 co -= [(co[:, 0].min() + co[:, 0].max()) / 2, (co[:, 1].min() + co[:, 1].max()) / 2, co[:, 2].min()]
 co /= (co.max(0) - co.min(0)).max()
-
-
-def suave(x, a0, a1):
-    t = np.clip((x - a0) / (a1 - a0), 0, 1)
-    return t * t * (3 - 2 * t)
 
 
 # castelo mais alto e um pouco mais largo; os joelhos (longe do meio) não mexem
@@ -212,34 +57,6 @@ corpo_img = bpy.data.images.load(os.path.abspath(a.textura))
 
 
 # --- o rombo e a brasa -----------------------------------------------------------------------------------------
-def linear(c):  # as cores daqui para baixo são as que se vê na tela
-    c = np.asarray(c, float)
-    return np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-
-
-def pintar(o, cor, quanto):
-    at = o.data.color_attributes.get("por_cima") or o.data.color_attributes.new("por_cima", "FLOAT_COLOR", "POINT")
-    at.data.foreach_set("color", np.concatenate([linear(cor), np.asarray(quanto)[:, None]], 1).astype(np.float32).ravel())
-
-
-def ruido(p, escala, semente=0.0):
-    return np.array([noise.noise(Vector(q) * escala + Vector((semente, semente * 1.7, -semente))) for q in p])
-
-
-def acaso(*ns):
-    s = np.sin(sum(np.asarray(n) * k for n, k in zip(ns, (127.1, 311.7, 74.7)))) * 43758.5453
-    return s - np.floor(s)
-
-
-def claridade(o, img):  # quanto a textura é clara em cada ponto da malha (a neve passa de 0,5)
-    w, h = img.size
-    px = np.empty(w * h * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)[:, :, :3].mean(2)
-    uv = np.empty(len(o.data.loops) * 2); o.data.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2) % 1.0
-    v = np.empty(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", v)
-    c = px[np.minimum((uv[:, 1] * h).astype(int), h - 1), np.minimum((uv[:, 0] * w).astype(int), w - 1)]
-    return np.bincount(v, c, len(o.data.vertices)) / np.maximum(1, np.bincount(v, minlength=len(o.data.vertices)))
-
-
 def abrir_rombo(o, img):
     """Arranca os blocos da muralha em volta de ROMBO, afunda o buraco, entorta os que ficaram na beira e pinta a fuligem e o
     fogo que escapa pelas juntas."""
@@ -299,39 +116,6 @@ def abrir_rombo(o, img):
     c = c * (1 - acende[:, None]) + fogo * acende[:, None]
     cor[aqui], cobre[aqui] = c, np.where(saiu, 1.0, np.maximum(np.maximum(np.clip(fuligem, 0, 0.9), morna), acende))
     pintar(o, cor, cobre)
-
-
-def carvao(centro, raio, semente, quente=1.0):
-    """Um bloco de brasa: crosta escura e cinza, partida em placas, com o fogo nas frestas."""
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0)
-    n = np.array([v.co for v in bm.verts])
-    s = semente * 3.7
-    forma = 1.0 + 0.30 * ruido(n, 1.1, s) + 0.16 * ruido(n, 2.4, s + 1)
-    placa = np.zeros(len(n)); tom = np.zeros(len(n))
-    for i, v in enumerate(n):
-        q = Vector(v) * 1.45 + Vector((s, -s, s * 0.5)) + noise.noise_vector(Vector(v) * 3.1 + Vector((s, s, s))) * 0.22
-        d, onde = noise.voronoi(q)
-        placa[i] = d[1] - d[0]
-        tom[i] = acaso(*[round(k, 3) for k in onde[0]])
-    fresta = 1.0 - suave(placa, 0.015, 0.05 + 0.13 * np.clip(0.5 + ruido(n, 1.3, s + 8) * 1.3, 0, 1))
-    forma *= 1.0 + (tom - 0.5) * 0.10 - fresta * 0.10 + ruido(n, 9.0, s) * 0.018
-    for v, f in zip(bm.verts, forma):
-        v.co = v.co * f * raio
-    gira = Matrix.Rotation(semente * 2.1, 3, "Z") @ Matrix.Rotation(semente * 1.3, 3, "X")
-    bmesh.ops.transform(bm, verts=bm.verts, matrix=(Matrix.Translation(centro) @ gira.to_4x4() @ Matrix.Diagonal((1.0, 0.8, 1.15, 1))))
-    md = bpy.data.meshes.new("carvao"); bm.to_mesh(md); bm.free()
-    md.uv_layers.new(name="UVMap")
-    o = bpy.data.objects.new("carvao", md); cena.collection.objects.link(o)
-    calor = np.clip(quente * (0.70 + 0.9 * ruido(n, 1.5, s + 5)), 0, 1)
-    vivo = suave(fresta * (0.55 + 0.6 * calor), 0.30, 0.62)
-    miolo = suave(fresta * (0.5 + 0.65 * calor), 0.62, 1.0)
-    crosta = np.array([0.085, 0.055, 0.05]) + np.clip(tom * 0.7 + ruido(n, 14, s) * 0.5 - 0.15, 0, 1)[:, None] * np.array([0.20, 0.17, 0.16])
-    morno = np.clip(calor * 1.2 - 0.35 + ruido(n, 5.0, s + 2) * 0.6, 0, 1) * (0.35 + 0.65 * fresta)
-    crosta = crosta * (1 - morno[:, None] * 0.8) + np.array([0.46, 0.09, 0.02]) * morno[:, None] * 0.8
-    fogo = np.array([0.96, 0.34, 0.05]) * (1 - miolo[:, None]) + np.array([1.0, 0.80, 0.42]) * miolo[:, None]
-    pintar(o, crosta * (1 - vivo[:, None]) + fogo * vivo[:, None], np.ones(len(n)))
-    luz_propria(o, None, por_cima=True)
-    return o
 
 
 abrir_rombo(corpo, corpo_img)
@@ -468,14 +252,6 @@ if a.fresta > 0:
     ao = np.asarray(Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).resize((a.cor, a.cor), Image.BICUBIC)) / 255.0
     luz = np.clip((np.abs(cor[:, :, 2] - cor[:, :, 0]) - 0.35) * 5, 0, 1)   # olhos, vitrais e brasa acesos não levam sombra
     cor = cor * (1.0 - a.fresta * (1.0 - luz) * (1.0 - np.clip(ao * 1.15, 0, 1)))[:, :, None]
-
-
-def nuvens(h, w, escalas, rng):  # ruído macio em camadas, de 0 a 1; escalas: (células na altura, peso)
-    r = np.zeros((h, w))
-    for n, peso in escalas:
-        g = Image.fromarray(rng.random((n + 3, int(n * w / h) + 3)).astype(np.float32)).resize((w + 2 * w // n, h + 2 * h // n), Image.BICUBIC)
-        r += np.asarray(g)[h // n:h // n + h, w // n:w // n + w] * peso
-    return (r - r.min()) / (r.max() - r.min())
 
 
 # o miolo das juntas: carne escura e fria, com fibras e um pouco de geada
