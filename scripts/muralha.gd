@@ -2,6 +2,8 @@
 ## e podem ser consertados; trechos derrubados voltam no conserto.
 ## Os portões são à parte: cada um sobe de nível sozinho (tecla V perto dele) e fica fechado até alguém
 ## abrir (F abre, F de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
+## Os vigias os abrem de manhã e fecham ao anoitecer (patrulha.gd). Quem anda pela vila e acha um fechado:
+## `abrir_para(quem)` antes de passar e `passou(quem)` depois; ele se fecha atrás do último.
 ## Aberto, passa quem quiser, Enfumados também. O colosso tira 15% da vida máxima do portão a cada golpe.
 ## Quando a vida do portão acaba, seja quem for que bateu, a portaria inteira desaba: os pedaços caem, o muro
 ## dos dois lados tomba junto e fica uma ruína com o meio livre (LIVRE) até alguém consertar.
@@ -59,6 +61,8 @@ var braseiro := false
 var _abre := 0.0
 ## Portão aberto (E alterna). Fechado segura todo mundo.
 var aberto := false
+## Quem pediu para passar pelo portão fechado (abrir_para): com o último que passa, ele se fecha de novo.
+var _passando: Array = []
 ## Tranca do vão: corpo na camada das construções, que segura os jogadores quando o portão está fechado.
 var tranca: StaticBody3D
 var tranca_forma: CollisionShape3D
@@ -235,10 +239,32 @@ func alternar(_quem = null) -> String:
 	return "%s aberto. {interact} de novo fecha." % nome if aberto else "%s fechado." % nome
 
 
-## Abre ou fecha (também usado pelo convidado com o que o anfitrião mandou).
+## Abre ou fecha, e fica assim (também usado pelo convidado com o que o anfitrião mandou).
 func definir_aberto(sim: bool) -> void:
 	aberto = sim
+	_passando.clear()
 	_atualizar_trancas()
+
+
+## Anfitrião: `quem` (um vigia, a Caravana) vai passar. O portão fechado se abre e continua aberto até todos os que pediram
+## avisarem que passaram (passou); o que já estava aberto fica como está. Pode ser chamado a cada passo, enquanto a pessoa
+## se aproxima. Se no meio disso um jogador abrir ou fechar, vale o que ele fez.
+func abrir_para(quem: Node) -> void:
+	if caido() or (aberto and _passando.is_empty()) or quem in _passando:
+		return
+	_passando.append(quem)
+	aberto = true
+	_atualizar_trancas()
+
+
+## Anfitrião: `quem` já passou, ou desistiu. Se o portão só estava aberto para ele, fecha.
+func passou(quem: Node) -> void:
+	if _passando.is_empty():
+		return
+	_passando = _passando.filter(func(q) -> bool: return is_instance_valid(q) and q != quem)
+	if _passando.is_empty():
+		aberto = false
+		_atualizar_trancas()
 
 
 ## Fechado e de pé: tranca jogadores (camada 16) e monstros (CAMADA_PORTAO). Aberto ou caído: passa todo mundo.
@@ -468,7 +494,7 @@ func desabar(ja: bool = false) -> void:
 	if desabado:
 		return
 	desabado = true
-	aberto = false
+	definir_aberto(false)
 	if _barra != null:
 		_barra.process_mode = Node.PROCESS_MODE_DISABLED  # nada de barra vazia no ar por cima da ruína
 		_barra.visible = false

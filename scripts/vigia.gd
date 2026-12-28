@@ -1,4 +1,5 @@
-## Vigia da vila: fica no posto ao lado de um portão e enfrenta os Enfumados que chegam perto.
+## Vigia da vila: fica no posto ao lado de um portão e enfrenta os Enfumados que chegam perto. De dia, os treinados saem em
+## ronda: para onde e quando, quem diz é patrulha.gd.
 ## Se cair, levanta no próximo amanhecer. Na chuva ele continua no posto e fica ensopado: ataca mais devagar até
 ## secar. Quando ela passa, finca a lança, pega o arco e reacende com flechas de fogo as chamas do alto (fogos_vila.gd).
 extends CharacterBody3D
@@ -14,6 +15,9 @@ const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
+const CaminhoFora = preload("res://scripts/caminho_fora.gd")
+const Escala = preload("res://scripts/vigia_escala.gd")
+const PoseEscalada = preload("res://scripts/pose_escalada.gd")
 
 const VIDA := 140.0
 const DANO := 14.0
@@ -40,6 +44,10 @@ const ESTRADA := 6.0
 const GROSSURA := 1.6
 ## O corpo de cada nível de treino (também na ficha de _open_vigias, pela prévia 3D).
 const MODELOS := ["npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"]
+## Lá fora: quem anda este tempo (s) e não sai do lugar (m) está preso, e por quanto tempo (s) ele desvia de lado.
+const PRESO_TEMPO := 1.6
+const PRESO_ANDOU := 0.6
+const DESVIA := 0.8
 
 var main
 var post := Vector3.ZERO
@@ -88,10 +96,18 @@ var clipe := "idle"
 var _na_mao := Transform3D.IDENTITY
 var _corre := 0.0
 var _passo: PassoRelevo  # anda com o chão lido da grade (scripts/passo_relevo.gd)
+## Passando por cima de uma rocha (vigia_escala.gd) e a pose disso (pose_escalada.gd).
+var escala: Escala
+var _pose_escalada
+var _marca := Vector3.INF
+var _marca_t := 0.0
+var _desvia_left := 0.0
+var _desvia_lado := 1.0
 
 
 func _ready() -> void:
 	_passo = PassoRelevo.new(self)
+	escala = Escala.new(self, main)
 	add_to_group("vigias")
 	add_to_group("village")
 	var shape := CapsuleShape3D.new()
@@ -99,7 +115,7 @@ func _ready() -> void:
 	shape.height = 1.7
 	Util.collider(self, shape, Vector3(0, 0.85, 0))
 	collision_layer = 4  # não empurra o jogador
-	collision_mask = 1 | 16 | 32 | 64
+	collision_mask = 1 | 16 | 32 | 64 | 256  # 256: as pedras (pedras.gd)
 	visual = Node3D.new()
 	add_child(visual)
 	# modelo do Tripo conforme o treino (recruta, veterano e Guarda do Sino) e lança na mão
@@ -114,6 +130,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_mudar_pegada(delta)
+	if _pose_escalada != null:
+		_pose_escalada.passar(delta)
 	if main == null or main.get("fogos") == null:
 		return
 	var chove: bool = main.fogos.chove()
@@ -160,6 +178,9 @@ func _physics_process(delta: float) -> void:
 	var move := Vector3.ZERO
 	corpo.pos = Vector2(global_position.x, global_position.z)
 	corpo.firme = true
+	if escala.ativa:
+		_escalar(delta)
+		return
 	if _vivo(alvo):
 		guardar_arco()
 		var to: Vector3 = alvo.global_position - global_position
@@ -167,13 +188,17 @@ func _physics_process(delta: float) -> void:
 		var dist := to.length() - float(alvo.hit_radius)
 		if dist > ALCANCE:
 			corpo.firme = false
-			move = _rumo(alvo.global_position, VELOCIDADE, delta)
+			move = _rumo(alvo.global_position, VELOCIDADE, delta, main.patrulha.cuspidores.has(alvo))
 		elif ataque_cd <= 0.0:
 			_atacar()
+		if dist > 3.0 and move.length() > 0.5:
+			to = move  # ainda longe, dando a volta em alguma coisa: olha por onde anda
 		if to.length() > 0.05:
 			visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(to.normalized()), 10.0 * delta)
 	elif _reacende():
 		move = _reacender(delta)
+	elif _em_ronda(delta):
+		move = _rondar(delta)
 	else:
 		var back := post - global_position
 		back.y = 0.0
@@ -188,19 +213,106 @@ func _physics_process(delta: float) -> void:
 			visual.rotation.y = lerp_angle(visual.rotation.y, _giro_do_posto(), 4.0 * delta)
 			if health < max_health:
 				health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
+	if _desvia_left > 0.0:
+		_desvia_left -= delta
+		move = move.rotated(Vector3.UP, _desvia_lado * PI * 0.5)
 	velocity.x = move.x
 	velocity.z = move.z
 	_passo.andar(main)
+	_ver_preso(move, delta)
 	if acao_left <= 0.0:
 		clipe = "idle"
 		if move.length() > VELOCIDADE * (PASSO_POSTO + 0.1):
 			clipe = "run"
 		elif move.length() > 0.1:
 			clipe = "walk"
-		Modelos.tocar(modelo, clipe)
+		_tocar(clipe)
 		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 		if ap != null:
 			ap.speed_scale = 1.15 if clipe == "walk" else 1.0
+
+
+## Toca o clipe do passo; "escalar" é a pose feita por código, por cima do parado.
+func _tocar(c: String) -> void:
+	if c == "escalar" and _pose_escalada == null:
+		_pose_escalada = PoseEscalada.dar(modelo, visual, 1.8)
+		_pose_escalada.por_lanca("lanca_vigia_brasa" if nivel >= 3 else "lanca_vigia", [0.155, 0.235, 0.27][clampi(nivel, 1, 3) - 1])
+	if _pose_escalada != null:
+		_pose_escalada.fazer("escalar" if c == "escalar" else "")
+		lanca.visible = not dead and c != "escalar" and (arco == null or arco.acao == "")
+	Modelos.tocar(modelo, "idle" if c == "escalar" else c)
+
+
+# ---------------------------------------------------------------- ronda
+
+var _ronda
+
+func _em_ronda(delta: float) -> bool:
+	_ronda = main.patrulha.ordem(self, delta)
+	return _ronda != null
+
+
+## Vai para onde a ronda manda. Parado no fim da ponte, olha para longe.
+func _rondar(delta: float) -> Vector3:
+	guardar_arco()
+	if _ronda.vel <= 0.0:
+		visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(_portao.dir.rotated(Vector3.UP, 0.7 * sin(_ronda.espera))), 3.0 * delta)
+		return Vector3.ZERO
+	corpo.firme = false
+	var move := _rumo(_ronda.destino, _ronda.vel, delta, true)
+	if move.length() > 0.1:
+		visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(move.normalized()), 8.0 * delta)
+	return move
+
+
+## Um passo por cima da rocha.
+func _escalar(delta: float) -> void:
+	var olha := escala.andar(delta)
+	visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(olha), 10.0 * delta)
+	clipe = "escalar" if escala.na_parede else "walk"
+	_tocar(clipe)
+	if not escala.ativa:
+		main.patrulha.de(self).trilha.pontos.clear()
+		_marca_t = 0.0
+
+
+## Lá fora, encostou numa rocha que está no caminho ou não consegue sair do lugar: passa por cima dela, se for rocha;
+## senão, desvia de lado e procura outro caminho.
+func _ver_preso(move: Vector3, delta: float) -> void:
+	if move.length() < 0.5 or not main.patrulha.fora_da_vila(global_position):
+		_marca_t = 0.0
+		_marca = global_position
+		return
+	_marca_t += delta
+	var depois: Vector3 = main.patrulha.depois_da_rocha(self)
+	if depois != Vector3.INF and _na_rocha(move):
+		escala.comecar(depois)
+		return
+	if Util.flat_dist(global_position, _marca) > PRESO_ANDOU:
+		_marca_t = 0.0
+		_marca = global_position
+	elif _marca_t > PRESO_TEMPO:
+		_marca_t = 0.0
+		if _na_rocha(move):
+			escala.comecar(global_position + move)
+		else:
+			_desvia_left = DESVIA
+			_desvia_lado = -_desvia_lado
+			main.patrulha.de(self).trilha.pontos.clear()
+
+
+## O que barra o passo dele é uma rocha (e nada além dela)?
+func _na_rocha(move: Vector3) -> bool:
+	var sim := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if n.y > 0.7 or n.dot(move) > -0.1 * move.length():
+			continue
+		if not CaminhoFora.rocha(c.get_collider()):
+			return false
+		sim = true
+	return sim
 
 
 ## O giro de quem está de guarda: para a estrada, pelo vão do próprio portão.
@@ -240,12 +352,22 @@ func _vivo(t) -> bool:
 
 
 ## Velocidade para chegar a `pos` sem entrar em ninguém nem nas construções. Do outro lado da muralha, passa pelo
-## vão do portão dele (se estiver aberto ou caído; fechado, encosta nele e bate através das folhas).
-func _rumo(pos: Vector3, vel: float, delta: float) -> Vector3:
+## vão do portão dele, se estiver aberto ou caído. Fechado, com `abre` ele o abre para passar; sem isso, encosta nele e
+## bate através das folhas.
+func _rumo(pos: Vector3, vel: float, delta: float, abre: bool = false) -> Vector3:
 	var aqui := Util.flat_dist(global_position, Vector3.ZERO)
 	var la := Util.flat_dist(pos, Vector3.ZERO)
 	var ir := pos
-	if not _passagem_livre():
+	var livre := _passagem_livre()
+	if not livre and abre and _portao != null and (aqui > main.MURO_RAIO) != (la > main.MURO_RAIO):
+		var frente: Vector3 = _portao.to_global(Vector3(_portao.ARCO_X, 0, 0)) + _portao.dir * 2.4 * signf(aqui - main.MURO_RAIO)
+		if Util.flat_dist(global_position, frente) < 1.6:
+			main.patrulha.abrir(self, _portao)
+			livre = _passagem_livre()
+		ir = frente
+		if not livre and Util.flat_dist(global_position, frente) < 0.5:
+			return Vector3.ZERO
+	if not livre:
 		_no_vao = false
 	else:
 		var meio: Vector3 = _portao.to_global(Vector3(_portao.ARCO_X, 0, 0))
@@ -254,11 +376,15 @@ func _rumo(pos: Vector3, vel: float, delta: float) -> Vector3:
 		var torto := absf((global_position - meio).dot(saida.cross(Vector3.UP)))
 		if (aqui > main.MURO_RAIO) != (la > main.MURO_RAIO):
 			_no_vao = true
-		elif passou > GROSSURA or torto > 1.3:
+		elif _no_vao and (passou > GROSSURA or torto > 1.3):
 			_no_vao = false
+			if passou > GROSSURA:
+				_portao.passou(self)
 		if _no_vao:
 			# primeiro se alinha com o vão, depois vai reto até sair da portaria do outro lado
 			ir = meio + saida * 2.4 * (1.0 if torto < (0.7 if passou < -GROSSURA else 1.3) else -1.0)
+	if aqui > main.MURO_RAIO and Util.flat_dist(ir, Vector3.ZERO) > main.MURO_RAIO and Util.flat_dist(global_position, ir) > 0.8:
+		ir = main.patrulha.passo(self, ir)
 	var lim: float = main.MURO_RAIO - main.multidao.DENTRO
 	var v: Vector2 = main.multidao.rumo(corpo, ir, vel, delta, aqui > lim or la > lim)
 	return Vector3(v.x, 0, v.y)
@@ -278,14 +404,25 @@ func _achar_portao() -> bool:
 	return _portao != null
 
 
-## Inimigo mais próximo do posto (não vai longe da vila atrás de ninguém).
+## Inimigo mais próximo do posto (não vai longe da vila atrás de ninguém) ou, lá fora, dele mesmo. Os que atiram de
+## longe, quando só sobraram eles, ele vai buscar onde estiverem (patrulha.investida).
 func _procurar() -> Node3D:
-	var melhor: Node3D = null
+	var p = main.patrulha
+	var melhor: Node3D = p.investida(self)
+	if melhor != null:
+		return melhor
 	var melhor_d := RAIO_POSTO
+	var centro := post
+	var la_fora: bool = p.fora_da_vila(global_position)
+	if la_fora:
+		melhor_d = p.vista(self)
+		centro = global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.is_guard:
+		if e.is_guard and not (la_fora and p.hostil(e)):
 			continue
-		var d := Util.flat_dist(e.global_position, post)
+		if la_fora and not p.alcanca(e.global_position):
+			continue
+		var d := Util.flat_dist(e.global_position, centro)
 		if d < melhor_d:
 			melhor_d = d
 			melhor = e
@@ -360,7 +497,7 @@ func _rotular() -> void:
 
 ## Depois da chuva, sem monstro por perto: ainda há chama do alto para ele acender?
 func _reacende() -> bool:
-	if main.preparo or not main.fogos.falta_acender() or not _achar_portao():
+	if main.preparo or not main.fogos.falta_acender() or not _achar_portao() or main.patrulha.fora_da_vila(global_position):
 		return false
 	return (arco != null and arco.atirando()) or main.fogos.proxima(_setor, global_position) != null
 
@@ -452,7 +589,7 @@ func guardar_arco() -> void:
 
 ## Foto rápida: só de quem está fora do descanso (inclui quem chegou ao posto e ainda se vira para a estrada).
 func foto() -> Array:
-	if not dead and (_vivo(alvo) or (arco != null and arco.acao != "") or Vector2(velocity.x, velocity.z).length() > 0.1
+	if not dead and (_vivo(alvo) or escala.ativa or (arco != null and arco.acao != "") or Vector2(velocity.x, velocity.z).length() > 0.1
 			or absf(angle_difference(visual.rotation.y, _giro_do_posto())) > 0.02):
 		return [global_position, visual.rotation.y, golpes, arco != null and arco.acao != "", clipe]
 	return []
@@ -484,7 +621,7 @@ func seguir_rede(k: float) -> void:
 	if arco == null or not arco.atirando():
 		visual.rotation.y = lerp_angle(visual.rotation.y, float(get_meta("giro")), k)
 	if not dead and acao_left <= 0.0:
-		Modelos.tocar(modelo, clipe)
+		_tocar(clipe)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -500,6 +637,11 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		levantar_left = LEVANTAR
 		remove_from_group("village")
 		guardar_arco()
+		if _pose_escalada != null:
+			_pose_escalada.fazer("")
+		if main != null and not Rede.cliente():
+			escala.parar()
+			main.patrulha.caiu(self)
 		Modelos.tocar(modelo, "death", 0.05)
 		lanca.visible = false
 		if main != null and not Rede.cliente():
@@ -543,6 +685,7 @@ func set_nivel(n: int) -> void:
 		if modelo != null:
 			guardar_arco()
 			arco = null
+			_pose_escalada = null
 			modelo.queue_free()
 		modelo = Tripo.personagem(visual, arquivo, 1.8)
 		modelo.set_meta("arquivo", arquivo)

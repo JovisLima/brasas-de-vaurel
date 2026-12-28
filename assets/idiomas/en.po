@@ -2977,14 +2977,14 @@ msgstr "Rare event! Ember stars fall from the sky. Get out of the red circles an
 msgid "Recruta"
 msgstr "Recruit"
 
-msgid "Elmo, ombreiras e escudo de ferro."
-msgstr "Iron helmet, pauldrons and shield."
+msgid "Elmo, ombreiras e escudo de ferro. De dia vai até a ponte e volta, batendo no que achar."
+msgstr "Iron helmet, pauldrons and shield. By day they walk to the bridge and back, striking whatever they find."
 
 msgid "Guarda do Sino"
 msgstr "Bell Guard"
 
-msgid "Lança de brasa e capa vermelha; cura mais rápido no posto."
-msgstr "Ember spear and red cape; heals faster at the post."
+msgid "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, sai atrás dos cuspidores que sobrarem."
+msgstr "Ember spear and red cape; heals faster at the post. By day they patrol outside the walls and, at night, go out after the last spitters."
 
 msgid "Feixe de lenha"
 msgstr "Bundle of firewood"
@@ -4393,6 +4393,9 @@ msgstr "Your class lasts for the whole match, and every match starts at level 1.
 
 msgid "Os vigias da muralha ficam mais fortes se você pagar o treino deles."
 msgstr "The wall guards get stronger if you pay for their training."
+
+msgid "Os portões abrem de manhã e os vigias os fecham quando anoitece. Vigia veterano patrulha até a ponte, e o Guarda do Sino ronda os muros por fora."
+msgstr "The gates open in the morning and the guards close them at nightfall. A Veteran guard patrols to the bridge, and the Bell Guard walks the walls outside."
 
 msgid "No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!"
 msgstr "In coop, mix classes: one sets up the Smokeborn and another takes advantage. Ask about combos!"
