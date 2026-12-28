@@ -736,11 +736,12 @@ def pernas_dois(esq):
     return pn
 
 
-def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False, pisao=0.0):
+def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False, pisao=0.0, salto=0.0):
     """andar/correr: (quadros, apoio, meio passo, altura do pé); correr None = só anda (os gigantes).
     tomba: -1 cai de costas, 1 de bruços. especiais: {clipe: (quadros, pose)} com os pés no chão.
     pedra: corpo duro (gigantes de pedra e ferro): perna de apoio esticada, tronco num bloco só, sem gingado.
-    pisao: altura do pé no clipe "pisar" (o mesmo ciclo do "andar", com cada pé cravado no chão); 0 = não tem."""
+    pisao: altura do pé no clipe "pisar" (o mesmo ciclo do "andar", com cada pé cravado no chão); 0 = não tem.
+    salto: quanto o corpo sobe entre um pé e outro no "correr", para corrida de passo largo (apoio menor que meio ciclo)."""
     def fn(arm):
         esq = Esqueleto(arm)
         pn = pernas_dois(esq)
@@ -797,6 +798,11 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                     for l, sg in LADOS:
                         braco(P, l, sg, abre=0.45 * no_alto, cotovelo=0.5 * no_alto)
                     P.gira("coluna", X, 0.12 - 0.26 * no_alto)
+                if corre and salto:
+                    # os dois pés no ar no meio de cada passo: aí o corpo está no alto, inclinado para a frente
+                    P.move("quadril", (0, 0, salto * onda(t, 2, 0.25 - (m.apoio + 0.5))))
+                    P.gira("quadril", X, 0.1 + 0.03 * onda(t, 2, -(m.apoio + 0.5)))
+                    P.gira("cabeca", X, -0.08)
                 if pedra:
                     # o peso cai de uma perna para a outra; quadril, tronco e cabeça vão juntos, quase sem torcer
                     P.move("quadril", (0.024 * onda(t, 1, 0.02), 0, alto[round(t * m.quadros) % m.quadros]))

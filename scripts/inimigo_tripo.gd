@@ -95,27 +95,20 @@ const TIPOS := {
 	# Brasalisco (companheiro): lagartixa de quatro patas com o rabo em chama
 	"brasalisco": {"arquivo": "bic_brasalisco", "marcha": Vector2(0.5, 1.204), "altura": 1.5, "alt_arq": 0.559, "modo": 7,
 		"pata_y": 0.18, "casco": Vector2(0.0, 0.05), "garra_z": 0.22, "passo": 1.0, "ritmo": 6.0, "olhos": 1, "forca_olhos": 0.5},
-	# Cogumelo andante (companheiro) e os mascotes dos colossos: pulinhos que amassam (modo 5)
-	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 0.9, "alt_arq": 1.0, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 0, "forca_olhos": 1.0},
-	"masc_carapacu": {"arquivo": "masc_carapacinho", "altura": 0.75, "alt_arq": 1.0, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.5, "olhos": 1, "forca_olhos": 1.5},
-	"masc_tecelao": {"arquivo": "masc_tecelaozinho", "altura": 0.55, "alt_arq": 0.523, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 6.0, "olhos": 1, "forca_olhos": 1.5},
-	"masc_mae_lodo": {"arquivo": "masc_lodinha", "altura": 0.7, "alt_arq": 1.0, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 1, "forca_olhos": 1.5},
-	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 0.75, "alt_arq": 0.958, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.0, "olhos": 0, "forca_olhos": 1.5},
-	"masc_arauto": {"arquivo": "masc_badalinho", "altura": 0.7, "alt_arq": 0.885, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 5.5, "olhos": 0, "forca_olhos": 1.5},
-	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
-		"braco_x0": 0.3, "braco_x1": 0.36, "braco_y": 0.35, "ombro": Vector2(0.28, 0.6),
-		"balanco_braco": 0.25, "cauda_y": 0.3, "ritmo": 3.5, "olhos": 0, "forca_olhos": 2.0},
+	# Cogumelo andante (companheiro, bicho.gd) e os mascotes dos colossos (mascote_corpo.gd): esqueleto de
+	# tools/blender/mascotes/, brilho de tools/blender/acender_mascote.py
+	"cogumelo": {"arquivo": "bic_cogumelo", "altura": 1.2, "alt_arq": 1.0, "modo": 5, "marcha": Vector2(0.234, 2.353), "olhos": 0, "forca_olhos": 1.7},
+	"masc_carapacu": {"arquivo": "masc_carapacinho", "altura": 0.85, "alt_arq": 0.655, "modo": 5, "marcha": Vector2(0.234, 1.389), "olhos": 0, "forca_olhos": 0.9},
+	"masc_tecelao": {"arquivo": "masc_tecelaozinho", "altura": 0.85, "alt_arq": 0.62, "modo": 5, "marcha": Vector2(0.242, 1.241), "olhos": 0, "forca_olhos": 1.0},
+	"masc_mae_lodo": {"arquivo": "masc_lodinha", "altura": 0.72, "alt_arq": 0.39, "modo": 5, "marcha": Vector2(0.306, 2.083), "olhos": 1, "forca_olhos": 1.5},
+	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 1.15, "alt_arq": 0.9, "modo": 5, "marcha": Vector2(0.306, 2.206), "olhos": 1, "forca_olhos": 3.0},
+	"masc_arauto": {"arquivo": "masc_badalinho", "altura": 1.2, "alt_arq": 1.0, "modo": 5, "marcha": Vector2(0.321, 2.7), "olhos": 1, "forca_olhos": 2.2},
+	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.8, "alt_arq": 0.5, "modo": 5, "voa": 0.0, "olhos": 0, "forca_olhos": 2.0},
 	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
-	"ruina_andante": {"arquivo": "and_ruina", "altura": 7.0, "alt_arq": 0.95, "modo": 0,
+	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.0), "altura": 7.0, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
-	"masc_ruina": {"arquivo": "and_ruina", "altura": 0.85, "alt_arq": 0.95, "modo": 0,
+	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 2.031), "altura": 1.2, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
@@ -180,7 +173,7 @@ const TIPOS := {
 	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
 	"draco": {"arquivo": "kit_draco", "altura": 2.0, "alt_arq": 0.525, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.45, 1.639)},
 	"eremita": {"arquivo": "kit_eremita", "altura": 0.6, "alt_arq": 0.547, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.304)},
-	"fiapo": {"arquivo": "kit_fiapo", "altura": 0.95, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.3},
+	"fiapo": {"arquivo": "kit_fiapo", "altura": 0.85, "alt_arq": 0.565, "modo": 5, "olhos": 0, "forca_olhos": 1.2, "voa": 0.0},  # quem voa é bicho.gd (_planar)
 }
 
 ## Comuns dos biomas feitos de um modelo que já existe: [tipo de onde vem o modelo, o que muda].
@@ -203,6 +196,7 @@ const VARIANTES := {
 const CONTRALUZ := 0.28
 const CONTRALUZ_KIT := 0.08
 const CLAREAR_MIN := 0.35
+const CLAREAR_AMIGO := 0.25
 
 ## Limite de triângulos dos bichos que vêm aos montes: na câmera do jogo ficam iguais à malha cheia (fotos lado a lado em
 ## tests/malhas_leves.tscn) e pesam metade ou menos na tela e na sombra. Fora da lista, malha cheia: colossos, chefes, o
@@ -212,8 +206,11 @@ const TRIS := {
 	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 4950, "ini_lodinho": 6500,
 	"fau_carneiro": 5400, "fau_potro": 8200, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14200,
 	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
-	"bic_brasalisco": 24000, "bic_cogumelo": 9900,
+	"bic_brasalisco": 24000,
 }
+
+## Companheiros que andam com o jogador, além dos mascotes ("masc_").
+const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 
 ## Morte: a que altura do chão o osso do tronco descansa com o corpo deitado de verdade (fração da altura do bicho). O clipe
 ## "morrer" apoia o corpo no ponto mais baixo da malha, que podia ser o galho do chifre, o rabo, a asa ou a antena, e o tronco
@@ -247,6 +244,7 @@ const TOMBO := {
 }
 
 static var _materiais := {}
+static var _amigo: Shader
 static var _fumaca_tex: Texture2D = null
 
 var kind := ""
@@ -308,9 +306,9 @@ const MISTURA := 0.18
 ## Bicho pequeno na caça mexe as patas mais depressa que os grandes (que param em 2,2), para não deslizar.
 const RITMO_MIUDO := 4.0
 ## Clipes de descanso (tools/blender/anim_fluida.py): tocam de vez em quando em quem está parado e em paz.
-const GESTOS := ["farejar", "uivar", "fucar", "pastar"]
+const GESTOS := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b"]
 ## Clipes que qualquer outra ação corta no meio.
-const LEVES := ["farejar", "uivar", "fucar", "pastar", "empinar"]
+const LEVES := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b", "empinar"]
 ## Quanto o "dano" segura as pernas de quem está andando: um pouco menos do que o golpe freia o inimigo (Enemy.DANO_TEMPO),
 ## para elas já estarem na passada quando ele arranca. O resto do clipe, que a pausa de cada acerto estica, arrastava os pés.
 const SUSTO := 0.4
@@ -382,6 +380,8 @@ func _montar() -> void:
 		_desfiar()
 	elif _d.get("fumaca", false):
 		_fumaca()
+	if _d.has("chamine"):
+		_chamine(_d["chamine"])
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
 	if _d.get("brasa") != null:
@@ -463,12 +463,22 @@ static func _achar_malha(n: Node) -> MeshInstance3D:
 	return null
 
 
+## O shader dos mascotes e companheiros: o mesmo, e ainda marca na tela (stencil 1) onde eles aparecem. A silhueta do
+## jogador (silhueta.gdshader) não pinta ali: sem isso ela saía em cima do mascote que passa na frente dele.
+static func shader_amigo() -> Shader:
+	if _amigo == null:
+		_amigo = Shader.new()
+		_amigo.code = SHADER.code.replace("shader_type spatial;", "shader_type spatial;\nstencil_mode write, compare_always, 1;")
+	return _amigo
+
+
 ## Um material por tipo (o que muda de um para outro do mesmo tipo vai nos parâmetros de instância).
 static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bool = false) -> ShaderMaterial:
 	if _materiais.has(k):
 		return _materiais[k]
+	var amigo := k.begins_with("masc_") or k in AMIGOS
 	var mat := ShaderMaterial.new()
-	mat.shader = SHADER
+	mat.shader = shader_amigo() if amigo else SHADER
 	mat.set_shader_parameter("rig", rig)
 	var base := mi.get_active_material(0) as StandardMaterial3D
 	if base != null:
@@ -481,8 +491,9 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 			mat.set_shader_parameter(p, d[p])
 	# as criaturas dos kits têm muito relevo na malha: a borda cheia cobriria a pintura
 	var luz := CONTRALUZ_KIT if String(d.get("arquivo", "")).begins_with("kit_") else CONTRALUZ
-	mat.set_shader_parameter("contraluz", float(d.get("contraluz", luz)))
-	mat.set_shader_parameter("clarear", maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
+	# mascote não precisa saltar do chão como um inimigo: fica com a cor pintada, escura onde é escura
+	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ_KIT if amigo else luz)))
+	mat.set_shader_parameter("clarear", float(d.get("clarear", CLAREAR_AMIGO)) if amigo else maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
 
@@ -517,6 +528,36 @@ func _desfiar() -> void:
 		leva.update_scale = false
 		ba.add_child(leva)
 		leva.remote_path = leva.get_path_to(p)
+
+
+## Ruína Andante e Ruininha: a lareira ainda está acesa, e um fio de fumaça sai da chaminé (`boca`, no arquivo) e fica no ar.
+func _chamine(boca: Vector3) -> void:
+	var p := Camadas.emissor(self, "fumaca_4x4", false, 0.19 * altura, Camadas.n(8), 2.1, true)
+	p.one_shot = false
+	p.explosiveness = 0.0
+	p.preprocess = p.lifetime
+	p.local_coords = false
+	p.direction = Vector3.UP
+	p.spread = 9.0
+	p.initial_velocity_min = 0.13 * altura
+	p.initial_velocity_max = 0.2 * altura
+	p.gravity = Vector3(0.03, 0.01, 0.02) * altura
+	p.scale_amount_curve = Camadas.curva(0.6, 1.5)
+	p.anim_speed_min = 1.0
+	p.anim_speed_max = 1.0
+	p.color_ramp = Camadas.rampa(0.55, true)
+	p.color_initial_ramp = Camadas.sorteio([Color(0.62, 0.6, 0.58), Color(0.46, 0.45, 0.45)], [0.6, 0.4])
+	# espera o osso chegar no lugar: no primeiro quadro a baforada saía entre os pés
+	if is_inside_tree():
+		get_tree().create_timer(0.1).timeout.connect(p.set_emitting.bind(true))
+	else:
+		p.emitting = true
+	var leva := RemoteTransform3D.new()
+	leva.update_rotation = false
+	leva.update_scale = false
+	leva.position = Vector3(-boca.x, boca.y, -boca.z) * (altura / float(_d["alt_arq"]))
+	_prender(leva)
+	leva.remote_path = leva.get_path_to(p)
 
 
 ## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto e Pavio).
