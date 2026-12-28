@@ -176,6 +176,7 @@ static func guardar_brilho(m: StandardMaterial3D) -> void:
 
 
 const SILHUETA = preload("res://scripts/silhueta.gdshader")
+const MARCA = preload("res://scripts/silhueta_marca.gdshader")
 const CONTORNO = preload("res://scripts/contorno.gdshader")
 
 
@@ -192,7 +193,8 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 		x.shader = SILHUETA
 		x.set_shader_parameter("cor", xray)
 		x.render_priority = 1
-		sobre = x
+		sobre = marca()
+		sobre.next_pass = x
 	if contorno.a > 0.0:
 		c = ShaderMaterial.new()
 		c.shader = CONTORNO
@@ -201,7 +203,7 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 		if sobre == null:
 			sobre = c
 		else:
-			sobre.next_pass = c
+			sobre.next_pass.next_pass = c
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
 			continue
@@ -210,6 +212,25 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 			continue
 		(mi as MeshInstance3D).material_overlay = sobre
 	return c
+
+
+## Onde esta peça aparece, a silhueta não sai: é do próprio personagem e não conta como tampa (silhueta_marca.gdshader).
+static func marca() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = MARCA
+	return m
+
+
+## A silhueta do jogador na cor `cor`, quando algo o tampa. O que ele leva nas `maos` fica fora dela: no golpe a arma passa por
+## trás e por dentro do inimigo (ou do tronco) e piscava por cima dele. Leva só a marca: comprida, ela passa a mais de 1 m da
+## perna, e a silhueta da perna saía pintada no cabo.
+static func silhueta(modelo: Node, cor: Color, maos: Array) -> void:
+	realcar(modelo, Color(0, 0, 0, 0), 0.0, cor)
+	var m := marca()
+	for mao in maos:
+		if mao != null:
+			for mi in mao.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_overlay = m
 
 
 ## Distância no plano horizontal (ignora altura).

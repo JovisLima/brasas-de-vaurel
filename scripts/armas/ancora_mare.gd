@@ -469,7 +469,7 @@ class Arremesso extends Node3D:
 			p.corpo.mostrar_armas(true, true)
 
 	func no_chao(v: Vector3) -> Vector3:
-		return Vector3(v.x, _eu.E.Efeitos.altura_chao(_terreno, v) if _terreno != null else de.y, v.z)
+		return Vector3(v.x, _eu.E.Efeitos.superficie(_terreno, v) if _terreno != null else de.y, v.z)
 
 	func _mao() -> Vector3:
 		if p != null and is_instance_valid(p) and p.is_inside_tree() and p.corpo != null and p.corpo.punho != null:

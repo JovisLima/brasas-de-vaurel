@@ -674,13 +674,7 @@ func _realcar_modelo() -> void:
 	cor_x.a = 0.42
 	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
 	# sem contorno escuro (estilo pictórico); só a silhueta quando algo tampa o personagem
-	Util.realcar(modelo, Color(0, 0, 0, 0), 0.0, cor_x)
-	# a arma fica fora da silhueta: no golpe ela passa por trás e por dentro do inimigo (ou do tronco) e piscava
-	# na cor do ofício por cima dele
-	for mao in [weapon, corpo.punho_esq if corpo != null else null]:
-		if mao != null:
-			for mi in mao.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_overlay = null
+	Util.silhueta(modelo, cor_x, [weapon, corpo.punho_esq if corpo != null else null])
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).

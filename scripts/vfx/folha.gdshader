@@ -4,6 +4,7 @@
 // vfx_mundo/coleta.gd (copa das árvores: raminho de pinheiro e floco de cinza).
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
+stencil_mode write, compare_always, 1;  // passa na frente de quem bateu na árvore: a silhueta do jogador não sai por cima (silhueta.gdshader)
 #include "res://scripts/vfx/comum.gdshaderinc"
 
 uniform int forma = 0;          // 0 folha, 1 pena, 2 pétala, 3 raminho de pinheiro, 4 floco de cinza

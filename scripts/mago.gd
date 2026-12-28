@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Tiro = preload("res://scripts/tiro.gd")
 const Combos = preload("res://scripts/combos.gd")
@@ -339,10 +340,10 @@ static func _plano(v: Vector3) -> Vector3:
 	return v.normalized() if v.length() > 0.01 else Vector3.FORWARD
 
 
-## O ponto no chão do mapa; em cima de ponte ou na Fenda, na altura dos pés do Mago.
+## O ponto no chão do mapa, na água ou na ponte do colosso; em cima de construção ou na Fenda, na altura dos pés do Mago.
 func _no_chao(q: Vector3) -> Vector3:
-	if absf(p.global_position.y - p.main.altura(p.global_position)) < 1.2:
-		q.y = p.main.altura(q)
+	if absf(p.global_position.y - Efeitos.altura_chao(p.main, p.global_position)) < 1.2:
+		q.y = Efeitos.superficie(p.main, q)
 	return q
 
 

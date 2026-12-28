@@ -1,6 +1,7 @@
 // Peça solta de matéria (pedregulho na mão, bloco arremessado, sino): fica onde o nó estiver. Só visual.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+stencil_mode write, compare_always, 1;  // dura pouco e é do golpe: a silhueta do jogador não sai por cima (silhueta.gdshader)
 #include "res://scripts/vfx/comum.gdshaderinc"
 #include "res://scripts/vfx/materia.gdshaderinc"
 
