@@ -42,7 +42,9 @@ static func _obras(l: Array, main) -> void:
 		if not a["melhoria"] or not is_instance_valid(no):
 			continue
 		# a lista de avisos é de há pouco: a obra que acabou de chegar ao último nível não tem próximo
-		if not no.is_in_group("lotes") and not no.is_in_group("muralha") and main.info_melhoria(no).get("prox", {}).is_empty():
+		# (o portão também é do grupo da muralha, mas sobe sozinho)
+		var tem_prox: bool = no.is_in_group("portoes") or not no.is_in_group("lotes") and not no.is_in_group("muralha")
+		if tem_prox and main.info_melhoria(no).get("prox", {}).is_empty():
 			continue
 		if no.is_in_group("portoes"):
 			grupos["portao"].append(no)
