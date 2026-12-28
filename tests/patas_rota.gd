@@ -1,7 +1,7 @@
-## O Carapaçu anda a rota inteira do ninho até o portão no relevo de verdade, sem o resto do mapa, e cada pata plantada é medida
+## O Carapaçu (ou tipo=tecelao, que nasce no ninho 1) anda a rota inteira do ninho até o portão no relevo de verdade, sem o resto do mapa, e cada pata plantada é medida
 ## contra o chão que se vê. Uns 15 s por rota; sai com erro se as patas largarem o chão.
-##   godot --headless --path . --fixed-fps 60 res://tests/patas_rota.tscn -- [ninho=2] [semente=7]
-## Ele só nasce no ninho 2 (Geleira do Vento); os outros servem para procurar encostas difíceis.
+##   godot --headless --path . --fixed-fps 60 res://tests/patas_rota.tscn -- [tipo=tecelao] [ninho=2] [semente=7]
+## O Carapaçu só nasce no ninho 2 (Geleira do Vento); os outros servem para procurar encostas difíceis.
 extends Node3D
 
 const P = preload("res://tests/palco_colossos.gd")
@@ -88,6 +88,7 @@ class Mapa extends P.Palco:
 		return relevo.altura(p)
 
 
+var tipo := "carapacu"
 var palco := Mapa.new()
 var c
 var _medidas := 0
@@ -101,7 +102,9 @@ var _passos := 0
 func _ready() -> void:
 	var op := {"ninho": 2, "semente": 7}
 	for a in OS.get_cmdline_user_args():
-		if op.has(a.get_slice("=", 0)):
+		if a.begins_with("tipo="):
+			tipo = a.substr(5)
+		elif op.has(a.get_slice("=", 0)):
 			op[a.get_slice("=", 0)] = int(a.get_slice("=", 1))
 	add_child(palco)
 	Fx.world = palco
@@ -142,7 +145,7 @@ func _rodar(rota: Array, nome: String) -> void:
 	palco.bell.global_position = Vector3(0, palco.altura(Vector3.ZERO), 0)
 	c = P.Chefe.new()
 	c.main = palco
-	c.kind = "carapacu"
+	c.kind = tipo
 	c.rota = rota.duplicate()
 	palco.add_child(c)
 	palco.colossus = c

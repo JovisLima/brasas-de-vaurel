@@ -77,10 +77,15 @@ nova faz os pedaços voltarem. Na morte o sino se solta da torre e rola pelo ch�
 |---|---|---|---|
 | `chicote` | linha 10 m | anda; um braço chicoteia por cima (furioso, volta com o outro) | fio de cinza com alma de brasa se desenrola rente ao chão e estala na ponta |
 | `costura` | quatro rodas em ziguezague e a faixa entre elas | anda; os quatro braços picam em sequência, como agulha de costura | cada picada deixa um ponto de linha; no fim a costura puxa e rasga |
-| `varrer` | anel em volta do corpo | anda; destorce o corpo | roda de fios esticados nos quatro fusos passa rente ao chão, vergada para trás |
+| `varrer` | anel em volta do corpo | anda; a aranha inteira destorce | roda de fios esticados nas quatro garras passa rente ao chão, vergada para trás |
 | `teia` | roda 7 m | planta; enrola um nó e joga para o alto | rede de cinza cai aberta, aperta para o centro e pega fogo de fora para dentro |
-| `fusos` | três rodas em triângulo e o meio | anda; solta os fusos das costas | três fusos cravam, os fios ligam um no outro e o triângulo queima |
+| `fusos` | três rodas em triângulo e o meio | anda; solta os carretéis do casulo | três fusos cravam, os fios ligam um no outro e o triângulo queima |
 | `invocar` | nenhum | planta; puxa quatro linhas da névoa | os Enfumados sobem do chão amarrados |
+
+Corpo (28/12/2026): aranha de osso no estilo dos mascotes novos. Seis patas sustentam, quatro garras compridas à frente são as
+agulhas, e uma coroa de cinco carretéis em brasa sai do casulo de cinza. Ossos rígidos, sem mola; ela não tem cintura e vira
+inteira, com as patas presas ao chão. O ponto fraco é o rasgo atrás do casulo, com brasas dentro. Na morte as garras pendem de fios
+que arrebentam um a um, as patas se fecham como as de aranha morta e o fogo vem das pontas para o meio.
 
 Fios-âncora: corda de cinza e brasa da pedra ao tear dele; quando a âncora cai, o fogo corre pela corda.
 
@@ -137,7 +142,7 @@ corpo vira a matéria de que ele é feito.
 | Eco-de-Pedra | três batidas no peito, e a serra responde: o chão se ergue em rodas | lascas quentes caem dele e o chão racha onde pisa | volta a ser pedregulho, da cabeça para o chão | `engasga`: o rugido volta para dentro e estoura nas costas |
 | Sentinela | abre o próprio peito e o templo se ergue em volta | o sino do peito aberto não para de zumbir | a última badalada, e a estátua vira ruína | |
 | Carapaçu | as pedras voltam para a torre e o inverno sai dela | a torre despeja frio, que escorre pelo casco e gela o chão | o próprio inverno o congela, e ele estilhaça | `concha`: a torre larga as ameias e o frio desce até o chão |
-| Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das mãos queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |
+| Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das garras queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |
 | Arauto | o sino da mão contra o do peito, até soltar lasca | as juntas cospem faísca e a ferrugem escorre | a ferrugem toma tudo e a armadura vazia cai aos pedaços | `afinado`: o som sai redondo e as letras acendem inteiras no chão |
 | Mãe-Lodo | o chão inteiro ferve com ela e estoura de dentro para fora | o lodo escorre dos braços e borbulha onde ela pisa | perde a forma e volta a ser poça | `seca`: vapor e cascas de barro |
 | O Silêncio | (`ato`) desaba em tinta e se ergue de novo | pinceladas sobem em volta do manto | o sino volta a soar, e cada toque arranca um pedaço dele | `toque` e `rompe`: o sino reforjado arranca tiras do véu; os Sinos Mudos se partem (`anchor.gd`) |
