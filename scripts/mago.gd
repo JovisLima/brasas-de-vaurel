@@ -80,9 +80,9 @@ func elemento() -> String:
 	return ORDEM[proximo % ORDEM.size()]
 
 
-## Atira com o que tem na mão (cajado ou cetro)?
+## Atira com o que tem na mão (cajado ou cetro)? O arco não conta: a flecha dele tem o elemento e a passiva dele.
 func atira() -> bool:
-	return eh() and (Combos.de_tiro(p.weapon_id) or p.weapon_id == CETRO)
+	return eh() and (String(p.weapon_id).begins_with("cajado_") or p.weapon_id == CETRO)
 
 
 ## Dano da arma na mão para um poder.

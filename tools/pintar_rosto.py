@@ -114,13 +114,19 @@ def gasta(m, semente, falha=0.35, fio=(26, 5)):
     return np.clip(borda * (1 - falha * suave(0.55, 0.9, n * 0.6 + r * 0.4)), 0, 1)
 
 
+def cobre(a, curva):
+    """Mais tinta onde ela é rala. O PC (Forward+) mistura a transparência na luz de verdade, e não na cor da tela: por
+    trás da mesma tinta escura, a pele clara aparece muito mais do que nesta imagem ou em OpenGL."""
+    return 1 - (1 - np.clip(a, 0, 1)) ** curva
+
+
 def tinta(m, semente=1, falha=0.35, forca=0.92, com_olho=True):
     a = gasta(m, semente, falha) * forca
     if com_olho:
         a = a * olhos()
     # mais grossa na beira, como tinta que secou
     v = 0.9 + 0.1 * ruido(semente + 7, 30, 3)
-    return np.dstack([v, v, v, a * beira()])
+    return np.dstack([v, v, v, cobre(a * beira(), 1.7)])
 
 
 # ---------------------------------------------------------------- pinturas
@@ -232,7 +238,7 @@ def marca(altura, cor, alfa):
     c = np.stack([np.full((T, T), 0.8 * k) if np.ndim(k) == 0 else 0.8 * k for k in cor], -1)
     c = c * (1 + 0.55 * luz)[..., None]
     a = np.clip(alfa + np.abs(luz) * 0.8, 0, 1)
-    return np.dstack([np.clip(c, 0, 1), a * beira()])
+    return np.dstack([np.clip(c, 0, 1), cobre(a * beira(), 1.35)])
 
 
 def corte(pontos, largura, semente, pontos_de_costura=0, borda=2.6):

@@ -97,6 +97,7 @@ func _run() -> void:
 	check(main.ruina_andante.ativa and main.ruina_andante.tocaram == [1], "a Ruína Andante segue caminho, e o sino dela já foi tocado")
 	check(main.player.health < 12.0, "a vida não enche ao continuar (%.0f)" % main.player.health)
 	check(Util.flat_dist(main.player.global_position, fenda[1]) < 6.0, "quem salvou dentro da Fenda volta na boca dela")
+	check(Game.unlocks.has("arma:arco_sentinela"), "temporada salva antes de a Sentinela deixar o Arco: a relíquia chega ao continuar")
 	check(is_equal_approx(main.bell.max_health, sino_max) and absf(main.bell.health - 777.0) < 1.0, "a vida do sino é a mesma (%d de %d)" % [int(main.bell.health), int(main.bell.max_health)])
 	main.bell.level = 3
 	check(main.bell.vida_maxima() > sino_max, "sino no nível 3 ganha vida sem perder os bônus")

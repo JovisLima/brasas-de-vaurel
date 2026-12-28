@@ -11,12 +11,15 @@
 ##   e      mão esquerda livre, vista do ombro esquerdo: [fora, cima, frente]
 ##   pe/pd  pé esquerdo e direito: [fora do lugar em x, em z, altura do calcanhar, giro]
 ##   giro   volta do corpo inteiro            salto  altura do salto
+##   b      para onde a arma da mão esquerda aponta: [azimute, elevação]   br  gira o fio dela   (só quem tem uma em cada mão)
+##   corda  quanto a mão direita puxa a corda do arco (0 a 1)
 ## E de cada movimento: "acerto" (a arma chega), "prox" (já dá para emendar o próximo golpe), "volta" (começa a voltar à
 ## guarda), "dur" (fim), "segura" (onde o ataque pesado espera enquanto o botão está apertado), "crava" (quanto a ponta
-## entra no chão, em metros).
+## entra no chão, em metros), "mao": "esq" (quem bate é a arma da mão esquerda) ou "duas" (batem as duas).
 extends RefCounted
 
 const Hab = preload("res://scripts/movimentos_hab.gd")
+const Fichas = preload("res://scripts/armas/fichas.gd")
 
 const LANCA := 0.24
 const MARTELO := -0.17
@@ -48,6 +51,7 @@ static func _tabela() -> Dictionary:
 		_cajado()
 		_gestos()
 		Hab.registrar(_mov, G1, GM, GL)
+		Fichas.movimentos(_mov, {"g1": G1, "gm": GM, "gl": GL})
 	return _t
 
 

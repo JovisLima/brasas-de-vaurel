@@ -1,6 +1,7 @@
 ## Miniaturas dos bigodes, barbas e adornos para a aba Personagem: cada peça no rosto careca de cada corpo, de fundo
 ## transparente, em assets/modelos/tripo/adornos/mini/. Refazer quando uma peça mudar ou entrar. [PECAS=bigode,cabeca_03]
-## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 128x128 res://tests/miniaturas_adornos.tscn [-- <pasta da folha>]
+## Em Forward+, como no PC (em OpenGL a sombra mancha a pele em volta da boca). Sem placa de vídeo: /opt/lavapipe.
+## xvfb-run -a godot --path . --rendering-driver vulkan --resolution 128x128 res://tests/miniaturas_adornos.tscn [-- <pasta da folha>]
 extends "res://tests/fotos_adornos.gd"
 
 const LADO := 128
@@ -21,6 +22,7 @@ func _run() -> void:
 	var amb: Environment = (_janela.get_child(0) as WorldEnvironment).environment
 	amb.background_mode = Environment.BG_CLEAR_COLOR
 	amb.ambient_light_energy = 0.5
+	(_janela.get_child(1) as DirectionalLight3D).light_energy = 1.5
 	_janela.transparent_bg = true
 	_janela.size = Vector2i(LADO, LADO) * 2
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Adornos.MINIATURAS))

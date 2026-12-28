@@ -1,6 +1,7 @@
 ## Desenho dos projéteis de tiro.gd: de onde saem, o voo, o toque, o estouro e o fim. SÓ VISUAL, roda em cada máquina.
 ## A cor e a forma vêm do elemento do golpe (t.g["el"]; sem ele, o da arma). Arma com desenho próprio entra no `match` de
-## cada função pelo tipo dela (corpo.TIPO_ARMA); quem não tem fica com o dardo do elemento.
+## cada função pelo tipo dela (corpo.TIPO_ARMA); quem não tem fica com o dardo do elemento. A arma com arquivo próprio e a
+## constante ATIRA (scripts/armas/, o arco) desenha a flecha dela: saida(p), voo(t, pal), chegou(t, alvo, pal) e fim(t, pal).
 extends RefCounted
 
 const M = preload("res://scripts/vfx_malhas.gd")
@@ -8,6 +9,7 @@ const K = preload("res://scripts/vfx_cortes.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
+const Fichas = preload("res://scripts/armas/fichas.gd")
 const SH_DARDO := preload("res://scripts/vfx/dardo.gdshader")
 
 ## Tamanho da cabeça do dardo (m) por força do golpe, e a cauda em cabeças. A lasca de gelo é mais fina e o raio, mais comprido.
@@ -26,9 +28,11 @@ static var _som_ms := 0
 # ---------------------------------------------------------------- de onde sai
 
 ## Ponto da arma por onde o projétil sai, no mundo.
-static func saida(quem, _id_arma: String) -> Vector3:
+static func saida(quem, id_arma: String) -> Vector3:
 	var frente: Vector3 = quem.facing
 	var corpo = quem.get("corpo")
+	if corpo != null and _ficha(id_arma) != null:
+		return _ficha(id_arma).call("saida", quem)
 	if corpo != null and corpo.punho != null and is_instance_valid(corpo.punho) and corpo.punho.is_inside_tree():
 		var q: Vector3 = (corpo.punho as Node3D).global_transform * ponta(corpo)
 		# corpo sem o movimento do golpe (longe, prévia): a ponta pode estar para trás
@@ -45,6 +49,16 @@ static func ponta(corpo) -> Vector3:
 	return orbe.position if orbe != null else Vector3(0, float(corpo.comprimento) * 0.94, 0)
 
 
+## O arquivo da arma que desenha o próprio projétil, ou null.
+static func _ficha(arma: String) -> GDScript:
+	return Fichas.de(arma) if Fichas.dado(arma, "ATIRA", false) else null
+
+
+## A paleta da flecha: a da arma, ou a do elemento de quem a segura (Mago).
+static func _pal(t) -> Dictionary:
+	return VfxGolpes.com_chao(VfxGolpes.paleta(t.arma, elemento(t)), t.main, t.global_position)
+
+
 static func elemento(t) -> String:
 	var el := String(t.g.get("el", ""))
 	return el if el != "" else Elementos.da_arma(t.arma)
@@ -54,6 +68,9 @@ static func elemento(t) -> String:
 
 static func voo(t) -> void:
 	if not VfxGolpes.visivel():
+		return
+	if _ficha(t.arma) != null:
+		_ficha(t.arma).call("voo", t, _pal(t))
 		return
 	var el := elemento(t)
 	var r := float(t.g.get("cabeca", CABECA[clampi(_nivel(t), 0, 2)]))
@@ -109,6 +126,9 @@ static func dardo(pai: Node, el: String, raio: float, cauda: float, op: Dictiona
 ## Encostou em `alvo` (ou acabou o alcance: null).
 static func impacto(t, alvo) -> void:
 	if not VfxGolpes.visivel():
+		return
+	if _ficha(t.arma) != null:
+		_ficha(t.arma).call("chegou", t, alvo, _pal(t))
 		return
 	if alvo == null:
 		# apaga no ar
@@ -172,6 +192,8 @@ static func estoura(main: Node, el: String, centro: Vector3, r: float) -> void:
 
 ## O projétil acabou: o que ele deixou no ar termina sozinho.
 static func fim(t) -> void:
+	if _ficha(t.arma) != null and VfxGolpes.visivel() and C.ok(t.main):
+		_ficha(t.arma).call("fim", t, _pal(t))
 	var p = t.get_node_or_null("Fagulhas")
 	if p != null and C.ok(t.main):
 		p.reparent(t.main)

@@ -44,5 +44,5 @@ func _physics_process(delta: float) -> void:
 		if p.receber_cura(cura * delta):
 			p.na_area("fonte", cura)
 		if protecao > 0.0:
-			p.protecao_left = 0.3
+			p.protecao_left = maxf(p.protecao_left, 0.3)
 			p.protecao = maxf(p.protecao, protecao)

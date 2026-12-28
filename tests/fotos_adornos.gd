@@ -4,7 +4,8 @@
 ## De perto: ALVO=x,y,z (m, contado do osso da cabeça; x = esquerda do personagem, z = frente) QUADRO=0.12
 ## Na LISTA também valem armadura=couraca_ferro, capa=capa_la (ou *), clipe=run@0.3+attack@0.2 e leve=0+1 (1 = as malhas
 ## da partida). Como na partida, com o zoom todo: INCLINA=53 FOCO=corpo LADO=210 (o tamanho em pixels numa tela de 1080).
-## godot --path . --rendering-driver opengl3 --resolution 1600x1000 res://tests/fotos_adornos.tscn -- <pasta> <nome>
+## Em Forward+, como no PC: em OpenGL a transparência e a sombra do cabelo são outras. Sem placa de vídeo: /opt/lavapipe.
+## godot --path . --rendering-driver vulkan --resolution 1600x1000 res://tests/fotos_adornos.tscn -- <pasta> <nome>
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")

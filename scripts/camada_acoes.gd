@@ -103,7 +103,9 @@ func trocou() -> void:
 		_peso_pernas = 1.0
 	_nome = corpo.acao
 	var usa: String = String(a.get("usa", "arma"))
-	(corpo.punho as Node3D).visible = usa == "arma" and not corpo.morto
+	# a luva não sai da mão; o que a esquerda segura some enquanto ela faz outra coisa
+	var na_mao: bool = usa == "arma" and not corpo.morto
+	corpo.mostrar_armas(na_mao, na_mao and corpo.acao != "beber" or corpo.tipo == "manopla" and corpo.acao == "")
 	for k in _na_mao:
 		(_na_mao[k] as Node3D).visible = k == usa
 	if usa in ["martelo", "vara"]:
@@ -188,7 +190,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if corpo.vel > 0.6 else 1.0, dt * 8.0)
 	_do_clipe(sk, corpo.camada._clipes[a["clipe"]], tc, _peso_pernas if pernas else 0.0, a.has("usa"))
 	if t >= float(a.get("arma_em", INF)):
-		(corpo.punho as Node3D).visible = true
+		corpo.mostrar_armas(true, true)
 	match corpo.acao:
 		"beber":
 			_beber(t)

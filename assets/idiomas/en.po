@@ -2769,8 +2769,8 @@ msgstr "Unlocks rare weapons."
 msgid "Forja de brasa viva"
 msgstr "Living ember forge"
 
-msgid "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra e as relíquias dos colossos."
-msgstr "Unlocks the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter and the colossus relics."
+msgid "Libera as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra, a Âncora da Maré Funda e as relíquias dos colossos."
+msgstr "Unlocks the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter, the Deep Tide Anchor and the colossus relics."
 
 msgid "Varal de couro"
 msgstr "Leather rack"
@@ -6919,6 +6919,78 @@ msgstr "Profane Eclipse"
 
 msgid "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza."
 msgstr "a huge orb flies ahead and explodes: damage ×4.5 in 4.5 m. Whoever dies crumbles into ash."
+
+msgid "Montante da Caldeira"
+msgstr "Caldera Greatsword"
+
+msgid "Passiva · Caldeira: a cada 3 golpes que acertam, a lava transborda no alvo, fere em volta e deixa queimando."
+msgstr "Passive · Caldera: every 3 hits that land, lava overflows on the target, hurts those around it and leaves them burning."
+
+msgid "Punhos de Rocha-Viva"
+msgstr "Livingrock Fists"
+
+msgid "Passiva · Casca de Pedra: a cada 4 socos que acertam, você leva 30% menos dano por 4 s."
+msgstr "Passive · Stone Shell: every 4 punches that land, you take 30% less damage for 4 s."
+
+msgid "Foice da Névoa"
+msgstr "Mist Scythe"
+
+msgid "Passiva · Ceifa: +50% de dano em quem está com menos de 35% da vida. Quem cai pela foice te devolve 6 de vida."
+msgstr "Passive · Reap: +50% damage to anyone below 35% health. Whoever falls to the scythe gives you back 6 health."
+
+msgid "Âncora da Maré Funda"
+msgstr "Deep Tide Anchor"
+
+msgid "Passiva · Peso da Maré: a cada 4 golpes que acertam, a maré puxa para perto quem está a até 5 m e deixa mais lento por 2 s."
+msgstr "Passive · Weight of the Tide: every 4 hits that land, the tide pulls in anyone within 5 m and slows them for 2 s."
+
+msgid "Arrastão"
+msgstr "Dragnet"
+
+msgid "arremessa a âncora 10 m à frente e puxa de volta quem ela pegou: dano ×1,8 e atordoa por 1 s."
+msgstr "hurls the anchor 10 m ahead and drags back whoever it caught: damage ×1.8 and stuns for 1 s."
+
+msgid "Maré Funda"
+msgstr "Deep Tide"
+
+msgid "um redemoinho de 8 m prende e puxa por 2,5 s; no fim a onda quebra e atordoa: dano ×4,5 ao todo."
+msgstr "an 8 m whirlpool holds and pulls for 2.5 s; at the end the wave breaks and stuns: damage ×4.5 in total."
+
+msgid "Presas do Eco"
+msgstr "Echo Fangs"
+
+msgid "Passiva · Eco: cada golpe que acerta ecoa em raio e fere até 2 inimigos por perto com 35% do dano; sozinho, o alvo leva mais 20%."
+msgstr "Passive · Echo: every hit that lands echoes as lightning and hurts up to 2 nearby enemies for 35% of the damage; a lone target takes 20% more."
+
+msgid "Passo do Eco"
+msgstr "Echo Step"
+
+msgid "atravessa 7 m num relâmpago e corta tudo no caminho: dano ×2. O eco repete o corte logo depois, com metade."
+msgstr "crosses 7 m in a flash and cuts everything in the way: damage ×2. The echo repeats the cut right after, at half strength."
+
+msgid "Coro de Trovões"
+msgstr "Thunder Choir"
+
+msgid "seis ecos seus golpeiam em 7 m à volta: dano ×5 ao todo."
+msgstr "six echoes of you strike within 7 m: damage ×5 in total."
+
+msgid "Arco da Sentinela"
+msgstr "Sentinel's Bow"
+
+msgid "Passiva · Vigília: a flecha fere mais quanto mais longe o alvo (até +40% a 12 m) e deixa mais lento por 1 s."
+msgstr "Passive · Vigil: the arrow hurts more the farther the target is (up to +40% at 12 m) and slows it for 1 s."
+
+msgid "Flecha da Sentinela"
+msgstr "Sentinel's Arrow"
+
+msgid "uma flecha enorme de gelo atravessa 16 m e estoura no fim: dano ×2,2, congela por 1,5 s."
+msgstr "a huge ice arrow pierces through 16 m and bursts at the end: damage ×2.2, freezes for 1.5 s."
+
+msgid "Chuva de Vigília"
+msgstr "Vigil Rain"
+
+msgid "flechas de gelo caem por 3 s em 6 m, onde está o inimigo da mira: dano ×4,5 ao todo."
+msgstr "ice arrows fall for 3 s over 6 m, where the aimed enemy is: damage ×4.5 in total."
 
 msgid "Toque o sino reforjado (F no Sino-Brasa) para romper o véu dele."
 msgstr "Ring the reforged bell (F at the Emberbell) to break its veil."

@@ -445,7 +445,8 @@ def faixa_com_penas(r):
     cores = [((0.36, 0.24, 0.16), (0.90, 0.84, 0.72), (0.16, 0.12, 0.10)), ((0.80, 0.72, 0.58), (0.55, 0.36, 0.20), (0.20, 0.14, 0.11)), ((0.30, 0.21, 0.15), (0.72, 0.52, 0.30), (0.14, 0.11, 0.09))]
     for i, (inc, comp, larg) in enumerate(((0.30, 0.150, 0.0155), (0.75, 0.128, 0.0142), (1.30, 0.102, 0.0125))):
         d = unit(b[1] * np.cos(inc) + b[0] * np.sin(inc) + b[2] * 0.10)
-        pena(p, o + d * 0.004 + b[2] * (0.0010 * (2 - i)), d, b[2], comp, larg, cores[i], ap, 0.10, 50 + i)
+        # cada pena com o seu apoio: no jogo elas se abrem, uma por uma, por cima do cabelo cheio (adornos_cabelo.gd)
+        pena(p, o + d * 0.004 + b[2] * (0.0010 * (2 - i)), d, b[2], comp, larg, cores[i], vt.ponto(th0 + 0.4 * (i + 1)), 0.10, 50 + i)
     gema(p, o, b, 0.0066, 0.0066, ap)
     # tirinhas com contas penduradas
     for i, (dx, comp) in enumerate(((-0.0035, 0.034), (0.0035, 0.026))):
