@@ -19,6 +19,7 @@ class Fregues:
 	var personagem := ""
 	var traje := ""
 	var trajes: Array = []
+	var blessing_day := -1
 
 	func equipar(id: String) -> void:
 		arma_b = weapon_id
@@ -26,6 +27,23 @@ class Fregues:
 
 	func apply_loadout() -> void:
 		pass
+
+
+class Sino:
+	var level := 1
+	var health := 430.0
+	var max_health := 600.0
+
+
+class Vigia:
+	var nome := "Bastião"
+	var nivel := 1
+	var health := 120.0
+	var max_health := 140.0
+	var dano := 14.0
+
+	func ensopado() -> bool:
+		return false
 
 
 var cena
@@ -55,8 +73,11 @@ func check(ok: bool, o_que: String) -> void:
 		falhas += 1
 
 
+## Espera sem desenhar: a tela se arruma do mesmo jeito, e quem desenha é a foto.
 func espera(s: float) -> void:
+	RenderingServer.render_loop_enabled = false
 	await get_tree().create_timer(s).timeout
+	RenderingServer.render_loop_enabled = true
 
 
 func quer(nome: String) -> bool:
@@ -64,8 +85,9 @@ func quer(nome: String) -> bool:
 
 
 func foto(nome: String) -> void:
-	await espera(0.5)
-	await RenderingServer.frame_post_draw
+	await espera(0.4)
+	for i in 5:
+		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
 	print("foto: ", nome)
 
@@ -92,6 +114,15 @@ func _run() -> void:
 	Game.unlocks["arma:cajado_aprendiz"] = true
 	if quer("ivo"):
 		await _ivo(p)
+	cena.ator_rede = p
+	if quer("nena"):
+		await _nena(p)
+	if quer("moradores"):
+		await _moradores()
+	if quer("obras"):
+		await _obras()
+	if quer("lugares"):
+		await _lugares(p)
 	if quer("jeito"):
 		await _jeito(p)
 	print("fim: %d falhas" % falhas)
@@ -135,6 +166,126 @@ func _ivo(p) -> void:
 	await foto("ivo_06_traje")
 	cena.menu.close()
 	await espera(0.3)
+
+
+func estoque(quanto: int) -> void:
+	for k in ["madeira", "pedra", "sal", "brasa"]:
+		Game.stock[k] = quanto
+
+
+## Fotografa a tela aberta e confere se a ficha de cada item cabe sem rolar.
+func tela(nome: String, foco := "") -> void:
+	await espera(0.4)
+	var cv = cena.menu.conversa
+	var comeco := get_viewport().gui_get_focus_owner()
+	check(comeco != null, "%s: a tela abre com o cursor em algum lugar" % nome)
+	check(not cv.col_opcoes.get_v_scroll_bar().visible, "%s: os quadros cabem sem rolar" % nome)
+	for b in cena.menu.list.get_children():
+		if b is Button and b.has_meta("forma") and b.is_visible_in_tree():
+			b.grab_focus()
+			await espera(0.08)
+			if cv.f_rol.get_v_scroll_bar().visible:
+				check(false, "%s: a ficha de %s cabe sem rolar" % [nome, cv.f_titulo.text])
+	if foco != "":
+		await focar(foco)
+	elif comeco != null:
+		comeco.grab_focus()
+	await foto(nome)
+	cena.menu.close()
+	await espera(0.25)
+
+
+func _nena(p) -> void:
+	cena._open_forge(p, "armadura")
+	await tela("nena_01")
+	cena.oficinas["nena"] = 3
+	estoque(40)
+	cena._open_forge(p, "armadura")
+	await tela("nena_02_nivel_3", "Manto")
+
+
+func _moradores() -> void:
+	estoque(12)
+	var c = load("res://scripts/caravana.gd").new()
+	c.main = cena
+	cena.caravana = c
+	cena.bell = Sino.new()
+	c.ofertas = [c.RAROS[4], {"tipo": "receita", "id": "racha_nevoa", "custo": {"brasa": 10, "sal": 4}}, {"tipo": "receita", "id": "couraca_brasa", "custo": {"brasa": 14, "sal": 6}}]
+	cena._open_caravan()
+	await tela("moradores_01_tobias", "Receita: Machado")
+	cena._open_caravan()
+	await tela("moradores_02_tobias_troca", "Trocar 8 pedra")
+	cena.contract_done = true
+	c.ofertas = [c.RAROS[3]]
+	cena._open_caravan()
+	await tela("moradores_03_tobias_contrato", "Contrato")
+	var r = load("res://scripts/resgates.gd").new()
+	r.main = cena
+	r._falar("fia")
+	await tela("moradores_04_fia")
+	for id in ["quim", "tito", "bia"]:
+		r._falar(id)
+		await tela("moradores_05_" + id)
+	cena._talk_voz()
+	await tela("moradores_06_voz")
+	cena._talk_pipa()
+	await tela("moradores_07_pipa")
+	cena._combos_pipa()
+	await tela("moradores_08_combos", "Rasteira")
+	cena._talk_ilda()
+	await tela("moradores_09_ilda")
+	c.free()
+	r.free()
+
+
+func _obras() -> void:
+	estoque(12)
+	var v := Vigia.new()
+	for n in [1, 2, 3]:
+		v.nivel = n
+		cena._open_vigias(v)
+		await tela("obras_01_vigia_%d" % n)
+	cena.bell = Sino.new()
+	cena._open_bell()
+	await tela("obras_02_sino")
+	cena.bell.level = 3
+	cena.bell.max_health = 1300.0
+	cena._open_bell()
+	await tela("obras_03_sino_no_maximo")
+	cena._open_muralha()
+	await tela("obras_04_muralha")
+	estoque(200)
+	cena.muralha_nivel = 3
+	cena._open_muralha()
+	await tela("obras_05_muralha_no_maximo", "Serraria")
+
+
+func _lugares(p) -> void:
+	estoque(60)
+	Game.stock["peixe"] = 2
+	var pe = load("res://scripts/pesca.gd").new()
+	pe.main = cena
+	pe.abrir_cozinha(p)
+	await tela("lugares_01_fogueira", "Ensopado")
+	var pi = load("res://scripts/pira.gd").new()
+	pi.main = cena
+	pi.pontos = 210
+	pi.ativas = [["vigor", 2]]
+	pi.abrir()
+	await tela("lugares_02_pira")
+	var mi = load("res://scripts/missoes.gd").new()
+	mi.main = cena
+	mi.atual = {"tipo": "entregar", "quem": "Ivo Malho", "alvo": "madeira", "qtd": 32, "prog": 0, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
+	mi.abrir(p)
+	await tela("lugares_03_pedido_entregar")
+	mi.atual = {"tipo": "cacar", "quem": "Nena Couraça", "alvo": "inimigos", "qtd": 12, "prog": 5, "feita": false, "brasa": 7, "extra": "pedra", "extra_qtd": 9}
+	mi.abrir(p)
+	await tela("lugares_04_pedido_cacar")
+	mi.atual["feita"] = true
+	mi.abrir(p)
+	await tela("lugares_05_pedido_feito")
+	for n in [pe, pi, mi]:
+		n.free()
 
 
 # ---------------------------------------------------------------- mouse e teclado

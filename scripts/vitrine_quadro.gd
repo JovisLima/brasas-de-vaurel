@@ -1,6 +1,7 @@
 ## As peças da vitrine dos NPCs (scripts/conversa.gd), arrumadas por vitrine_grade.gd:
 ## - "quadro": um item à venda, só a imagem dele, com a cor da raridade no fundo; embaixo, o que importa saber de longe
 ##   (na mão, grátis, nível 2...). Apagado = falta material; com cadeado = ainda não se faz.
+## - "degrau": um nível de quem melhora por etapas (vigias, Sino, muralha), com a foto grande, o nome e em que pé está.
 ## - "troca": o que se entrega → o que se recebe.
 ## - "obra": melhoria ou serviço, numa linha inteira, com nome, custo e os níveis em bolinhas.
 ## - "titulo": o nome de cada grupo.
@@ -12,6 +13,10 @@ const Elementos = preload("res://scripts/elementos.gd")
 const VERDE := Color(0.55, 0.92, 0.5)
 const VERMELHO := Color(1.0, 0.45, 0.38)
 
+## Tira o fundo cinza-escuro liso das figuras da árvore (a cor dele é a do canto) e amacia a beira.
+const BEIRA := "shader_type canvas_item;\nvoid fragment() {\n\tvec3 fundo = texture(TEXTURE, vec2(0.03)).rgb;\n\tvec2 d = abs(UV - vec2(0.5));\n\tfloat fora = distance(COLOR.rgb, fundo);\n\tCOLOR.a *= smoothstep(0.02, 0.16, fora) * (1.0 - smoothstep(0.42, 0.5, max(d.x, d.y)));\n}\n"
+
+static var _beira: ShaderMaterial
 static var _luz_t: Texture2D
 static var _filete_t: Texture2D
 
@@ -22,6 +27,19 @@ static func imagem(nome: String) -> Texture2D:
 		return null
 	var t := Tema.tex("vitrine/" + nome)
 	return t if t != null else Tema.icone(nome)
+
+
+## Põe a imagem `nome` em `tr`. As da árvore de habilidades são quadros de fundo escuro: a beira delas some no fundo.
+static func pintar(tr: TextureRect, nome: String) -> TextureRect:
+	tr.texture = imagem(nome)
+	tr.material = null
+	if nome.begins_with("arvore/") and not nome.begins_with("arvore/galho_"):
+		if _beira == null:
+			_beira = ShaderMaterial.new()
+			_beira.shader = Shader.new()
+			_beira.shader.code = BEIRA
+		tr.material = _beira
+	return tr
 
 
 ## Luz redonda que se apaga na borda, para o fundo dos itens.
@@ -152,7 +170,7 @@ static func quadro(opt: Dictionary) -> Button:
 	halo.stretch_mode = TextureRect.STRETCH_SCALE
 	halo.modulate = Color(cor_de_fundo(cor), 0.7 if cor != Color.WHITE else 0.5)
 	var estado := String(opt.get("estado", ""))
-	var fig := _cheio(b, figura(imagem(String(opt.get("imagem", opt.get("icone", "")))), 0), Vector4(11, 9, 11, 21 if estado != "" else 11)) as TextureRect
+	var fig := _cheio(b, pintar(figura(null, 0), String(opt.get("imagem", opt.get("icone", "")))), Vector4(11, 9, 11, 21 if estado != "" else 11)) as TextureRect
 	if trancado:
 		fig.modulate = Color(0.42, 0.42, 0.48, 0.9)
 		halo.modulate.a *= 0.35
@@ -184,14 +202,51 @@ static func quadro(opt: Dictionary) -> Button:
 		if trancado:
 			ie.modulate = Color(0.7, 0.7, 0.75, 0.8)
 	if trancado:
-		var c := Cadeado.new()
-		b.add_child(c)
-		c.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		c.offset_left = -26
-		c.offset_right = -8
-		c.offset_top = 7
-		c.offset_bottom = 28
+		_por_cadeado(b)
 	return b
+
+
+## Um nível de quem melhora por etapas.
+static func degrau(opt: Dictionary, nome: String) -> Button:
+	var b := _moldura(opt, "degrau")
+	var feito := String(opt.get("selo", "")) != ""
+	var trancado: bool = b.disabled and not feito and (opt.get("custo", {}) as Dictionary).is_empty()
+	var halo := _cheio(b, figura(luz(), 0), Vector4(8, 8, 8, 40)) as TextureRect
+	halo.stretch_mode = TextureRect.STRETCH_SCALE
+	halo.modulate = Color(cor_de_fundo(opt.get("cor", Color.WHITE)), 0.5)
+	var fig := _cheio(b, pintar(figura(null, 0), String(opt.get("imagem", ""))), Vector4(14, 12, 14, 56)) as TextureRect
+	if trancado:
+		fig.modulate = Color(0.42, 0.42, 0.48, 0.9)
+		halo.modulate.a *= 0.35
+	elif b.disabled and not feito:
+		fig.modulate = Color(0.66, 0.64, 0.64, 0.95)
+		halo.modulate.a *= 0.55
+	var pe := VBoxContainer.new()
+	pe.alignment = BoxContainer.ALIGNMENT_END
+	pe.add_theme_constant_override("separation", -1)
+	_cheio(b, pe, Vector4(8, 8, 8, 9))
+	for l in [[nome, 18, Tema.TEXTO if not trancado else Tema.TEXTO_SUAVE], [String(opt.get("estado", "")), 14, VERDE if feito else Tema.TEXTO_SUAVE]]:
+		var t := Label.new()
+		t.text = l[0]
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.clip_text = true
+		t.add_theme_font_size_override("font_size", l[1])
+		t.add_theme_color_override("font_color", l[2])
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pe.add_child(t)
+	if trancado:
+		_por_cadeado(b)
+	return b
+
+
+static func _por_cadeado(b: Button) -> void:
+	var c := Cadeado.new()
+	b.add_child(c)
+	c.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	c.offset_left = -26
+	c.offset_right = -8
+	c.offset_top = 7
+	c.offset_bottom = 28
 
 
 ## O que se entrega → o que se recebe.
@@ -206,27 +261,31 @@ static func troca(opt: Dictionary) -> Button:
 	linha.add_theme_constant_override("separation", 6)
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cx.add_child(linha)
-	_monte(linha, opt.get("custo", {}), true)
+	var paga: Dictionary = opt.get("custo", {})
+	var recebe: Dictionary = opt.get("recebe", {})
+	var lado := 42.0 if paga.size() + recebe.size() < 4 else 33.0
+	monte(linha, paga, true, lado)
 	var seta := Label.new()
 	seta.text = "→"
 	seta.add_theme_font_size_override("font_size", 26)
 	seta.add_theme_color_override("font_color", Tema.BRASA)
 	seta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	linha.add_child(seta)
-	_monte(linha, opt.get("recebe", {}), false)
+	monte(linha, recebe, false, lado)
 	b.custom_minimum_size.y = 92
 	if b.disabled:
 		cx.modulate = Color(1, 1, 1, 0.62)
 	return b
 
 
-static func _monte(linha: HBoxContainer, o_que: Dictionary, paga: bool) -> void:
+## Os materiais de `o_que`, cada um com o número embaixo. `paga`: em vermelho o que falta.
+static func monte(linha: HBoxContainer, o_que: Dictionary, paga: bool, lado := 42.0) -> void:
 	for k in o_que:
 		var par := VBoxContainer.new()
 		par.add_theme_constant_override("separation", -2)
 		par.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		linha.add_child(par)
-		par.add_child(figura(imagem(k), 42))
+		par.add_child(figura(imagem(k), lado))
 		var l := Label.new()
 		l.text = str(int(o_que[k]))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -242,9 +301,11 @@ static func obra(opt: Dictionary, nome: String, custos: Control) -> Button:
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 14)
 	_cheio(b, linha, Vector4(16, 8, 18, 8))
-	var t := imagem(String(opt.get("imagem", opt.get("icone", ""))))
-	if t != null:
-		linha.add_child(figura(t, 54))
+	var fig := pintar(figura(null, 54), String(opt.get("imagem", opt.get("icone", ""))))
+	if fig.texture != null:
+		linha.add_child(fig)
+	else:
+		fig.free()
 	var meio := VBoxContainer.new()
 	meio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meio.alignment = BoxContainer.ALIGNMENT_CENTER

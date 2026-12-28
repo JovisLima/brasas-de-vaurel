@@ -5,7 +5,7 @@
 extends Container
 
 ## Menor largura de cada forma e a altura para um de largura (0 = a altura que o conteúdo pedir).
-const FORMAS := {"quadro": [100.0, 1.08], "troca": [186.0, 0.0]}
+const FORMAS := {"quadro": [100.0, 1.08], "degrau": [186.0, 1.0], "troca": [186.0, 0.0]}
 const VAO := 8.0
 
 var _alto := 0.0

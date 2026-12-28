@@ -206,7 +206,7 @@ func _em_conversa() -> bool:
 		if _main == null:
 			return false
 	var cena := _main
-	if cena.menu == null or not cena.menu.is_open or not cena.menu.em_conversa:
+	if cena.menu == null or not cena.menu.is_open or not cena.menu.em_conversa or not cena.menu.com_gente:
 		return false
 	var j := cena.get("player") as Node3D
 	if j == null:

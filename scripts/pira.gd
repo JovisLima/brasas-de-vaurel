@@ -99,11 +99,6 @@ func interagir(_who, _n) -> void:
 func abrir() -> void:
 	var texto := "Ofereça o que sobra. Quando a pira encher, a equipe toda ganha uma Bênção do Sino que ainda não tem, por dois dias e duas noites."
 	texto += "\nPontos: %d de %d  ·  madeira, pedra e sal valem 1; brasa vale 2." % [pontos, meta()]
-	if not ativas.is_empty():
-		var nomes: Array = []
-		for a in ativas:
-			nomes.append("%s (%s)" % [Game.BENCAOS[String(a[0])]["nome"], "até o próximo amanhecer" if int(a[1]) <= 1 else "mais %d amanheceres" % int(a[1])])
-		texto += "\nAcesa agora: %s." % ", ".join(nomes)
 	if ativas.size() >= MAX_ATIVAS:
 		texto += "\nJá há %d bênçãos da pira. Ela guarda até uma pira cheia e acende sozinha quando uma acabar." % MAX_ATIVAS
 	var opcoes: Array = []
@@ -111,7 +106,19 @@ func abrir() -> void:
 		var tem_k: int = Game.total(k)
 		var qtd: int = mini(int(LOTE[k]), tem_k)
 		var rotulo := "Oferecer %d %s" % [qtd if qtd > 0 else int(LOTE[k]), Game.NOMES_ESTOQUE.get(k, k)]
-		opcoes.append(main._opt(rotulo, qtd > 0 and aceita(), oferecer.bind(k, qtd)))
+		var o: Dictionary = main._opt(rotulo, qtd > 0 and aceita(), oferecer.bind(k, qtd), Color.WHITE, k)
+		var da := (qtd if qtd > 0 else int(LOTE[k])) * int(VALOR[k])
+		o.merge({"nome": String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), "forma": "quadro", "estado": "+%d" % da, "verbo": "Oferecer", "grupo": "Oferendas", "grupo_nota": "brasa vale o dobro",
+			"custo": {k: qtd if qtd > 0 else int(LOTE[k])},
+			"ficha": {"titulo": rotulo, "tipo": "Oferenda para a pira", "stats": [["Pira", pontos + da, pontos, false, " / %d" % meta(), meta()]],
+				"nota": "Quando encher, a equipe toda ganha uma Bênção do Sino.",
+				"aviso": "A pira está cheia. Espere uma bênção se apagar." if not aceita() else ""}})
+		opcoes.append(o)
+	for a in ativas:
+		var b: Dictionary = Game.BENCAOS[String(a[0])]
+		var ate: String = "até o próximo amanhecer" if int(a[1]) <= 1 else "mais %d amanheceres" % int(a[1])
+		opcoes.append(main._cartao("%s (%s)" % [b["nome"], ate], false, Callable(), "sino", {"nome": b["nome"], "estado": ate, "selo": "uso", "grupo": "Acesas agora",
+			"ficha": {"titulo": b["nome"], "tipo": "Bênção da pira, vale para a equipe toda", "texto": [["Efeito", b["desc"]]]}}))
 	opcoes.append(main._opt("Fechar", true, Callable()))
 	main.menu.open("Pira de Oferenda", texto, opcoes)
 

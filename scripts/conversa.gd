@@ -10,11 +10,14 @@
 ## Campos opcionais de cada opção (além de label/enabled/action/cor/icone). Os que o convidado do coop precisa receber
 ## estão em `NA_REDE`:
 ##   "nome": nome curto · "custo": Dictionary do estoque · "estado": etiqueta curta · "verbo": texto do botão da ficha
-##   "forma": "quadro", "troca" (com "recebe": Dictionary) ou "obra" (com "niveis": [tem, total]); sem forma = resposta
+##   "forma": "quadro", "troca", "degrau" ou "obra"; sem forma = resposta · "niveis": [tem, total], em bolinhas
+##   "foco": o cursor começa nesta
+##   "recebe": Dictionary do que entra no estoque ao fazer (trocas e pedidos)
 ##   "grupo": título em cima do primeiro de cada grupo, com "grupo_nota" à direita · "imagem": foto da vitrine
 ##   "elemento": id de elementos.gd · "selo": diz que já é do jogador (na mão, no cinto, grátis), então não apaga
 ##   "ficha": {"titulo", "tipo", "stats": [[rótulo, novo, atual (ou null), menor_melhor, sufixo, máximo da barra]],
-##             "compara": nome do que está em uso, "elemento": id (em quem bate mais e menos), "texto": [[rótulo, texto]], "visual": {...} (prévia 3D), "aviso", "nota"}
+##             "compara": nome do que está em uso, "elemento": id (em quem bate mais e menos), "texto": [[rótulo, texto]],
+##             "visual": {...} (prévia 3D do personagem; {"vigia": nível} e {"obras": [modelos]} mostram o resto da vila), "aviso", "nota"}
 extends Control
 
 const Tema = preload("res://scripts/tema.gd")
@@ -24,7 +27,7 @@ const Grade = preload("res://scripts/vitrine_grade.gd")
 const Quadro = preload("res://scripts/vitrine_quadro.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
-const NA_REDE := ["nome", "custo", "estado", "verbo", "forma", "recebe", "niveis", "grupo", "grupo_nota", "imagem", "elemento", "selo", "ficha"]
+const NA_REDE := ["nome", "custo", "estado", "verbo", "forma", "recebe", "niveis", "grupo", "grupo_nota", "imagem", "elemento", "selo", "foco", "ficha"]
 
 const MASCARA := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tc.a *= 1.0 - smoothstep(0.475, 0.5, distance(UV, vec2(0.5)));\n\tCOLOR = c;\n}\n"
 ## Na moldura (550 x 584): círculo do retrato e a placa do nome, em frações.
@@ -41,12 +44,16 @@ const PARADA := 0.09
 ## Altura do palco da ficha, e até onde ele cede para um texto comprido.
 const PALCO_ALTO := 226.0
 const PALCO_MINIMO := 174.0
+## Altura do que não muda na janela: molduras, risco, folgas e o pé.
+const SOBRA := 152.0
+const LETRAS_POR_LINHA := 68.0
 ## Materiais que cabem na bolsa do alto.
 const BOLSA_MAX := 9
 
 var menu  # o menu.gd dono desta tela
 var fundo: ColorRect
 var janela: PanelContainer
+var topo: HBoxContainer
 var med_foto: TextureRect
 var med_fundo: TextureRect
 var med_3d: SubViewportContainer
@@ -70,8 +77,10 @@ var f_tipo: Label
 var f_niveis: HBoxContainer
 var f_elemento: VBoxContainer
 var f_rol: ScrollContainer
+var f_info: VBoxContainer
 var f_compara: Label
 var f_stats: GridContainer
+var f_recebe: HBoxContainer
 var f_custo: HBoxContainer
 var f_texto: RichTextLabel
 var f_aviso: Label
@@ -80,9 +89,16 @@ var f_fazer: Button
 var adeus: Button
 var dica: Label
 var compacta := false
+## Só há uma coisa a ver ou fazer aqui: a ficha dela ocupa a janela toda, sem a coluna dos quadros.
+var sozinha := false
+## Altura que a mais comprida das fichas desta tela pede (ver _medir_fichas).
+var _alto_ficha := 0.0
 ## A opção escolhida (um clique, ou o foco do teclado) e a que o mouse está olhando.
 var escolhida := {}
 var _olhando := {}
+## O tamanho da janela e o do palco dependem do conteúdo, e um mexe no outro: acertam no quadro seguinte, uma vez só.
+var _arrumar_janela := false
+var _arrumar_palco := false
 var _parou := 0.0
 ## Depois de fazer uma coisa a tela costuma reabrir: volta no mesmo item. [kind, nome, rolagem, quando (ms)]
 var _volta_em: Array = []
@@ -119,6 +135,7 @@ func _init(dono) -> void:
 	corpo.add_child(baixo)
 	col_opcoes = ScrollContainer.new()
 	col_opcoes.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col_opcoes.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE  # a largura não muda quando a barra aparece
 	col_opcoes.follow_focus = true
 	col_opcoes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col_opcoes.size_flags_stretch_ratio = 1.12
@@ -132,6 +149,9 @@ func _init(dono) -> void:
 	lista = Grade.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	folga.add_child(lista)
+	# a altura certa só se sabe depois que os textos quebram linha e os quadros se arrumam
+	for c in [topo, lista]:
+		c.minimum_size_changed.connect(func(): _arrumar_janela = true)
 	_montar_ficha(baixo)
 	var pe := HBoxContainer.new()
 	corpo.add_child(pe)
@@ -176,12 +196,13 @@ func _filete() -> TextureRect:
 
 
 func _montar_topo(corpo: VBoxContainer) -> void:
-	var topo := HBoxContainer.new()
+	topo = HBoxContainer.new()
 	topo.add_theme_constant_override("separation", 18)
 	corpo.add_child(topo)
 	# medalhão: retrato (arte ou busto 3D) por baixo da moldura de cobre, nome na plaquinha
 	var med := Control.new()
 	med.custom_minimum_size = Vector2(120, 127)
+	med.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	topo.add_child(med)
 	var mascara := ShaderMaterial.new()
@@ -316,14 +337,16 @@ func _montar_ficha(baixo: HBoxContainer) -> void:
 	# atributos e textos: rolam se um dia não couberem
 	f_rol = ScrollContainer.new()
 	f_rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	f_rol.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	f_rol.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(f_rol)
-	var info := VBoxContainer.new()
+	f_info = VBoxContainer.new()
+	var info := f_info
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 7)
 	f_rol.add_child(info)
-	info.minimum_size_changed.connect(_folgar_ficha.call_deferred.bind(info))
-	f_rol.resized.connect(_folgar_ficha.call_deferred.bind(info))
+	info.minimum_size_changed.connect(func(): _arrumar_palco = true)
+	f_rol.resized.connect(func(): _arrumar_palco = true)
 	f_compara = Label.new()
 	f_compara.add_theme_font_size_override("font_size", 14)
 	f_compara.add_theme_color_override("font_color", Tema.TEXTO_APAGADO.lightened(0.2))
@@ -333,6 +356,9 @@ func _montar_ficha(baixo: HBoxContainer) -> void:
 	f_stats.add_theme_constant_override("h_separation", 12)
 	f_stats.add_theme_constant_override("v_separation", 1)
 	info.add_child(f_stats)
+	f_recebe = HBoxContainer.new()
+	f_recebe.add_theme_constant_override("separation", 12)
+	info.add_child(f_recebe)
 	f_texto = RichTextLabel.new()
 	f_texto.bbcode_enabled = true
 	f_texto.fit_content = true
@@ -387,12 +413,12 @@ func _em(pai: Control, c: Control, r: Rect2) -> Control:
 	return c
 
 
-## cv = [kind do NPC, nome na placa]. Devolve o botão em que o cursor começa.
+## cv = [kind do NPC, nome na placa] ou, nas obras da vila, [kind, nome, figura do medalhão]. Devolve o botão em que o cursor começa.
 func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 	_esvaziar(lista)
 	_kind = String(cv[0])
 	med_nome.text = String(cv[1])
-	var foto := Tema.tex("retrato_" + _kind)
+	var foto := Quadro.imagem(String(cv[2])) if cv.size() > 2 else Tema.tex("retrato_" + _kind)
 	med_foto.texture = foto
 	med_foto.visible = foto != null
 	med_3d.visible = foto == null
@@ -414,6 +440,7 @@ func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 		if opt.has("ficha") or opt.has("forma") or _detalhe(opt) != "":
 			compacta = false
 	ficha.visible = not compacta
+	_alto_ficha = 0.0 if compacta else _medir_fichas(options)
 	_encher_bolsa(options)
 	adeus.visible = false
 	var grupo := ""
@@ -421,8 +448,8 @@ func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 	var voltar: Button = null
 	var lembra: bool = not _volta_em.is_empty() and _volta_em[0] == _kind and Time.get_ticks_msec() - int(_volta_em[3]) < 2500
 	for opt in options:
-		# na vitrine, a despedida não é um item: vai para o pé da tela
-		if not compacta and not opt.has("forma") and not (opt["action"] as Callable).is_valid() and bool(opt.get("enabled", true)):
+		# na vitrine, a despedida (ou o "Voltar") não é um item: vai para o pé da tela
+		if not compacta and not opt.has("forma") and bool(opt.get("enabled", true)) and (opt == menu._volta or not (opt["action"] as Callable).is_valid()):
 			adeus.text = nome_de(opt)
 			adeus.set_meta("opt", opt)
 			adeus.visible = true
@@ -434,12 +461,15 @@ func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 		var b := _botao(opt)
 		lista.add_child(b)
 		# o cursor começa no primeiro item à venda (mesmo num que ainda não dá para comprar, para ler o custo)
-		if primeiro == null or (primeiro.get_meta("forma", "") == "obra" and b.get_meta("forma", "") in ["quadro", "troca"]):
+		if primeiro == null or opt.has("foco") or (primeiro.get_meta("forma", "") == "obra" and b.get_meta("forma", "") in ["quadro", "troca"]):
 			primeiro = b
 		if lembra and nome_de(opt) == _volta_em[1]:
 			voltar = b
 	if voltar != null:
 		primeiro = voltar
+	sozinha = not compacta and lista.get_child_count() == 1
+	col_opcoes.visible = not sozinha
+	f_fazer.focus_mode = Control.FOCUS_ALL if sozinha else Control.FOCUS_NONE
 	_posicionar()
 	call_deferred("_posicionar")
 	col_opcoes.scroll_vertical = int(_volta_em[2]) if voltar != null else 0
@@ -449,7 +479,34 @@ func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 	if primeiro != null:
 		_escolher(primeiro.get_meta("opt"))
 	visible = true
+	if sozinha:
+		return f_fazer if f_fazer.visible and not f_fazer.disabled else adeus
 	return primeiro
+
+
+## Quanto pede, mais ou menos, a mais comprida das fichas, para a janela não mudar de tamanho ao passar de uma para outra.
+## Se a conta errar por pouco, o palco cede (_folgar_ficha); se errar por muito, a ficha rola.
+func _medir_fichas(options: Array) -> float:
+	var maior := 0.0
+	for opt in options:
+		var f: Dictionary = opt.get("ficha", {})
+		var alto: float = 27.0 * f.get("stats", []).size() + (26.0 if f.has("compara") else 0.0) + (30.0 if String(f.get("aviso", "")) != "" else 0.0)
+		for t in f.get("texto", []) + [["", f.get("nota", "")]]:
+			var letras := String(t[0]).length() + String(t[1]).length()
+			alto += 24.0 * ceilf(letras / LETRAS_POR_LINHA)
+		if _mostra_recebe(opt):
+			alto += 72.0
+		if not (opt.get("custo", {}) as Dictionary).is_empty():
+			alto += 90.0  # custo, botão e "Falta: ..."
+		elif bool(opt.get("enabled", true)):
+			alto += 60.0
+		maior = maxf(maior, alto)
+	return PALCO_ALTO + 40.0 + maxf(maior, 90.0)
+
+
+## Nas trocas os números do estoque já dizem o que entra: a fileira "Você recebe" fica para quem não os tem.
+static func _mostra_recebe(opt: Dictionary) -> bool:
+	return opt.has("recebe") and (String(opt.get("forma", "")) != "troca" or (opt.get("ficha", {}).get("stats", []) as Array).is_empty())
 
 
 ## O que o jogador tem do que se gasta nesta tela. Os quatro de base primeiro; dos outros, só o que ele carrega.
@@ -491,13 +548,18 @@ func _separar_fala(text: String) -> Array:
 
 
 func _posicionar() -> void:
-	Encaixe.encolher(menu, menu.raiz, Encaixe.quanto(MINIMO_COMPACTA if compacta else MINIMO, get_viewport_rect().size))
+	Encaixe.encolher(menu, menu.raiz, Encaixe.quanto(MINIMO if not compacta and not sozinha else MINIMO_COMPACTA, get_viewport_rect().size))
 	var tela: Vector2 = menu.raiz.size
 	var largura := minf(tela.x - 60.0, 1380.0)
 	var altura := minf(tela.y - 40.0, 860.0)
 	if compacta:
 		largura = minf(largura, 980.0)
-		altura = minf(altura, 270.0 + 62.0 * lista.get_child_count())
+		altura = minf(altura, topo.get_combined_minimum_size().y + lista.get_combined_minimum_size().y + SOBRA)
+	else:
+		# com poucos itens a janela é mais baixa, mas sempre cabe a maior das fichas
+		altura = minf(altura, topo.get_combined_minimum_size().y + SOBRA + maxf(0.0 if sozinha else lista.get_combined_minimum_size().y, _alto_ficha))
+		if sozinha:
+			largura = minf(largura, 860.0)
 	# por âncoras e margens: se o mínimo do conteúdo crescer por um instante (texto ainda sem largura),
 	# a janela volta ao tamanho certo quando ele assentar
 	var x := (tela.x - largura) / 2.0
@@ -542,6 +604,8 @@ func _botao(opt: Dictionary) -> Button:
 			b = Quadro.quadro(opt)
 		"troca":
 			b = Quadro.troca(opt)
+		"degrau":
+			b = Quadro.degrau(opt, nome_de(opt))
 		"obra":
 			var custo: Dictionary = opt.get("custo", {})
 			b = Quadro.obra(opt, nome_de(opt), _custos(custo, false) if not custo.is_empty() else null)
@@ -579,11 +643,18 @@ func _escolher(opt: Dictionary) -> void:
 func _fazer(opt: Dictionary) -> void:
 	if opt.is_empty() or not bool(opt.get("enabled", true)):
 		return
-	_volta_em = [_kind, nome_de(opt), col_opcoes.scroll_vertical, Time.get_ticks_msec()]
+	# quem sobe um nível segue para o próximo; o resto volta no mesmo item
+	_volta_em = [_kind, nome_de(opt), col_opcoes.scroll_vertical, Time.get_ticks_msec()] if String(opt.get("forma", "")) != "degrau" else []
 	menu._on_pick(opt)
 
 
 func _process(delta: float) -> void:
+	if visible and _arrumar_janela:
+		_arrumar_janela = false
+		_posicionar()
+	if visible and _arrumar_palco:
+		_arrumar_palco = false
+		_folgar_ficha()
 	# o mouse parou num quadro: a ficha mostra o item dele até o mouse sair
 	if _olhando.is_empty() or _parou < 0.0 or not is_visible_in_tree():
 		return
@@ -725,6 +796,16 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	f_stats.visible = f_stats.get_child_count() > 0
 	f_compara.text = tr("Comparado com o que você usa: %s") % tr(String(f.get("compara", "")))
 	f_compara.visible = f.has("compara")
+	_esvaziar(f_recebe)
+	var recebe: Dictionary = opt.get("recebe", {})
+	f_recebe.visible = _mostra_recebe(opt)
+	if f_recebe.visible:
+		var rot := Label.new()
+		rot.text = "Você recebe"
+		rot.add_theme_font_size_override("font_size", 17)
+		rot.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+		f_recebe.add_child(rot)
+		Quadro.monte(f_recebe, recebe, false)
 	_esvaziar(f_custo)
 	var custo: Dictionary = opt.get("custo", {})
 	if not custo.is_empty():
@@ -758,17 +839,26 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	(f_fazer.get_parent() as Control).visible = f_fazer.visible or not custo.is_empty()
 	var vis: Dictionary = f.get("visual", {})
 	f_previa.visible = not vis.is_empty()
-	f_figura.texture = Quadro.imagem(String(opt.get("imagem", opt.get("icone", ""))))
+	Quadro.pintar(f_figura, String(opt.get("imagem", opt.get("icone", ""))))
+	# os ícones pequenos (os pratos da fogueira) não esticam até borrar
+	var alto_figura := 0.8 if f_figura.texture == null or f_figura.texture.get_height() >= 100 else 0.62
+	f_figura.anchor_top = 0.5 - alto_figura / 2.0
+	f_figura.anchor_bottom = 0.5 + alto_figura / 2.0
 	f_figura.visible = vis.is_empty()
 	if not vis.is_empty():
+		if vis.has("vigia"):
+			f_previa.mostrar_vigia(int(vis["vigia"]))
+		elif vis.has("obras"):
+			f_previa.mostrar_obras(vis["obras"])
+		else:
+			f_previa.mostrar_personagem(vis)
 		f_previa.giro = 0.45
-		f_previa.mostrar_personagem(vis)
 
 
 ## Uma lendária de texto comprido passa da ficha: o palco cede a altura que falta, para ninguém precisar rolar.
-func _folgar_ficha(info: Control) -> void:
+func _folgar_ficha() -> void:
 	var tudo := f_palco.custom_minimum_size.y + f_rol.size.y
-	var palco := clampf(tudo - info.get_combined_minimum_size().y, PALCO_MINIMO, PALCO_ALTO)
+	var palco := clampf(tudo - f_info.get_combined_minimum_size().y, PALCO_MINIMO, PALCO_ALTO)
 	if not is_equal_approx(palco, f_palco.custom_minimum_size.y):
 		f_palco.custom_minimum_size.y = palco
 
@@ -833,6 +923,6 @@ func _linha_stat(s: Array, com_barra: bool) -> void:
 			dif.text = "igual"
 			dif.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 		else:
-			dif.text = "%s%s%s" % ["+" if d > 0.0 else "−", _num(absf(d)), sufixo]
+			dif.text = "%s%s%s" % ["+" if d > 0.0 else "−", _num(absf(d)), sufixo if not sufixo.begins_with(" /") else ""]
 			dif.add_theme_color_override("font_color", VERDE if melhor else VERMELHO)
 	f_stats.add_child(dif)

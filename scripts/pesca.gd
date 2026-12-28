@@ -238,9 +238,17 @@ func texto_prompt() -> String:
 
 func abrir_cozinha(who) -> void:
 	var ops: Array = []
+	var topo := {}  # o fim das barras: o maior valor entre os pratos
+	for k in ["cura", "tempo"]:
+		topo[k] = RECEITAS.values().map(func(r): return float(r[k])).max()
 	for id in RECEITAS:
 		var r: Dictionary = RECEITAS[id]
-		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "comida_" + id))
+		var o: Dictionary = main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "comida_" + id)
+		o.merge({"nome": r["nome"], "forma": "quadro", "estado": "%d s" % int(r["tempo"]), "verbo": "Cozinhar", "custo": r["custo"], "grupo": "Pratos",
+			"ficha": {"titulo": r["nome"], "tipo": "Vale para todo o grupo", "texto": [["Efeito", r["desc"]]],
+				"stats": [["Vida por segundo", float(r["cura"]), null, false, "", topo["cura"]], ["Duração", float(r["tempo"]), null, false, " s", topo["tempo"]]],
+				"nota": "Uma refeição nova substitui a anterior."}})
+		ops.append(o)
 	ops.append(main._opt("Fechar", true, Callable()))
 	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [Game.total("peixe"), Game.total("enguia")]
 	main.menu.open("Fogueira da Vila", txt, ops)

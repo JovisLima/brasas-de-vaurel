@@ -1,15 +1,20 @@
-## Fotografa o que se vende para os quadros da vitrine dos NPCs (scripts/conversa.gd): cada arma e cada peitoral sozinhos,
-## sem aro e com fundo transparente, do próprio modelo que o jogador veste. Grava assets/interface/vitrine/arma_<id>.png e
-## armadura_<id>.png. Precisa de tela:
+## Fotografa o que se vende e o que se melhora para os quadros da vitrine dos NPCs (scripts/conversa.gd): cada arma, cada
+## peitoral e cada nível dos vigias, do Sino e da muralha, sozinhos, sem aro e com fundo transparente, do próprio modelo do
+## jogo. Grava assets/interface/vitrine/arma_<id>.png, armadura_<id>.png, vigia_<n>.png, sino_<n>.png e muro_<n>.png.
+## Precisa de tela:
 ## xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/assar_vitrine.tscn -- <pasta> [gravar] [id...]
-## Sem "gravar" só deixa as fotos em <pasta>, para conferir. Sem ids, faz todas. Arma ou armadura nova: rodar com o id dela
-## (enquanto não tiver foto, a vitrine usa o ícone).
+## Sem "gravar" só deixa as fotos em <pasta>, para conferir. Sem ids, faz todas (as obras: vigia_1, sino_2, muro_3...).
+## Arma ou armadura nova: rodar com o id dela (enquanto não tiver foto, a vitrine usa o ícone).
 extends Node
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const Previa3D = preload("res://scripts/previa_3d.gd")
 const DESTINO := "res://assets/interface/vitrine/%s.png"
 const LADO := 224
+## Para onde fica virado cada um (graus): o vigia, de modo que a lança não passe na frente do rosto.
+const GIRO_VIGIA := 155.0
+const GIRO_OBRA := {"sino": -20.0, "muro": 150.0}
 const FOTO := 640
 ## Por arma, só o que foge do padrão: [giro na folha, giro em volta dela mesma, inclinação para a câmera, quanto engrossa].
 const PADRAO := [-45.0, 0.0, 12.0, 1.0]
@@ -37,14 +42,18 @@ func _ready() -> void:
 	so.erase("gravar")
 	for id in Game.WEAPONS:
 		if not Game.WEAPONS[id].get("oculta", false) and (so.is_empty() or id in so):
-			await _foto("arma_" + id, id, true, pasta, gravar)
+			await _foto("arma_" + id, id, "arma", pasta, gravar)
 	for id in Game.ARMORS:
 		if id != "nenhuma" and (so.is_empty() or id in so):
-			await _foto("armadura_" + id, id, false, pasta, gravar)
+			await _foto("armadura_" + id, id, "armadura", pasta, gravar)
+	for obra in ["vigia", "sino", "muro"]:
+		for n in [1, 2, 3]:
+			if so.is_empty() or "%s_%d" % [obra, n] in so:
+				await _foto("%s_%d" % [obra, n], str(n), obra, pasta, gravar)
 	get_tree().quit()
 
 
-func _foto(nome: String, id: String, arma: bool, pasta: String, gravar: bool) -> void:
+func _foto(nome: String, id: String, o_que: String, pasta: String, gravar: bool) -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(FOTO, FOTO)
 	vp.transparent_bg = true
@@ -66,8 +75,9 @@ func _foto(nome: String, id: String, arma: bool, pasta: String, gravar: bool) ->
 	cam.position = Vector3(0, 0, 6)
 	vp.add_child(cam)
 	# luz quente de frente e o contorno por trás: na arma, da cor do elemento dela
-	var el := Elementos.da_arma(id) if arma else ""
-	for l in [[Color(1.0, 0.9, 0.78), 1.9, Vector3(-35, -40, 0)], [Elementos.cor(el) if el != "" else Color(0.7, 0.8, 1.0), 1.2, Vector3(15, 145, 0)]]:
+	var el := Elementos.da_arma(id) if o_que == "arma" else ""
+	var frente := Color(1.0, 0.9, 0.78) if o_que in ["arma", "armadura"] else Color(1.0, 0.96, 0.9)
+	for l in [[frente, 1.9, Vector3(-35, -40, 0)], [Elementos.cor(el) if el != "" else Color(0.7, 0.8, 1.0), 1.2, Vector3(15, 145, 0)]]:
 		var sol := DirectionalLight3D.new()
 		sol.light_color = l[0]
 		sol.light_energy = l[1]
@@ -77,17 +87,23 @@ func _foto(nome: String, id: String, arma: bool, pasta: String, gravar: bool) ->
 	vp.add_child(folha)
 	var peca := Node3D.new()
 	folha.add_child(peca)
-	if arma:
+	if o_que == "arma":
 		var p: Array = POSES.get(id, PADRAO)
 		Equipamento.arma(peca, id)
-		for solto in peca.find_children("*", "CPUParticles3D", true, false) + peca.find_children("*", "OmniLight3D", true, false):
-			solto.free()
 		folha.basis = Basis(Vector3.BACK, deg_to_rad(p[0])) * Basis(Vector3.RIGHT, deg_to_rad(p[2])) * Basis(Vector3.UP, deg_to_rad(p[1]))
 		peca.scale = Vector3(p[3], 1.0, p[3])
-	else:
+	elif o_que == "armadura":
 		Equipamento.peca_do_kit(peca, id, "peitoral", 2.0, Vector3.ZERO)
 		folha.basis = Basis(Vector3.RIGHT, deg_to_rad(8.0)) * Basis(Vector3.UP, deg_to_rad(-20.0))
-	var cx := _caixa(peca, Transform3D.IDENTITY)
+	elif o_que == "vigia":
+		Previa3D.vigia(peca, int(id))
+		folha.basis = Basis(Vector3.RIGHT, deg_to_rad(6.0)) * Basis(Vector3.UP, deg_to_rad(GIRO_VIGIA))
+	else:
+		Previa3D.obra(peca, "vil_%s_n%s" % [o_que, id])
+		folha.basis = Basis(Vector3.RIGHT, deg_to_rad(10.0)) * Basis(Vector3.UP, deg_to_rad(GIRO_OBRA[o_que]))
+	for solto in peca.find_children("*", "CPUParticles3D", true, false) + peca.find_children("*", "OmniLight3D", true, false):
+		solto.free()  # fagulhas soltas estragam o corte rente
+	var cx := _caixa(peca, Transform3D.IDENTITY) if o_que != "vigia" else AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 2.4, 2.4))
 	var s := 2.0 / maxf(cx.size.x, maxf(cx.size.y, cx.size.z))
 	folha.scale = Vector3.ONE * s
 	folha.position = -(folha.basis * cx.get_center())
