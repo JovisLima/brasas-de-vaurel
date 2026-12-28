@@ -18,6 +18,8 @@ const CRAVA_PE := 0.04
 const RETA := 0.995
 const ROLA := 0.5
 const DESCE := 0.9
+## Se ainda assim ela não alcança (ele vira e avança com o outro pé no ar), o corpo espera por cima dela, até estes metros.
+const ESPERA := 1.4
 ## No passo próprio o quadril vai para cima da perna que segura: esta fração do caminho, até estes metros.
 const APOIA := 0.35
 const APOIA_MAX := 0.6
@@ -76,12 +78,15 @@ class Pe:
 var pes: Array[Pe] = []
 var _apoio := Vector3.ZERO
 var _desce := 0.0
+var _espera := Vector3.ZERO
 var _escala := 1.0
 ## Quanto o corpo está andando e virando (m/s no pé, que fica a `_raio` m do meio) e para onde ele olha.
 var _corre := 0.0
 var _raio := 1.4
 ## Quanto o pé no ar segue mais de perto o chão embaixo dele quando corre (por m/s).
 var _cola := 0.0
+## E quanto a mais (por segundo) quando está quase pousando.
+var _rente := 45.0
 ## A inclinação do corpo na ladeira (só quatro_patas.gd inclina).
 var _deita := Basis.IDENTITY
 var _assentado := false
@@ -216,6 +221,7 @@ func _andar(delta: float) -> void:
 		_novo = false
 		_apoio = Vector3.ZERO
 		_desce = 0.0
+		_espera = Vector3.ZERO
 		_assentado = false
 		for p in pes:
 			_por(p)
@@ -355,7 +361,8 @@ func _olhar_o_chao(p: Pe, delta: float) -> void:
 		p.normal = p.normal.lerp(Vector3.UP, 1.0 - exp(-10.0 * delta)).normalized()
 		return
 	var h := clampf(_piso(p.aqui), _pe.y - FUNDO, _pe.y + ALTO)
-	p.chao = lerpf(p.chao, h, 1.0 - exp(-(12.0 + _cola * p.corre) * delta)) if p.no_clipe or p.passo >= 0.0 else move_toward(p.chao, h, 6.0 * delta)
+	var perto := _rente * clampf(1.0 - p.alto / 0.7, 0.0, 1.0)
+	p.chao = lerpf(p.chao, h, 1.0 - exp(-(12.0 + _cola * p.corre + perto) * delta)) if p.no_clipe or p.passo >= 0.0 else move_toward(p.chao, h, 6.0 * delta)
 	var r := p.bola.distance_to(p.salto) * _escala * 0.4
 	var x := clampf(_piso(p.aqui + Vector3(r, 0, 0)) - h, -r, r) - clampf(_piso(p.aqui - Vector3(r, 0, 0)) - h, -r, r)
 	var z := clampf(_piso(p.aqui + Vector3(0, 0, r)) - h, -r, r) - clampf(_piso(p.aqui - Vector3(0, 0, r)) - h, -r, r)
@@ -391,6 +398,12 @@ func _assentar(delta: float, g: Transform3D) -> void:
 		falta = maxf(falta, _quanto_desce(p, g * p.pa.origin + desl, delta))
 	_desce = clampf(falta, _desce - 1.5 * delta, _desce + 5.0 * delta)
 	desl.y -= _desce
+	quer = Vector3.ZERO
+	for p in pes:
+		quer += _quanto_espera(p, g * p.pa.origin + desl)
+	quer = quer.limit_length(ESPERA)
+	_espera = _espera.move_toward(quer, (9.0 if quer.length_squared() > _espera.length_squared() else 2.5) * delta)
+	desl += _espera
 	postura = Transform3D(Basis.IDENTITY, g.basis.inverse() * desl * _peso)
 
 
@@ -419,6 +432,17 @@ func _quanto_desce(p: Pe, raiz: Vector3, delta: float) -> float:
 	var longe := Vector2(raiz.x - t.x, raiz.z - t.z).length_squared()
 	var f := clampf(raiz.y - t.y - sqrt(maxf(0.0, alcance * alcance - longe)), 0.0, DESCE)
 	return f * clampf(1.0 - p.alto / 0.6, 0.0, 1.0) if no_ar else f  # quem vem descendo já puxa o quadril
+
+
+## Quanto o corpo precisa voltar (m, no chão) para a perna do pé pousado, que já desceu o que podia, alcançar o lugar dele.
+func _quanto_espera(p: Pe, raiz: Vector3) -> Vector3:
+	if p.no_clipe or p.passo >= 0.0 or p.toda <= 0.0:
+		return Vector3.ZERO
+	var t := _tornozelo(p, _base(p))
+	var longe := Vector3(t.x - raiz.x, 0.0, t.z - raiz.z)
+	var alcance := p.toda * RETA
+	var sobra := longe.length() - sqrt(maxf(0.0, alcance * alcance - (raiz.y - t.y) * (raiz.y - t.y)))
+	return longe.normalized() * sobra if sobra > 0.0 else Vector3.ZERO
 
 
 ## O giro do pé no mundo: o do clipe, no rumo em que ele pisou, deitado no chão e com o calcanhar levantado.

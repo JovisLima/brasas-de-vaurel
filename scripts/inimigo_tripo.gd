@@ -65,11 +65,12 @@ const TIPOS := {
 		"ritmo": 3.0, "olhos": 3, "forca_olhos": 2.6, "contraluz": 0.14, "pesado": true,
 		"brasa": Vector3(0.0, 0.68, -0.2), "brasa_pintada": true, "brasa_osso": "peito", "luz_furia": Vector3(0.0, 0.6, 0.05), "luz_osso": "peito", "cor_furia": Color(1.0, 0.42, 0.14), "furia_forca": 0.7,
 		"pes": [Vector3(0.172, 0.0, 0.085), Vector3(0.145, 0.0, -0.09)]},
-	# colossos bípedes: mesmo corpo do Bruto, mais lento, com a brasa (ponto fraco) nas costas
-	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.343, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
-		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
-		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
-		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
+	# Arauto de Ferrugem: a armadura vazia com um sino no lugar do peito e o leque de trombetas acesas. Corpo e clipes de
+	# tools/blender/chefes (corpo_arauto.py, rig_arauto.py) e golpes_arauto.py; a brasa se vê pela grade da fornalha das costas
+	"arauto": {"arquivo": "col_arauto", "marcha": Vector2(0.173, 0.0), "altura": 1.8, "alt_arq": 0.982, "modo": 0,
+		"ritmo": 3.0, "olhos": 1, "forca_olhos": 2.4, "contraluz": 0.14, "pesado": true, "corrente": true,
+		"brasa": Vector3(0.0, 0.6, -0.175), "brasa_pintada": true, "brasa_osso": "peito", "luz_furia": Vector3(0.0, 0.62, 0.12), "luz_osso": "peito", "cor_furia": Color(1.0, 0.46, 0.14), "furia_forca": 0.7,
+		"pes": [Vector3(0.205, 0.0, 0.075), Vector3(0.14, 0.0, -0.085)]},
 	# Mãe-Lodo: a fera do charco, de quatro patas, com a coroa de raízes e as crias nas bolsas de seiva do lombo. Corpo e clipes de
 	# tools/blender/chefes (corpo_mae_lodo.py, rig_mae_lodo.py) e golpes_mae_lodo.py. "quatro": a bola e o calcanhar da pata da
 	# frente e da de trás, lado "d", em descanso; "anda_com": ossos que ficam com a passada nos golpes curtos (golpe_por_cima.gd);

@@ -15,15 +15,17 @@ const Golpes = preload("res://scripts/golpes_colossos.gd")
 const Util = preload("res://scripts/util.gd")
 const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
 ## Quanto dura a tomada da morte de cada um (s); os outros, 7,6.
-const QUEDA := {"tecelao": 9.4, "eco": 14.2}
+const QUEDA := {"tecelao": 9.4, "eco": 14.2, "arauto": 10.6}
 ## Quantas vezes mais longe e mais alto a câmera fica para quem é maior que o Carapaçu.
-const PORTE := {"eco": 1.32}
+const PORTE := {"eco": 1.32, "mae_lodo": 1.35, "arauto": 1.3}
 ## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus, hora do dia], em trilha aberta
 ## do bioma dele. Sem a hora, ou com "hora=" no comando, vale a do comando.
 const LUGARES := {
 	"carapacu": [-143.0, -411.0, -22.0],  # Geleira, com o navio preso no gelo ao fundo
 	"tecelao": [-379.2, 171.4, -100.0],  # Campo de Cinzas, de cara para o sol; em -395,168.6,80 o vulcão fica ao fundo, contra a luz
 	"eco": [132.7, 448.7, -75.0, 0.35],  # Cânion Ecoante, entre os paredões; de manhã, porque no fim da tarde tudo ali fica da cor dele
+	"mae_lodo": [426.7, -162.9, -90.0, 0.35],  # Charco dos Sinos Afogados, no tablado à beira do lago
+	"arauto": [205.0, -199.0, 250.0, 0.35],  # Ruína do Sino Velho, na trilha entre as colunas; em 193.5,-158.2,-4 há neve ao fundo
 }
 ## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
 const PERTO := {
@@ -42,13 +44,25 @@ const PERTO := {
 		["perto_arco", false, [12.0, -7.0, 8.5, -1.0, 0.0, 11.0, 40.0], [9.5, 4.5, 15.0, -1.0, 0.0, 11.6, 38.0], 3.4],
 		["perto_costas", true, [16.0, -3.0, 4.0, 2.0, 0.0, 7.0, 46.0], [13.5, 5.0, 8.5, 1.5, 0.0, 8.4, 42.0], 3.4],
 	],
+	"mae_lodo": [
+		["perto_cara", false, [17.0, 6.5, 2.4, 4.6, 0.6, 5.2, 42.0], [14.5, -2.5, 4.8, 4.8, 0.0, 5.8, 38.0], 3.4],
+		["perto_bolsas", false, [7.0, 13.0, 8.5, -0.8, 0.0, 7.4, 42.0], [-3.0, 11.0, 13.0, -1.2, 0.0, 7.4, 40.0], 3.4],
+		["perto_costas", true, [17.0, -4.5, 3.6, 2.5, 0.0, 5.6, 46.0], [15.0, 5.0, 8.5, 1.5, 0.0, 6.4, 42.0], 3.4],
+	],
+	"arauto": [
+		["perto_cara", false, [11.0, 5.0, 4.6, 0.6, 0.0, 9.0, 42.0], [9.4, -2.2, 9.4, 0.4, 0.0, 9.9, 40.0], 3.4],
+		["perto_sino", false, [10.0, -6.0, 6.4, 0.4, 0.0, 6.6, 42.0], [11.0, 3.6, 3.2, 0.6, 1.0, 5.0, 44.0], 3.4],
+		["perto_costas", true, [15.5, -4.5, 4.0, 1.5, 0.0, 7.2, 46.0], [13.0, 5.0, 9.0, 1.0, 0.0, 8.8, 44.0], 3.4],
+	],
 }
 ## A que distância fica o jogador em cada golpe (m, fora o passo do chefe). Os outros: 4.
-const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0, "fissura": 7.0, "palmas": 8.0, "pedregulho": 11.0, "rugido": 9.0}
+const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0, "fissura": 7.0, "palmas": 8.0, "pedregulho": 11.0, "rugido": 9.0,
+	"barrigada": 6.5, "cuspe": 10.0, "geiser": 8.0, "onda": 11.0, "dobre": 9.0, "pregao": 11.0, "sinos": 9.0}
 ## Quanto a câmera olha para a frente dele (m), nos golpes que caem longe: cabem ele e o lugar da queda. Os outros: 0.
-const ADIANTE := {"pedregulho": 5.0}
+const ADIANTE := {"pedregulho": 5.0, "cuspe": 4.0, "geiser": 3.0, "onda": 4.5, "pregao": 5.0, "sinos": 3.5}
 ## Quanto a tomada segue depois da pancada (s). Os outros: 1,7.
-const SOBRA := {"pedregulho": 2.6, "rugido": 2.4, "soco": 2.1}
+const SOBRA := {"pedregulho": 2.6, "rugido": 2.4, "soco": 2.1, "barrigada": 2.8, "cuspe": 2.8, "geiser": 3.2, "onda": 2.4, "dividir": 2.2,
+	"dobre": 3.6, "pregao": 2.0, "sinos": 2.8}
 
 var main
 var p

@@ -12,7 +12,7 @@ var _voo: Array[int] = []  # quantos no ar nos últimos quadros
 
 func _init() -> void:
 	tipo = "eco"
-	assenta = 1.7  # um pé de cada vez
+	assenta = 2.0  # um pé de cada vez
 
 
 func _olhar(sk: Skeleton3D) -> void:

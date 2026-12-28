@@ -108,6 +108,14 @@ O som dele se vê: o pó do chão para em figuras de sino (Chladni), mais agudas
 | `toll` | nenhum | anda; sacode o sino no alto | argolas tortas, fora do compasso, e figura rachada no chão: controles invertidos |
 | `sinos` (fase 2) | roda 2,4 m por jogador | planta; aponta para cima e baixa a maça | um sino enferrujado despenca em cada um, toca uma vez e abre em cacos |
 
+Corpo (28/12/2026): armadura vazia no estilo dos mascotes novos. O peito é um sino rachado com um badalo solto dentro, a cabeça é
+um elmo de boca aberta, nas costas vai uma fornalha acesa (o ponto fraco) e dela sai um leque de cinco trombetas em brasa. A mão
+direita leva a maça de sino, que corre pela corrente no golpe giratório. Ferro e bronze são rígidos: os braços e as pernas giram em
+bolas de ferro dentro de aros de bronze; só balançam o badalo, os sininhos, as placas da saia e a capa de farrapos. No pregão e na
+fúria as cinco trombetas respondem ao sino da mão, cada uma com a sua argola de pó. Na morte ele cai de joelhos, tenta erguer a maça,
+o sino bate no chão desafinado, a fornalha apaga num suspiro de fumaça pelas trombetas e a armadura vazia cai peça por peça, cada uma
+no seu tempo e com o seu som; o sino do peito dobra por último em cima do monte.
+
 ## Mãe-Lodo (lodo, raiz e bolha)
 
 | Golpe | Aviso | Corpo | Efeito principal |
@@ -155,7 +163,7 @@ corpo vira a matéria de que ele é feito.
 | Sentinela | abre o próprio peito e o templo se ergue em volta | o sino do peito aberto não para de zumbir | a última badalada, e a estátua vira ruína | |
 | Carapaçu | as pedras voltam para a torre e o inverno sai dela | a torre despeja frio, que escorre pelo casco e gela o chão | o próprio inverno o congela, e ele estilhaça | `concha`: a torre larga as ameias e o frio desce até o chão |
 | Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das garras queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |
-| Arauto | o sino da mão contra o do peito, até soltar lasca | as juntas cospem faísca e a ferrugem escorre | a ferrugem toma tudo e a armadura vazia cai aos pedaços | `afinado`: o som sai redondo e as letras acendem inteiras no chão |
+| Arauto | o sino da mão contra o do peito, até soltar lasca; as cinco trombetas respondem e cospem labareda | as juntas cospem faísca, a ferrugem escorre e as trombetas engasgam brasa | a fornalha apaga, a ferrugem toma tudo e a armadura vazia cai peça por peça | `afinado`: o som sai redondo e as letras acendem inteiras no chão |
 | Mãe-Lodo | o chão inteiro ferve com ela e estoura de dentro para fora | o lodo escorre dos braços e borbulha onde ela pisa | perde a forma e volta a ser poça | `seca`: vapor e cascas de barro |
 | O Silêncio | (`ato`) desaba em tinta e se ergue de novo | pinceladas sobem em volta do manto | o sino volta a soar, e cada toque arranca um pedaço dele | `toque` e `rompe`: o sino reforjado arranca tiras do véu; os Sinos Mudos se partem (`anchor.gd`) |
 

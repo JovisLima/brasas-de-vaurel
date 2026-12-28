@@ -433,9 +433,10 @@ SOLTA_ECO = {"arco_c": 99, "agulha_e1": 101, "arco_e": 103, "agulha_d1": 104, "a
 FOLGA_ECO = {"peito": 0.80, "coluna": 0.62, "quadril": 0.70, "perna_d_a": 0.76, "perna_e_a": 0.76, "perna_d_b": 0.80, "perna_e_b": 0.80, "braco_d_a": 0.76, "braco_e_a": 0.76, "ombreira_d": 0.80, "ombreira_e": 0.80}
 
 
-def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO):
-    """As pedras caem de verdade: cada uma é um corpo rígido (Bullet, em metros), parado na pose do clipe até o quadro em que se
-    solta. O resultado volta para o clipe como posição e giro de cada osso."""
+def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO, metros=M_ECO, juntos={"cabeca": ("queixo",)}, materia=(1200.0, 0.85, 0.02, 0.55)):
+    """As peças caem de verdade: cada uma é um corpo rígido (Bullet, em metros), parado na pose do clipe até o quadro em que se
+    solta. O resultado volta para o clipe como posição e giro de cada osso. juntos: {osso: os que caem presos nele}; materia: peso
+    por m³, atrito, quanto quica e quanto o giro freia. Escreve onde e quando cada uma chega ao chão (as listas CAI do visual)."""
     import numpy as np
     malha = next(o for o in arm.children if o.type == 'MESH')
     dono = np.array([max(v.groups, key=lambda g: g.weight).group for v in malha.data.vertices])
@@ -460,7 +461,7 @@ def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO):
         o.select_set(False)
         o.rigid_body.collision_shape = 'CONVEX_HULL' if tipo == 'ACTIVE' else 'BOX'
         o.rigid_body.use_margin, o.rigid_body.collision_margin = True, 0.02
-        o.rigid_body.friction, o.rigid_body.restitution = 0.85, 0.02
+        o.rigid_body.friction, o.rigid_body.restitution = materia[1:3]
         return o
     chao = bpy.data.meshes.new("chao")
     chao.from_pydata([(x, y, z) for x in (-60, 60) for y in (-60, 60) for z in (-2, 2)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
@@ -468,21 +469,21 @@ def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO):
     feitos[0].location.z = -2.0
     pedras, FK = {}, [esq.fk(po) for po in poses]
     for n, quando in solta.items():
-        com = [n] + (["queixo"] if n == "cabeca" else [])
+        com = [n, *juntos.get(n, ())]
         p = co[np.isin(dono, [nomes.index(c) for c in com])]
         meio = (p.min(0) + p.max(0)) / 2
         me = bpy.data.meshes.new(n)
-        me.from_pydata([tuple(v) for v in (p - meio) * folga.get(n, 0.86) * M_ECO], [], [])
+        me.from_pydata([tuple(v) for v in (p - meio) * folga.get(n, 0.86) * metros], [], [])
         o = corpo(n, me, 'ACTIVE')
-        vol = float(np.prod(p.max(0) - p.min(0))) * M_ECO ** 3
-        o.rigid_body.mass = max(200.0, 1200.0 * vol)
-        o.rigid_body.linear_damping, o.rigid_body.angular_damping = 0.05, 0.55  # pedra bruta não rola como bola
+        vol = float(np.prod(p.max(0) - p.min(0))) * metros ** 3
+        o.rigid_body.mass = max(200.0, materia[0] * vol)
+        o.rigid_body.linear_damping, o.rigid_body.angular_damping = 0.05, materia[3]  # pedra bruta não rola como bola
         o.rigid_body.kinematic = True
         for f in range(0, quando + 1):
             if f < 80 and f % 8:
                 continue
             M = FK[f][n] @ esq.rep[n].inverted() @ Matrix.Translation(meio)
-            o.location, o.rotation_quaternion = M.translation * M_ECO, M.to_quaternion()
+            o.location, o.rotation_quaternion = M.translation * metros, M.to_quaternion()
             o.keyframe_insert("location", frame=f)
             o.keyframe_insert("rotation_quaternion", frame=f)
         o.rigid_body.keyframe_insert("kinematic", frame=quando - 1)
@@ -490,7 +491,7 @@ def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO):
         o.rigid_body.keyframe_insert("kinematic", frame=quando)
         pedras[n] = (o, Vector(meio), quando, com)
         feitos.append(o)
-    andou = 0.0
+    rastro = {n: [] for n in solta}
     for f in range(len(poses)):
         cena.frame_set(f)
         dg = bpy.context.evaluated_depsgraph_get()
@@ -499,16 +500,23 @@ def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO):
         for n, (o, meio, quando, com) in pedras.items():
             if f > quando:
                 w = o.evaluated_get(dg).matrix_world
-                D = Matrix.Translation(w.translation / M_ECO) @ w.to_quaternion().to_matrix().to_4x4() @ Matrix.Translation(-meio)
+                D = Matrix.Translation(w.translation / metros) @ w.to_quaternion().to_matrix().to_4x4() @ Matrix.Translation(-meio)
                 cai[n] = D @ esq.rep[n]
-                if n == "cabeca":  # a boca fica como estava
-                    cai["queixo"] = cai[n] @ FK[quando][n].inverted() @ FK[quando]["queixo"]
+                for j in com[1:]:  # a boca, a maça na mão: ficam como estavam
+                    cai[j] = cai[n] @ FK[quando][n].inverted() @ FK[quando][j]
+                rastro[n].append((f, *w.translation))
         for n in esq.ordem:
             pai = M[esq.pai[n]] if esq.pai[n] else Matrix()
             if n in cai:
                 L = esq.loc[n].inverted() @ pai.inverted() @ cai[n]
                 poses[f][n] = [L.to_quaternion(), L.translation.copy()]
             M[n] = esq.matriz(poses[f], n, M)
+    for n, p in rastro.items():     # chegou ao chão: a queda para de repente
+        vz = [(b[3] - a[3]) * 30 for a, b in zip(p, p[1:])]
+        k = next((i for i in range(1, len(vz)) if vz[i - 1] < -2.0 and vz[i] > vz[i - 1] * 0.45), None)
+        if k is not None:
+            tam = max(pedras[n][0].dimensions)
+            print("CAI %-12s quadro %d  frente %.1f  lado %.1f  tamanho %.1f  a %.0f m/s" % (n, p[k + 1][0], -p[k + 1][2], -p[k + 1][1], tam, -vz[k - 1]))
     for o in feitos:
         bpy.data.objects.remove(o)
     bpy.ops.rigidbody.world_remove()

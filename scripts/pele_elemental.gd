@@ -218,7 +218,7 @@ const CORPOS := {
 	"mae_lodo": {"claro": 0.085, "tam": 1.0, "volta": 0.32},
 	"eco": {"claro": 0.3, "tam": 0.8, "volta": 0.36, "teto": 0.97, "nitido": 1.0, "olho_brando": 0.8},
 	"sentinela": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
-	"arauto": {"claro": 0.13, "tam": 0.85, "volta": 0.27},
+	"arauto": {"claro": 0.15, "tam": 0.72, "volta": 0.3, "teto": 0.97, "nitido": 1.0, "olho_brando": 0.8},
 }
 
 static var _corpos := {}

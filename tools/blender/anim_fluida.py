@@ -472,6 +472,8 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
     if hasattr(esq, "acabar"):  # o que segue o corpo pronto (o monte do ombro do Eco atrás do braço)
         for po in poses:
             esq.acabar(po)
+    if hasattr(esq, "soltar"):  # o que precisa do clipe inteiro: o que pende e o braço atrás da maça (Arauto)
+        esq.soltar(poses, laco)
     if fim:
         fim(poses)
     return escrever_clipe(arm, nome, poses)

@@ -286,19 +286,6 @@ marcar(corpo, osso, valor)
 
 
 # --- a pintura: olhos e veias de seiva, ponto a ponto da textura ----------------------------------------------------
-def onde_fica(o, lado_px):
-    """Para cada ponto da textura, o lugar dele no corpo (-9 fora das peças)."""
-    m = bpy.data.materials.new("lugar"); m.use_nodes = True
-    img = bpy.data.images.new("lugar", lado_px, lado_px, alpha=False, float_buffer=True); img.colorspace_settings.name = "Non-Color"
-    img.pixels.foreach_set(np.full(lado_px * lado_px * 4, -9, np.float32))
-    n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; m.node_tree.nodes.active = n
-    o.data.materials.clear(); o.data.materials.append(m)
-    cena.render.engine = "CYCLES"; cena.cycles.device = "CPU"; cena.cycles.samples = 1
-    so(o); bpy.ops.object.bake(type="POSITION", use_clear=False, margin=3)
-    px = np.empty(lado_px * lado_px * 4, np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img)
-    return px.reshape(lado_px, lado_px, 4)[:, :, :3]
-
-
 def nuvem(q, escala, semente):
     """Ruído macio em 3D feito com senos: rápido o bastante para milhões de pontos."""
     r = np.random.default_rng(semente); s = np.zeros(len(q), np.float32)

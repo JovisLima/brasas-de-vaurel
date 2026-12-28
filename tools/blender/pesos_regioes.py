@@ -649,3 +649,36 @@ def fechar_furos(malha, ate=10):
     bm.free()
     malha.data.update()
     print("FUROS fechados %d (%d faces)" % (len(furos), feitas))
+
+
+# ---------------------------------------------------------------- corpos que saem prontos da oficina (chefes/corpo_*.py)
+
+def pontos_da_malha(m):
+    co = np.empty(len(m.data.vertices) * 3, np.float32)
+    m.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3).astype(float)
+
+
+def marca_das_pecas(m, quantas):
+    """(número da peça, valor) de cada ponto, da segunda UV."""
+    n = len(m.data.loops)
+    uv, de = np.empty(n * 2, np.float32), np.empty(n, np.int32)
+    m.data.uv_layers[1].data.foreach_get("uv", uv)
+    m.data.loops.foreach_get("vertex_index", de)
+    uv = uv.reshape(-1, 2)
+    peca, valor = np.zeros(len(m.data.vertices), int), np.zeros(len(m.data.vertices))
+    peca[de], valor[de] = np.clip((uv[:, 0] * 64).astype(int), 0, quantas - 1), np.clip(uv[:, 1], 0, 1)
+    return peca, valor
+
+
+def por_pesos(m, ossos, W):
+    """Grava os pesos W (pontos x ossos), no máximo quatro ossos por ponto."""
+    corte = np.sort(W, 1)[:, -4][:, None]
+    W = np.where(W >= np.maximum(corte, 1e-3), W, 0)
+    W /= W.sum(1, keepdims=True)
+    m.vertex_groups.clear()
+    for i, o in enumerate(ossos):
+        vg = m.vertex_groups.new(name=o)
+        for j in np.nonzero(W[:, i])[0]:
+            vg.add([int(j)], float(W[j, i]), 'REPLACE')
+    return {o: int((W.argmax(1) == i).sum()) for i, o in enumerate(ossos)}
