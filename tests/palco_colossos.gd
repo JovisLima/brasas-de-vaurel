@@ -492,4 +492,8 @@ func _rodar(pedidos: Array) -> void:
 			print("PALCO %s acertou=%.0f" % [nome, quem.levou])
 	_corta_som("")
 	print("PALCO FIM")
+	# com tela, a Godot trava ao fechar se ainda há material compilando em segundo plano: 4 s de relógio de verdade
+	var fim := Time.get_ticks_msec() + (0 if DisplayServer.get_name() == "headless" else 4000)
+	while Time.get_ticks_msec() < fim:
+		await get_tree().process_frame
 	get_tree().quit()
