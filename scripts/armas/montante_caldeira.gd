@@ -203,13 +203,14 @@ static func _crosta(raiz: Node, pos: Vector3, rumo: Vector3, crava: Vector3, pal
 		var atras := minf(0.0, raio * cos(arco))
 		meio = Vector2((raio - atras) * 0.5, raio * sin(minf(arco, PI * 0.5)))
 		adiante = (raio + atras) * 0.5
-	var folga := meio + Vector2.ONE * 0.6
+	var rude := 0.5 if largo > 0.0 else 0.75
+	var folga := meio + Vector2.ONE * (0.61 + 0.675 * rude)  # até onde a fuligem e o tremor da beira chegam: com menos, o quadro a corta reta
 	var giro := -M._angulo(rumo)
 	var centro := pos + rumo * adiante
 	var l := (crava - centro).rotated(CIMA, -giro)
 	var m := M._mat("crosta", pal, {"brilho": op.get("brilho", 0.55)})
 	var dados := {"desenho": M._tex("vfx_cratera"), "cor_a": BASALTO["cor_a"], "cor_b": BASALTO["cor_b"], "meio": folga, "crava": Vector2(l.x, l.z),
-			"giro": randf() * TAU, "leque": Vector3(-adiante, raio, arco), "faixa": meio if largo > 0.0 else Vector2.ZERO, "rude": 0.5 if largo > 0.0 else 0.75,
+			"giro": randf() * TAU, "leque": Vector3(-adiante, raio, arco), "faixa": meio if largo > 0.0 else Vector2.ZERO, "rude": rude,
 			"segue": 1.0 if M._segue(raiz, pos) else 0.0}
 	for k in ["roda", "abre", "vida", "some", "esfria", "alfa", "abertura", "viva"]:
 		if op.has(k):

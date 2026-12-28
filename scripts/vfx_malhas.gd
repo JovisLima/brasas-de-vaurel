@@ -1195,12 +1195,20 @@ static func impacto(raiz: Node, pos: Vector3, raio: float, pal: Dictionary, op: 
 
 # ---------------------------------------------------------------- ajudantes
 
+## A areia de chao.gdshader.
+const AREIA := Color(0.91, 0.8, 0.58)
+
+
 ## Cor do chão naquele ponto (main.cor_do_chao), para as placas, a poeira e a terra grudada combinarem com o bioma.
 static func cor_chao(raiz: Node, pos: Vector3) -> Color:
 	var t := Efeitos._terreno(raiz)
 	# nas Arenas e na Fenda, 150 m abaixo do mapa, o chão é laje: a cor do bioma que está em cima não vale
 	if t != null and t.has_method("cor_do_chao") and absf(pos.y - float(t.altura(pos))) < 60.0:
-		return t.cor_do_chao(pos)
+		var cor: Color = t.cor_do_chao(pos)
+		# na praia o chão é pintado de areia por cima da cor do bioma (chao.gdshader); sem isto, a laje quebrada na areia saía verde
+		if t.relevo != null and t.relevo.has_method("areia"):
+			cor = cor.lerp(AREIA, smoothstep(0.0, 0.6, float(t.relevo.areia(pos))))
+		return cor
 	return Color(0.42, 0.4, 0.34)
 
 
@@ -1391,10 +1399,11 @@ static func _tex(nome: String, mip: bool = true) -> Texture2D:
 	return _cache[k]
 
 
-## Grade plana de -1 a 1 (UV 0–1), com gomos de ~1,5 m para acompanhar o relevo.
+## Grade plana de -1 a 1 (UV 0–1). O relevo dobra a cada 2 m: com gomos de mais de ~0,6 m, o desenho afunda nas dobras e aparece
+## furado. De quatro em quatro gomos, para tamanhos vizinhos dividirem a mesma malha.
 static func _grade(meio: Vector2) -> Mesh:
-	var nx := clampi(int(ceilf(meio.x * 1.4)), 2, 28)
-	var nz := clampi(int(ceilf(meio.y * 1.4)), 2, 28)
+	var nx := clampi(ceili(meio.x * 2.0 / 0.55 / 4.0) * 4, 4, 64)
+	var nz := clampi(ceili(meio.y * 2.0 / 0.55 / 4.0) * 4, 4, 64)
 	var k := "g|%d|%d" % [nx, nz]
 	if not _cache.has(k):
 		var p := PlaneMesh.new()

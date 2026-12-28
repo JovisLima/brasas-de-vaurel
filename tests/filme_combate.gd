@@ -2,16 +2,17 @@
 ## teste fotografa (ou filma) o corpo, o efeito, o impacto e o contorno de luz juntos. Precisa de tela ou xvfb.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1280x720 res://tests/filme_combate.tscn -- <pasta> [dia|noite] [hora=0.4] [zoom=0.65] [lugar=x,z] [rumo=70] \
-##     [olhar=2] [qualidade=alta] [inimigos=4] [perto=2.5] [soltos=1] [fica=2.1] [oficio=fundidor] [depois=0.05,0.16] \
+##     [olhar=2] [qualidade=alta] [inimigos=4] [perto=2.5] [fila=1.9] [soltos=1] [fica=2.1] [oficio=fundidor] [depois=0.05,0.16] \
 ##     <arma>:<acao>[,<acao>...] ...
 ## `hora` vai de 0 (amanhecer) a 1 (entardecer); `rumo` é para onde ele bate, em graus (0 = de costas para a câmera, 90 =
-## para a direita); `soltos` deixa os inimigos serem empurrados e puxados; `fica` são os segundos filmados depois de uma
-## habilidade. As opções valem para os golpes escritos depois delas, então uma corrida só faz dia e noite (o mapa leva
-## um minuto para carregar). `hud=1` mostra a tela e `aliados=2` põe mais jogadores em volta. `acao`: combo, pesado,
-## carregado, arma_especial, arma_suprema, skill, skill2, acorde ou, com oficio=bardo, a sequência ("cce"); sem arma
-## (":skill,skill2") ele usa a que tem na mão. Cada golpe vira uma foto por instante de `depois` (segundos a partir do
-## acerto). Com `--write-movie <saida>.avi` antes da cena ele filma, com som e sem música: o registro diz de que quadro a
-## que quadro vai cada golpe, e o resto do filme é para cortar. Não grava nada na conta do jogador.
+## para a direita); `fila` põe os inimigos um atrás do outro, a tantos metros (0 = em leque); `soltos` deixa os inimigos
+## serem empurrados e puxados; `fica` são os segundos filmados depois de uma habilidade. As opções valem para os golpes
+## escritos depois delas, então uma corrida só faz dia e noite (o mapa leva um minuto para carregar). `hud=1` mostra a tela
+## e `aliados=2` põe mais jogadores em volta. `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2,
+## acorde ou, com oficio=bardo, a sequência ("cce"); sem arma (":skill,skill2") ele usa a que tem na mão. Cada golpe vira
+## uma foto por instante de `depois` (segundos a partir do acerto). Com `--write-movie <saida>.avi` antes da cena ele filma,
+## com som e sem música: o registro diz de que quadro a que quadro vai cada golpe, e o resto do filme é para cortar. Não
+## grava nada na conta do jogador.
 extends Node
 
 const Combos = preload("res://scripts/combos.gd")
@@ -28,6 +29,7 @@ var lugar := Vector3(-75, 0, 90)  # campo aberto e plano, sem árvore por perto
 var rumo := 0.0
 var quantos := 4
 var perto := 2.5  # a quantos metros dele os inimigos ficam (punho: 1.5)
+var fila := 0.0
 var soltos := false
 var fica := 2.1
 var oficio := "fundidor"
@@ -92,6 +94,8 @@ func _opcao(a: String) -> bool:
 			quantos = int(v)
 		"perto":
 			perto = float(v)
+		"fila":
+			fila = float(v)
 		"soltos":
 			soltos = v == "1"
 		"fica":
@@ -165,6 +169,9 @@ func _inimigos(centro: Vector3) -> void:
 	for i in quantos:
 		var a := rumo + (i - (quantos - 1) * 0.5) * 0.62
 		var q := centro + Vector3(sin(a), 0, -cos(a)) * (perto + 0.35 * (i % 2))
+		if fila > 0.0:
+			var frente := Vector3(sin(rumo), 0, -cos(rumo))
+			q = centro + frente * (perto + fila * i) + frente.cross(Vector3.UP) * (0.35 if i % 2 == 0 else -0.35)
 		q.y = main.altura(q)
 		var e = main._make_enemy(["enfumado", "bruto"][1 if i == quantos / 2 and quantos > 2 else 0], q)
 		e.set_physics_process(false)
