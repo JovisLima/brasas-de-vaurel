@@ -24,6 +24,11 @@ const H := AdornosCabelo.MAPA_H
 const ABRE := 1.0
 ## Partes da peça mais longe da pele que isto (a ponta do chifre, a pena) não apertam o cabelo (m).
 const APERTA_ATE := 0.030
+## Peças com partes em pé acima da faixa, que passam por cima do cabelo em vez de apertá-lo (a marca "deita" na malha):
+## "junto", as pontas de uma chapa só, que se inclinam como um todo; "solto", cada pena e cada galhinho por si. E a partir de
+## que altura acima do apoio elas não apertam mais o cabelo (m).
+const DEITAM := {"cabeca_01": "junto", "cabeca_04": "solto", "cabeca_05": "solto"}
+const EM_PE := {"junto": 0.0015, "solto": 0.008}
 ## Barbas que passam do queixo e podem cair no peitoral: a altura onde elas começam a dobrar para a frente (m, no corpo),
 ## quanto a ponta anda na forma "peito", o máximo que uma armadura pode pedir e quanto a frente fica acima do peitoral.
 const PENDEM := ["barba_02", "barba_05"]
@@ -85,7 +90,7 @@ func _peca(corpo: String, id: String, arq: String, d: Dictionary, para_corpo: Tr
 	var leve := arq.trim_suffix(".bin") + "_leve.bin"
 	var dados := {}
 	if Array(Adornos.SOBRE_O_CABELO).any(func(c): return id.begins_with(c)):
-		dados = _encaixe(cheia, para_corpo, raio)
+		dados = _encaixe(cheia, para_corpo, raio, DEITAM.get(id, ""))
 	elif id in PENDEM:
 		dados = {"peito": _peitorais(corpo, cheia, para_corpo)}
 	var tris := _malha(cheia, "%s__%s" % [corpo, id], dados, para_corpo)
@@ -476,7 +481,7 @@ func _do_raio(raio: PackedFloat32Array, p: Vector3) -> float:
 
 ## O que o jogo precisa saber de uma peça que dá a volta na cabeça (metadados da malha, adornos_cabelo.gd). Vazio para as
 ## que ficam só no rosto (óculos, monóculo).
-func _encaixe(partes: Array, para_corpo: Transform3D, raio: PackedFloat32Array) -> Dictionary:
+func _encaixe(partes: Array, para_corpo: Transform3D, raio: PackedFloat32Array, deita: String) -> Dictionary:
 	var dentro := PackedFloat32Array()
 	dentro.resize(W * H)
 	dentro.fill(1.0)
@@ -486,6 +491,7 @@ func _encaixe(partes: Array, para_corpo: Transform3D, raio: PackedFloat32Array) 
 	var presa := PackedByteArray()
 	presa.resize(W)
 	var longe := []
+	var em_pe: float = EM_PE.get(deita, INF)
 	for parte in partes:
 		var arr: Array = parte[1]
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -498,12 +504,16 @@ func _encaixe(partes: Array, para_corpo: Transform3D, raio: PackedFloat32Array) 
 				if ap[i * 4 + 1] < 1.72 and p.z > 0.0:  # apoiado no nariz: o tapa-olho
 					presa[x] = 1
 				continue
+			if p.y > ap[i * 4 + 1] + em_pe:
+				continue
 			linha[x] = Vector2(minf(linha[x].x, p.y), maxf(linha[x].y, p.y))
 			longe.append(Vector2(p.x, p.z).length() - _do_raio(raio, p))
 		for t in range(0, ix.size(), 3):
 			var a := para_corpo * vs[ix[t]]
 			var b := para_corpo * vs[ix[t + 1]]
 			var c := para_corpo * vs[ix[t + 2]]
+			if minf(a.y, minf(b.y, c.y)) > ap[ix[t] * 4 + 1] + em_pe:
+				continue
 			var n := clampi(int(ceil(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.0025)), 1, 24)
 			for u in n + 1:
 				for v in n + 1 - u:
@@ -526,15 +536,19 @@ func _encaixe(partes: Array, para_corpo: Transform3D, raio: PackedFloat32Array) 
 			linha[x] = linha[posmod(x - e, W)] if linha[posmod(x - e, W)].y >= linha[posmod(x - e, W)].x else linha[(x + e) % W]
 			e += 1
 	longe.sort()
-	return {
-		"aperto": Image.create_from_data(W, H, false, Image.FORMAT_RF, _abrir(dentro).to_byte_array()),
+	var r := {
+		"aperto": Image.create_from_data(W, H, false, Image.FORMAT_RF, _abrir(dentro, raio).to_byte_array()),
 		"linha": linha, "presa": presa, "grossura": float(longe[int(longe.size() * 0.9)]),
 	}
+	if deita != "":
+		r["deita"] = deita
+	return r
 
 
-## Longe da peça o cabelo pode ir abrindo (ABRE): o menor valor em volta, mais a distância até ele. Um ponto do mapa em
-## volta dela ainda fica apertado, senão os triângulos do cabelo atravessariam uma corrente fina.
-func _abrir(m: PackedFloat32Array) -> PackedFloat32Array:
+## Longe da peça o cabelo pode ir abrindo (ABRE): o menor valor em volta, mais a distância até ele e o quanto a cabeça
+## recua no caminho (no alto dela a pele foge do cabelo, e ele não precisa ir atrás). Um ponto do mapa em volta da peça
+## ainda fica apertado, senão os triângulos do cabelo atravessariam uma corrente fina.
+func _abrir(m: PackedFloat32Array, raio: PackedFloat32Array) -> PackedFloat32Array:
 	var r := m.duplicate()
 	for i in W * H:
 		for dx in range(-1, 2):
@@ -556,7 +570,7 @@ func _abrir(m: PackedFloat32Array) -> PackedFloat32Array:
 				for q in passos:
 					var y2: int = y + q[1]
 					if y2 >= 0 and y2 < H:
-						r[i] = minf(r[i], r[y2 * W + posmod(x + q[0], W)] + q[2])
+						r[i] = minf(r[i], r[y2 * W + posmod(x + q[0], W)] + q[2] + maxf(raio[y2 * W + x] - raio[i], 0.0))
 	return r
 
 

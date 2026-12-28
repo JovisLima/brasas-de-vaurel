@@ -8,13 +8,17 @@
 ## - <corpo>__cabeca.res: raio da pele em cada ponto do mapa, sem as orelhas;
 ## - <corpo>__volume_<cabelo>.res: quanto o cabelo sai da pele (R) e a partir de que distância ele está solto (G; 0 = nunca);
 ## - na malha da peça, "aperto" (até onde o cabelo pode ir em cada ponto, com a peça encostada na pele), "linha" (de que
-##   altura a que altura ela vai em cada coluna), "presa" (as colunas em que ela não pode sair do rosto) e "grossura".
+##   altura a que altura ela vai em cada coluna), "presa" (as colunas em que ela não pode sair do rosto), "grossura" e
+##   "deita" (o que ela tem em pé passa por cima do cabelo: `_inclinar`, `_deitar`).
 extends RefCounted
 
 const MAPA_W := 120
-const MAPA_H := 48
-const MAPA_Y := 1.700
+const MAPA_H := 60
+const MAPA_Y := 1.652
 const PASSO := 0.004
+## Nas últimas FIM alturas do mapa, em cima e embaixo, o aperto acaba aos poucos: sem isso o cabelo dobrava de uma vez ali,
+## com um degrau escuro em volta da cabeça.
+const FIM := 8
 ## Uma coluna do mapa, medida na cabeça (m).
 const ARCO := 0.0055
 
@@ -37,6 +41,12 @@ const CAMADA := 0.35
 const LADO := 0.0065
 ## A tira do tapa-olho passa por baixo da faixa: quanto a faixa sobe ali (m).
 const CRUZA := 0.0026
+## O que passa por cima do cabelo fica a esta distância dele (m); as penas são medidas de DEITA_A em DEITA_A m a partir do
+## apoio.
+const DEITA_FOLGA := 0.003
+const DEITA_A := 0.005
+## O que passa menos que isto do alto da faixa (m) não conta para inclinar as pontas da tiara.
+const PONTA := 0.008
 ## O ponto de apoio de cada vértice vai no CUSTOM0 (x, y, z; 1 no quarto número = parte rígida).
 const FORMATO := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
@@ -83,8 +93,12 @@ static func ajustar(corpo: String, cabelo: String, justas: Dictionary, solto: Ar
 				sobe += cruza[i]
 			limite[i] = minf(limite[i], aperto[i] + sobe)
 			fora[i] = maxf(fora[i], sobe + grossura - aperto[i] * 0.5)
+	for i in limite.size():
+		var livre := smoothstep(0.0, FIM, minf(i / MAPA_W, MAPA_H - 1 - i / MAPA_W))
+		limite[i] /= maxf(livre, 0.001)
 	for campo in linhas:
-		r["pecas"][campo] = _subir(linhas[campo], folgas[campo], cruza if campo == "cabeca" else PackedFloat32Array(), para_corpo)
+		var topo := _topo(pele, volume, limite) if (linhas[campo] as ArrayMesh).has_meta("deita") else PackedFloat32Array()
+		r["pecas"][campo] = _subir(linhas[campo], folgas[campo], cruza if campo == "cabeca" else PackedFloat32Array(), topo, para_corpo)
 	if solto != null:
 		r["cabelo"] = _apertar(solto, para_corpo, pele, volume, limite, fora, not leve)
 	if _prontos.size() > 24:
@@ -169,16 +183,18 @@ static func _cruzamento(cabeca: ArrayMesh, olhos: ArrayMesh, folgas: Dictionary)
 	return r
 
 
-## A peça com cada vértice afastado, na horizontal, o que a folga pede no ponto em que ele se apoia.
-static func _subir(malha: ArrayMesh, folga: PackedFloat32Array, cruza: PackedFloat32Array, para_corpo: Transform3D) -> ArrayMesh:
+## A peça com cada vértice afastado, na horizontal, o que a folga pede no ponto em que ele se apoia. `topo` (só na que tem
+## partes em pé): até onde o cabelo vai em cada ponto do mapa.
+static func _subir(malha: ArrayMesh, folga: PackedFloat32Array, cruza: PackedFloat32Array, topo: PackedFloat32Array, para_corpo: Transform3D) -> ArrayMesh:
 	var volta := para_corpo.basis.inverse()
-	var nova := ArrayMesh.new()
+	var partes := []
 	for s in malha.get_surface_count():
 		var arr := malha.surface_get_arrays(s)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ap: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
 		var antes := Vector3.INF
 		var move := Vector3.ZERO
+		var pes := PackedVector3Array()
 		for i in vs.size():
 			var a := Vector3(ap[i * 4], ap[i * 4 + 1], ap[i * 4 + 2])
 			if a != antes:
@@ -193,10 +209,123 @@ static func _subir(malha: ArrayMesh, folga: PackedFloat32Array, cruza: PackedFlo
 					f += lerpf(lerpf(cruza[y * MAPA_W + x], cruza[y * MAPA_W + x2], u - floorf(u)), lerpf(cruza[(y + 1) * MAPA_W + x], cruza[(y + 1) * MAPA_W + x2], u - floorf(u)), h - y)
 				move = volta * (Vector3(a.x, 0.0, a.z).normalized() * f)
 			vs[i] += move
+			pes.append(a + para_corpo.basis * move)
+		if not topo.is_empty() and malha.get_meta("deita") == "solto":
+			_deitar(vs, arr, pes, topo, para_corpo)
 		arr[Mesh.ARRAY_VERTEX] = vs
-		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _niveis(malha, s), FORMATO)
+		partes.append(arr)
+	if not topo.is_empty() and malha.get_meta("deita") == "junto":
+		_inclinar(partes, malha.get_meta("linha"), topo, para_corpo)
+	var nova := ArrayMesh.new()
+	for s in partes.size():
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, partes[s], [], _niveis(malha, s), FORMATO)
 		nova.surface_set_name(s, malha.surface_get_name(s))
 	return nova
+
+
+## Até onde o cabelo, já apertado, vai em cada ponto do mapa: a distância até o eixo da cabeça (m).
+static func _topo(pele: PackedFloat32Array, volume: PackedFloat32Array, limite: PackedFloat32Array) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(pele.size())
+	for i in r.size():
+		var q := volume[i * 2] / limite[i]
+		r[i] = pele[i] + (volume[i * 2] if q <= CEDE else limite[i] * (1.0 - (1.0 - CEDE) * exp(-(q - CEDE) / (1.0 - CEDE))))
+	return r
+
+
+## O raio de `topo` em `p` (acima do mapa o cabelo vai fechando no alto da cabeça).
+static func _no_topo(topo: PackedFloat32Array, p: Vector3) -> float:
+	var h := (p.y - MAPA_Y) / PASSO
+	var x := int(round(fposmod(atan2(p.x, p.z) / TAU, 1.0) * MAPA_W)) % MAPA_W
+	return topo[clampi(int(round(h)), 0, MAPA_H - 1) * MAPA_W + x] - maxf(h - MAPA_H + 1, 0.0) * PASSO
+
+
+## As pontas da tiara, que são uma chapa só com as contas e as pedras, se inclinam juntas para fora, a partir da faixa, o
+## bastante para passar por cima do cabelo.
+static func _inclinar(partes: Array, linha: PackedVector2Array, topo: PackedFloat32Array, para_corpo: Transform3D) -> void:
+	var volta := para_corpo.basis.inverse()
+	var sai := PackedFloat32Array()  # em cada coluna do mapa, quanto elas vão para fora por metro acima da faixa
+	sai.resize(MAPA_W)
+	for arr in partes:
+		for v in arr[Mesh.ARRAY_VERTEX]:
+			var p: Vector3 = para_corpo * v
+			var x := int(round(fposmod(atan2(p.x, p.z) / TAU, 1.0) * MAPA_W)) % MAPA_W
+			var h := p.y - linha[x].y
+			if h > PONTA:
+				sai[x] = maxf(sai[x], (_no_topo(topo, p) + DEITA_FOLGA - Vector2(p.x, p.z).length()) / h)
+	sai = _macio(_macio(_macio(_estica(sai, 5, true))))
+	for arr in partes:
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		for i in vs.size():
+			var p := para_corpo * vs[i]
+			var u := fposmod(atan2(p.x, p.z) / TAU, 1.0) * MAPA_W
+			var x := int(u) % MAPA_W
+			var x2 := (x + 1) % MAPA_W
+			var h := p.y - lerpf(linha[x].y, linha[x2].y, u - floorf(u))
+			if h <= 0.0:
+				continue
+			var s := lerpf(sai[x], sai[x2], u - floorf(u))
+			var fora := Vector3(p.x, 0.0, p.z).normalized()
+			vs[i] += volta * (fora * s * h)
+			var n := para_corpo.basis * ns[i]
+			ns[i] = (volta * (n - Vector3(0.0, s * n.dot(fora), 0.0))).normalized()
+		arr[Mesh.ARRAY_VERTEX] = vs
+		arr[Mesh.ARRAY_NORMAL] = ns
+
+
+## Cada pena ou galhinho (os vértices seguidos com o mesmo apoio, que está em `pes`) se abre a partir da faixa o bastante
+## para passar por cima do cabelo. O quanto anda para fora só cresce, e cada vez menos, até a ponta: uma curva só.
+static func _deitar(vs: PackedVector3Array, arr: Array, pes: PackedVector3Array, topo: PackedFloat32Array, para_corpo: Transform3D) -> void:
+	var rigida: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var volta := para_corpo.basis.inverse()
+	var i := 0
+	while i < vs.size():
+		var pe := pes[i]
+		var fim := i + 1
+		while fim < vs.size() and pes[fim] == pe:
+			fim += 1
+		if rigida[i * 4 + 3] > 0.5:
+			var fora := Vector3(pe.x, 0.0, pe.z).normalized()
+			var falta := PackedFloat32Array([0.0])
+			for k in range(i, fim):
+				var p := para_corpo * vs[k]
+				if p.y < pe.y + 2.0 * DEITA_A:
+					continue  # em cima da própria faixa, ou pendurado nela
+				var n := int(p.distance_to(pe) / DEITA_A)
+				while falta.size() <= n:
+					falta.append(0.0)
+				var r := Vector3(p.x, 0.0, p.z)
+				falta[n] = maxf(falta[n], (_no_topo(topo, p) + DEITA_FOLGA - r.length()) / maxf(r.normalized().dot(fora), 0.5))
+			var anda := _curva(falta)
+			for k in range(i, fim if anda[-1] > 0.0 else i):
+				var d := para_corpo * vs[k] - pe
+				var s := d.length() / DEITA_A
+				var n := mini(int(s), anda.size() - 2)
+				vs[k] += volta * (fora * lerpf(anda[n], anda[n + 1], s - n))
+				var nor := para_corpo.basis * ns[k]
+				ns[k] = (volta * (nor - d.normalized() * ((anda[n + 1] - anda[n]) / DEITA_A * nor.dot(fora)))).normalized()
+		i = fim
+	arr[Mesh.ARRAY_NORMAL] = ns
+
+
+## A menor curva que passa por cima dos valores de `v` sem nunca descer nem fazer barriga (um valor a mais no fim).
+static func _curva(v: PackedFloat32Array) -> PackedFloat32Array:
+	var cantos: Array[Vector2] = [Vector2.ZERO]
+	var maior := 0.0
+	for k in range(1, v.size()):
+		maior = maxf(maior, v[k])
+		var q := Vector2(k, maior)
+		while cantos.size() > 1 and (cantos[-1] - cantos[-2]).cross(q - cantos[-2]) >= 0.0:
+			cantos.pop_back()
+		cantos.append(q)
+	var r := PackedFloat32Array()
+	for c in range(1, cantos.size()):
+		for k in range(int(cantos[c - 1].x), int(cantos[c].x)):
+			r.append(remap(k, cantos[c - 1].x, cantos[c].x, cantos[c - 1].y, cantos[c].y))
+	r.append_array([maior, maior])
+	return r
 
 
 ## Os níveis de detalhe gravados na malha, do jeito que add_surface_from_arrays os recebe.
