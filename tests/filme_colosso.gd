@@ -17,7 +17,7 @@ const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
 ## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus], em trilha aberta do bioma dele.
 const LUGARES := {
 	"carapacu": [-143.0, -411.0, -22.0],  # Geleira, com o navio preso no gelo ao fundo
-	"tecelao": [-395.0, 168.6, -100.0],  # Campo de Cinzas, de cara para o sol; com 80 graus o vulcão fica ao fundo, contra a luz
+	"tecelao": [-379.2, 171.4, -100.0],  # Campo de Cinzas, de cara para o sol; em -395,168.6,80 o vulcão fica ao fundo, contra a luz
 }
 ## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
 const PERTO := {
