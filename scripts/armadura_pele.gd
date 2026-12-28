@@ -146,7 +146,9 @@ const FORRO := 0.02  # m
 ## `so_tira(j)`: onde a pele mais perto é o vértice j e isso der true, o que estiver dentro da pele não é
 ## empurrado: os triângulos todos dentro saem (os cabelos do kit "b" trazem uma cabeça de manequim, que não
 ## pode vir para fora no rosto).
-static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, de_corpo: Transform3D, folga := FOLGA, alcance := 0.06, so_tira := Callable()) -> ArrayMesh:
+## `molda(p)`: muda a forma da peça antes de ela encostar na pele. `cobre`: os vértices da pele que nenhuma face da peça pode
+## deixar para fora (_faces_para_fora).
+static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, de_corpo: Transform3D, folga := FOLGA, alcance := 0.06, so_tira := Callable(), molda := Callable(), cobre := PackedInt32Array()) -> ArrayMesh:
 	var espelho := local.basis.determinant() < 0.0
 	var idx := regiao(d, pele)
 	if idx.is_empty():
@@ -178,6 +180,8 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 		dentro.resize(vs.size())
 		for i in vs.size():
 			var p := local * vs[i]
+			if molda.is_valid():
+				p = molda.call(p)
 			# não deixa a peça entrar na pele: empurra para fora pela normal da pele mais perto
 			var viz := _perto(d, todos, p, 1)
 			if not viz.is_empty():
@@ -219,6 +223,8 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 				else:
 					ossos[i * 4 + k] = 0
 					pesos[i * 4 + k] = 0.0
+		if not cobre.is_empty() and arr[Mesh.ARRAY_INDEX] != null:
+			novo_v = _faces_para_fora(novo_v, novo_n, arr[Mesh.ARRAY_INDEX], d, cobre, de_corpo)
 		arr[Mesh.ARRAY_VERTEX] = novo_v
 		if ns.size() > 0:
 			arr[Mesh.ARRAY_NORMAL] = novo_n
@@ -255,6 +261,61 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 		arr[Mesh.ARRAY_WEIGHTS] = pesos
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
+
+
+const FOLGA_FACE := 0.004  # m
+const FURO_MAX := 0.03  # além disso a pele não está furando a face: é outra parte da peça (m)
+
+
+## Só as pontas de cada face saem da pele em vestir(): nas faces grandes, o meio cortava o corpo (o crânio furava o capuz da
+## Capa do Charco). Empurra a face até toda ponta da pele de `cobre` debaixo dela ficar FOLGA_FACE para dentro. O forro fica
+## onde está: empurrado junto, saía pelo lado de fora.
+static func _faces_para_fora(vs: PackedVector3Array, ns: PackedVector3Array, ix: PackedInt32Array, d: Dictionary, cobre: PackedInt32Array, de_corpo: Transform3D) -> PackedVector3Array:
+	var pos: PackedVector3Array = de_corpo * (d["pos"] as PackedVector3Array)
+	var esc := de_corpo.basis.get_scale().x
+	var nor: PackedVector3Array = Transform3D(de_corpo.basis.orthonormalized()) * (d["nor"] as PackedVector3Array)
+	var lugar := {}  # os vértices se repetem nas emendas da textura: andam juntos, pela posição
+	for i in vs.size():
+		var k := Vector3i((vs[i] / esc * 20000.0).round())
+		if not lugar.has(k):
+			lugar[k] = PackedInt32Array()
+		lugar[k].append(i)
+	var iguais := lugar.values()
+	for volta in 3:
+		var anda := {}
+		for t in ix.size() / 3:
+			var a := vs[ix[t * 3]]
+			var u := vs[ix[t * 3 + 1]] - a
+			var v := vs[ix[t * 3 + 2]] - a
+			var w := u.cross(v)
+			if w.is_zero_approx():
+				continue
+			var n := w.normalized() * signf(w.dot(ns[ix[t * 3]] + ns[ix[t * 3 + 1]] + ns[ix[t * 3 + 2]]))  # para onde a face olha
+			var fora := 0.0
+			for j in cobre:
+				var q := pos[j] - a
+				var h := q.dot(n)
+				if h < fora - FOLGA_FACE * esc or h > FURO_MAX * esc or n.dot(nor[j]) < 0.4:
+					continue
+				var b := u.cross(q).dot(w)
+				var c := q.cross(v).dot(w)
+				if b >= 0.0 and c >= 0.0 and b + c <= w.length_squared():
+					fora = h + FOLGA_FACE * esc
+			if fora > 0.0:
+				for k in 3:
+					var i := ix[t * 3 + k]
+					if fora > (anda.get(i, Vector3.ZERO) as Vector3).length():
+						anda[i] = n * fora
+		if anda.is_empty():
+			break
+		for g: PackedInt32Array in iguais:
+			var maior := Vector3.ZERO
+			for i in g:
+				if (anda.get(i, Vector3.ZERO) as Vector3).length() > maior.length():
+					maior = anda[i]
+			for i in g:
+				vs[i] += maior
+	return vs
 
 
 ## Tira os pedacinhos soltos (menos de FARPA triângulos) que sobram quando parte da peça sai.

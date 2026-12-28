@@ -54,6 +54,8 @@ const ENTERRA := 0.12
 const RASA := 0.6
 const BEIRA_RASA := 1.0
 const GIRO_MAX := 0.12
+## Com menos da metade da altura debaixo do chão, a rocha está de pé em cima dele (serras): baixá-la a achatava.
+const EM_PE := 0.5
 
 ## Por bioma: [tom dos lados, tom do alto, quanto tingir (0 = cor da textura: cinza com musgo)].
 const CORES := {
@@ -369,7 +371,9 @@ func _enterrar(copia: Array, peca: String, alto: Vector3, sobe: Vector3, desnive
 			if sai <= 0.0 or chao < topo - desnivel * 0.5 or relevo.altura(p - sobe * BEIRA_RASA) < chao - BEIRA_RASA * INCLINACAO * 0.7:
 				continue
 			var g := sai / maxf((p - alto).dot(sobe), BEIRA)
-			var f := 1.0 - sai / maxf(p.y - t.origin.y, sai)
+			var f := 1.0 - sai / maxf(p.y - t.origin.y, sai)  # quanto da rocha está debaixo do chão ali
+			if f < EM_PE:
+				continue
 			giro_raso = maxf(giro_raso, g)
 			fica_raso = minf(fica_raso, f)
 			if relevo.altura(p - sobe * BEIRA) < chao - BEIRA * INCLINACAO * 0.7:

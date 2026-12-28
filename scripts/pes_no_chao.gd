@@ -184,6 +184,8 @@ func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delt
 	if _onde.distance_to(mundo.origin) > 1.0:
 		_tela.clear()  # teletransporte: os pés não ficaram para trás
 		_fase = NADA
+	for lado in _tela:
+		_tela[lado]["ponta"].y += mundo.origin.y - _onde.y  # a altura do pé acompanha o corpo, que no fim da queda ainda desce
 	_onde = mundo.origin
 	var pontas := {}
 	var qs := {}

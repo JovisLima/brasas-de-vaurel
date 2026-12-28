@@ -150,7 +150,7 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 			if Modelos.saturacao_de(arquivo) < 1.0:
 				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
 			var claro: float = CLAREAR.get(arquivo, 1.0)
-			m.albedo_color *= Color(claro, claro, claro)
+			m.albedo_color *= Color(claro, claro, claro) * Modelos.tom_da_terra(arquivo)
 			Modelos.some_perto(m, arquivo)
 			# passe fosco por cima: escuro no pé, manchas de tom e fissuras (arte_fosca.gd)
 			ArteFosca.camada(m, arquivo)
