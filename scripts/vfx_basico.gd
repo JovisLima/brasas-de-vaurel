@@ -125,12 +125,12 @@ static func fagulhas(raiz: Node, pos: Vector3, cor: Color, qtd: int, vel: float,
 
 
 ## Fagulhas que não param (arma rara, brilho de um objeto): sobem devagar em volta de quem as recebe. Quem chama põe o nó
-## na cena. `tam`: 1 = as grandes dos portais.
-static func fagulhas_sempre(cor: Color, qtd: int, raio: float, tam: float, sobe: float = 0.45, vida: float = 1.3) -> CPUParticles3D:
+## na cena. `tam`: 1 = as grandes dos portais. `brasa`: laranja fundo que vira vermelho, no lugar de `cor`.
+static func fagulhas_sempre(cor: Color, qtd: int, raio: float, tam: float, sobe: float = 0.45, vida: float = 1.3, brasa: bool = false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Fagulhas"
 	p.mesh = _quadro_fagulha()
-	p.material_override = _mat_fagulha()
+	p.material_override = _mat_fagulha(brasa)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount = C.n(maxi(2, qtd))
 	p.lifetime = vida
@@ -147,7 +147,33 @@ static func fagulhas_sempre(cor: Color, qtd: int, raio: float, tam: float, sobe:
 	p.scale_amount_min = tam * 0.45
 	p.scale_amount_max = tam
 	p.scale_amount_curve = _curva_pulsa()
-	p.color_ramp = _rampa_viva(cor)
+	p.color_ramp = _rampa_brasa() if brasa else _rampa_viva(cor)
+	return p
+
+
+## O que um projétil do elemento `el` deixa pelo caminho: fagulhas de quatro pontas da cor dele (as do fogo e da sombra sobem,
+## as outras caem) ou, na água, gotas. Filho de `no`; não para sozinho. `raio`: o do projétil (m).
+static func esteira(no: Node3D, el: String, raio: float, pal: Dictionary, qtd: int) -> CPUParticles3D:
+	var p: CPUParticles3D
+	if el == "agua":
+		p = C.emissor(no, "gota", false, raio * 0.5, C.n(qtd), 0.55)
+		p.one_shot = false
+		p.explosiveness = 0.0
+		p.local_coords = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.scale_amount_curve = C.curva(1.0, 0.2)
+		p.color_ramp = C.rampa(0.95, true)
+		p.color_initial_ramp = C.sorteio([pal["energia"], pal["acento"]], [0.6, 0.4])
+	else:
+		p = fagulhas_sempre(pal["energia"], qtd, raio, clampf(raio * 1.2, 0.22, 1.1), 1.0, 0.55)
+		no.add_child(p)
+	p.name = "Fagulhas"
+	p.emission_sphere_radius = raio * 0.7
+	p.spread = 180.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 1.3
+	p.gravity = Vector3(0, 0.9 if el in ["fogo", "sombra"] else -3.2, 0)
+	p.emitting = true
 	return p
 
 
@@ -297,21 +323,7 @@ static func cauda(bola: Node3D, cor: Color, raio: float = 0.24) -> void:
 	var pal := viva_de(cor)
 	no.dardo = load("res://scripts/vfx_tiro.gd").dardo(no, el, raio, raio * 6.0, {"pal": pal, "bola": 0.55, "ritmo": 1.3})
 	no.comprida = raio * 6.0
-	var brasa := el in ["fogo", "sombra"]
-	var p := C.emissor(no, {"gelo": "cristal_sal", "agua": "gota"}.get(el, "brasa"), el == "fogo", raio * 0.55, C.n(14), 0.5)
-	p.one_shot = false
-	p.explosiveness = 0.0
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = raio * 0.6
-	p.spread = 180.0
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 1.1
-	p.gravity = Vector3(0, 0.8 if brasa else -3.5, 0)
-	p.scale_amount_curve = C.curva(1.0, 0.2)
-	p.color_ramp = C.rampa(0.95, true)
-	p.color_initial_ramp = C.sorteio([pal["energia"], pal["acento"]], [0.65, 0.35])
-	p.emitting = true
+	esteira(no, el, raio, pal, 14)
 
 
 static func _elemento_da_cor(c: Color) -> String:

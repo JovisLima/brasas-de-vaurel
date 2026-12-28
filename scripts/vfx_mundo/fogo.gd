@@ -3,7 +3,7 @@
 extends RefCounted
 
 const MOSTRA := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_cor", "incendio", "chamine",
-	"vapor", "pega", "apagando", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "bau"]
+	"vapor", "pega", "apagando", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "bau", "flecha"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -64,6 +64,13 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 		"chamine":
 			_haste(no, 1.4, 0.4)
 			load("res://scripts/vila_viva.gd").new()._fumaca(no, Vector3(0, 1.45, 0))
+		"flecha":
+			# a dos vigias, acesa no arco, um instante antes de sair
+			var fl = load("res://scripts/flecha_fogo.gd").new()
+			no.add_child(fl)
+			fl.position = Vector3(0.3, 1.0, 0.3)
+			fl.rotation = Vector3(0.3, 1.0, 0)
+			fl.acender()
 		"vapor", "pega":
 			_lenha(no)
 			var fv = load("res://scripts/fogos_vila.gd").new()

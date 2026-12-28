@@ -12,6 +12,7 @@ extends Node3D
 
 const Elementos = preload("res://scripts/elementos.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const Basico := preload("res://scripts/vfx_basico.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const V = preload("res://scripts/vfx_malhas.gd")
 const SH_CORPO := preload("res://scripts/vfx/colosso_corpo.gdshader")
@@ -27,18 +28,17 @@ const ORDEM := ["fogo", "gelo", "agua", "raio", "terra", "sombra"]
 ## Cores da carne de cada elemento (a luz vem de Elementos.paleta). "part" = partículas soltas em volta.
 const CARNE := {
 	"fogo": {"a": Color(0.075, 0.05, 0.045), "b": Color(0.44, 0.35, 0.31), "calor": 0.55,
-		"part": {"tex": "brasa", "aditivo": true, "tam": 0.16, "vida": 2.2, "sobe": 1.8, "grav": 0.8}},
+		"part": {"peca": "brasa", "tam": 0.5, "vida": 2.2, "sobe": 1.8, "grav": 0.8}},
 	"gelo": {"a": Color(0.04, 0.17, 0.31), "b": Color(0.5, 0.74, 0.88), "calor": 0.25,
-		"part": {"tex": "floco_gelo", "aditivo": true, "tam": 0.22, "vida": 3.0, "sobe": 0.2, "grav": -0.5}},
+		"part": {"peca": "fagulha", "tam": 0.42, "vida": 3.0, "sobe": 0.2, "grav": -0.5}},
 	"agua": {"a": Color(0.012, 0.07, 0.12), "b": Color(0.1, 0.36, 0.44), "calor": 0.2,
-		"part": {"tex": "gota", "aditivo": false, "tam": 0.17, "vida": 1.1, "sobe": 0.8, "grav": -7.0}},
+		"part": {"peca": "gota", "tam": 0.17, "vida": 1.1, "sobe": 0.8, "grav": -7.0}},
 	"raio": {"a": Color(0.03, 0.03, 0.06), "b": Color(0.27, 0.27, 0.36), "calor": 0.7,
-		"part": {"tex": "faisca", "aditivo": true, "tam": 0.24, "vida": 0.5, "sobe": 2.5, "grav": -2.0}},
+		"part": {"peca": "fagulha", "tam": 0.6, "vida": 0.5, "sobe": 2.5, "grav": -2.0}},
 	"terra": {"a": Color(0.15, 0.1, 0.055), "b": Color(0.72, 0.52, 0.31), "calor": 0.22,
-		"part": {"tex": "brasa", "aditivo": false, "tam": 0.3, "vida": 1.5, "sobe": -0.6, "grav": -5.0,
-			"cores": [Color(0.86, 0.66, 0.4), Color(0.5, 0.36, 0.22)]}},
+		"part": {"peca": "tufo", "cor": Color(0.62, 0.46, 0.29), "alfa": 0.5, "tam": 0.5, "vida": 1.5, "sobe": -0.6, "grav": -3.0}},
 	"sombra": {"a": Color(0.014, 0.01, 0.022), "b": Color(0.12, 0.09, 0.17), "calor": 0.35,
-		"part": {"tex": "brasa", "aditivo": false, "tam": 0.2, "vida": 2.6, "sobe": 1.2, "grav": 0.5}},
+		"part": {"peca": "tufo", "cor": Color(0.1, 0.07, 0.15), "alfa": 0.6, "tam": 0.5, "vida": 2.6, "sobe": 1.2, "grav": 0.5}},
 }
 
 ## O que cresce em cada parte. "onde": alto (ombros, costas, alto da torre), braco, cabeca, baixo (por baixo dos braços),
@@ -301,13 +301,25 @@ func _tirar() -> void:
 	queue_free()
 
 
-## Partículas soltas em volta do corpo (nenhuma na Qualidade baixa).
+## O que se solta do corpo, em volta dele (nada na Qualidade baixa): brasas, fagulhas, gotas ou tufos que recebem a luz.
 func _soltas(q: Dictionary, pal: Dictionary, alt: float) -> void:
-	var p := C.emissor(self, q["tex"], q["aditivo"], float(q["tam"]) * alt / 12.0, 20, float(q["vida"]))
+	var k := alt / 12.0
+	var p: CPUParticles3D
+	match q["peca"]:
+		"tufo":
+			p = Basico.nuvem_sempre(q["cor"], 20, 1.0, float(q["tam"]) * k, float(q["vida"]), 0.0, float(q["alfa"]))
+			add_child(p)
+		"gota":
+			p = C.emissor(self, "gota", false, float(q["tam"]) * k, 20, float(q["vida"]))
+			p.one_shot = false
+			p.explosiveness = 0.0
+			p.local_coords = false
+			p.color_ramp = C.rampa(0.55, true)
+			p.color_initial_ramp = C.sorteio([pal["energia"], pal["nucleo"], pal["fumaca"]], [0.6, 0.2, 0.2])
+		_:
+			p = Basico.fagulhas_sempre(pal["energia"], 20, 1.0, float(q["tam"]) * k, 1.0, float(q["vida"]), q["peca"] == "brasa")
+			add_child(p)
 	_part = p
-	p.one_shot = false
-	p.explosiveness = 0.0
-	p.local_coords = false
 	p.position = Vector3(0, alt * 0.5, 0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(alt * 0.22, alt * 0.38, alt * 0.22)
@@ -317,11 +329,6 @@ func _soltas(q: Dictionary, pal: Dictionary, alt: float) -> void:
 	p.initial_velocity_min = absf(sobe) * 0.4
 	p.initial_velocity_max = absf(sobe)
 	p.gravity = Vector3(0, float(q["grav"]), 0)
-	p.color_ramp = C.rampa(0.85 if q["aditivo"] else 0.55, true)
-	if q.has("cores"):
-		p.color_initial_ramp = C.sorteio(q["cores"], [0.6, 0.4])
-	else:
-		p.color_initial_ramp = C.sorteio([pal["energia"], pal["nucleo"], pal["fumaca"] if not q["aditivo"] else pal["acento"]], [0.6, 0.2, 0.2])
 	p.emitting = true
 
 
