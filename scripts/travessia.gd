@@ -276,10 +276,8 @@ func teleportar_portal(who, id: String, ida: bool) -> void:
 
 func _teleportar(who, pos: Vector3) -> void:
 	pos.y = maxf(pos.y, main.altura(pos) + 0.6)
-	who.global_position = pos
-	who.velocity = Vector3.ZERO
+	who.ir_para(pos)
 	if who.remoto:
-		who.alvo_pos = pos
 		Rede.teleportar.rpc_id(who.peer_id, pos)
 
 

@@ -1438,6 +1438,21 @@ func _run() -> void:
 	await wait(1.5)
 	check(p.health >= hp_f, "névoa não sufoca dentro da Fenda")
 	main.raio_nevoa = rn0
+	var of_f: String = p.oficio
+	p.oficio = "curandeira"
+	p.skill_cd = 0.0
+	p.health = p.max_health * 0.3
+	p._use_skill()
+	hp_f = p.health
+	await wait(1.0)
+	check(p.health > hp_f + 8.0, "o Círculo de Sal também cura no chão da Fenda (%.0f)" % (p.health - hp_f))
+	p.oficio = of_f
+	p.skill_cd = 0.0
+	p.escalando = true
+	p.mist_left = 0.5
+	await wait(0.1)
+	check(not p.escalando, "correr na névoa solta a parede que se escalava")
+	p.mist_left = 0.0
 	for e in mas.inimigos:
 		if is_instance_valid(e):
 			e.take_hit(99999.0, p)
@@ -1458,7 +1473,8 @@ func _run() -> void:
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
 	mas.resta = 0.01
-	await wait(0.3)
+	p._saltar()  # no meio do Salto do Andarilho: ele o devolvia para dentro da Fenda fechada
+	await wait(1.0)
 	check(mas.estado == "fechada" and not mas.dentro(p.global_position) and main.plateau_at(p.global_position) != null, "Fenda fecha no fim do tempo e cospe quem está dentro")
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0, "fechar a Fenda leva o que ficou lá dentro")
 	p.global_position = Vector3(0, 1, 6)
@@ -2909,6 +2925,9 @@ func _run() -> void:
 	var ch_a = ex.chefes.get("gelo")
 	check(main.masmorra.dentro(p.global_position) and is_instance_valid(ch_a) and ch_a.kind == "carapacu", "a Arena da Geleira tem o Carapaçu")
 	check(main.altura(p.global_position) > p.global_position.y + 50.0, "a Arena fica debaixo do mapa, sem relevo")
+	main.masmorra.estado = "vencida"
+	main.masmorra.fechar()
+	check(main.masmorra.dentro(p.global_position), "a Fenda que se fecha não tira quem luta numa Arena")
 	main._update_hud()
 	check(main.colosso_da_vez() == ch_a and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Carapaçu") and main.faixa_desejada() == "colosso_carapacu", "o guardião da Arena tem barra de vida e música de colosso")
 	check(main.zoom_cam > 1.3, "a câmera recua para o guardião caber na tela (%.2f)" % main.zoom_cam)

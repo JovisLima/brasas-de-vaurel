@@ -6375,7 +6375,7 @@ func begin_season() -> void:
 	phase_left = duracao_dia()
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
-	_badalar(_dia_1)
+	_badalar(_dia_1, true)
 	guiada.iniciar()
 
 
@@ -7090,7 +7090,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 			e = (BossScript if bool(EnemyScript.KINDS[kind].get("chefe", false)) else EnemyScript).new()
 			e.main = self
 			e.kind = kind
-			if d.size() > 7:
+			if d.size() > 7 and String(d[7]) != "":
 				e.variante = String(d[7])
 			add_child(e)
 			e.global_position = d[2]

@@ -496,8 +496,7 @@ func aviso(texto: String, grande: bool, duracao: float) -> void:
 @rpc("authority", "reliable")
 func teleportar(pos: Vector3) -> void:
 	if main != null and is_instance_valid(main):
-		main.player.global_position = pos
-		main.player.velocity = Vector3.ZERO
+		main.player.ir_para(pos)
 
 
 ## Emote ou marca no mapa de algum jogador, repassado pelo anfitrião.

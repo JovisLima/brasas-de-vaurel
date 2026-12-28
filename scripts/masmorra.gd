@@ -68,9 +68,12 @@ func aberta() -> bool:
 
 ## Está dentro da caverna ou de uma Arena das terras? (ali a névoa não sufoca e não há relevo)
 func dentro(pos: Vector3) -> bool:
-	if pos.y >= CENTRO.y + 50.0:
-		return false
-	return Util.flat_dist(pos, CENTRO) < RAIO + 12.0 or (main != null and main.exploracao != null and main.exploracao.na_arena(pos))
+	return na_fenda(pos) or (pos.y < CENTRO.y + 50.0 and main != null and main.exploracao != null and main.exploracao.na_arena(pos))
+
+
+## Só a caverna da Fenda, sem as Arenas das terras.
+func na_fenda(pos: Vector3) -> bool:
+	return pos.y < CENTRO.y + 50.0 and Util.flat_dist(pos, CENTRO) < RAIO + 12.0
 
 
 ## Estações que o F alcança (entrada, saída e baú).
@@ -257,7 +260,7 @@ func fechar() -> void:
 	if not aberta():
 		return
 	for p in main.get_tree().get_nodes_in_group("players"):
-		if dentro(p.global_position):
+		if na_fenda(p.global_position):
 			sair(p)
 	for e in inimigos:
 		if is_instance_valid(e):
@@ -265,7 +268,7 @@ func fechar() -> void:
 	inimigos = []
 	for grupo in ["armas_caidas", "structures", "traps"]:
 		for d in main.get_tree().get_nodes_in_group(grupo):
-			if Util.flat_dist(d.global_position, CENTRO) < RAIO + 12.0 and d.global_position.y < CENTRO.y + 50.0:
+			if na_fenda(d.global_position):
 				d.queue_free()
 	estado = "fechada"
 	_aplicar_visual()
@@ -285,10 +288,8 @@ func sair(who) -> void:
 
 
 func _teleportar(who, pos: Vector3) -> void:
-	who.global_position = pos
-	who.velocity = Vector3.ZERO
+	who.ir_para(pos)
 	if who.remoto:
-		who.alvo_pos = pos
 		Rede.teleportar.rpc_id(who.peer_id, pos)
 
 

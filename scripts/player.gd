@@ -931,6 +931,10 @@ func _physics_process(delta: float) -> void:
 	_cambalhota(delta)
 	var subia := escalando
 	var embaixo: bool = main.masmorra.dentro(global_position)
+	if mist_left > 0.0 or _salto_t > 0.0:
+		escalando = false  # a névoa e o salto largam a parede (quem solta dela é o _escalar, que agora não roda)
+		pendurado = false
+		_saiu_por = ""
 	if mist_left > 0.0 and embaixo:
 		mist_left -= delta
 		velocity.y = -0.5 if is_on_floor() else velocity.y - GRAVITY * delta
@@ -1315,8 +1319,7 @@ func _canalizar_retorno(delta: float, input: Vector2) -> void:
 	_apagar_retorno_fx()
 	var destino: Vector3 = spawn_point
 	destino.y = main.altura(destino) + 0.5
-	global_position = destino
-	velocity = Vector3.ZERO
+	ir_para(destino)
 	main.camera.global_position = global_position + main.CAMERA_OFFSET
 	main.portais.chegada(destino)
 	Fx.play("sino", -2.0, 0.0)
@@ -2083,7 +2086,7 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 ## bateu. Devolve true se acertou algum inimigo.
 func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String = "", op: Dictionary = {}) -> bool:
 	# a flecha chega depois de trocar de arma: vale o elemento da que atirou, sem a passiva da que está na mão
-	var trocou: bool = op.has("arma") and String(op["arma"]) != arma_dos_golpes()
+	var trocou: bool = op.has("arma") and String(op["arma"]) != weapon_id
 	var na_mao := "" if trocou else weapon_id
 	if trocou and el == "":
 		el = Elementos.da_arma(String(op["arma"]))
@@ -2602,7 +2605,7 @@ func _use_skill() -> void:
 		circle.radius = SALT_RADIUS + talento("sal_raio")
 		circle.duration = SALT_TIME + talento("sal_tempo")
 		main.add_child(circle)
-		circle.global_position = Vector3(global_position.x, 0.02, global_position.z)
+		circle.global_position = global_position  # no andar de quem o fez: na Fenda e nas Arenas ele também vale
 		_efeito("circulo_sal", global_position, circle.radius, circle.duration)
 	elif oficio == "andarilho":
 		skill_cd = recarga_habilidade()
@@ -2904,6 +2907,18 @@ func _onde_pousa() -> Vector3:
 	return destino
 
 
+## Posto de uma vez em outro lugar (Fenda, Arena, ilha, retorno, volta de quem caiu): o salto e a parede ficam para trás.
+## Sem isso o Salto do Andarilho continuava e o levava de volta para dentro da Fenda que acabou de fechar.
+func ir_para(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	_salto_t = 0.0
+	escalando = false
+	pendurado = false
+	if remoto:
+		alvo_pos = pos
+
+
 func _no_salto(delta: float) -> void:
 	_salto_t = maxf(0.0, _salto_t - delta)
 	var f := 1.0 - _salto_t / SALTO_DUR
@@ -3125,10 +3140,13 @@ func cair_morto() -> void:
 	# larga o que estava no meio: golpe, carga, mira e salto não podem continuar quando ele voltar
 	_cancelar_golpe()
 	_salto_t = 0.0
+	escalando = false
+	pendurado = false
 	velocity = Vector3.ZERO
 	if not remoto:
 		_fim_da_mira(false)
 	if corpo != null:
+		corpo.escalando = false
 		corpo.golpe = ""
 		corpo.parar_acao()
 		corpo.morrer()
@@ -3175,9 +3193,7 @@ func _respawn() -> void:
 	mist_left = 0.0
 	males.clear()
 	empurrao = Vector3.ZERO
-	global_position = spawn_point
-	alvo_pos = spawn_point
-	velocity = Vector3.ZERO
+	ir_para(spawn_point)
 
 
 ## Depois de um teleporte (renascer, voltar da Fenda, salvamento) o ponto pode ter ficado abaixo do
