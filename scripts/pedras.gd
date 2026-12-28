@@ -376,7 +376,12 @@ func montar(main: Node) -> void:
 			_trocar(c, t)
 			encolhidas += 1
 		if main.altura(t.origin) < RelevoScript.MAR_NIVEL - 0.5 or not segura(main, c):
-			continue  # dentro do mar (ninguém chega) ou baixa
+			# dentro do mar (ninguém chega) ou baixa: não segura ninguém. A que se colhe nasce dentro de um cilindro
+			# provisório de 3 m (main), que ficava em volta dela como uma parede que não se vê
+			if col != null:
+				col.queue_free()
+				itens[id]["col"] = null
+			continue
 		if col == null and _tapa(c, livres):
 			continue
 		var forma := _forma(c)

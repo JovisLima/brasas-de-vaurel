@@ -2505,7 +2505,9 @@ func _enfeitar_praias(por_modelo: Dictionary, lista: Array = PRAIA, sal := 157, 
 				var forma := CylinderShape3D.new()
 				forma.radius = raio
 				forma.height = maxf(1.5, esc * 1.6)
-				var cs := Util.collider(get_node("Rochas"), forma, pos + Vector3(0, forma.height * 0.5 - 0.6, 0))
+				# o tronco da palmeira fica com o das outras árvores: em "Rochas", andar contra ele fazia subir por ele
+				var corpo := get_node("Cenario" if coleta.tipo_do_modelo(p[0]) == "madeira" else "Rochas")
+				var cs := Util.collider(corpo, forma, pos + Vector3(0, forma.height * 0.5 - 0.6, 0))
 				if id >= 0:
 					coleta.ligar_colisao(id, cs)
 				_marcar(pos)
