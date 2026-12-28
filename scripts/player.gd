@@ -821,11 +821,10 @@ func _physics_process(delta: float) -> void:
 	_acima_do_chao()
 	if dead:
 		_corpo_cai(delta)
-		# no convidado quem decide a volta é o anfitrião (chega na fotografia)
-		if not Rede.cliente():
-			respawn_left -= delta
-			if respawn_left <= 0.0:
-				_respawn()
+		# no convidado é só a conta que aparece no aviso: quem decide a volta é o anfitrião (chega na fotografia)
+		respawn_left -= delta
+		if respawn_left <= 0.0 and not Rede.cliente():
+			_respawn()
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -2986,7 +2985,6 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		Combate.borda_de_dano(self, amount / maxf(1.0, max_health))
 	if health <= 0.0:
 		health = 0.0
-		respawn_left = tempo_de_volta()
 		if main != null and main.diario != null:
 			main.diario.anotar(self, "quedas", 1)
 		cair_morto()
@@ -3109,6 +3107,7 @@ func levantar() -> void:
 ## Cai (no anfitrião pela vida; no convidado quando a fotografia diz que caiu).
 func cair_morto() -> void:
 	dead = true
+	respawn_left = tempo_de_volta()
 	pele_left = 0.0
 	abates_left = 0.0
 	baluarte.parar()
@@ -3129,11 +3128,6 @@ func cair_morto() -> void:
 	_mostrar_armas(false)
 	_mostrar_escudo(false)
 	collision_layer = 0
-	if not remoto:
-		if Rede.solo():
-			main.hud.toast("Você caiu! Volta em %d segundos." % int(tempo_de_volta()))
-		else:
-			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando F perto)." % int(tempo_de_volta()))
 
 
 ## Quem morre no ar (salto, escalada, montaria) vai até o chão em vez de ficar deitado na altura em que estava.

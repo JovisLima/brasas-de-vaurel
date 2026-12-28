@@ -1173,11 +1173,11 @@ msgstr "Dodged!"
 msgid "Um aliado te levantou!"
 msgstr "An ally picked you up!"
 
-msgid "Você caiu! Volta em %d segundos."
-msgstr "You fell! Back in %d seconds."
+msgid "Você caiu  ·  volta em %d s"
+msgstr "You fell  ·  back in %d s"
 
-msgid "Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando F perto)."
-msgstr "You fell! Back at the Bell in %d s, or an ally picks you up (holding F nearby)."
+msgid "Você caiu  ·  volta no Sino em %d s, ou um aliado levanta você"
+msgstr "You fell  ·  back at the Bell in %d s, or an ally picks you up"
 
 msgid "Combo: %s!"
 msgstr "Combo: %s!"

@@ -4736,7 +4736,11 @@ func _update_hud() -> void:
 			st = ivo
 	st_perto = st
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
-	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
+	if player.dead:
+		var falta := maxi(1, ceili(player.respawn_left))
+		hud.set_prompt("Você caiu  ·  volta em %d s" % falta if Rede.solo() \
+			else "Você caiu  ·  volta no Sino em %d s, ou um aliado levanta você" % falta)
+	elif player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
 		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure F: levantar %s" % player.reviver_alvo.nome_lobby)
 	elif doma.ativa():
