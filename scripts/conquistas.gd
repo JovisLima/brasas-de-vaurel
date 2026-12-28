@@ -53,6 +53,7 @@ func ganhar(id: String) -> bool:
 	if String(Save.account.get("titulo", "")) == "":
 		Save.account["titulo"] = id
 	Save.save_account()
+	Game.steam.conquista(id)
 	if main != null and main.hud != null:
 		main.hud.toast("Conquista: %s! Título liberado: %s." % [LISTA[id][0], LISTA[id][2]])
 		Fx.play("sino", -4.0, 0.0)
