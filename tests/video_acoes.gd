@@ -5,7 +5,6 @@ extends Node3D
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
-const Modelos = preload("res://scripts/modelos.gd")
 const Util = preload("res://scripts/util.gd")
 
 var pasta := ""
@@ -142,8 +141,7 @@ func _run(cenas: PackedStringArray, outro: String) -> void:
 				de = Vector3(4.2, 1.8, 1.2)
 				var b := _boneco(outro, "machado_madeira", Vector3(0.6, 0, 0.72))
 				(b[0] as Node3D).rotation.y = PI / 2.0
-				Modelos.tocar(b[2].modelo, "death", 0.0)
-				b[2].morto = true
+				b[2].morrer()
 				(b[2].punho as Node3D).visible = false
 				await seg(2.6)
 				c.agir("reergue", b[2].no_mundo("Spine2"))

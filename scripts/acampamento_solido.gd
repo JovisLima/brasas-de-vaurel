@@ -14,7 +14,7 @@ const CERCAS := ["acp_palicada", "cz_cerca_espinhos", "cz_muro_escuro", "cz_muro
 const VAZADAS := ["acp_forte_portao", "cz_portao", "acp_torre", "acf_forja", "acf_abrigo"]
 ## O resto: o contorno convexo da peça.
 const CHEIAS := ["acp_tenda_", "cz_tenda", "acf_tenda", "ag_barraca", "acp_totem", "cz_totem", "acp_caixotes",
-	"ag_caixotes", "acp_rack_armas", "acf_suprimentos", "acf_monolito"]
+	"ag_caixotes", "ag_muro_gelo", "acp_rack_armas", "acf_suprimentos", "acf_monolito"]
 ## A verga do portão não segura (faces acima desta altura, m): na ladeira o chão sobe debaixo dela e o jogador
 ## batia a cabeça na passagem.
 const PORTOES := ["acp_forte_portao", "cz_portao"]

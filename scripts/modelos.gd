@@ -293,7 +293,7 @@ static func eh_pedra(caminho: String) -> bool:
 
 
 ## As mesmas, mais as peças de pedra postas uma a uma (Tripo.objeto) em acampamentos, ruínas e lagoa.
-const PEDRAS_AVULSAS := ["cz_obelisco", "cz_pilar", "cz_pedra_correntes", "ag_muro_gelo", "lg_coluna", "ru_forja_soterrada"]
+const PEDRAS_AVULSAS := ["cz_obelisco", "cz_pilar", "cz_pedra_correntes", "lg_coluna", "ru_forja_soterrada"]
 
 
 static func eh_pedra_avulsa(arquivo: String) -> bool:

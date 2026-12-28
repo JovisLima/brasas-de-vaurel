@@ -100,6 +100,14 @@ const TRIS_GENTE := 9900
 ## Modelos que vieram com um recorte de chão colado embaixo (grama escura, calçada, terra), que em cima do gramado
 ## parece papelão: a fração da altura que entra na terra, o bastante para o recorte sumir.
 const ENTERRA := {"vil_casa_pequena": 0.022, "vil_casa_dupla": 0.031, "vil_serraria": 0.038}
+## Peças de acampamento que vieram com a textura quase preta: na câmera do jogo eram um monte escuro sem leitura, de dia
+## e de noite. Quanto clarear cada uma (ganho igual ao de `tom`, que vale no lugar deste), medido em foto: o bastante
+## para se ler a pintura sem lavar o que já era claro nela.
+const CLAREAR := {
+	"acp_tenda_sino": 1.2, "acp_tenda_bosque": 1.45, "acp_tenda_charco": 1.75,
+	"acp_totem_sino": 1.3, "acp_totem_bosque": 1.45, "acp_totem_charco": 1.65,
+	"cz_obelisco": 1.5, "cz_pilar_braseiro": 1.5, "cz_pedra_correntes": 1.5,
+}
 
 
 ## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
@@ -136,8 +144,12 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
 			ArteFosca.foscar(m)
+			if arquivo.begins_with("acf_"):
+				load("res://scripts/forte_acampamento.gd").pintar(m)  # sem o atlas do kit a peça sai de barro liso
 			if Modelos.saturacao_de(arquivo) < 1.0:
 				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
+			var claro: float = CLAREAR.get(arquivo, 1.0)
+			m.albedo_color *= Color(claro, claro, claro)
 			Modelos.some_perto(m, arquivo)
 			# passe fosco por cima: escuro no pé, manchas de tom e fissuras (arte_fosca.gd)
 			ArteFosca.camada(m, arquivo)

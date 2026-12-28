@@ -38,6 +38,8 @@ const GIRO_PASSAGEM := 15.0
 const FREIO := 0.05
 ## Quanto a ponta da arma pode entrar no chão (m); o golpe que crava tem a chave "crava".
 const NO_CHAO := 0.06
+## A que distância (m) do meio da cabeça a arma passa na volta à guarda.
+const CABECA := 0.17
 
 static var _feitos := {}
 
@@ -357,7 +359,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var dur: float = f["dur"]
 	var volta := float(f.get("volta", dur * 0.7))
 	_peso = 1.0 if preparando else 1.0 - smoothstep(volta, dur, _t)
-	var andando: bool = corpo.vel > VEL_ANDA and (preparando or float(f.get("anda", 1.0)) > 0.0)
+	var andando: bool = (corpo.vel > VEL_ANDA and (preparando or float(f.get("anda", 1.0)) > 0.0)) or corpo.caindo()
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if andando else 1.0, dt * (PERNAS_SAI if andando else PERNAS_ENTRA))
 	_pose(sk, f["curvas"], f, dt)
 	corda = _valor(f["curvas"][CORDA], _t) * _peso
@@ -498,6 +500,7 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 			mao = _voltar("arma", guarda_d["mao"], mao, _peso)
 		if _falta > 0.0:
 			mao = _sair("arma", _saiu["Right"]["mao"], mao)
+		mao = _fora_da_cabeca(mao, segura, maxf(4.0 * _peso * (1.0 - _peso), 4.0 * _falta * (1.0 - _falta)))
 		mao = _fora_do_chao(mao, segura, float(f.get("crava", NO_CHAO)))
 		_segurar("Right", segura, Basis(mao), polo, corpo.tipo in ["lamina", "machado", "gemeas", "montante", "foice"], dt)
 		for n in ["RightArm", "RightForeArm", "RightHand"]:
@@ -507,7 +510,9 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 	# ---- braço esquerdo
 	# arma de uma mão só ganha a esquerda no cabo quando o movimento pede (tem a chave "solta")
 	var solta := clampf(_valor(c[SOLTA], te), 0.0, 1.0) if corpo.duas_maos() or not (c[SOLTA][0] as PackedFloat32Array).is_empty() else 1.0
-	solta = lerpf(0.0 if corpo.duas_maos() else 1.0, solta, _peso)
+	# a guarda parada das armas de duas mãos tem as duas no cabo; andando ele leva a arma só com a direita, e a esquerda larga
+	# o cabo na volta (presa nele, ela cruzava o peito e só soltava no último instante, de uma vez)
+	solta = lerpf(1.0 - corpo.influence if corpo.duas_maos() else 1.0, solta, _peso)
 	mao_esq = solta < 0.5
 	var arma_e = null
 	if solta >= 1.0:
@@ -525,7 +530,8 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 			onde = lerpf(corpo.LANCA_MAO_ESQ_GENTE if corpo.familia() == "lanca" else float(corpo.MAO_ESQ.get(corpo.tipo, 0.0)), onde, _peso)
 		if _falta > 0.0 and _saiu.has("onde"):
 			onde = lerpf(onde, _saiu["onde"], _falta)
-		_mao_no_cabo(sk, antes, onde, solta, _mao_solta(c, te, gira), guarda_e, dt)
+		var livre := _caminho(_mao_solta(c, te, gira), corpo._pos("LeftArm"), "Left", guarda_e, peito.z)
+		_mao_no_cabo(sk, antes, onde, solta, livre, guarda_e, dt)
 	for n in ["LeftArm", "LeftForeArm", "LeftHand"]:
 		_assentar(sk, n, antes, fim)
 	if corpo.arma_na_esq():
@@ -658,20 +664,24 @@ func _assentar(sk: Skeleton3D, osso: String, antes: Dictionary, peso: float) -> 
 
 
 ## Onde a mão está neste instante: do lugar que o golpe pede para a guarda (na volta) e a partir de onde ela estava na
-## tela (no começo), contornando `centro` pela frente do corpo.
+## tela (no começo), contornando `centro` pela frente do corpo, do lado dela.
 func _caminho(pedida: Vector3, centro: Vector3, lado: String, guarda: Dictionary, frente: Vector3) -> Vector3:
 	var v := pedida - centro
+	var fora := frente + Vector3(0.6 if lado == "Left" else -0.6, 0.0, 0.0)
 	if _peso < 1.0:
-		v = _em_volta(v, (guarda["pega"] as Vector3) - centro, 1.0 - _peso, frente)
+		v = _em_volta(v, (guarda["pega"] as Vector3) - centro, 1.0 - _peso, fora)
 	if _falta > 0.0:
-		v = _em_volta(v, (_saiu[lado]["pega"] as Vector3) - centro, _falta, frente)
+		v = _em_volta(v, (_saiu[lado]["pega"] as Vector3) - centro, _falta, fora)
 	return centro + v
 
 
-static func _em_volta(a: Vector3, b: Vector3, u: float, frente: Vector3) -> Vector3:
-	var longe := smoothstep(0.0, 1.0, 0.5 - 0.5 * a.normalized().dot(b.normalized()))
-	var p := a.lerp(b, u) + frente * (longe * sin(PI * u) * 0.5)
-	return p.normalized() * lerpf(a.length(), b.length(), u)
+## De `a` até `b` em arco, passando por `fora` quando os dois são quase opostos. Sempre em volta do centro: em linha reta, a mão
+## que ia de trás para a frente passava por ele e trocava de lado num quadro.
+static func _em_volta(a: Vector3, b: Vector3, u: float, fora: Vector3) -> Vector3:
+	var de := a.normalized()
+	var ate := b.normalized()
+	var meio := (de + ate + fora * (6.0 * smoothstep(0.0, 1.0, 0.5 - 0.5 * de.dot(ate)))).normalized()
+	return de.slerp(meio, u).slerp(meio.slerp(ate, u), u) * lerpf(a.length(), b.length(), u)
 
 
 ## Para onde o cotovelo aponta, com as mesmas duas emendas.
@@ -810,6 +820,26 @@ func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float, pegada = null
 		return mao
 	var sobe := clampf((-fundo - segura.y) / comprido, -0.99, 0.99)
 	return (_arco(d, plano.normalized() * sqrt(1.0 - sobe * sobe) + Vector3(0, sobe, 0)) * mao).normalized()
+
+
+## Entre o golpe e a guarda a arma gira pelo caminho mais curto, que às vezes passa pela cabeça: ali ela abre e contorna.
+func _fora_da_cabeca(mao: Quaternion, segura: Vector3, peso: float) -> Quaternion:
+	if peso <= 0.0:
+		return mao
+	var d := (Basis(mao) * (corpo.pegada() as Basis)).y.normalized()
+	var meio: Vector3 = (corpo._pos("Head") as Vector3) + (corpo._base("Head") as Basis) * (corpo._b("Head") as Basis).inverse() * Vector3(0, 0.1, 0.02)
+	var v := meio - segura
+	var longe := v.length()
+	if longe < CABECA or longe > float(corpo.comprimento) + CABECA:
+		return mao
+	v /= longe
+	var falta := asin(CABECA / longe) - d.angle_to(v)
+	if falta <= 0.0:
+		return mao
+	var fora := d - v * d.dot(v)
+	if fora.length() < 0.02:
+		fora = (corpo._base("Head") as Basis) * (corpo._b("Head") as Basis).inverse() * Vector3(0, 0, 1)
+	return (Quaternion(v.cross(fora).normalized(), falta * minf(peso * 2.0, 1.0)) * mao).normalized()
 
 
 ## Gira a arma dentro da mão direita.

@@ -103,10 +103,12 @@ const CLIPE_MISTURA := 0.18
 const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
 ## Chegou no alto da rocha: o fim do "subir a escada" (o quadril vem de baixo e de trás, Tripo.RELATIVO).
 const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
-## Soltou da rocha sem estamina (ou parou de subir): a queda do clipe de tentar escalar.
+## Derrubado da sela: sai sentado, de braços para cima (a queda do clipe de tentar escalar).
 const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
 ## Quadro (s) de climbing_up_wall com o peito virado para a parede.
 const CLIPE_ESCALA_POSE := 0.7
+## Cair morto: de onde o clipe começa (s). Até 0,4 s ele está parado em pé.
+const CLIPE_MORTE := 0.44
 ## Levantar do chão (um aliado reergueu): a queda tocada de trás para a frente, em segundos.
 const LEVANTA_DUR := 1.0
 
@@ -217,6 +219,7 @@ var acao_n := 0
 var acao_ponto := Vector3.ZERO
 var suaviza = null  # passagem entre as ações (suaviza_corpo.gd)
 var no_rumo = null  # pernas para onde ele anda (pernas_no_rumo.gd)
+var queda = null  # cair de uma pedra ou de um muro e pousar (queda_corpo.gd)
 var pes = null  # pés firmes no chão (pes_no_chao.gd)
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
@@ -244,6 +247,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 	if golpes_novos:
 		c.no_rumo = load("res://scripts/pernas_no_rumo.gd").prender(c, sk)
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
+		c.queda = load("res://scripts/queda_corpo.gd").prender(c, sk)
 	load("res://scripts/porte_arma.gd").prender(c, sk)
 	if c.camada != null:
 		c.coreo = load("res://scripts/coreografia.gd").prender(c, sk)
@@ -634,6 +638,17 @@ func movimento(c: Array) -> void:
 	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1 if suaviza == null else 0.0, (float(c[2]) - float(c[1])) / float(c[3]))
 
 
+## Morreu: os joelhos cedem na hora, a partir da pose em que ele estava.
+func morrer() -> void:
+	morto = true
+	if ap == null or not ap.has_animation("death"):
+		return
+	if clipes:
+		ap.play_section("death", CLIPE_MORTE, -1.0, 0.05 if suaviza == null else 0.0)
+	else:
+		ap.play("death", 0.05)
+
+
 ## Um aliado reergueu o jogador: sai do chão em vez de aparecer em pé.
 func levantar() -> void:
 	morto = false
@@ -667,7 +682,7 @@ func agir(nome: String, ponto := Vector3.ZERO) -> bool:
 
 ## Lutar, rolar, montar, escalar e cair vêm antes de qualquer gesto.
 func pode_agir() -> bool:
-	return not (morto or montado or escalando or mira or carga > 0.0 or preparo >= 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
+	return not (morto or montado or escalando or mira or carga > 0.0 or preparo >= 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento() or caindo())
 
 
 ## Para o gesto (só se o nome começa com `prefixo`).
@@ -694,6 +709,11 @@ func esquivando() -> bool:
 
 func em_movimento() -> bool:
 	return _mov_clipe > 0.0
+
+
+## No ar, caindo de um lugar alto.
+func caindo() -> bool:
+	return queda != null and queda.caindo
 
 
 func _medir(dt: float) -> void:
@@ -730,7 +750,7 @@ func rumo() -> float:
 
 ## As pernas vêm do clipe de andar ou de correr (mesmo com o tronco e os braços por código, mirando).
 func no_passo() -> bool:
-	return clipes and vel > 0.4 and ap.current_animation in ["walk", "run"] and not (montado or morto or escalando or esquivando() or em_movimento())
+	return clipes and vel > 0.4 and ap.current_animation in ["walk", "run"] and not (montado or morto or escalando or esquivando() or em_movimento() or caindo())
 
 
 ## Velocidade em que o clipe de andar ou correr toca para o pé acompanhar o chão (negativa andando de costas).
@@ -766,8 +786,18 @@ func _fase_do_passo(nome: String) -> float:
 	var apoio: Array = pes.apoio(para) if pes != null else []
 	if apoio.is_empty():
 		return 0.0
-	var longe := ((apoio[1] as Vector3) - modelo.global_position).dot(para) * (-1.0 if de_costas else 1.0)
-	return fposmod(float(CLIPE_MEIO[nome][apoio[0]]) - clampf(longe, -0.36, 0.36) / (float(CLIPE_VEL[nome]) * ap.get_animation(nome).length), 1.0)
+	return _fase_do_pe(nome, apoio[0], ((apoio[1] as Vector3) - modelo.global_position).dot(para) * (-1.0 if de_costas else 1.0))
+
+
+## A fase em que o pé de `lado` está `longe` metros à frente do quadril.
+func _fase_do_pe(nome: String, lado: String, longe: float) -> float:
+	return fposmod(float(CLIPE_MEIO[nome][lado]) - clampf(longe, -0.36, 0.36) / (float(CLIPE_VEL[nome]) * ap.get_animation(nome).length), 1.0)
+
+
+## Pousou de uma queda com o pé de `lado` na frente (`longe` metros): o passo segue dele em vez de trocar de perna.
+func pousar(lado: String, longe: float) -> void:
+	if no_passo():
+		ap.seek(_fase_do_pe(ap.current_animation, lado, longe) * ap.current_animation_length)
 
 
 ## Mirando, o corpo por código faz só o tronco e os braços: as pernas são as do clipe, as mesmas de quem anda batendo.
@@ -1190,12 +1220,21 @@ static func _ik(raiz: Vector3, alvo: Vector3, l1: float, l2: float, polo: Vector
 	return raiz + dir * a + lado.normalized() * h
 
 
+## Eixo em que o joelho ou o cotovelo dobra, o mesmo para os dois ossos do membro. A direção do cotovelo sozinha não diz a
+## torção: quando o osso passava por ela, o lado trocava de sinal e o braço virava 180 graus num quadro só (correndo com
+## arma, duas vezes por passada).
+static func _dobradica(para: Vector3, polo: Vector3) -> Vector3:
+	var eixo := para.cross(polo)
+	return eixo if eixo.length() > 0.0001 else para.cross(Vector3(0, 0, 1))
+
+
 func _perna(lado: String, tornozelo: Vector3, joelho_dir: Vector3, pe: Basis) -> void:
 	var quadril := _pos(lado + "UpLeg")
 	var j := _ik(quadril, tornozelo, _len[lado + "Coxa"], _len[lado + "Canela"], joelho_dir)
 	var fim := quadril + (tornozelo - quadril).normalized() * minf(quadril.distance_to(tornozelo), _len[lado + "Coxa"] + _len[lado + "Canela"])
-	_apontar(lado + "UpLeg", lado + "Leg", j - quadril, joelho_dir, Vector3(0, 0, 1))
-	_apontar(lado + "Leg", lado + "Foot", fim - j, joelho_dir, Vector3(0, 0, 1))
+	var eixo := _dobradica(tornozelo - quadril, joelho_dir)
+	_apontar(lado + "UpLeg", lado + "Leg", j - quadril, eixo.cross(j - quadril), Vector3(0, 0, 1))
+	_apontar(lado + "Leg", lado + "Foot", fim - j, eixo.cross(fim - j), Vector3(0, 0, 1))
 	_por_base(lado + "Foot", pe)
 	_por_base(lado + "ToeBase", pe * _b(lado + "Foot").inverse() * _b(lado + "ToeBase"))
 
@@ -1205,8 +1244,9 @@ func _braco(lado: String, pulso: Vector3, cotovelo_dir: Vector3, mao, limite: fl
 	var c := _ik(ombro, pulso, _len[lado + "Braco"], _len[lado + "Antebraco"], cotovelo_dir)
 	var fim := ombro + (pulso - ombro).normalized() * minf(ombro.distance_to(pulso), _len[lado + "Braco"] + _len[lado + "Antebraco"])
 	var ref0 := Vector3(0, 0, -1)
-	_apontar(lado + "Arm", lado + "ForeArm", c - ombro, cotovelo_dir, ref0)
-	_apontar(lado + "ForeArm", lado + "Hand", fim - c, cotovelo_dir, ref0)
+	var eixo := _dobradica(pulso - ombro, cotovelo_dir)
+	_apontar(lado + "Arm", lado + "ForeArm", c - ombro, eixo.cross(c - ombro), ref0)
+	_apontar(lado + "ForeArm", lado + "Hand", fim - c, eixo.cross(fim - c), ref0)
 	if mao != null:
 		_por_base(lado + "Hand", _pulso_natural(lado, mao, limite))
 	else:

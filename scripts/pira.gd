@@ -42,10 +42,10 @@ func _ready() -> void:
 	no.set_meta("pira", true)
 	main.add_child(no)
 	no.global_position = Vector3(POSICAO.x, main.altura(POSICAO), POSICAO.z)
-	# braseiro de pedra (o mesmo fogareiro da forja nível 3, maior) com uma fogueira por cima
-	Tripo.peca(no, "pr_fogareiro", 1.5, Vector3.ZERO, 0.4)
-	_chama = Fx.fogo(no, Vector3(0, 1.25, 0), 0.9)
-	Fx.embers(no, Vector3(0, 1.3, 0), 0.4, 8)
+	# braseiro de pedra (o mesmo fogareiro da forja nível 3, maior), com a chama saindo do leito de brasas (a 0,84 m)
+	Tripo.peca(no, "pr_fogareiro", 1.033, Vector3.ZERO, 0.4)
+	_chama = Fx.fogo(no, Vector3(0, 0.93, 0), 1.2)
+	Fx.embers(no, Vector3(0, 1.05, 0), 0.35, 8)
 	_luz = OmniLight3D.new()
 	_luz.light_color = Color(1.0, 0.55, 0.2)
 	_luz.omni_range = 6.0
@@ -179,7 +179,7 @@ func _aplicar_visual() -> void:
 	if _luz != null:
 		_luz.light_energy = 0.4 + 1.2 * cheio + (1.2 if not ativas.is_empty() else 0.0)
 	if _chama != null:
-		_chama.scale = Vector3.ONE * (0.5 + 0.5 * cheio + (0.4 if not ativas.is_empty() else 0.0))
+		_chama.scale = Vector3.ONE * (0.6 + 0.4 * cheio + (0.3 if not ativas.is_empty() else 0.0))
 
 
 # ---------------------------------------------------------------- rede e salvar

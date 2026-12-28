@@ -155,7 +155,7 @@ static func punho_esq(modelo: Node3D) -> Node3D:
 ## Punho dentro da mão fechada, pelos ossos dos dedos (corpos com mão de dedos, como os do Meshy): o cabo passa
 ## pela palma, logo abaixo dos nós dos dedos, de través (do mindinho para o indicador, a lâmina sai do lado do
 ## polegar), um pouco inclinado para o pulso como numa pegada de verdade; o fio fica para o lado dos nós.
-## Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
+## Vale para a mão do osso dado (direita ou esquerda). Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
 static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) -> Transform3D:
 	var lado := "Left" if osso_mao.ends_with("LeftHand") else "Right"
 	var pre := osso_mao.trim_suffix(lado + "Hand")
@@ -658,6 +658,9 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
+	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("com_pes"):  # e a bota, os pés
+			mi.mesh = mi.get_meta("com_pes")
 	Adornos.com_armadura(modelo, false, "")
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
@@ -948,8 +951,10 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
 	var tem_peitoral := false
+	var tem_bota := false
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
+		tem_bota = tem_bota or peca == "bota"
 		tem_elmo = tem_elmo or peca == "elmo"
 		tem_peitoral = tem_peitoral or peca == "peitoral"
 		var fonte := Modelos.malha(kit.find_child(peca, true, false))
@@ -960,9 +965,12 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 			mi.set_surface_override_material(s, m)
 	feitas.append(mi)
 	kit.free()
-	# cabelo some debaixo do elmo
+	# cabelo some debaixo do elmo, e os pés dentro da bota
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = not tem_elmo
+	if tem_bota:
+		corpo_mi.set_meta("com_pes", corpo_mi.mesh)
+		corpo_mi.mesh = ArmaduraPele.sem_pes(corpo_mi.mesh, corpo_mi.skin)
 	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral else "")
 	return true
 

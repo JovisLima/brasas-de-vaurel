@@ -130,7 +130,7 @@ func _levar_braco(peso: float) -> void:
 	var antes := {}
 	for o in ["LeftArm", "LeftForeArm", "LeftHand"]:
 		antes[o] = (corpo._base(o) as Basis).get_rotation_quaternion()
-	corpo._apontar("LeftArm", "LeftForeArm", cotovelo - ombro, polo, ref0)
+	corpo._apontar("LeftArm", "LeftForeArm", cotovelo - ombro, corpo._dobradica(pulso - ombro, polo).cross(cotovelo - ombro), ref0)
 	# o antebraço gira em volta de si até o escudo olhar para onde a pose pede
 	var d := (fim - cotovelo).normalized()
 	var frente := giro * _frente
