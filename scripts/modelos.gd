@@ -30,12 +30,14 @@ static func cena(caminho: String) -> PackedScene:
 ## ao lado do original, que continua no projeto. É a forma grande em poucos triângulos, com a cor, o relevo e as bordas
 ## pintadas assados da peça cheia. Quem faz é tools/pedras_leves.py, que tem a lista completa; as peças postas uma a uma
 ## (ruínas das pontes, montes de ossos) chamam o arquivo leve pelo nome. Chefe, colosso e praça do sino ficam sempre cheios.
-## Da segunda linha em diante são as que o nível de detalhe da importação (`leve`) deixava ocas: ele apaga o retalho inteiro
-## onde a malha vem em cacos.
+## Da segunda linha em diante são as que o nível de detalhe da importação (`leve`) estragava: pedra oca, planta sem folhas.
+## Ele apaga o retalho inteiro onde a malha vem em cacos.
 const LEVES := ["pen_musgo", "pen_laje", "pen_ruina", "cliff_wall_tall", "cliff_corner", "cliff_low_ridge", "nat_pinheirinho4",
 	"nat_pedra_neve", "nat_kr_neve", "nat_kr_lava", "nat_kr_lava_dupla", "nat_kr_areia_dupla", "nat_pedra_lava", "nat_pedrinha",
 	"nat_laje_sal", "nat_seixos_praia", "nat_seixos_claros", "nat_cristais_pequenos", "pr_drop_minerio", "rec_sal_rosa",
-	"rec_cristal_eco", "rec_obsidiana", "pai_pico_vulcanico"]
+	"rec_cristal_eco", "rec_obsidiana", "pai_pico_vulcanico",
+	"lg_arbusto", "lg_juncos", "nat_capim", "nat_capim_palha", "nat_samambaia", "nat_campainhas", "nat_margaridas",
+	"nat_botoes_ouro", "nat_flores", "nat_junco", "nat_arbusto_sal", "nat_cogumelos", "nat_vitoria_regia"]
 ## Árvores que só ficam leves de longe (ARVORE_DE): de perto a copa cheia faz diferença.
 const LEVES_DE_LONGE := ["nat_arvore4", "nat_arvore4b", "nat_arvore5", "nat_arvore7", "nat_arvore7b", "nat_arvore7c"]
 
