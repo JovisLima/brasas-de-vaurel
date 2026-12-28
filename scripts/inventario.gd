@@ -1,6 +1,8 @@
 ## Inventário (tecla I) e Baú da Vila.
 ## - Inventário: o personagem em 3D como ele está agora (ofício, arma, armadura, capa), o que está
-##   equipado e a mochila em quadradinhos (um por material, até Game.MOCHILA_PILHA de cada).
+##   equipado e a mochila em quadradinhos (um por material, até Game.MOCHILA_PILHA de cada), com o peso dela.
+## - Bolsa da montaria: uma coluna ao lado da mochila, para quem tem montaria. No inventário, clique num quadradinho
+##   para passar o material de uma para a outra.
 ## - Baú da Vila (F no baú ao lado da forja): os quadradinhos do baú à esquerda e os da mochila à direita.
 ##   Clique num quadradinho da mochila para guardar tudo daquele material; no do baú, para pegar o quanto
 ##   couber. Botão direito move de 10 em 10. "Guardar tudo" esvazia a mochila no baú.
@@ -31,10 +33,16 @@ var previa
 var equip: VBoxContainer
 var grade_bau: GridContainer
 var grade_mochila: GridContainer
+var grade_montaria: GridContainer
 var rot_bau: Label
 var rot_mochila: Label
+var rot_montaria: Label
+var aviso_montaria: Label
+var rot_peso: Label
+var barra_peso: ProgressBar
 var col_bau: VBoxContainer
 var col_previa: VBoxContainer
+var col_montaria: VBoxContainer
 var bt_guardar: Button
 var dica: Label
 var info: Label
@@ -118,6 +126,11 @@ func _ready() -> void:
 	grade_mochila.add_theme_constant_override("h_separation", 6)
 	grade_mochila.add_theme_constant_override("v_separation", 6)
 	col_m.add_child(grade_mochila)
+	rot_peso = _rotulo(col_m)
+	rot_peso.add_theme_font_size_override("font_size", 16)
+	barra_peso = Tema.barra(Tema.TEXTO_SUAVE, 8.0)
+	barra_peso.max_value = Game.PESO_MAXIMO
+	col_m.add_child(barra_peso)
 	nome_foco = _rotulo(col_m)
 	nome_foco.add_theme_font_size_override("font_size", 16)
 	nome_foco.add_theme_color_override("font_color", Tema.BRASA_CLARA)
@@ -132,6 +145,22 @@ func _ready() -> void:
 	bt_guardar.add_theme_font_size_override("font_size", 18)
 	bt_guardar.pressed.connect(_guardar_tudo)
 	col_m.add_child(bt_guardar)
+	# coluna da montaria
+	col_montaria = VBoxContainer.new()
+	col_montaria.add_theme_constant_override("separation", 8)
+	corpo.add_child(col_montaria)
+	rot_montaria = _rotulo(col_montaria)
+	grade_montaria = GridContainer.new()
+	grade_montaria.columns = 3
+	grade_montaria.add_theme_constant_override("h_separation", 6)
+	grade_montaria.add_theme_constant_override("v_separation", 6)
+	col_montaria.add_child(grade_montaria)
+	aviso_montaria = Label.new()
+	aviso_montaria.add_theme_font_size_override("font_size", 15)
+	aviso_montaria.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	aviso_montaria.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso_montaria.custom_minimum_size = Vector2(LADO * 3 + 12, 0)
+	col_montaria.add_child(aviso_montaria)
 	dica = Label.new()
 	dica.add_theme_font_size_override("font_size", 14)
 	dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
@@ -170,7 +199,9 @@ func abrir(qual: String) -> void:
 		previa.giro = 0.35
 		previa.mostrar_personagem(main._visual_de(p))
 		_montar_equip()
-		dica.text = Game.com_teclas("{ui_cancel} fecha" if Game.usando_controle else "{inventario}, {interact} ou {ui_cancel} fecham") + "  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+		dica.text = Game.com_teclas("{ui_cancel} fecha" if Game.usando_controle else "{inventario}, {interact} ou {ui_cancel} fecham") + "  ·  " \
+			+ (Game.com_teclas("A: passar entre a mochila e a montaria  ·  {skill}: passar 10" if Game.usando_controle else "Clique: passar entre a mochila e a montaria  ·  Botão direito: passar 10") \
+				if Game.espacos_alforje(p) > 0 else "Guarde o que colheu no Baú da Vila, ao lado da forja")
 	else:
 		titulo.text = "Baú da Vila"
 		sub.text = "um só para a partida inteira" + ("  ·  compartilhado com o grupo" if not Rede.solo() else "")
@@ -257,19 +288,52 @@ func _atualizar() -> void:
 	if modo == "bau":
 		rot_bau.text = "Baú  %d / %d" % [Game.espacos_bau(), Game.BAU_ESPACOS]
 		_preencher(grade_bau, Game.stock, Game.BAU_ESPACOS, "bau")
-	var total := 0
-	for k in moch:
-		total += int(moch[k])
+	_atualizar_peso()
+	_atualizar_montaria()
 	info.text = "Até %d de cada material por quadradinho. O que não cabe fica no chão.\nPara construir e forjar, o que faltar na mochila sai do baú." % Game.MOCHILA_PILHA
 	var dono := get_viewport().gui_get_focus_owner()
 	if dono == null or not raiz.is_ancestor_of(dono):
 		_focar()
 
 
+## Quanto a mochila pesa e o que isso faz agora.
+func _atualizar_peso() -> void:
+	var kg: float = Game.peso(main.player)
+	var f: float = Game.fator_peso(main.player)
+	var cor := Tema.TEXTO_SUAVE if f <= 0.0 else Tema.BRASA_CLARA.lerp(Color(0.95, 0.35, 0.25), f)
+	rot_peso.text = "Carga  %d kg  ·  leve até %d" % [roundi(kg), int(Game.PESO_LEVE)] if f <= 0.0 \
+		else "Carga  %d kg  ·  %d%% mais lento" % [roundi(kg), maxi(1, roundi(f * Game.PESO_LENTO * 100.0))]
+	rot_peso.add_theme_color_override("font_color", cor)
+	barra_peso.value = kg
+	barra_peso.add_theme_stylebox_override("fill", Tema.caixa(cor, cor, 0, 4, Vector2.ZERO))
+
+
+## A coluna da montaria: os quadradinhos dela, ou por que ainda não dá para usar.
+func _atualizar_montaria() -> void:
+	var p = main.player
+	var b = main.montarias.de(p.peer_id, true)
+	var itens: Dictionary = Game.alforje(p)
+	var espacos: int = Game.espacos_alforje(p)
+	var usados := Game.ocupados(itens)
+	col_montaria.visible = b != null or usados > 0
+	if not col_montaria.visible:
+		return
+	if b == null:
+		rot_montaria.text = "Bolsa da montaria"
+	else:
+		rot_montaria.text = "%s  %d / %d" % [b.nome(), usados, espacos] if espacos > 0 else b.nome()
+	_preencher(grade_montaria, itens, maxi(espacos, usados), "montaria")
+	if b != null and espacos <= 0:
+		aviso_montaria.text = "A bolsa dele se abre no nível %d desta temporada." % main.montarias.nivel_de(b.especie)
+	else:
+		aviso_montaria.text = "O que vai aqui não pesa em você."
+
+
 ## Põe o foco no quadradinho em que ele estava; se aquele lado esvaziou, no outro e, sem mais nada, em "Guardar tudo".
 func _focar() -> void:
 	nome_foco.text = ""
-	for grade in ([grade_bau, grade_mochila] if _foco[0] == "bau" else [grade_mochila, grade_bau]):
+	var grades := {"bau": grade_bau, "mochila": grade_mochila, "montaria": grade_montaria}
+	for grade in [grades[_foco[0]], grade_mochila, grade_bau, grade_montaria]:
 		var cheios: Array = grade.get_children().filter(func(b): return not b.disabled)
 		if grade.is_visible_in_tree() and not cheios.is_empty():
 			cheios[mini(_foco[1], cheios.size() - 1)].grab_focus()
@@ -362,8 +426,14 @@ func _quadradinho(k: String, n: int, lado: String) -> Button:
 	q.offset_bottom = -1
 	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(q)
+	var op := ""
 	if modo == "bau":
-		var op := "guardar" if lado == "mochila" else "retirar"
+		op = {"mochila": "guardar", "montaria": "guardar_da_montaria", "bau": "retirar"}[lado]
+	elif lado == "montaria":
+		op = "mochila"
+	elif Game.espacos_alforje(main.player) > 0:
+		op = "montaria"
+	if op != "":
 		b.pressed.connect(_pedir.bind(op, k, -1))
 		b.gui_input.connect(func(ev: InputEvent):
 			var dez: bool = ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT if ev is InputEventMouseButton else ev.is_action_pressed("skill")
@@ -380,7 +450,10 @@ func _guardar_tudo() -> void:
 ## Solo e anfitrião fazem na hora; o convidado pede ao anfitrião.
 func _pedir(op: String, k: String, qtd: int) -> void:
 	Fx.play("clique", -10.0, 0.05)
+	var entre_bolsas := modo == "inventario"
 	if Rede.cliente():
-		Rede.acao.rpc_id(1, "bau", [op, k, qtd])
-		return
-	main.operar_bau(main.player, op, k, qtd)
+		Rede.acao.rpc_id(1, "bolsa" if entre_bolsas else "bau", [op, k, qtd])
+	elif entre_bolsas:
+		main.operar_bolsa(main.player, op, k, qtd)
+	else:
+		main.operar_bau(main.player, op, k, qtd)

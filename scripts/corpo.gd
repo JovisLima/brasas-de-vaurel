@@ -77,6 +77,8 @@ const BOLA_RAIO := 0.42
 const QUADRIL_MONTADO := 0.6
 ## Pé de quem está montado, a partir da coxa: para fora, para baixo e para a frente (m).
 const PERNAS_SELA := Vector3(0.34, 0.12, 0.05)
+## Montado: a mão esquerda segura as rédeas aqui, a partir do quadril (para a esquerda, para cima, para a frente).
+const REDEA := Vector3(0.05, 0.13, 0.32)
 
 ## Corpo com animações próprias (personagem do jogador animado no Meshy, ver Tripo._clipes_proprios):
 ## andar, correr, golpes, socos e esquiva vêm das animações; o código só faz o personagem parado, montado,
@@ -145,6 +147,8 @@ var cor_rastro := Color(1, 1, 1, 0.6)
 var montado := false
 ## Montado: onde ficam os pés (cada montaria tem a sua largura, ver bicho.ESPECIES).
 var pernas_sela := PERNAS_SELA
+## A carga atrás da sela, em que a capa esbarra (bicho.ESPECIES "rolo"; zero = nenhuma).
+var rolo_sela := Vector4.ZERO
 var morto := false
 ## 0..1: quanto o golpe carregado já encheu (puxa a arma para trás do ombro).
 var carga := 0.0
@@ -168,6 +172,8 @@ var _atraso := 0.0  # m que o corpo andou e as pernas ainda não
 var _parado_t := 0.0
 ## Tempo que falta da cambalhota (o corpo encolhe).
 var rolando := 0.0
+## Quantas vezes mais lenta que o normal é a esquiva de agora (mochila pesada; quem diz é o player.gd).
+var rola_lento := 1.0
 
 ## Golpe atual.
 var golpe := ""
@@ -592,8 +598,8 @@ func _process_modification() -> void:
 ## código entra por cima (influence: 1 parado, montado, preparando ou girando o golpe carregado).
 func _clipes(dt: float) -> void:
 	if rolando > 0.0 and _rolando_ant <= 0.0 and ap.has_animation("Roll_Dodge_1"):
-		_rola_clipe = CLIPE_ROLA_DUR
-		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06 if suaviza == null else 0.0, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / CLIPE_ROLA_DUR)
+		_rola_clipe = CLIPE_ROLA_DUR * rola_lento
+		ap.play_section("Roll_Dodge_1", CLIPE_ROLA[0], CLIPE_ROLA[1], 0.06 if suaviza == null else 0.0, (CLIPE_ROLA[1] - CLIPE_ROLA[0]) / _rola_clipe)
 	_rolando_ant = rolando
 	_rola_clipe -= dt
 	var codigo := montado or carga > 0.0 or mira or golpe == "giro"
@@ -964,6 +970,11 @@ func _pose(dt: float) -> void:
 		arma_dir = Vector3(-0.12, 0.8, 0.42).normalized()
 		fio = Vector3(0, -0.6, 0.8)
 		l_alvo = ombro_l + Vector3(-0.1, -0.06 - respira, 0.46)
+	var mao_redea = null
+	if montado and not mira:
+		# rédeas na mão esquerda, em cima do arção da sela (na direita vai a arma: porte_arma.gd)
+		l_alvo = _pos("Hips") + REDEA + Vector3(0, 0.02 * sin(TAU * _fase_sela), 0)
+		mao_redea = _mao_esq_base(Vector3(0.0, 0.75, 0.6))
 	# golpe
 	if peso_g > 0.0:
 		r_alvo = r_alvo.lerp(g["mao"], peso_g)
@@ -986,7 +997,7 @@ func _pose(dt: float) -> void:
 		var mao_l := _mao_esq_base(arma_dir)
 		_braco("Left", segura - mao_l * _palma_esq, cot, mao_l)
 	else:
-		_braco("Left", l_alvo, Vector3(0.4, -0.3, -1.0).normalized(), null)
+		_braco("Left", l_alvo, Vector3(0.4, -0.3, -1.0).normalized(), mao_redea)
 
 	# o rastro acompanha a ponta da arma só na parte rápida do golpe
 	_rastro_do_golpe(g)

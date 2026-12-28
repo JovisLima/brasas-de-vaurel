@@ -119,8 +119,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var nas_duas: bool = corpo != null and corpo.get("punho_esq") != null
 	if coreo:
 		quer_esq = corpo.coreo.mao_esq
-	if nas_duas:
-		quer_esq = true
+	if nas_duas or (corpo != null and corpo.get("montado") == true and not corpo.mira):
+		quer_esq = true  # montado, a esquerda segura as rédeas
 	var quer_dir := direita
 	match gesto:
 		"duas", "direita", "abertas":
