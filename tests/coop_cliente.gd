@@ -342,8 +342,9 @@ func _run() -> void:
 	# munição: o convidado vê o que há na torre e põe outra pela tela dela
 	var tor_c = get_tree().get_nodes_in_group("structures").filter(func(s_t): return s_t.kind == "torre")[0]
 	check(await ate(func(): return tor_c.mun_tipo == "raio" and tor_c.municao == 7, 10.0), "a munição da torre chega no convidado")
-	p.global_position = tor_c.global_position + Vector3(0, 0.5, 1.7)
+	p.global_position = tor_c.global_position + Vector3(-1.0, 0.5, -1.0)  # do outro lado há uma pedra que também atende ao F
 	await wait(0.8)
+	check(main._nearest_station(p) == tor_c, "a torre é o que está mais perto do convidado")
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Torre-brasa", 10.0), "a tela da torre abre no convidado")
 	check(apertar("Carregar: Munição de gelo"), "o convidado põe munição de gelo")

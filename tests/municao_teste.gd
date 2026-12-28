@@ -175,7 +175,7 @@ func _run() -> void:
 	main.phase_left = 30.0
 	main.hud.toast("")
 	await espera(0.2)
-	check(main.hud.toast_label.text.contains("munição"), "aviso antes de anoitecer")
+	check(main.hud.toast_label.text.contains("munição"), "aviso antes de anoitecer (%s, noite %s, fase %.0f)" % [main.hud.toast_label.text, main.is_night, main.phase_left])
 	main.phase_left = 200.0
 
 	# ---------- salvamento
