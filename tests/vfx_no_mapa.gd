@@ -244,7 +244,9 @@ func _c_bichos() -> void:
 		var e = quem[0]
 		e.set_physics_process(false)
 		await _serie("bate_" + k, onde, func(): e.take_hit(1.0, main.player), [0.07], 0.6, Vector3(1.4, 0, 1.0))
-		await _serie("morre_" + k, onde, func(): e.take_hit(1e7, main.player), [0.12, 0.5, 1.0], 0.6, Vector3(1.4, 0, 1.0))
+		await _serie("morre_" + k, onde, func():
+			e.set_physics_process(true)  # é nele que o contorno do golpe se apaga
+			e.take_hit(e.health + 1.0, main.player), [0.12, 0.5, 1.0], 0.6, Vector3(1.4, 0, 1.0))
 
 
 func _c_caido() -> void:
@@ -313,6 +315,9 @@ func _c_caravana() -> void:
 
 
 func _c_missao() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	main.missoes.sortear(3, rng)
 	await _serie("missao", Vector3(4, 0, 6), func(): main.missoes._concluir(), [0.2, 0.7, 1.3], 0.8)
 
 
@@ -332,7 +337,7 @@ func _c_travessia() -> void:
 func _c_montaria() -> void:
 	var p = main.player
 	var onde := _no_chao(CAMPO)
-	var b = main.montarias.criar(main.montarias.lista()[0] if not main.montarias.lista().is_empty() else "brasalisco", onde)
+	var b = main.montarias.criar("brasalisco", onde)
 	await passar(0.4)
 	await _serie("montaria_fica", onde, func(): main.montarias.ficar_com(p, b), [0.2, 0.7], 0.7)
 	await _serie("montaria_monta", onde, func(): main.montarias.montar(p), [0.2, 0.6], 0.7, Vector3(1.2, 0, 0.8))

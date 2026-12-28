@@ -29,7 +29,6 @@ const GRANDES := ["colosso", "smoke_colosso", "desperta", "pira", "nivel", "bada
 
 
 class Mundo extends "res://tests/palco_golpes.gd".Palco:
-	var relevo = null
 	var estrelas_t := 0.0
 
 
