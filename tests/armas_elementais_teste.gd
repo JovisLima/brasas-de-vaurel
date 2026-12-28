@@ -65,8 +65,12 @@ func _reliquias() -> void:
 static func conferir(mundo, p, check: Callable) -> void:
 	var antes := {"arma": p.weapon_id, "pos": p.global_position, "escala": Engine.time_scale, "vida": p.health}
 	Engine.time_scale = 1.0
-	# longe das torres da vila, que ferem os alvos e estragariam a conta
+	# longe das torres da vila, que ferem os alvos e estragariam a conta, e sem as pedras e árvores, que mudam de lugar a cada
+	# partida: uma no caminho segura quem a Âncora puxa (e está certo que segure)
 	var campo := Vector3(0, 0, 100)
+	var cenario: Array = [mundo.get_node("Cenario"), mundo.get_node("Rochas")]
+	for corpo in cenario:
+		corpo.collision_layer = 0
 	var chao := Vector3(campo.x, mundo.altura(campo) + 1.0, campo.z)
 	for id in ["montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela"]:
 		var linha: Dictionary = Combos.ARMAS.get(id, {})
@@ -263,6 +267,8 @@ static func conferir(mundo, p, check: Callable) -> void:
 	t.free()
 	vale.free()
 
+	for corpo in cenario:
+		corpo.collision_layer = 64
 	Engine.time_scale = float(antes["escala"])
 	p.weapon_id = antes["arma"]
 	p.apply_loadout()
