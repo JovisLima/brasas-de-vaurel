@@ -20,6 +20,12 @@ const CONVERSAS := {
 	"Tito Sola": ["tito", "Tito Sola"],
 	"Bia Erva-Doce": ["bia", "Bia Erva-Doce"],
 	"Combos entre classes": ["pipa", "Pipa Faísca"],
+	# quem anda pelas estradas (encontros.gd): o busto é o próprio modelo
+	"Caio Estrada": ["ofc_andarilho", "Caio Estrada"],
+	"Mirta das Ervas": ["ofc_curandeira", "Mirta"],
+	"Zé da Viola": ["ofc_bardo", "Zé da Viola"],
+	"Jandir Rastro": ["ofc_cacador", "Jandir"],
+	"Teca Atalho": ["ofc_batedor", "Teca Atalho"],
 	# obras e lugares da vila: no medalhão vai a figura deles (o terceiro campo)
 	"Sino-Brasa": ["sino", "Sino-Brasa", "sino"],
 	"Muralha da vila": ["muralha", "Muralha", "arvore/vila_v9"],

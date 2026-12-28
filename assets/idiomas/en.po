@@ -6763,6 +6763,15 @@ msgstr "F: read the note again"
 msgid "Aceitar a lembrança: %s"
 msgstr "Accept the gift: %s"
 
+msgid "Uma lembrança"
+msgstr "A keepsake"
+
+msgid "Presente de %s, só uma vez por dia"
+msgstr "A gift from %s, only once a day"
+
+msgid "de graça"
+msgstr "free"
+
 msgid "Boa viagem."
 msgstr "Safe travels."
 
@@ -9358,7 +9367,7 @@ msgid "Quem fecha o combo: %s"
 msgstr "Who finishes the combo: %s"
 
 msgid "Como fazer"
-msgstr "How to do it"
+msgstr "How it works"
 
 msgid "Cada combo também rende +1 brasa."
 msgstr "Each combo also yields +1 ember."

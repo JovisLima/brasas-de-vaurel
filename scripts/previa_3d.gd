@@ -260,6 +260,8 @@ func mostrar_npc(kind: String) -> void:
 	if kind == "vigias":
 		# o mesmo modelo que os vigias usam na vila (veterano, nível 2)
 		Tripo.personagem(pivo, "npc_vigia_veterano", 1.8)
+	elif kind.begins_with("ofc_"):  # os viajantes das estradas (encontros.gd)
+		Tripo.personagem(pivo, kind, 1.8)
 	else:
 		var npc := StaticBody3D.new()
 		npc.set_script(NpcScript)

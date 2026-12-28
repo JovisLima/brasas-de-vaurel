@@ -290,8 +290,14 @@ func _moradores() -> void:
 	await tela("moradores_08_combos", "Rasteira")
 	cena._talk_ilda()
 	await tela("moradores_09_ilda")
-	c.free()
-	r.free()
+	var e = load("res://scripts/encontros.gd").new()
+	e.main = cena
+	for i in e.VIAJANTES.size():
+		e.viajantes = [{"quem": i, "fala": 0}]
+		e._conversar(cena.ator(), 0)
+		await tela("moradores_10_viajante_%d" % i)
+	for n in [c, r, e]:
+		n.free()
 
 
 func _obras() -> void:
