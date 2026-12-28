@@ -13,6 +13,8 @@ uniform int modo = 0;
 // altura das patas e pivô do pescoço (y, z)
 uniform float pata_y = 0.3;
 uniform vec2 pescoco = vec2(0.5, 0.1);
+// quatro patas: para onde o pescoço vai (z, y) e de onde até onde, a partir do pivô, ele dobra; dali em diante é cabeça, rígida
+uniform vec4 cabeca = vec4(0.6, 0.8, -0.05, 0.15);
 uniform float passo = 0.1;
 // mov = (andar 0–1, abaixar a cabeça 0–1, ciclo dos passos ou das asas, abanar o rabo / abrir as asas 0–1)
 uniform vec4 mov = vec4(0.0);
@@ -35,11 +37,15 @@ void vertex() {
 		float ph = mov.z + mod(frente + (lado > 0.0 ? 1.0 : 0.0), 2.0) * PI;
 		v.z += cos(ph) * passo * pata * mov.x;
 		v.y += max(sin(ph), 0.0) * passo * 0.6 * pata * mov.x;
-		float cab = smoothstep(pescoco.y - 0.06, pescoco.y + 0.14, VERTEX.z) * (1.0 - pata);
-		float a = (mov.y * 1.15 + sin(t * 0.8) * 0.05 + sin(mov.z * 2.0) * 0.04 * mov.x) * cab;
+		// o pescoço desce por inteiro e a cabeça se endireita na nuca, com as orelhas
+		float alto = dot(vec2(VERTEX.z - pescoco.y, VERTEX.y - pescoco.x), cabeca.xy);
+		float cab = smoothstep(cabeca.z, cabeca.w, alto) * (1.0 - pata);
+		float a = (mov.y * 1.75 + sin(t * 0.8) * 0.05 + sin(mov.z * 2.0) * 0.04 * mov.x) * cab;
+		float volta = mov.y * -0.7 * smoothstep(cabeca.w - 0.06, cabeca.w, alto) * (1.0 - pata);
 		vec3 piv = vec3(0.0, pescoco.x, pescoco.y);
-		v = gira_x(v - piv, a) + piv;
-		n = gira_x(n, a);
+		vec3 nuca = piv + vec3(0.0, cabeca.yx) * cabeca.w;
+		v = gira_x(gira_x(v - nuca, volta) + nuca - piv, a) + piv;
+		n = gira_x(n, a + volta);
 		// olha para um lado e para o outro quando está parado
 		v.x += sin(t * 0.55) * 0.03 * cab * (1.0 - mov.x) * smoothstep(pescoco.y, 0.5, VERTEX.z);
 		float rabo = smoothstep(-0.27, -0.45, VERTEX.z) * smoothstep(pata_y, pata_y + 0.1, VERTEX.y);

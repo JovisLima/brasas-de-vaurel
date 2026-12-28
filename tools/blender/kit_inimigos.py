@@ -36,11 +36,13 @@ BASE_BIPEDE.update({
 })
 VOXEL.update({"kit_aranha_musgo": 0.012, "kit_ieti": 0.012, "kit_jacare_lodo": 0.012, "kit_espantalho": 0.008})
 # lim, dentro e junta: até onde (y) um vértice no chão é pé, a barriga que arrasta e o ombro das pernas abertas;
-# torto: veio com um pé mais alto que o outro (apoiar_patas nivela)
+# torto: veio com um pé mais alto que o outro (apoiar_patas nivela); dobra: quadril, joelho e tornozelo (y, z) da perna encolhida
 QUATRO_NOVOS = {
-    "kit_lagarto_gola": dict(corpo=(0.22, 0.22), nuca=(-0.35, 0.37), focinho=(-0.49, 0.38), rabo=[(0.07, 0.24), (0.27, 0.16), (0.5, 0.1)], lim=0.2, junta=0.55, torto=True),
+    "kit_lagarto_gola": dict(corpo=(0.22, 0.22), nuca=(-0.35, 0.37), focinho=(-0.49, 0.38), rabo=[(0.07, 0.24), (0.27, 0.16), (0.5, 0.1)], lim=0.2, junta=0.55, torto=True,
+                             dobra={"2_e": [(0.003, 0.205), (-0.052, 0.16), (0.032, 0.088)], "2_d": [(-0.005, 0.195), (-0.062, 0.135), (0.038, 0.062)]}),
     "kit_tatu_rocha": dict(corpo=(0.2, 0.2), nuca=(-0.33, 0.24), focinho=(-0.49, 0.17), rabo=[(0.17, 0.17), (0.33, 0.1), (0.5, 0.05)], lim=0.25, junta=0.7),
-    "kit_salamandra": dict(corpo=(0.17, 0.17), nuca=(-0.35, 0.21), focinho=(-0.49, 0.21), rabo=[(0.05, 0.17), (0.26, 0.09), (0.5, 0.03)], lim=0.12, junta=0.55, torto=True),
+    "kit_salamandra": dict(corpo=(0.17, 0.17), nuca=(-0.35, 0.21), focinho=(-0.49, 0.21), rabo=[(0.05, 0.17), (0.26, 0.09), (0.5, 0.03)], lim=0.12, junta=0.55, torto=True,
+                           dobra={"2_e": [(-0.02, 0.165), (-0.072, 0.105), (0.003, 0.042)], "2_d": [(-0.025, 0.16), (-0.078, 0.103), (0.003, 0.037)]}),
     "kit_tigre_gelo": dict(corpo=(0.27, 0.27), nuca=(-0.36, 0.31), focinho=(-0.49, 0.24), rabo=[(0.22, 0.3), (0.33, 0.15), (0.5, 0.11)]),
     "kit_jacare_lodo": dict(corpo=(0.13, 0.13), nuca=(-0.24, 0.14), focinho=(-0.49, 0.12), rabo=[(0.22, 0.13), (0.35, 0.08), (0.49, 0.04)], lim=0.24, dentro=0.14, junta=0.5),
 }
@@ -63,7 +65,7 @@ def de_costas(P, acao, t):
 
 
 EXTRA_QUATRO["jacare"] = de_costas
-RENTES["jacare"] = {"rabo_a": 0.0, "pescoco": 0.0}
+ABERTAS.add("jacare")
 
 # quem voa: corpo (fim do rabo, cintura, peito, nuca, focinho); asas, cada uma (lado d, lado e) da base para a
 # ponta; pernas: ponta de cada uma, traçada na malha até o corpo. rabo_z: quanto virar o abdome para trás.
