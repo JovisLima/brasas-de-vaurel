@@ -34,6 +34,7 @@ const SAL := {"nucleo": Color(1.0, 1.0, 1.0), "energia": Color(0.78, 0.86, 0.95)
 ## A matéria de cada artefato (as lascas que voam quando ele estoura).
 const MATERIA := {"sino": "bronze", "bosque": "sombra", "cinzas": "magma", "gelo": "gelo", "charco": "lodo"}
 const LISO := {"liso": 1.0, "pontas": "onda"}
+static var _mats := {}
 
 
 static func _pode(raiz) -> bool:
@@ -458,6 +459,59 @@ static func facho(pai: Node3D, cor: Color, altura: float = 6.5) -> Node3D:
 	return no
 
 
+## Sinal de luz no ar, filho de `pai`, a `alto` m dele: divisas que descem ("é aqui") ou, em `perigo`, um ponto de exclamação que
+## bate. Fica até ser apagado; acende e apaga pelo parâmetro de instância "nivel" (0 a 1). `tam`: altura do desenho (m).
+static func sinal(pai: Node3D, alto: float, tam: float, cor: Color, perigo: bool = false) -> MeshInstance3D:
+	var p := pal(cor, "bronze")
+	var chave := "sinal|%s|%s" % [cor.to_html(), perigo]
+	if not _mats.has(chave):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/vfx/sinal.gdshader")
+		m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
+		m.set_shader_parameter("cor_miolo", p["nucleo"])
+		m.set_shader_parameter("cor_luz", p["energia"])
+		m.set_shader_parameter("cor_borda", p["borda"])
+		m.set_shader_parameter("perigo", 1.0 if perigo else 0.0)
+		m.set_shader_parameter("ritmo", 1.15 if perigo else 0.75)
+		_mats[chave] = m
+	var mi := MeshInstance3D.new()
+	mi.name = "Sinal"
+	mi.mesh = M._quadro()
+	mi.material_override = _mats[chave]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3.ONE * -1.0, Vector3.ONE * 2.0)
+	mi.sorting_offset = 1.0
+	pai.add_child(mi)
+	mi.scale = Vector3.ONE * tam
+	mi.position = CIMA * alto
+	return mi
+
+
+## Marca de um jogador no chão, filha de `pai`, no pé dele, durante `dura` s: a luz cai do alto, risca o alvo no chão e deixa um
+## sinal no ar, com uma onda que abre em volta. `perigo`: a onda tem pontas e bate mais depressa.
+static func marca(pai: Node3D, cor: Color, perigo: bool, dura: float) -> void:
+	if not _pode(pai):
+		return
+	var o := pai.global_position
+	var p := pal(cor, "bronze")
+	M.coluna(pai, o, 0.42, 5.5, p, {"dura": 0.55, "corpo": 0.55, "afina": 0.6, "brilho": 0.5})
+	M.clarao(pai, o, 2.6, p, {"dura": 0.8, "tinge": 0.8, "escurece": 0.25, "brilho": 0.5, "luz": 1.4})
+	K.estrela(pai, CIMA * 0.35, 1.5, p, {"dura": 0.35, "comprida": 1.5})
+	K.circulo(pai, o, 1.45, "alvo" if perigo else "sol", p, {"partes": 6.0, "traco": 0.032, "abre": 0.3, "segura": maxf(0.2, dura - 0.9), "some": 0.5, "gira": 0.07})
+	fagulhas(pai, o + CIMA * 0.3, cor, 12, {"vida": 1.0, "vel": 2.6, "sobe": -1.5, "leque": 70.0, "tam": 0.55})
+	var s := sinal(pai, 2.35, 1.35, cor, perigo)
+	s.set_instance_shader_parameter("nivel", 0.0)
+	var tw := s.create_tween()
+	tw.tween_method(func(v: float): s.set_instance_shader_parameter("nivel", v), 0.0, 1.0, 0.25).set_delay(0.1)
+	tw.tween_interval(maxf(0.1, dura - 0.85))
+	tw.tween_method(func(v: float): s.set_instance_shader_parameter("nivel", v), 1.0, 0.0, 0.4)
+	var ondas := pai.create_tween().set_loops(maxi(1, int((dura - 0.6) / (0.87 if perigo else 1.33))))
+	ondas.tween_callback(func():
+		K.aro(pai, _deitado(o + CIMA * 0.16), 0.35, 2.5 if perigo else 2.1, p, {"pontas": "agulha" if perigo else "onda", "dentes": 3.0, "largura": 0.6,
+				"fundo": 0.75 if perigo else 0.35, "some": 0.6, "corpo": 0.6, "brilho": 0.4}))
+	ondas.tween_interval(0.87 if perigo else 1.33)
+
+
 ## Poça que fica no chão de um acampamento, filha de `pai` (`pos` local): brasa rachada, ou lodo que borbulha.
 static func poca_viva(pai: Node3D, pos: Vector3, raio: float, lodo: bool = false) -> void:
 	if not _pode(pai):
@@ -759,7 +813,7 @@ static func fenda(raiz: Node, pos: Vector3, abre: bool = true, raio: float = 2.4
 
 const MOSTRA := ["nivel", "aprende", "treino", "bau", "artefato", "artefato_gelo", "artefato_cinzas", "encaixe", "pilar", "lume", "relicario", "lendaria", "facho", "missao",
 	"chegada", "resgate", "levado", "surge", "oferta", "pira", "cura", "caiu", "levanta", "rola", "tombo", "pisada", "carga", "pedras", "badalada", "desperta", "fenda", "poca_brasa",
-	"poca_lodo"]
+	"poca_lodo", "marca", "marca_perigo", "seta"]
 
 
 ## Mostra um efeito no palco (tests/palco_mundo.tscn). `raiz` pode ter um boneco em "player".
@@ -834,3 +888,9 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 		"poca_brasa", "poca_lodo":
 			var no := C.temporario(raiz, pos, "Pocas", 4.0)
 			poca_viva(no, Vector3.ZERO, 1.6, nome == "poca_lodo")
+		"marca":
+			marca(C.temporario(raiz, pos, "Marca", 5.0), Color(1.0, 0.66, 0.24), false, 5.0)
+		"marca_perigo":
+			marca(C.temporario(raiz, pos, "Marca", 5.0), Color(1.0, 0.27, 0.16), true, 5.0)
+		"seta":
+			sinal(C.temporario(raiz, pos, "Seta", 4.0), 1.6, 1.3, Color(1.0, 0.5, 0.1))

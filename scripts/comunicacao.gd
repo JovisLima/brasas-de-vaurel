@@ -5,6 +5,7 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const EMOTES := [
 	{"texto": "Aqui!", "cor": Color(1.0, 0.9, 0.45)},
@@ -13,8 +14,8 @@ const EMOTES := [
 	{"texto": "Valeu!", "cor": Color(0.6, 0.85, 1.0)},
 ]
 const PINGS := {
-	"aqui": {"texto": "Venham aqui!", "cor": Color(1.0, 0.85, 0.3)},
-	"perigo": {"texto": "Perigo!", "cor": Color(1.0, 0.3, 0.2)},
+	"aqui": {"texto": "Venham aqui!", "cor": Color(1.0, 0.85, 0.3), "luz": Color(1.0, 0.66, 0.24)},
+	"perigo": {"texto": "Perigo!", "cor": Color(1.0, 0.3, 0.2), "luz": Color(1.0, 0.27, 0.16)},
 }
 const TEMPO_BALAO := 2.5
 const TEMPO_PING := 7.0
@@ -167,16 +168,9 @@ func _marcar(pos: Vector3, tipo: String, peer: int) -> void:
 	if not main.masmorra.dentro(pos):
 		pos.y = main.altura(pos)
 	n.global_position = pos
-	var facho := Util.mesh(n, Util.cyl(0.12, 0.25, 4.0, 10), cor, Vector3(0, 2.0, 0), 2.0)
-	var fm := facho.material_override as StandardMaterial3D
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.albedo_color.a = 0.45
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var anel := Util.mesh(n, Util.cyl(1.2, 1.2, 0.05, 24), cor, Vector3(0, 0.05, 0), 1.5)
-	var tw := anel.create_tween().set_loops()
-	tw.tween_property(anel, "scale", Vector3(1.6, 1, 1.6), 0.6).from(Vector3(0.6, 1, 0.6))
+	Festa.marca(n, info["luz"], tipo == "perigo", TEMPO_PING)
 	var quem := "Você" if peer == Rede.meu_id() else ("Anfitrião" if peer == 1 else "Aliado")
-	var l := Util.sign_label(n, "%s: %s" % [quem, info["texto"]], Vector3(0, 4.6, 0))
+	var l := Util.sign_label(n, "%s: %s" % [quem, info["texto"]], Vector3(0, 3.6, 0))
 	l.remove_from_group("placas")
 	l.modulate = cor
 	l.no_depth_test = true

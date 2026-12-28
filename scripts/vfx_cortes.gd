@@ -484,7 +484,7 @@ static func circulo(raiz: Node, pos: Vector3, raio: float, desenho: String, pal:
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	var mi := M._peca(raiz, "Circulo", M._grade(Vector2(raio, raio)), m, pos, 0.0)
-	var r := raio * 1.2
+	var r := maxf(raio * 1.2, raio + 0.3)
 	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0, r * 2.0))
 	mi.sorting_offset = -1.5
 	mi.set_meta("relogio", M._relogio(mi, m, float(op.get("abre", 0.28)) + float(op.get("segura", 0.6)) + float(op.get("some", 0.45)), op))
