@@ -91,7 +91,15 @@ func receber(pacote: Dictionary) -> void:
 	if main != null and main.loja != null:
 		main.loja.ganhar_da_temporada(ultimo)
 	if is_inside_tree():
-		get_tree().create_timer(3.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+		_abrir_daqui_a(3.0)
+
+
+## Só vale para o fim de agora: a espera de uma vitória que seguiu no Modo Sem Fim não abre a tela do fim seguinte antes da hora.
+func _abrir_daqui_a(s: float) -> void:
+	var deste := ultimo
+	get_tree().create_timer(s).timeout.connect(func() -> void:
+		if is_same(deste, ultimo):
+			_abrir_no_fim(), CONNECT_ONE_SHOT)
 
 
 func _abrir_no_fim() -> void:
@@ -99,7 +107,7 @@ func _abrir_no_fim() -> void:
 		return
 	# espera a cena final, a votação ou outro menu terminar
 	if main.menu.is_open or (main.cenas != null and main.cenas.ativo):
-		get_tree().create_timer(1.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+		_abrir_daqui_a(1.0)
 		return
 	mostrou = true
 	main.fechar_telas()  # no coop o inventário podia estar aberto, na frente desta tela
