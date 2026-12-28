@@ -5,6 +5,7 @@
 ## Todas são estáticas e começam por `raiz` (o main, ou qualquer nó dentro dele: é por ele que se acha o relevo).
 ## `pal` é uma paleta de VfxColossos.paleta / Elementos.paleta / C.paleta (nucleo, energia, borda, fumaca, acento) e
 ## pode trazer "materia": "pedra" (padrão), "gelo", "magma", "lodo", "bronze", "fio", "agua", "raio" ou "sombra".
+## "materia_faixa" (Color) faz da pedra um arenito: as camadas deitadas, com esta cor na clara.
 ## `op` é opcional; toda peça aceita "atraso" (s) e "brilho" (1 = normal). Medidas em metros: serve do martelo do
 ## jogador (raio 1,2) ao colosso (raio 15). A quantidade cai pela metade na Qualidade baixa (`C.n`).
 ##
@@ -1324,6 +1325,9 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 	m.set_shader_parameter("cor_b", op.get("cor_b", pal.get("materia_b", b)))
 	m.set_shader_parameter("cor_c", op.get("cor_c", pal.get("materia_c", (pal.get("materia_b", b) as Color).lightened(0.35))))
 	m.set_shader_parameter("cor_chao", op.get("cor_chao", chao))
+	if pal.has("materia_faixa"):  # arenito: a camada clara
+		m.set_shader_parameter("faixas", 1.0)
+		m.set_shader_parameter("cor_faixa", pal["materia_faixa"])
 	if op.has("azinhavre"):
 		m.set_shader_parameter("azinhavre", float(op["azinhavre"]))
 	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
