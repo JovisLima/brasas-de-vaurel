@@ -3,6 +3,7 @@
 // não contam. (Com o teste de profundidade invertido, a cor do ofício era pintada em cima da pele e da calça.)
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+stencil_mode read, compare_not_equal, 1;  // 1 = mascote na frente (inimigo_tripo.shader_amigo): ele não conta como tampa
 
 uniform vec4 cor : source_color = vec4(1.0, 0.6, 0.25, 0.42);
 uniform float folga = 1.1;

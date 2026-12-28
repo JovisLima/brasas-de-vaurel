@@ -10,6 +10,7 @@ const PlayerScript_ref = preload("res://scripts/player.gd")
 
 const PilotoDoma = preload("res://tests/piloto_doma.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const PalcoLobby = preload("res://scripts/palco_lobby.gd")
 const Adornos = preload("res://scripts/adornos.gd")
 const EquipamentoTeste = preload("res://scripts/equipamento.gd")
 var main
@@ -384,6 +385,11 @@ func _lobby() -> void:
 	ap.ir("mascote")
 	var txt_mc := textos_em(ap._corpo)
 	check(txt_mc.contains("Tecelãozinho") and txt_mc.contains("muito raramente"), "a aba Personagem mostra os mascotes ganhos e de onde vêm os que faltam")
+	cena.mascotes.escolher("tecelao")
+	cena.publicar()
+	await wait(0.2)
+	var no_lb: Node3D = cena.mascotes.nos.get(-1)
+	check(no_lb != null and no_lb.visible and absf(no_lb.global_position.y) < 0.01 and PalcoLobby.LUGARES.all(func(l): return PalcoLobby.MASCOTES.all(func(m): return Util.flat_dist(l, m) > 1.25)), "no lobby o mascote fica de pé no terraço, sem entrar em nenhum pedestal")
 	Save.account["conquistas"] = ["intocavel"]
 	cena.conquistas.escolher_titulo("intocavel")
 	cena.publicar()
@@ -1930,9 +1936,39 @@ func _run() -> void:
 	var no_mc = mc.nos.get(-1)
 	check(no_mc != null and is_instance_valid(no_mc) and no_mc.global_position.distance_to(p.global_position) < 4.0, "o mascote acompanha o jogador")
 	check(not mc.ganhar("tecelao"), "o mesmo mascote não cai duas vezes")
+	# dono em cima de um poste e, depois, de um palanque largo, os dois a 3 m do chão
+	var antes_mc: Vector3 = p.global_position
+	var alto_mc := {}
+	for largo_mc in [1.0, 9.0]:
+		var palco_mc := StaticBody3D.new()
+		palco_mc.collision_layer = 64
+		var forma_mc := BoxShape3D.new()
+		forma_mc.size = Vector3(largo_mc, 0.4, largo_mc)
+		Util.collider(palco_mc, forma_mc)
+		main.add_child(palco_mc)
+		palco_mc.global_position = antes_mc + Vector3(0, 2.8, 0)
+		p.global_position = antes_mc + Vector3(0, 3.02, 0)
+		p.velocity = Vector3.ZERO
+		await wait(1.8)
+		alto_mc[largo_mc] = [p.global_position.y - antes_mc.y, no_mc.global_position.y - antes_mc.y]
+		palco_mc.queue_free()
+	p.global_position = antes_mc
+	check(absf(alto_mc[1.0][0] - 3.0) < 0.2 and alto_mc[1.0][1] < 1.6 and absf(alto_mc[9.0][0] - 3.0) < 0.2 and absf(alto_mc[9.0][1] - 3.0) < 0.2, "o mascote só sobe com o dono onde tem lugar para pisar; senão, espera no chão %s" % [alto_mc])
 	mc.escolher("")
 	await wait(0.2)
 	check(mc.nos.is_empty(), "dá para não levar mascote")
+	var lago_antes: Array = [main.clima.estado_lago, main.clima.seca]
+	var meio_lg: Vector3 = main.lagos[0][0]
+	var leito_lg: float = main.relevo.altura_malha(meio_lg)
+	var agua_lg: float = main.relevo.nivel_lago(0)
+	var pisa_lg := {}
+	for est_lg in [["agua", 0.0], ["gelo", 0.0], ["seco", 1.0]]:
+		main.clima.estado_lago = est_lg[0]
+		main.clima.seca = est_lg[1]
+		pisa_lg[est_lg[0]] = main.natureza.pisar(meio_lg, leito_lg, 0.3)
+	main.clima.estado_lago = lago_antes[0]
+	main.clima.seca = lago_antes[1]
+	check(leito_lg < agua_lg - 0.6 and is_equal_approx(pisa_lg["agua"], agua_lg - 0.3) and is_equal_approx(pisa_lg["gelo"], agua_lg) and is_equal_approx(pisa_lg["seco"], leito_lg), "no lago o mascote boia; congelado, anda no gelo; seco, pisa no leito")
 	Save.account["mascotes"] = mascotes_antes
 	Save.account["mascote"] = mascote_antes
 	# Ruína Andante, a andarilha rara: atravessa o mapa, dá o presente uma vez e, com sorte, o mascote
