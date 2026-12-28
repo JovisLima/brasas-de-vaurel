@@ -168,7 +168,7 @@ func _pouso(i: int, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> No
 		Tripo.peca(no, arquivo, alt)
 		return no
 	# fogueira apagada, com cinza em volta, e um banco de tronco
-	Util.buraco(raiz, 0.95, Color(0.17, 0.15, 0.14), Vector3(0, main.altura(pos) + 0.03, 0))
+	Util.moldar(Util.buraco(raiz, 0.95, Color(0.17, 0.15, 0.14), Vector3(0, main.altura(pos), 0)), main.relevo.altura_malha)
 	poe.call("pr_fogueira", 0.4, 0.0, 0.0, rng.randf() * TAU, 0.05)
 	var bz := main.altura(raiz.to_global(Vector3(-1.7, 0, 0.3))) as float
 	var banco := Node3D.new()

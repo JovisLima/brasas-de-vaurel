@@ -1707,7 +1707,7 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
 	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
 	# agora é uma mancha escura fosca que se desfaz no chão)
-	Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y + 0.03, 0))
+	Util.moldar(Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y, 0)), relevo.altura_malha)
 	for i in 3:
 		var veu := MeshInstance3D.new()
 		var q := PlaneMesh.new()
@@ -2003,8 +2003,7 @@ func _build_ruins(center: Vector3) -> void:
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
-	var bell_old := Util.mesh(ruins, Util.cyl(0.9, 1.8, 2.2), Color(0.35, 0.25, 0.18), Vector3(0, 0.9, 0))
-	bell_old.rotation.z = 1.2
+	BellScript.caido(ruins)
 	var col := CylinderShape3D.new()
 	col.radius = 1.6
 	col.height = 2.0

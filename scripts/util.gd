@@ -93,6 +93,27 @@ static func buraco(parent: Node3D, raio: float, cor: Color, pos: Vector3 = Vecto
 	return mi
 
 
+## Molda ao relevo uma mancha do buraco() que já está no lugar: reta, na ladeira ela entrava na terra de um lado e
+## flutuava do outro. `altura` = main.relevo.altura_malha (a do chão que se vê).
+static func moldar(mi: MeshInstance3D, altura: Callable, folga := 0.03) -> void:
+	var q := PlaneMesh.new()
+	q.size = (mi.mesh as PlaneMesh).size
+	q.subdivide_width = ceili(q.size.x / 0.35)
+	q.subdivide_depth = q.subdivide_width
+	var a := q.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var t := mi.global_transform
+	var volta := t.affine_inverse()
+	for i in v.size():
+		var p := t * v[i]
+		p.y = float(altura.call(p)) + folga
+		v[i] = volta * p
+	a[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mi.mesh = m
+
+
 static func box(size: Vector3) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = size
