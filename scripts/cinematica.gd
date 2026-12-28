@@ -117,7 +117,7 @@ func _ready() -> void:
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_logo)
 	_dica = Label.new()
-	var por_dica := func(): _dica.text = Game.com_teclas("{avancar}: próxima cena  ·  {ui_cancel}: pular")
+	var por_dica := func(): _dica.text = Game.com_teclas("{avancar}: próxima cena  ·  {pause}: pular")
 	por_dica.call()
 	Game.teclas_mudaram.connect(por_dica)
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -57,6 +57,7 @@ func _opcoes_para(peer: int) -> Array:
 func _menu_local() -> void:
 	main.fechar_telas()  # o inventário fica na frente dos menus
 	main.menu.open(TITULO, _texto(), _opcoes_para(1), false)
+	main.menu.abriu_sozinha()
 
 
 func _menu_de(peer: int) -> void:

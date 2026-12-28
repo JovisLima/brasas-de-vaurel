@@ -1,7 +1,7 @@
 ## Cenas curtas: a história pintada (cinematica.gd: passa na primeira vez que o jogo é aberto e fica em Carreira, no
 ## lobby), a badalada que começa toda partida e o final, quando o Silêncio cai.
 ## Na badalada e no final a câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
-## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter ou Esc pulam.
+## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter, Esc ou o Start do controle pulam.
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
@@ -48,7 +48,8 @@ func _ready() -> void:
 	_legenda.add_theme_constant_override("outline_size", 10)
 	add_child(_legenda)
 	_dica = Label.new()
-	var por_dica := func(): _dica.text = Game.com_teclas("{avancar} ou {ui_cancel}: pular")
+	# no controle só o Start pula (_input)
+	var por_dica := func(): _dica.text = Game.com_teclas("{pause}: pular" if Game.usando_controle else "{avancar} ou {pause}: pular")
 	por_dica.call()
 	Game.teclas_mudaram.connect(por_dica)
 	_dica.add_theme_font_size_override("font_size", 14)
@@ -221,7 +222,8 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			cinematica.avancar()
 		return
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+	# no controle só o Start pula: quando o final começa, o A e o B ainda são os golpes da luta
+	if event.is_action_pressed("pause") or (not event is InputEventJoypadButton and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
 		get_viewport().set_input_as_handled()
 		pular()
 

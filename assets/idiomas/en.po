@@ -5735,6 +5735,9 @@ msgstr "Ally"
 msgid "%s ou %s: pular"
 msgstr "%s or %s: skip"
 
+msgid "%s: pular"
+msgstr "%s: skip"
+
 msgid "O Silêncio foi calado."
 msgstr "The Silence has been silenced."
 

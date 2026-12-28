@@ -3420,6 +3420,7 @@ func _oferecer_sem_fim() -> void:
 		_opt("Seguir no Modo Sem Fim", true, continuar_sem_fim, Color(1.0, 0.7, 0.35)),
 		_opt("Nova temporada", true, _restart),
 	], true)
+	menu.abriu_sozinha()
 
 
 func continuar_sem_fim() -> void:
@@ -6703,9 +6704,10 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 			o_rede.merge(d[5], true)
 		opcoes.append(o_rede)
 	hud.visible = true
+	menu.open(titulo, texto, opcoes, fechavel)
 	if titulo == votacao.TITULO:
 		votacao.resta = 0.0 if fechavel else votacao.TEMPO  # a que se fecha é a do resultado
-	menu.open(titulo, texto, opcoes, fechavel)
+		menu.abriu_sozinha()
 
 
 # ---- fotografias do mundo (anfitrião → convidados)

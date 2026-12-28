@@ -33,6 +33,8 @@ var _volta := {}
 ## A linha de ajuda de baixo, ainda com as marcas de tecla.
 var _rodape := ""
 var closed_frame := -10
+## Até quando (ms) o controle não mexe na janela (ver `abriu_sozinha`).
+var _calma_ate := 0
 ## Coop: quando o anfitrião abre um menu para um convidado, o menu vai para a rede em vez da tela.
 var desvio: Callable
 var campo_texto: LineEdit
@@ -508,6 +510,17 @@ func _on_pick(opt: Dictionary) -> void:
 	close()
 	if action.is_valid():
 		action.call()
+
+
+## Chamar depois de abrir uma janela que o jogador não pediu (a votação, no instante em que o colosso cai). No controle o A
+## ainda é o golpe que ele estava dando, e escolheria a primeira opção sem ninguém ler.
+func abriu_sozinha() -> void:
+	_calma_ate = Time.get_ticks_msec() + 1000
+
+
+func _input(event: InputEvent) -> void:
+	if is_open and event is InputEventJoypadButton and Time.get_ticks_msec() < _calma_ate:
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -33,6 +33,8 @@ var _pacote: Dictionary = {}
 var _meu: Dictionary = {}
 var _voltar: Callable
 var _t := 0.0
+## Até quando (ms) o controle só pula a animação: a tela abre sozinha, e o A ainda é o golpe da luta que acabou.
+var _calma_ate := 0
 var _fim_anim := 0.0
 var _dur_barra := 1.0
 var _nivel_mostrado := 0
@@ -128,6 +130,7 @@ func abrir(pacote: Dictionary, voltar: Callable = Callable()) -> void:
 	aberta = true
 	raiz.visible = true
 	_t = 0.0 if not voltar.is_valid() else 0.35
+	_calma_ate = Time.get_ticks_msec() + 1000 if not voltar.is_valid() else 0
 	_nivel_mostrado = Progressao.nivel_de_xp(int(_meu.get("xp_ini", 0)))
 	painel.modulate.a = 0.0
 	rolagem.scroll_vertical = 0
@@ -162,6 +165,8 @@ func _input(event: InputEvent) -> void:
 		or (event is InputEventJoypadButton and event.pressed)
 	if apertou and animando():
 		pular()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and Time.get_ticks_msec() < _calma_ate:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
