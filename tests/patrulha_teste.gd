@@ -186,7 +186,7 @@ func ponte() -> void:
 
 
 func muro() -> void:
-	await novo_dia(3)
+	await novo_dia(3, 330.0)  # um dia mais longo: com a passagem fechada, ida e volta não cabem no normal
 	var fora = main.patrulha.fora
 	await ate(func(): return fora.pronto, 5.0)
 	var us := Time.get_ticks_usec()
@@ -203,9 +203,29 @@ func muro() -> void:
 	print("  %d árvores por perto, e %d que deram lugar a um portal" % [arvores.size(), get_tree().get_nodes_in_group("recursos").filter(func(r): return raio(r) < 60.0 and r.engolido).size()])
 	var pior := [INF, ""]
 	var escalou := [0]
-	var t := await ate(func(): return setores.all(func(s): return s.size() == 36) and vigias.all(no_posto), 200.0, func():
+	var passo := [0]
+	var voltaram := {}
+	# uma árvore entre a estrada e o portão pode fechar a passagem em alguns mapas: aí cada um vai até ela e volta, e
+	# juntos veem tudo
+	var volta: Array = main.patrulha._pontos_da_volta()
+	var fechada: bool = range(volta.size()).any(func(i):
+		var a: Vector3 = volta[i]
+		var b: Vector3 = volta[(i + 1) % volta.size()]
+		return fora.distancia(Vector2(a.x, a.z), Vector2(b.x, b.z)) > main.patrulha.RODEIO)
+	var t := await ate(func():
+		var vistos := {}
+		for s in setores:
+			vistos.merge(s)
+		return vistos.size() == 36 and (fechada or setores.all(func(s): return s.size() == 36)) and voltaram.size() == 4, 285.0, func():
+		passo[0] += 1
+		if OS.has_environment("RASTRO") and passo[0] % 90 == 0:
+			var o = vigias[int(OS.get_environment("RASTRO"))]
+			var ro = main.patrulha.de(o)
+			print("DBG %.0f s %s fase '%s' andados %s alvo %s vel %s trilha %s" % [passo[0] / float(Engine.physics_ticks_per_second), o.global_position, ro.fase, ro.andados, o.alvo, o.velocity, ro.trilha.pontos.slice(0, 4)])
 		for i in 4:
 			var p: Vector3 = vigias[i].global_position
+			if setores[i].size() > 12 and no_posto(vigias[i]):
+				voltaram[i] = true
 			if raio(vigias[i]) > main.MURO_RAIO:
 				setores[i][posmod(floori(rad_to_deg(atan2(p.z, p.x)) / 10.0), 36)] = true
 				if vigias[i].escala.ativa:
@@ -215,7 +235,9 @@ func muro() -> void:
 					if d_a < pior[0]:
 						pior[0] = d_a
 						pior[1] = "%s em %s, árvore em %s, sem corpo %s, fase '%s', vel %s" % [vigias[i].nome, p, a.global_position, a.shape_node.disabled, main.patrulha.de(vigias[i]).fase, vigias[i].velocity])
-	ver(t > 0.0, "os de nível 3 dão a volta inteira por fora e voltam (%s de 36 setores, %.0f s)" % [setores.map(func(s): return s.size()), t])
+	if t < 0.0:
+		dizer()
+	ver(t > 0.0, "os de nível 3 dão a volta por fora%s e voltam (%s de 36 setores, %.0f s)" % [" (passagem fechada num lugar)" if fechada else "", setores.map(func(s): return s.size()), t])
 	ver(pior[0] > 0.3, "sem entrar em nenhuma árvore (a mais perto a %.2f m do tronco)" % pior[0])
 	if pior[0] <= 0.3:
 		print("DBG ", pior[1])
@@ -307,6 +329,7 @@ func rocha() -> void:
 		var clipes := {}
 		var r = main.patrulha.de(v)
 		r.fase = "muro"
+		r.sentido = 1  # para o lado das rochas
 		var passou := await ate(func(): return Util.flat_dist(v.global_position, ate_la) < 2.0, 40.0, func():
 			alto[0] = maxf(alto[0], v.global_position.y - main.altura(v.global_position))
 			clipes[v.clipe] = true)

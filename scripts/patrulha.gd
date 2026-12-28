@@ -27,6 +27,9 @@ const DO_MURO := 4.6
 const PONTOS := 40
 ## Na frente dos portões a volta passa por aqui (m da muralha): o vão entre a torre e o muro baixo da estrada.
 const NO_VAO := 1.92
+## Se o próximo ponto da volta fica a mais que isto (m) andando, há algo fechando a passagem: volta para casa, e a ronda
+## seguinte, que vai no outro sentido, vê o resto.
+const RODEIO := 40.0
 ## Faltando menos que isto (s) para a noite ninguém começa outra saída; e a sobra com que cada um conta para chegar.
 const TARDE := 40.0
 const SOBRA := 3.0
@@ -50,6 +53,7 @@ class Ronda:
 	var fase := ""
 	var ponto := 0
 	var andados := 0
+	var sentido := -1  # muda a cada ronda
 	var espera := 0.0
 	var confere := 0.0
 	## O dia em que já voltou de vez (não sai mais até a manhã seguinte).
@@ -286,6 +290,7 @@ func ordem(v, delta: float) -> Ronda:
 		elif _pode_sair(v, r):
 			r.fase = "ponte" if v.nivel == 2 else "muro"
 			r.andados = 0
+			r.sentido = -r.sentido
 		else:
 			return null
 	r.confere -= delta
@@ -358,7 +363,7 @@ func _fim_da_ponte(g) -> Vector3:
 	return fim if p == Vector2.INF else Vector3(p.x, 0, p.y)
 
 
-## Os pontos da volta, sempre no mesmo sentido, cada um no chão livre mais perto.
+## Os pontos da volta em torno dos muros, cada um no chão livre mais perto.
 func _pontos_da_volta() -> Array[Vector3]:
 	if _volta_versao != fora.versao:
 		_volta_versao = fora.versao
@@ -386,7 +391,7 @@ func _dar_a_volta(v, r: Ronda) -> Ronda:
 		var ang := atan2(eu.z, eu.x)
 		var perto := INF
 		for i in l.size():
-			var d := fposmod(atan2(l[i].z, l[i].x) - ang, TAU)
+			var d := fposmod((atan2(l[i].z, l[i].x) - ang) * r.sentido, TAU)
 			if d > 0.12 and d < perto:
 				perto = d
 				r.ponto = i
@@ -394,9 +399,9 @@ func _dar_a_volta(v, r: Ronda) -> Ronda:
 		r.andados = maxi(r.andados, 1)
 	r.ponto %= l.size()
 	if Util.flat_dist(v.global_position, l[r.ponto]) < 1.0:
-		r.ponto = (r.ponto + 1) % l.size()
+		r.ponto = posmod(r.ponto + r.sentido, l.size())
 		r.andados += 1
-		if r.andados >= l.size():
+		if r.andados >= l.size() or fora.distancia(Vector2(v.global_position.x, v.global_position.z), Vector2(l[r.ponto].x, l[r.ponto].z)) > RODEIO:
 			r.fase = "volta"
 	return _para(r, l[r.ponto], PASSO)
 

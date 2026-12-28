@@ -149,6 +149,7 @@ func _run() -> void:
 				v.global_position = raia.rotated(Vector3.UP, 0.12) * (main.MURO_RAIO + 4.6)
 				v.global_position.y = main.altura(v.global_position) + 0.1
 				main.patrulha.de(v).fase = "muro"
+				main.patrulha.de(v).sentido = 1  # para o lado das rochas
 			for parte in [["sobe", 0.5], ["alto", 1.0]]:
 				await passar_ate(func(): return v.escala.ativa and v.global_position.y - main.altura(v.global_position) > parte[1], 60.0)
 				mirar(v.global_position, (lado if nivel == 2 else raia) - v.escala._rumo * 0.9, 5.0, 2.2)
