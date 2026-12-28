@@ -896,6 +896,26 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	return true
 
 
+## Uma peça solta do kit de uma armadura ("peitoral", "bota"...) com `tam` metros na maior medida e o pé em `pos`, para
+## o mostruário das bancas da vila (npc.gd). A frente da peça é o +Z.
+static func peca_do_kit(pai: Node3D, id: String, nome: String, tam: float, pos: Vector3, giro: float = 0.0) -> MeshInstance3D:
+	var kit: Node3D = load(Tripo.RAIZ + "tripo/kit_%s.glb" % id).instantiate()
+	var fonte := Modelos.malha(kit.find_child(nome, true, false))
+	var caixa := fonte.mesh.get_aabb()
+	var s := tam / maxf(caixa.size.x, maxf(caixa.size.y, caixa.size.z))
+	var m := (fonte.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	Tripo.ArteFosca.foscar(m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = fonte.mesh
+	mi.material_override = m
+	mi.scale = Vector3.ONE * s
+	mi.rotation.y = giro
+	mi.position = pos - Vector3(0, caixa.position.y * s, 0)
+	pai.add_child(mi)
+	kit.free()
+	return mi
+
+
 ## Veste o kit na pele do personagem criado: todas as peças (e os espelhos) numa malha só com os ossos do
 ## corpo, uma superfície por peça ("<peça>|<lado>"). A malha vem pronta de assets/modelos/tripo/pele/
 ## (tests/assar_armaduras.tscn) ou é feita na hora (lento: ~10 s por armadura) e guardada na memória.

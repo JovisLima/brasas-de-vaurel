@@ -6,18 +6,19 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const NpcScript = preload("res://scripts/npc.gd")
+const PlantaVila = preload("res://scripts/planta_vila.gd")
 
 const PESSOAS := {
-	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(4.9, 0, -15.4), "giro": -2.6,
+	"fia": {"nome": "Dona Fia Balança", "papel": "trocadora", "pos": Vector3(4.9, 0, -15.4),
 		"desc": "abre uma banca de trocas: madeira, pedra, sal-cristal e brasa, uma coisa pela outra",
 		"fala": "\"Trinta anos pesando sal na Feira Baixa, e a névoa me pega no caminho de casa! Obrigada, meu bem. Traga o que sobra, que eu troco pelo que falta.\""},
-	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-15.8, 0, -0.6), "giro": 1.6,
+	"quim": {"nome": "Quim Roldana", "papel": "torreiro", "pos": Vector3(-15.8, 0, -0.6),
 		"desc": "regula as torres-brasa: elas dão +20% de dano",
 		"fala": "\"Eu montava as roldanas das torres do Porto Seco. Deixa comigo: as suas vão cuspir brasa mais quente.\""},
-	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-15.3, 0, 3.3), "giro": 2.0,
+	"tito": {"nome": "Tito Sola", "papel": "sapateiro", "pos": Vector3(-15.3, 0, 3.3),
 		"desc": "faz botas de couro de Enfumado: +6% de velocidade para todos",
 		"fala": "\"Sola grossa, costura dupla. Com bota minha ninguém escorrega na geleira.\""},
-	"bia": {"nome": "Bia Erva-Doce", "papel": "herbanária", "pos": Vector3(15.5, 0, 3.5), "giro": -1.0,
+	"bia": {"nome": "Bia Erva-Doce", "papel": "herbanária", "pos": Vector3(15.5, 0, 3.5),
 		"desc": "prepara chás de raiz-de-névoa: +10% de vida máxima para todos",
 		"fala": "\"Raiz-de-névoa cresce onde ninguém pisa. Um chá por dia e o corpo aguenta mais.\""},
 }
@@ -283,14 +284,17 @@ func _aplicar_visual() -> void:
 		n.visible = em_casa or perdido_aqui
 		n.process_mode = Node.PROCESS_MODE_INHERIT if n.visible else Node.PROCESS_MODE_DISABLED
 		n.collision_layer = 16 if n.visible else 0  # como os outros moradores: os colossos passam
+		# a banca e as ferramentas são da vila: na névoa a pessoa está sozinha
+		for i in range(1, n.visual.get_child_count()):
+			(n.visual.get_child(i) as Node3D).visible = em_casa
 		if perdido_aqui:
 			n.global_position = perdido_pos + Vector3(0, main.altura(perdido_pos), 0)
-			n.rotation.y = 0.0
+			n.rotation.y = PI  # de rosto para a câmera, que olha do sul
 			n.placa.text = "Socorro!  %s  (F)" % PESSOAS[id]["nome"]
 			n.placa.modulate = Color(1.0, 0.75, 0.55)
 		elif em_casa:
 			n.global_position = PESSOAS[id]["pos"]
-			n.rotation.y = float(PESSOAS[id]["giro"])
+			n.rotation.y = PlantaVila.giro_de_quem_atende(PESSOAS[id]["pos"])
 			n.placa.text = "%s, %s  (F)" % [PESSOAS[id]["nome"], PESSOAS[id]["papel"]]
 			n.placa.modulate = Color.WHITE
 

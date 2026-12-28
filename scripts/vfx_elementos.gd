@@ -1048,6 +1048,8 @@ static func _mat(sh: Shader, pal: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("cor_luz", pal["energia"])
 	m.set_shader_parameter("cor_borda", pal["borda"])
 	m.set_shader_parameter("t", 0.0)
+	if Efeitos.ponte != null:
+		Efeitos.ponte.por_no_chao(m)
 	return m
 
 
@@ -1058,7 +1060,7 @@ static func _dir(rumo: float) -> Vector3:
 ## O anfitrião manda as posições sem altura: cada máquina põe no chão dela (fora da Fenda, que fica noutra altura).
 static func _chao(main: Node, p: Vector3) -> Vector3:
 	if main.has_method("altura") and not main.masmorra.dentro(p):
-		p.y = main.altura(p)
+		p.y = Efeitos.altura_chao(main, p)
 	return p
 
 

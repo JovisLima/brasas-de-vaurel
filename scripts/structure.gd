@@ -120,13 +120,12 @@ func _ready() -> void:
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # sobe com as marteladas
 
 
-## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa.
+## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa. A terra batida embaixo é de
+## vila_arte._calcamento.
 func _montar_produtora() -> void:
 	var pd: Dictionary = Game.PRODUTORAS[kind]
 	max_health = 260.0
 	prod_t = float(pd["intervalo"])
-	# chão de terra batida embaixo
-	Util.mesh(self, Util.cyl(2.6, 2.6, 0.03, 20), Color(0.45, 0.35, 0.25), Vector3(0, 0.02, 0))
 	if kind == "serraria":
 		base_color = Color(0.55, 0.4, 0.25)
 		# serraria do Tripo (vil_serraria.glb): bancada com serra, toras e tábuas

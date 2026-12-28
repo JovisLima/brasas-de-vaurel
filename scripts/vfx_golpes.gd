@@ -184,7 +184,7 @@ class Golpe extends RefCounted:
 
 	func no_chao(v: Vector3) -> Vector3:
 		var t := Efeitos._terreno(raiz)
-		return Vector3(v.x, float(t.altura(v)) if t != null and M._segue(raiz, pe) else pe.y, v.z)
+		return Vector3(v.x, Efeitos.altura_chao(t, v) if t != null and M._segue(raiz, pe) else pe.y, v.z)
 
 	func ritmo() -> float:
 		return p.corpo.coreo.ritmo if p.corpo.coreo != null else 1.0

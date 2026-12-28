@@ -144,6 +144,8 @@ func _empurra(g, nome: String, p, c) -> bool:
 func _restos(antes: Dictionary) -> Array:
 	var r: Array = []
 	for n in main.get_children() + main.impactos.get_children():
+		if Fx.players_3d.has(n) or Fx.players_colosso.has(n):
+			continue  # as vozes de som são sempre as mesmas: nascem no primeiro uso e ficam
 		if not antes.has(n.get_instance_id()) and (n.get_script() == null or String(n.get_script().resource_path).contains("element")):
 			r.append(String(n.name))
 	for n in get_tree().get_nodes_in_group("vfx_estado"):

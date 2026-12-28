@@ -815,13 +815,12 @@ func _pose(dt: float) -> void:
 			if _pulso_gente:
 				# corpo do Meshy: em pé na frente do ombro direito, longe do rosto e ao alcance da mão esquerda
 				r_alvo = ombro_r + Vector3(-0.05, -0.42 + 0.06 * corrida, 0.2 - 0.06 * balanco)
-				if montado:
-					r_alvo += Vector3(-0.07, 0.2, 0.0)  # o cabo passa por fora da coxa
 				arma_dir = LANCA_DIR_GENTE.normalized()
 		else:
-			# martelo apoiado no ombro direito
-			r_alvo = ombro_r + Vector3(0.06, -0.3, 0.22)
-			arma_dir = Vector3(-0.1, 0.84, -0.52).normalized()
+			# martelo em pé diante do ombro direito: a pedra do Malho de Lodo, larga como um barril, passa ao lado da cabeça;
+			# o espadão e a âncora são estreitos e descansam nele
+			r_alvo = ombro_r + (Vector3(-0.04, -0.3, 0.24) if tipo == "martelo" else Vector3(0.06, -0.3, 0.22))
+			arma_dir = (Vector3(-0.36, 0.87, -0.2) if tipo == "martelo" else Vector3(-0.1, 0.84, -0.52)).normalized()
 			fio = Vector3(0, -0.6, -0.8)
 	# preparo do golpe carregado: arma erguida por cima do ombro (deitada atrás da cabeça, ela ficava de ponta-cabeça);
 	# a lança sobe menos, para a mão esquerda continuar no cabo
@@ -854,7 +853,7 @@ func _pose(dt: float) -> void:
 		_braco("Right", r_alvo, Vector3(-0.4, -0.3, -1.0).normalized(), null)
 	else:
 		_braco("Right", _pulso(r_alvo, mao_r), Vector3(-0.4, -0.3, -1.0).normalized(), mao_r, lerpf(PULSO_PARADO, PULSO_GOLPE, peso_g))
-	if duas_maos() and not mira and _rolar_p < 0.5:
+	if duas_maos() and not mira and not montado and _rolar_p < 0.5:
 		var parada := float(MAO_ESQ[tipo]) if not (_pulso_gente and familia() == "lanca") else LANCA_MAO_ESQ_GENTE
 		var segura := r_alvo + arma_dir.normalized() * lerpf(parada, float(g["cabo"]), peso_g)
 		var cot := Vector3(0.8, -0.6, -0.3).normalized()
