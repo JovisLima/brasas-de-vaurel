@@ -532,7 +532,7 @@ static func quebra_sino(raiz: Node, pos: Vector3, boca: float, alto: float, ate:
 	var meio := pos + Vector3(0, (boca + alto) * 0.5, 0)
 	_brilha(raiz, meio, 6.0, {"dura": 0.35, "comprida": 1.5})
 	M.petalas(raiz, pos + Vector3(0, 0.8, 0), 7.0, 4.6, SINO, {"pontas": "chama", "curva": 1.1, "abre": 0.14, "dura": 0.6, "corpo": 0.9})
-	M.lajes(raiz, pos, 7.5, _corpo("pedra"), {"ergue": 1.1, "vida": 9.0, "calor": 1.0})
+	M.lajes(raiz, pos, 7.5, _corpo("pedra"), {"ergue": 1.1, "vida": 6.5, "calor": 1.0, "cor_chao": Color(0.4, 0.32, 0.28), "cor_a": Color(0.13, 0.1, 0.09), "cor_b": Color(0.46, 0.38, 0.33)})
 	M.onda(raiz, pos, Vector3.RIGHT, 3.0, ate, PI, _corpo("pedra"), {"vel": vel, "altura": 3.4, "tomba": 0.4, "rabo": 2.2, "corpo": 0.9, "fio": 0.25, "macia": 0.8, "cor": PO_PEDRA.darkened(0.12)})
 	M.friso(raiz, pos, ate, SINO, {"vel": vel * 1.15, "dura": 3.0, "letra": 1.1, "faixas": Vector3(0.3, 0.6, 0.9)})
 	M.aneis(raiz, [{"pos": meio, "de": 1.0, "ate": 13.0, "vida": 1.0}, {"pos": meio, "de": 0.8, "ate": 8.0, "vida": 1.0, "atraso": 0.12}], SINO, {"torto": 0.5, "cinta": 1.5, "corpo": 0.7, "cor": Color(1.0, 0.76, 0.44)})
@@ -542,7 +542,7 @@ static func quebra_sino(raiz: Node, pos: Vector3, boca: float, alto: float, ate:
 	_chao_aceso(raiz, pos, 16.0, 1.6, 5.0, boca)
 	# o que restou da brasa queima no buraco e cresce até virar o clarão
 	M.coluna(raiz, pos, 1.6, 9.0, SINO, {"dura": 5.5, "abre": 0.3, "afina": 0.8, "corpo": 0.35, "brilho": 0.5, "riscos": Vector2(4.0, 0.1), "atraso": 0.5})
-	_chao_aceso(raiz, pos, 13.0, 4.6, 2.4, 1.2, 1.4)
+	_chao_aceso(raiz, pos, 13.0, 4.0, 2.4, 1.2, 1.4)
 
 
 # ---------------------------------------------------------------- gente da vila

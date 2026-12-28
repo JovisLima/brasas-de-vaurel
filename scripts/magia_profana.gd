@@ -153,7 +153,8 @@ static func _eclipse(no: Node3D, pos: Vector3, raio: float, pal: Dictionary) -> 
 ## textura/cor, come o corpo de baixo para cima em `dur` s (Especial 1,4; Suprema 1,8), solta cinzas roxas que
 ## sobem e no fim faz queue_free do `visual`. Use NO LUGAR de Combate.cadaver. O `visual` é solto da lógica aqui
 ## (reparent para a cena), então o nó do inimigo já pode sumir.
-## `pal` (opcional) troca as cores: chaves de VfxCamadas.paleta + "queimado" (faixa queimada); vazio = sombra.
+## `pal` (opcional) troca as cores: chaves de VfxCamadas.paleta + "queimado" (faixa queimada) e "brasa" (força da luz
+## na beira do buraco); vazio = sombra.
 static func desintegrar(visual: Node3D, dur: float = 1.4, pal: Dictionary = {}) -> void:
 	if visual == null or not is_instance_valid(visual) or not visual.is_inside_tree():
 		return
@@ -369,6 +370,8 @@ static func _dissolver_de(src: Material, pal: Dictionary = {}) -> ShaderMaterial
 		m.set_shader_parameter("cor_borda", c_borda)
 		m.set_shader_parameter("cor_miolo_borda", c_miolo)
 		m.set_shader_parameter("cor_queimado", c_queimado)
+		if pal.has("brasa"):
+			m.set_shader_parameter("intensidade", float(pal["brasa"]))
 		_cache[k] = m
 	return _cache[k]
 

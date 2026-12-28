@@ -29,6 +29,9 @@ const ESPERA := 20.0
 ## Quantos monstros viram cinza um a um; os outros somem no pó.
 const CINZAS := 12
 const PO := Color(0.62, 0.57, 0.5)
+const BARRA := preload("res://scripts/barra_vida.gdshader")
+## Os monstros queimam em brasa, sem o fio quase branco da magia: de longe ele vira uma mancha.
+const CINZA := {"nucleo": Color(1.0, 0.55, 0.16), "energia": Color(0.85, 0.32, 0.08), "queimado": Color(0.09, 0.05, 0.03), "brasa": 0.9}
 
 var main
 var ativa := false
@@ -79,6 +82,7 @@ func comecar() -> void:
 	Musica.querer("")
 	Fx.play("sentinela_sino", 0.0, 0.0, 0.72)
 	main.bell.sem_placa()
+	_so_a_vila()
 	_montar_clarao()
 	if DisplayServer.get_name() != "headless":
 		adiantar()
@@ -98,7 +102,26 @@ func _camera_acabou() -> void:
 		_t = CLARAO + 0.5
 
 
+## Fora da cena o que é da luta: barras de vida, números de dano e os orbes que ficaram no chão.
+func _so_a_vila() -> void:
+	Fx.textos = false
+	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
+		var m := mi.material_override as ShaderMaterial
+		if m != null and m.shader == BARRA:
+			mi.layers = 0  # quem manda em `visible` é a própria barra
+	_sem_orbes()
+
+
+func _sem_orbes() -> void:
+	if main.get("drops") == null:
+		return
+	for d in main.drops.drops.values():
+		if is_instance_valid(d["no"]):
+			d["no"].visible = false
+
+
 func _exit_tree() -> void:
+	Fx.textos = true
 	if _desmonte != null:
 		_desmonte.largar()
 	# o anfitrião saiu no meio, ou o jogador fechou a sala: o resumo não se perde
@@ -202,6 +225,7 @@ func _quebrar() -> void:
 	if quebrou:
 		return
 	quebrou = true
+	_so_a_vila()  # de novo: a luta seguiu enquanto o sino rachava
 	main.bell.sumir_luz()
 	Fx.play("estrondo", 6.0, 0.0, 0.55)
 	Fx.play("sentinela_morte", 3.0, 0.0, 0.85)
@@ -232,6 +256,7 @@ func _quebrar() -> void:
 
 
 func _passar_onda(s: float) -> void:
+	_sem_orbes()
 	for i in range(_somem.size() - 1, -1, -1):
 		var p: Array = _somem[i]
 		if s >= float(p[1]) + 0.06:
@@ -252,6 +277,7 @@ func _levar(e) -> void:
 			e.derrubado()
 		return
 	e.process_mode = Node.PROCESS_MODE_DISABLED
+	e.health = 0.0  # o vigia que ainda lutava não acerta mais nele
 	var corpo: Node3D = e.visual
 	if corpo == null or DisplayServer.get_name() == "headless":
 		return
@@ -261,7 +287,7 @@ func _levar(e) -> void:
 		var vazio := Node3D.new()
 		e.add_child(vazio)
 		e.visual = vazio
-		MagiaProfana.desintegrar(corpo, 1.2, Obra.SINO.merged({"queimado": Color(0.09, 0.05, 0.03)}))
+		MagiaProfana.desintegrar(corpo, 1.2, Obra.SINO.merged(CINZA, true))
 	else:
 		corpo.visible = false
 
