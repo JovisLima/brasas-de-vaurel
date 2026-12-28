@@ -42,7 +42,8 @@ func _ready() -> void:
 	_legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_legenda.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_legenda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_legenda.add_theme_font_size_override("font_size", 30)
+	_legenda.add_theme_font_override("font", Tema.fonte(false, 600))
+	_legenda.add_theme_font_size_override("font_size", 34)
 	_legenda.add_theme_color_override("font_color", Color(1.0, 0.93, 0.8))
 	_legenda.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.03))
 	_legenda.add_theme_constant_override("outline_size", 10)
@@ -52,7 +53,8 @@ func _ready() -> void:
 	var por_dica := func(): _dica.text = Game.com_teclas("{pause}: pular" if Game.usando_controle else "{avancar} ou {pause}: pular")
 	por_dica.call()
 	Game.teclas_mudaram.connect(por_dica)
-	_dica.add_theme_font_size_override("font_size", 14)
+	_dica.add_theme_font_override("font", Tema.fonte())
+	_dica.add_theme_font_size_override("font_size", 17)
 	_dica.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7, 0.7))
 	add_child(_dica)
 	cinematica = CinematicaScript.new()

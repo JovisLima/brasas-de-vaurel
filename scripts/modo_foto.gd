@@ -42,11 +42,12 @@ func _ready() -> void:
 	layer = 45
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_painel = PanelContainer.new()
+	_painel.theme = Tema.criar()
 	_painel.add_theme_stylebox_override("panel", Tema.caixa(Color(0.08, 0.06, 0.05, 0.78), Tema.BRASA, 1, 8, Vector2(14, 10)))
 	_painel.position = Vector2(16, 16)
 	add_child(_painel)
 	_texto = Label.new()
-	_texto.add_theme_font_size_override("font_size", 15)
+	_texto.add_theme_font_size_override("font_size", 17)
 	_texto.add_theme_color_override("font_color", Color(1.0, 0.93, 0.8))
 	_painel.add_child(_texto)
 	_flash = ColorRect.new()
