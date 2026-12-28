@@ -2436,12 +2436,6 @@ msgstr "%s fell in the Arena (%s)!"
 msgid "\nA %s volta ao Sino-Brasa: o sino fica 25%% mais resistente. +%s."
 msgstr "\nThe %s returns to the Emberbell: the bell becomes 25%% tougher. +%s."
 
-msgid "\nDeixou cair uma arma lendária: %s! Pegue com %s (ou depois com o Ivo)."
-msgstr "\nIt dropped a legendary weapon: %s! Pick it up with %s (or later from Ivo)."
-
-msgid "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3."
-msgstr "\nIt left the relic: %s. Ivo forges the legendary at the level 3 forge."
-
 msgid "\nQuando %s subir da névoa à noite, virá enfraquecido."
 msgstr "\nWhen %s rises from the mist at night, it will come weakened."
 
@@ -2475,9 +2469,6 @@ msgstr "sheep's wool"
 msgid "âmbar"
 msgstr "amber"
 
-msgid "couro de cervo"
-msgstr "deer leather"
-
 msgid "cristal de eco"
 msgstr "echo crystal"
 
@@ -2486,9 +2477,6 @@ msgstr "iron ore"
 
 msgid "cristal de sal"
 msgstr "salt crystal"
-
-msgid "pele de cabra-da-neve"
-msgstr "snow goat pelt"
 
 msgid "seiva de lodo"
 msgstr "mud sap"
@@ -3310,8 +3298,8 @@ msgstr "Ember lizard with a flaming tail. Mounted (%s), you run much faster alon
 msgid "Cogumelo-Lanterna"
 msgstr "Lantern Mushroom"
 
-msgid "Companheiro que segue você, ilumina a noite e cura 2 de vida por segundo quando está por perto."
-msgstr "A companion that follows you, lights up the night and heals 2 health per second when nearby."
+msgid "Companheiro que segue você, ilumina a noite e cura 0,5 de vida por segundo quando está por perto."
+msgstr "A companion that follows you, lights up the night and heals 0.5 health per second when nearby."
 
 msgid "Portão do Bosque"
 msgstr "Grove Gate"
@@ -3456,9 +3444,6 @@ msgstr "The Silence has been silenced. The Emberbell rings over Vaurel.\nEnd of 
 
 msgid "%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites."
 msgstr "%s fell! Night %d of Endless Mode.\n+%d ember.%s The mist sends the next one in %d nights."
-
-msgid "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3."
-msgstr "\nIt left a relic: %s. Ivo forges the legendary at the level 3 forge."
 
 msgid "%s caiu! Fragmento do Sino %d/4."
 msgstr "%s fell! Bell Fragment %d/4."
@@ -9217,3 +9202,84 @@ msgstr "Caravan"
 
 msgid "Esta Torre"
 msgstr "This Tower"
+
+msgid "couro"
+msgstr "leather"
+
+msgid "pele de neve"
+msgstr "snow pelt"
+
+msgid "carne de carneiro"
+msgstr "sheep meat"
+
+msgid "carne de potro"
+msgstr "colt meat"
+
+msgid "carne de lhama"
+msgstr "llama meat"
+
+msgid "carne de urso"
+msgstr "bear meat"
+
+msgid "carne de lobo"
+msgstr "wolf meat"
+
+msgid "carne de javali"
+msgstr "boar meat"
+
+msgid "carne de cervo"
+msgstr "deer meat"
+
+msgid "carne de lagosta"
+msgstr "lobster meat"
+
+msgid "carne de tigre"
+msgstr "tiger meat"
+
+msgid "carne de jacaré"
+msgstr "alligator meat"
+
+msgid "couro de javali"
+msgstr "boar leather"
+
+msgid "couro de lobo"
+msgstr "wolf leather"
+
+msgid "couro de cervo"
+msgstr "deer leather"
+
+msgid "couro de lagarto"
+msgstr "lizard leather"
+
+msgid "couro de jacaré"
+msgstr "alligator leather"
+
+msgid "pele de lhama"
+msgstr "llama pelt"
+
+msgid "pele de ieti"
+msgstr "yeti pelt"
+
+msgid "pele de tigre"
+msgstr "tiger pelt"
+
+msgid "Deixou %s: está guardada com o Ivo."
+msgstr "It left %s: Ivo is keeping it."
+
+msgid "A relíquia ficou com você: %s."
+msgstr "The relic is yours: %s."
+
+msgid "%s ficou com a relíquia: %s. O Ivo forja a lendária na forja nível 3."
+msgstr "{1} got the relic: {2}. Ivo forges the legendary at the level 3 forge."
+
+msgid "Você ganhou %s. Suas armas são tão boas quanto ela: o Ivo guarda para você."
+msgstr "You won %s. Your weapons are just as good: Ivo is keeping it for you."
+
+msgid "%s ficou com a arma lendária: %s. Está guardada com o Ivo."
+msgstr "{1} got the legendary weapon: {2}. Ivo is keeping it."
+
+msgid "Você ganhou %s! %s troca de arma."
+msgstr "You won {1}! {2} switches weapons."
+
+msgid "%s ficou com a arma lendária: %s!"
+msgstr "{1} got the legendary weapon: {2}!"

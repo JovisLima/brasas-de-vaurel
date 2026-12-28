@@ -414,6 +414,7 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.fase == 2 and e.visual.has_node("AuraFase2")), 20.0), "a fúria do Carapaçu chega ao convidado")
 	check(await ate(func(): return main.has_node("ColossoCaido"), 15.0), "o convidado vê o Carapaçu morrer do jeito dele")
 	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
+	check(await ate(func(): return "tenaz_carapacu" in [p.weapon_id, p.arma_b], 15.0), "a arma do chefe sorteada para o convidado aparece com ele")
 	check(await ate(func(): return main.colosso_da_vez() != null and main.colosso_da_vez().kind == "sentinela" and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Sentinela"), 15.0), "na Arena, a barra de vida da Sentinela aparece no convidado")
 	check(await ate(func():
 		var s = main.colosso_da_vez()

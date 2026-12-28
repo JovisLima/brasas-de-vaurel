@@ -31,6 +31,8 @@ class Pessoa:
 	var raio := CORPO
 	var pos := Vector2.ZERO
 	var vel := Vector2.ZERO
+	## Onde estava no quadro anterior: é daqui que sai `vel` (quem anda já chega com `pos` no lugar novo).
+	var antes := Vector2.ZERO
 	## Está à vista (não está em casa, na Fenda nem longe).
 	var aqui := false
 	## Não cede lugar (trabalhando, sentado, jogador): quem passa é que desvia.
@@ -389,6 +391,7 @@ func entrar(no: Node3D, raio: float = CORPO) -> Pessoa:
 	p.no = no
 	p.raio = raio
 	p.pos = Vector2(no.global_position.x, no.global_position.z)
+	p.antes = p.pos
 	pessoas.append(p)
 	return p
 
@@ -466,9 +469,10 @@ func _process(delta: float) -> void:
 		p.aqui = p.no.visible and not p.fora
 		var g: Vector3 = p.no.global_position
 		var q := Vector2(g.x, g.z)
-		var v := (q - p.pos) / d
+		var v := (q - p.antes) / d
 		p.vel = p.vel.lerp(v if v.length_squared() < 100.0 else Vector2.ZERO, k)
 		p.pos = q
+		p.antes = q
 
 
 ## Alguém parado já ocupa este lugar?
@@ -599,6 +603,7 @@ func largar(p: Pessoa, pos: Vector3) -> void:
 	var q := _afastar(p, Vector2(pos.x, pos.z), Vector2(pos.x, pos.z))
 	p.no.global_position = Vector3(q.x, pos.y, q.y)
 	p.pos = q
+	p.antes = q
 	p.vel = Vector2.ZERO
 	p.desvio = Vector2.ZERO
 	p.trilha.clear()

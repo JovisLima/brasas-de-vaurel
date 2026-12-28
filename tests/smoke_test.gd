@@ -1077,6 +1077,25 @@ func _run() -> void:
 	var caida = main._soltar_arma("lamina_sino", Vector3(0, 0, 12))
 	main._pegar_arma(p, caida)
 	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída (forja nível 3)")
+	# a do chefe chega sozinha: vai para o cinto, e a da mão continua
+	var cinto_antes: String = p.arma_b
+	p.arma_b = "machado_pedra"
+	var linha: String = main.entregar_do_chefe("tenaz_carapacu", p.global_position)
+	await wait(0.1)
+	check(p.weapon_id == "lamina_sino" and p.arma_b == "tenaz_carapacu" and linha.begins_with("Você ficou com a arma lendária") and Game.unlocks.has("arma:machado_pedra"), "a arma do chefe vai para o cinto no lugar da mais fraca (%s)" % linha)
+	p.weapon_id = "malho_lodo"
+	p.arma_b = "lamina_sino"
+	var cabe: bool = p.cabe_arma("tenaz_carapacu")
+	linha = main.entregar_do_chefe("tenaz_carapacu", p.global_position)
+	await wait(0.1)
+	check(cabe or (p.weapon_id == "malho_lodo" and p.arma_b == "lamina_sino" and linha.contains("guardada com o Ivo")), "duas armas melhores que a do chefe ficam, e o Ivo guarda a nova (%s)" % linha)
+	main.oficinas["ivo"] = 2
+	linha = main.entregar_do_chefe("tenaz_carapacu", p.global_position)
+	main.oficinas["ivo"] = 3
+	check(linha.contains("relíquia"), "antes da forja nível 3 o aviso diz com quem ficou a relíquia")
+	p.weapon_id = "lamina_sino"
+	p.arma_b = cinto_antes
+	p.vestir_arma()
 	# vigias
 	for v_t in get_tree().get_nodes_in_group("vigias"):
 		main._treinar_vigia(v_t)
@@ -1723,6 +1742,15 @@ func _run() -> void:
 	p.global_position = Vector3(0, 1, 6)
 	main.drops.amanhecer()
 	check(main.drops.drops.is_empty() and Game.total("brasa") == br_dr + drop_brasa + 9, "ao amanhecer a brasa dentro da muralha vai para o estoque")
+	# a carne e o couro dizem de que bicho são, e a pilha de um não se mistura com a de outro
+	main.drops.limpar()
+	for bicho_dr in ["lobo_gelo", "cervo_gelo"]:
+		main._make_enemy(bicho_dr, Vector3(12, 0.3, 12)).take_hit(99999.0, null)
+	await wait(0.1)
+	var couros: Array = main.drops.drops.values().filter(func(d): return d["tipo"] == "couro").map(func(d): return main.drops._nome("couro", d["de"]))
+	couros.sort()
+	check(couros == ["couro de cervo", "couro de lobo"], "cada bicho larga o próprio couro (%s)" % str(couros))
+	main.drops.limpar()
 	# o tempo larga recurso: nevasca → gelo perto de quem está fora da muralha
 	main.tempo.definir("nevasca")
 	p.global_position = Vector3(0, 1, -45)
@@ -3225,10 +3253,9 @@ func _run() -> void:
 			main.menu.close()
 		if kind != "silencio" and main.arma_do_chefe(kind) != "":
 			var drops := get_tree().get_nodes_in_group("armas_caidas").filter(func(dd): return dd.arma == main.arma_do_chefe(kind))
-			check(drops.size() == 1 and Game.unlocks.has("arma:" + main.arma_do_chefe(kind)), "%s deixa cair arma lendária (%s no chão)" % [kind, str(drops.map(func(dd): return dd.arma))])
-			for d in drops:
-				d.remove_from_group("armas_caidas")
-				d.queue_free()
+			var arma_ch: String = main.arma_do_chefe(kind)
+			check(drops.is_empty() and Game.unlocks.has("arma:" + arma_ch) and (arma_ch in [p.weapon_id, p.arma_b] or not p.cabe_arma(arma_ch)),
+					"%s entrega a arma lendária sem deixar nada no chão (na mão %s, no cinto %s)" % [kind, p.weapon_id, p.arma_b])
 	check(Game.fragments == 4, "4 fragmentos do sino")
 	check(main.bencaos.size() >= 5, "uma bênção por colosso (%d)" % main.bencaos.size())
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
