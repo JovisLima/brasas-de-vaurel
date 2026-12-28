@@ -240,6 +240,8 @@ var _cancao_tick := 0.0
 var mist_left := 0.0
 var confused_left := 0.0
 var slow_left := 0.0
+## A Irmã Calada pôs o dedo nos lábios: enquanto dura, nenhuma habilidade sai (ordem.gd). Só na máquina de quem joga.
+var calado_left := 0.0
 ## Empurrão de fora, em m/s (a maré e o redemoinho dos colossos elementais; cada máquina cuida do próprio jogador).
 var empurrao := Vector3.ZERO
 ## Males dos ataques elementais dos colossos: elemento → segundos que faltam (estados_elementais.gd). O anfitrião conta.
@@ -998,11 +1000,13 @@ func _physics_process(delta: float) -> void:
 	if not Rede.cliente():
 		_tempo_de_status(delta)
 	attack_cd -= delta
-	skill_cd -= delta
-	skill2_cd -= delta
-	skill_rede -= delta
-	arma_rede -= delta
-	bardo.passo(delta)
+	calado_left -= delta
+	var recarga: float = delta * _vel_recarga()  # no círculo do Abafador as habilidades demoram mais
+	skill_cd -= recarga
+	skill2_cd -= recarga
+	skill_rede -= recarga
+	arma_rede -= recarga
+	bardo.passo(delta, recarga)
 	frasco_cd -= delta
 
 	_passo_da_troca(delta)
@@ -1055,8 +1059,9 @@ func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
 	cancao_left -= delta
 	_cantar(delta)
-	arma_cd -= delta
-	arma_b_cd -= delta
+	var recarga: float = delta * _vel_recarga()
+	arma_cd -= recarga
+	arma_b_cd -= recarga
 	protecao_left -= delta
 	if protecao_left <= 0.0:
 		protecao = 0.0
@@ -1093,6 +1098,18 @@ func _tempo_de_status(delta: float) -> void:
 		elif males.has("sombra"):
 			health = lerpf(antes, health, EstadosElementais.JOGADOR_CURA)
 	EstadosElementais.passo_jogador(self, delta)
+
+
+## No círculo do Abafador as habilidades demoram mais para voltar (ordem.gd). As cenas de teste menores não têm a Ordem.
+func _vel_recarga() -> float:
+	var ordem = main.get("ordem")
+	return ordem.recarga(self) if ordem != null else 1.0
+
+
+## Fica sem habilidades por `tempo` s.
+func calar(tempo: float) -> void:
+	calado_left = maxf(calado_left, tempo)
+	Fx.float_text(global_position + Vector3(0, 2.1, 0), "Calado!", Color(0.78, 0.84, 1.0))
 
 
 ## Uma área de cura avisa, a cada passo, que este jogador está dentro dela (só para mostrar no HUD).
@@ -1138,9 +1155,10 @@ func aplicar_efeitos(f: Array) -> void:
 func _processo_remoto(delta: float) -> void:
 	if Rede.host():
 		attack_cd -= delta
-		skill_cd -= delta
-		skill2_cd -= delta
-		bardo.passo(delta)
+		var recarga: float = delta * _vel_recarga()
+		skill_cd -= recarga
+		skill2_cd -= recarga
+		bardo.passo(delta, recarga)
 		esquiva_left -= delta
 		confused_left -= delta
 		slow_left -= delta
@@ -1878,6 +1896,10 @@ func _disparar(acao: String) -> void:
 ## arma chega. No meio de um golpe ela espera o dano dele sair; Rolar antes do efeito cancela sem gastar a recarga.
 func usar_habilidade(acao: String) -> void:
 	if dead:
+		return
+	if calado_left > 0.0:
+		_quer_hab = ""
+		main.hud.toast("Sua voz sumiu: habilidades em %d s." % ceili(calado_left))
 		return
 	if _quer_hab == "acorde" and acao in ["skill", "skill2"]:
 		_depois_hab = acao  # C C E depressa: o segundo C ainda espera a vez dele, e o E sai em seguida

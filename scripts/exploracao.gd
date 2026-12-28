@@ -43,7 +43,7 @@ const ACAMPAMENTOS := {
 	"toca": {"nome": "Toca dos Rastejantes", "tropa": ["rastejante", "rastejante", "rastejante", "cuspidor"]},
 	"forte": {"nome": "Forte de Paliçada", "tropa": ["bruto", "enfumado", "enfumado", "cuspidor"]},
 	"circulo": {"nome": "Círculo de Névoa", "tropa": ["vulto", "vulto", "cuspidor", "enfumado"]},
-	"brasa": {"nome": "Fogueira dos Pavios", "tropa": ["pavio", "pavio", "pavio", "bruto", "cuspidor"]},
+	"brasa": {"nome": "Fogueira dos Pavios", "tropa": ["pavio", "portador_cinza", "pavio", "abafador", "pavio", "cuspidor"]},
 	"lodo": {"nome": "Poça do Lodo", "tropa": ["lodinho", "lodinho", "rastejante", "lodinho", "cuspidor"]},
 	"gelo": {"nome": "Abrigo da Geada", "tropa": ["cuspidor", "bruto", "enfumado", "cuspidor", "vulto"]},
 }

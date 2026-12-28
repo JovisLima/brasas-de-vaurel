@@ -61,6 +61,8 @@ var braseiro := false
 var _abre := 0.0
 ## Portão aberto (E alterna). Fechado segura todo mundo.
 var aberto := false
+## Um Sabotador arrancou a tranca (arrombar): segundos até ele voltar a fechar. Só no anfitrião.
+var sem_tranca := 0.0
 ## Quem pediu para passar pelo portão fechado (abrir_para): com o último que passa, ele se fecha de novo.
 var _passando: Array = []
 ## Tranca do vão: corpo na camada das construções, que segura os jogadores quando o portão está fechado.
@@ -216,6 +218,7 @@ func _montar_portao() -> void:
 
 
 func _process(delta: float) -> void:
+	sem_tranca = maxf(0.0, sem_tranca - delta)
 	if not portao or folhas.is_empty():
 		return
 	# só abre quando alguém abre (F); o som toca no começo do movimento
@@ -235,6 +238,8 @@ func _process(delta: float) -> void:
 func alternar(_quem = null) -> String:
 	if caido():
 		return "%s está no chão. Conserte a muralha para reerguer." % nome
+	if aberto and sem_tranca > 0.0:
+		return "%s está sem tranca: fecha em %d s." % [nome, ceili(sem_tranca)]
 	definir_aberto(not aberto)
 	return "%s aberto. {interact} de novo fecha." % nome if aberto else "%s fechado." % nome
 
@@ -244,6 +249,14 @@ func definir_aberto(sim: bool) -> void:
 	aberto = sim
 	_passando.clear()
 	_atualizar_trancas()
+
+
+## Anfitrião: arrancaram a tranca (ordem/sabotador.gd). Abre, e por `tempo` s ninguém o fecha.
+func arrombar(tempo: float) -> void:
+	if caido():
+		return
+	definir_aberto(true)
+	sem_tranca = tempo
 
 
 ## Anfitrião: `quem` (um vigia, a Caravana) vai passar. O portão fechado se abre e continua aberto até todos os que pediram

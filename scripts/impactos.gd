@@ -214,6 +214,9 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"piscar":
 			# o Vulto some numa nuvem e reaparece noutra (enemy._piscar): [onde reaparece]
 			main.EnemyScript.desenhar_piscar(pos, args[0])
+		"ordem":
+			# gestos e golpes da Ordem do Pavio Apagado (ordem.gd): [qual, números]
+			main.ordem.desenhar(String(args[0]), pos, args[1])
 		"cristal":
 			_nos_cristal[int(args[0])] = _cristal(pos)
 		"cristal_some":

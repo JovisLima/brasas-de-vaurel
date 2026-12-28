@@ -954,6 +954,8 @@ func bell_action() -> String:
 				_evento("toque" if shield > 0 else "rompe")
 				if shield == 0:
 					return "O Silêncio se rompeu! Agora ele pode ser ferido."
+				if main.ordem.calar():
+					return "O sino segura a voz. Faltam %d silêncios." % shield
 				return "O sino ecoa. Faltam %d toques." % shield
 			return ""
 	return ""

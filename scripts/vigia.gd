@@ -418,7 +418,7 @@ func _procurar() -> Node3D:
 		melhor_d = p.vista(self)
 		centro = global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.is_guard and not (la_fora and p.hostil(e)):
+		if e.is_guard and not (la_fora and p.hostil(e)) or e.escondido():
 			continue
 		if la_fora and not p.alcanca(e.global_position):
 			continue

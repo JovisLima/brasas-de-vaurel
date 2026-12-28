@@ -7,6 +7,7 @@ extends CanvasLayer
 const Tema = preload("res://scripts/tema.gd")
 
 const CinematicaScript = preload("res://scripts/cinematica.gd")
+const FundoDaNevoa = preload("res://scripts/ordem/fundo_da_nevoa.gd")
 
 const FAIXA := 0.11  # altura de cada faixa preta (fração da tela)
 ## Quanto dura a tomada do sino e em que segundo dela o bronze começa a balançar.
@@ -35,11 +36,16 @@ var _cima: ColorRect
 var _baixo: ColorRect
 var _legenda: Label
 var _dica: Label
+## Névoa que cobre a tela entre duas tomadas (o final "calar o sino" atravessa ela).
+var _veu: ColorRect
+var _fundo: Node3D
 
 
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_veu = _faixa()
+	_veu.color = Color(0.62, 0.67, 0.76, 0.0)
 	_cima = _faixa()
 	_baixo = _faixa()
 	_legenda = Label.new()
@@ -89,7 +95,7 @@ func em_teste() -> bool:
 	return cena != null and cena.scene_file_path.begins_with("res://tests/")
 
 
-## Começa uma cena ("abertura", "badalada", "final" ou "quebra"). `ao_fim` roda quando acaba ou é pulada.
+## Começa uma cena ("abertura", "badalada", "final", "final_calar" ou "quebra"). `ao_fim` roda quando acaba ou é pulada.
 func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	if ativo:
 		pular()
@@ -102,6 +108,9 @@ func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	tipo = qual
 	var historia := qual == "abertura"
 	_tomadas = [] if historia else tomadas(qual)
+	if qual == "final_calar":
+		_fundo = FundoDaNevoa.new()
+		main.add_child(_fundo)
 	_ao_fim = ao_fim
 	_i = 0
 	_t = 0.0
@@ -135,18 +144,28 @@ func _historia_acabou() -> void:
 		_terminar()
 
 
-## As tomadas: [câmera de, câmera até, olha de, olha até, segundos, frase].
+## As tomadas: [câmera de, câmera até, olha de, olha até, segundos, frase]. Com um Vector2 no fim, a névoa cobre a tela no
+## começo (x) e no fim (y) dela.
 func tomadas(qual: String) -> Array:
 	var sino: Vector3 = main.bell.global_position
 	var pp: Vector3 = main.player.global_position
 	var ninho: Vector3 = main.regioes[main.AREAS.size()]["centro"] if main.regioes.size() > main.AREAS.size() else Vector3(150, 0, 0)
 	var para_ninho := Vector3(ninho.x, 0, ninho.z).normalized()
-	if qual == "final":
+	if qual in ["final", "final_calar"]:
 		var lista := [
 			[sino + Vector3(7.5, 2.2, 8.5), sino + Vector3(6.0, 6.0, 7.0), sino + Vector3(0, 2.2, 0), sino + Vector3(0, 2.8, 0), 4.0, "O Silêncio foi calado."],
 			[sino + Vector3(-20, 14, 26), sino + Vector3(-50, 40, 70), sino, sino + para_ninho * 60.0, 5.0, "A névoa recua das chapadas de Vaurel."],
 			[pp + Vector3(0, 9, 10), pp + Vector3(0, 5.5, 6.5), pp + Vector3(0, 1.0, 0), pp + Vector3(0, 1.2, 0), 4.5, "O Sino-Brasa toca, e a vila dorme em paz.\nAté a próxima temporada."],
 		]
+		if qual == "final_calar":
+			var f: Vector3 = FundoDaNevoa.ONDE
+			var beira: Vector3 = para_ninho * float(main.MAPA_RAIO)
+			lista = [
+				[sino + Vector3(7.5, 2.2, 8.5), sino + Vector3(6.0, 6.0, 7.0), sino + Vector3(0, 2.2, 0), sino + Vector3(0, 2.8, 0), 4.5, "O Sino-Brasa segura a voz.\nPela primeira vez, ninguém em Vaurel tem medo do silêncio."],
+				[beira * 0.7 + Vector3(0, 40, 0), beira * 1.08 + Vector3(0, 6, 0), beira * 1.2 + Vector3(0, -10, 0), beira * 1.4 + Vector3(0, -40, 0), 5.0, "A névoa não avança. Ela se abre.", Vector2(0, 1)],
+				[f + Vector3(0, 74, 34), f + Vector3(0, 34, 40), f + Vector3(0, 0, -34), f + Vector3(0, 0, -16), 6.5, "E lá embaixo, inteiras, estão as vilas que ela engoliu.", Vector2(1, 0)],
+				[f + Vector3(7, 2.3, 13), f + Vector3(4.2, 1.9, 9.0), f + Vector3(0, 3.0, 0), f + Vector3(0, 3.0, -2), 6.0, "No fundo, alguém acende uma luz de volta.\nAté a próxima temporada."],
+			]
 		var caiu := _onde_caiu()
 		if caiu != Vector3.INF:
 			# antes do sino, o fim dele: a câmera de quem joga desce até perto e fica olhando o manto se desfazer
@@ -203,6 +222,8 @@ func _onde_caiu() -> Vector3:
 
 
 func _mostrar_tomada() -> void:
+	if is_instance_valid(_fundo) and _tomadas[_i].size() > 6 and Vector2(_tomadas[_i][6]).x > 0.0:
+		_fundo.acender(5.0)
 	_legenda.text = String(_tomadas[_i][5])
 	_legenda.modulate.a = 0.0
 
@@ -220,6 +241,7 @@ func _process(delta: float) -> void:
 	_cima.size = Vector2(tela.x, h)
 	_baixo.position = Vector2(0, tela.y - h)
 	_baixo.size = Vector2(tela.x, h)
+	_veu.size = tela
 	_legenda.position = Vector2(tela.x * 0.1, tela.y - h - 110)
 	_legenda.size = Vector2(tela.x * 0.8, 100)
 	_dica.position = Vector2(tela.x - 190, tela.y - h + 12)
@@ -236,6 +258,8 @@ func _process(delta: float) -> void:
 	if cam.global_position.distance_to(olha) > 0.1:
 		cam.look_at(olha)
 	_legenda.modulate.a = clampf(minf(_t / 0.6, (dur - _t) / 0.5), 0.0, 1.0)
+	var veu: Vector2 = tm[6] if tm.size() > 6 else Vector2.ZERO
+	_veu.color.a = maxf(veu.x * (1.0 - smoothstep(0.1, 1.8, _t)), veu.y * smoothstep(dur - 1.6, dur - 0.15, _t))
 	if _t >= dur:
 		_t = 0.0
 		_i += 1
@@ -263,7 +287,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	# o final começa no último golpe da luta: no controle só o Start pula, e o Espaço (que também bate) espera um segundo
-	var golpe: bool = event is InputEventJoypadButton or (tipo in ["final", "quebra"] and _i == 0 and _t < 1.0 and event.is_action("attack"))
+	var golpe: bool = event is InputEventJoypadButton or (tipo in ["final", "final_calar", "quebra"] and _i == 0 and _t < 1.0 and event.is_action("attack"))
 	if event.is_action_pressed("pause") or (not golpe and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
 		get_viewport().set_input_as_handled()
 		pular()
@@ -279,6 +303,10 @@ func _terminar() -> void:
 	cinematica.terminar()
 	visible = false
 	sem_pular = false
+	_veu.color.a = 0.0
+	if is_instance_valid(_fundo):
+		_fundo.queue_free()
+	_fundo = null
 	if tipo == "badalada" and not _sino_tocou:
 		_tocar_sino()  # pulou antes: o sino toca do mesmo jeito
 	main.camera_cena = false

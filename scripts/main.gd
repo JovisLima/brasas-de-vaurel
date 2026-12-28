@@ -31,6 +31,7 @@ const DiarioScript = preload("res://scripts/diario.gd")
 const QuedaSinoScript = preload("res://scripts/queda_sino.gd")
 const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
 const PistasScript = preload("res://scripts/pistas.gd")
+const OrdemScript = preload("res://scripts/ordem.gd")
 const RastrosScript = preload("res://scripts/rastros.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const DropsScript = preload("res://scripts/drops.gd")
@@ -317,6 +318,8 @@ var mascotes
 var diario
 ## Sino do anoitecer e música que sobe com o colosso (ver paisagem_sonora.gd).
 var paisagem_sonora
+## A Ordem do Pavio Apagado: quem vem com as levas, o duelo da Irmã Calada e a escolha do fim (ver ordem.gd).
+var ordem
 ## O sino do fundo da névoa, a conversa do barqueiro e o pedaço de bronze do Tobias (ver pistas.gd).
 var pistas
 ## Pegadas e marcas no chão (ver rastros.gd).
@@ -710,6 +713,9 @@ func _ready() -> void:
 	pistas = PistasScript.new()
 	pistas.main = self
 	add_child(pistas)
+	ordem = OrdemScript.new()
+	ordem.main = self
+	add_child(ordem)
 	rastros = RastrosScript.new()
 	rastros.main = self
 	add_child(rastros)
@@ -2933,7 +2939,7 @@ func _start_night() -> void:
 	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
 	if chefe_da_noite(day) == "silencio":
 		spawn_queue = maxi(1, spawn_queue / 2)
-	elif chefe_da_noite(day) != "":
+	elif chefe_da_noite(day) != "" or ordem.noite_da_irma():
 		# noite de colosso: menos Enfumados, para dar para sair da vila e enfrentar o colosso
 		# (ensaio com bots: no solo da Noite sem Fim a vila caía na noite 8 enquanto o jogador
 		# cortava as âncoras do Tecelão)
@@ -2953,12 +2959,15 @@ func _start_night() -> void:
 			spawn_queue = maxi(1, spawn_queue / 2)
 	_update_caravan()
 	_montar_levas()
+	ordem.anoitecer()
 	if chefe_da_noite(day) != "":
 		_spawn_boss(chefe_da_noite(day))
 		if colossus.kind == "silencio":
 			hud.show_message(texto_chegada_silencio(), 9.0, true)
 		else:
 			hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0, true)
+	elif ordem.noite_da_irma():
+		hud.show_message(ordem.texto_da_noite(), 8.0, true)
 	elif evento != "":
 		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0, true)
 	else:
@@ -2979,7 +2988,7 @@ func _montar_levas() -> void:
 		var n := resto if i == LEVAS.size() - 1 else int(round(total * float(LEVAS[i][1])))
 		n = clampi(n, 0, resto)
 		resto -= n
-		var elite := i == LEVAS.size() - 1 and day >= ELITE_DESDE and chefe_da_noite(day) == ""
+		var elite: bool = i == LEVAS.size() - 1 and day >= ELITE_DESDE and chefe_da_noite(day) == "" and not ordem.noite_da_irma()
 		levas.append([duracao * (1.0 - float(LEVAS[i][0])), n, elite])
 	_chegar_levas()
 
@@ -2994,6 +3003,8 @@ func _chegar_levas() -> void:
 		if leva_atual > 1:
 			Fx.play("noite", -6.0, 0.0)
 			aviso_para_todos("%s leva da noite!%s" % ["Segunda" if leva_atual == 2 else "Última", " O Bruto Brasa-Negra vem junto." if bool(lv[2]) else ""], false)
+		if leva_atual == 2:
+			ordem.na_leva()
 		if bool(lv[2]):
 			_spawn_elite()
 
@@ -3046,6 +3057,8 @@ func _start_day() -> void:
 		extra = "Esta noite vem algo grande. " + previsao_do_colosso()
 	elif chefe_da_noite(day + 1) != "":
 		extra = "A névoa está inquieta. Amanhã vem algo grande."
+	if ordem.noite_da_irma():
+		extra = "Os Pavios apagaram as fogueiras deles. Esta noite a líder da Ordem vem falar com vocês, sem uma palavra."
 	if evento != "":
 		extra = texto_evento() + "\n" + extra
 	if tempo.atual != "":
@@ -3179,7 +3192,7 @@ func novo_guarda(kind: String, pos: Vector3):
 
 
 func _make_enemy(kind: String, pos: Vector3, veterano: String = ""):
-	var e = EnemyScript.new()
+	var e = OrdemScript.script_de(kind).new()
 	e.main = self
 	e.kind = kind
 	e.veterano = veterano
@@ -3201,13 +3214,15 @@ func _make_enemy(kind: String, pos: Vector3, veterano: String = ""):
 		e.max_health *= 1.4
 		e.health = e.max_health
 	_aplicar_dificuldade(e)
-	if not e.is_colossus and kind in ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa"]:
+	if not e.is_colossus and kind in ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "sabotador", "abafador", "portador_cinza"]:
 		# meia brasa por Enfumado comum, sorteando a fração (2 → 1; 1 → 0 ou 1)
 		e.xp_brasa = e.ember_drop
 		var meio := float(e.ember_drop) * BRASA_COMUNS
 		e.ember_drop = int(meio) + (1 if rng.randf() < meio - floor(meio) else 0)
 	if e.bicho != "":
 		e.ember_drop = 0  # animais deixam carne e couro, não brasa
+	if kind == "irma_calada":
+		ordem.chegou(e, true)
 	return e
 
 
@@ -3265,7 +3280,7 @@ func _spawn_enemy(as_colossus: bool) -> void:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
 	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
-	var e = _make_enemy(_wave_kind(), pos)
+	var e = _make_enemy(ordem.quem_vem(_wave_kind()), pos)
 	rng.randf()  # era o sorteio da fumaça: continua aqui para a mesma semente dar a mesma partida (Desafio da Semana)
 	e.Inimigos.surge(e)
 
@@ -3308,7 +3323,8 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 ## Aviso da Noite Final, quando o Silêncio sobe da névoa (anfitrião e convidados).
 func texto_chegada_silencio() -> String:
 	var onde: String = NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"
-	var sino := "Toque o sino reforjado ({interact} no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+	var sino := "Segure o badalo do sino reforjado ({interact} no Sino-Brasa): a cada silêncio, o véu dele se rompe um pouco." if Game.fragments >= 4 and ordem.calar() \
+		else "Toque o sino reforjado ({interact} no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
 	return "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s" % [day, onde, rumo(Vector3.ZERO, colossus.global_position), sino]
 
 
@@ -3324,6 +3340,8 @@ func faixa_desejada() -> String:
 		return ""
 	var c = colosso_da_vez()
 	if c != null:
+		if c.kind == "irma_calada":
+			return ""  # ela luta sem som nenhum: nem a música
 		# a Sentinela não tem tema próprio: usa o do Arauto, o outro colosso de sino
 		return "colosso_arauto" if c.kind == "sentinela" else "colosso_" + String(c.kind)
 	return "noite" if is_night or vila_sob_ataque() else "dia"
@@ -3363,9 +3381,10 @@ func _on_enemy_died(e) -> void:
 		guiada.terminar()
 		progressao.fim_de_temporada(true, day, colossos_caidos() + 1)
 		Save.end_season(true, day, not desafio.ativo)
-		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
+		ordem.fim_visto()
+		var texto_fim := "%s\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [ordem.frase_do_fim(), _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
 		diario.fechar(true, day, colossos_caidos() + 1)
-		cenas.tocar("final", func():
+		cenas.tocar(ordem.cena_final(), func():
 			# com as cenas desligadas isto roda dentro do golpe do convidado: o texto é da tela do anfitrião
 			var desvio: Callable = hud.desvio
 			hud.desvio = Callable()
@@ -3999,7 +4018,10 @@ func interact(who) -> void:
 		if is_instance_valid(colossus) and colossus.kind in ["arauto", "silencio"]:
 			msg = colossus.bell_action()
 		if msg != "":
-			Fx.play("sino", 0.0, 0.0)
+			if ordem.calar():
+				Fx.play("silencio_baque", 0.0, 0.0)  # segura o badalo: o sino engasga em vez de tocar
+			else:
+				Fx.play("sino", 0.0, 0.0)
 			hud.toast(msg)
 		else:
 			_open_bell()
@@ -4729,7 +4751,7 @@ func colosso_da_vez():
 		for e in (inimigos_rede if Rede.cliente() else exploracao.chefes).values():
 			if is_instance_valid(e) and e.is_colossus and e.health > 0.0 and e.global_position.distance_to(player.global_position) < 60.0:
 				return e
-	return colossus if is_instance_valid(colossus) else null
+	return colossus if is_instance_valid(colossus) else ordem.na_luta()
 
 
 ## O colosso caiu em `onde` (vfx_colossos.gd, `morte`; em cada máquina): um instante de câmera lenta, e ela fica recuada
@@ -5060,7 +5082,7 @@ func _update_hud() -> void:
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
 		hud.set_prompt("F: afinar o sino do Arauto")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
-		hud.set_prompt("F: tocar o sino reforjado")
+		hud.set_prompt("F: calar o sino reforjado" if ordem.calar() else "F: tocar o sino reforjado")
 	elif st == bell:
 		hud.set_prompt("F: melhorar o Sino-Brasa")
 	elif st != null and st.is_in_group("armas_caidas"):
@@ -5211,7 +5233,7 @@ func _objetivo_da_vez() -> Array:
 	if state == "lost":
 		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
 	if state == "won":
-		return ["Vitória!", "O Silêncio foi calado. Aperte {pause} para jogar de novo ou voltar ao lobby."]
+		return ["Vitória!", "A temporada acabou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
 	var arena: String = exploracao.terra_da_arena(player.global_position) if exploracao != null else ""
@@ -7140,6 +7162,9 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 	if titulo == votacao.TITULO:
 		votacao.resta = 0.0 if fechavel else votacao.TEMPO  # a que se fecha é a do resultado
 		menu.abriu_sozinha()
+	elif titulo == ordem.TITULO:
+		ordem.resta = 0.0 if fechavel else ordem.TEMPO
+		menu.abriu_sozinha()
 
 
 # ---- fotografias do mundo (anfitrião → convidados)
@@ -7172,8 +7197,8 @@ func foto_rapida() -> Dictionary:
 		if is_instance_valid(remotos[id]):
 			perto_de.append(remotos[id].global_position)
 	var ini: Array = []
-	for e in get_tree().get_nodes_in_group("enemies"):
-		var visivel: bool = e.is_colossus or e is BossScript
+	for e in get_tree().get_nodes_in_group("enemies") + ordem.fora_da_luta():
+		var visivel: bool = e.is_colossus or e is BossScript or e.kind == "irma_calada"
 		for q in perto_de:
 			if Util.flat_dist(e.global_position, q) < ALCANCE_FOTO:
 				visivel = true
@@ -7181,10 +7206,12 @@ func foto_rapida() -> Dictionary:
 		if not visivel:
 			continue
 		var ei := [e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0]
-		if e.ardido > 0.0 or e.veterano != "" or (e is BossScript and e.variante != ""):
+		if e.ardido > 0.0 or e.veterano != "" or e.modo != 0 or (e is BossScript and e.variante != ""):
 			ei.append(e.variante if e is BossScript else "")
 			ei.append(e.ardido)
 			ei.append(e.veterano)
+			if e.modo != 0:
+				ei.append(e.modo)
 		ini.append(ei)
 	for id in _mortos.keys():
 		if int(_mortos[id]) < Time.get_ticks_msec():
@@ -7200,6 +7227,9 @@ func foto_rapida() -> Dictionary:
 	for g in (exploracao.chefes.values() if exploracao != null else []):
 		if is_instance_valid(g):
 			arenas[g.get_instance_id()] = g.boss_info()
+	var irma = ordem.na_luta()
+	if irma != null:
+		arenas[irma.get_instance_id()] = irma.boss_info()
 	return {
 		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
@@ -7294,8 +7324,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	if f["estado"] != state:
 		state = f["estado"]
 		if state == "won":
-			var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true)
-			cenas.tocar("final", func(): hud.show_message(texto_fim, 0.0))
+			ordem.fim_visto()
+			var texto_fim := "%s\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim.%s" % [ordem.frase_do_fim(), _fim_desafio(true)]
+			cenas.tocar(ordem.cena_final(), func(): hud.show_message(texto_fim, 0.0))
 		elif state == "lost" and queda.vale():
 			linha_do_fim = _fim_desafio(false).strip_edges()
 			queda.comecar()
@@ -7502,13 +7533,16 @@ func _aplicar_inimigos(ini: Array) -> void:
 		var e = inimigos_rede.get(id)
 		if e == null or not is_instance_valid(e):
 			var kind := String(d[1])
-			e = (BossScript if bool(EnemyScript.KINDS[kind].get("chefe", false)) else EnemyScript).new()
+			e = (BossScript if bool(EnemyScript.KINDS[kind].get("chefe", false)) else OrdemScript.script_de(kind)).new()
 			e.main = self
 			e.kind = kind
 			if d.size() > 7 and String(d[7]) != "":
 				e.variante = String(d[7])
 			e.veterano = String(d[9]) if d.size() > 9 else ""
+			e.modo = int(d[10]) if d.size() > 10 else 0
 			add_child(e)
+			if kind == "irma_calada":
+				ordem.chegou(e, false)
 			e.global_position = d[2]
 			e.set_physics_process(false)
 			e.remove_from_group("enemies")
@@ -7536,6 +7570,11 @@ func _aplicar_inimigos(ini: Array) -> void:
 			Util.flash(e.body_mesh, e.base_color)
 		e.health = float(d[4])
 		e.max_health = float(d[5])
+		var modo := int(d[10]) if d.size() > 10 else 0
+		if modo != e.modo:
+			var de_antes: int = e.modo
+			e.modo = modo
+			e.mostrar_modo(de_antes)
 		var atacando: bool = d[6]
 		if not e.is_colossus and atacando != bool(e.get_meta("atacando", false)):
 			if atacando:

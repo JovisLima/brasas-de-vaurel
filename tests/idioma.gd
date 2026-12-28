@@ -68,6 +68,9 @@ func _frases() -> void:
 		"Night 7\nCarapaçu emerged from the mist in Wind Glacier, to the north!\nGo meet it before it reaches the Emberbell.")
 	igual("Dia 6\n12 Enfumados da noite ainda atacam a vila. Eles só param quando caírem.",
 		"Day 6\n12 Smokeborn from the night are still attacking the village. They only stop when they fall.")
+	igual("O Sabotador arrancou a tranca do Portão do Bosque! Ele só volta a fechar em 40 s.", "The Saboteur tore off the bolt of Grove Gate! It can't close again for 40 s.")
+	igual("A Irmã Calada  910 / 1300  ·  ecos de cinza", "The Hushed Sister  910 / 1300  ·  echoes of ash")
+	igual("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim.", "The Silence has been silenced. The Emberbell rings over Vaurel.\nEnd of the season. The host can continue in Endless Mode.")
 	igual("Portão do Bosque desabou! Ivo pega as armas.", "Grove Gate collapsed! Ivo takes up arms.")
 	igual("Portão das Salinas desabou! Ivo, Nena e Tito pegam as armas.", "Salt Flats Gate collapsed! Ivo, Nena and Tito take up arms.")
 	igual("Há monstros nos escombros: Portão da Ruína. Derrube-os antes de reerguer.", "There are monsters on the rubble: Ruin Gate. Bring them down before rebuilding.")

@@ -76,6 +76,7 @@ func comecar() -> void:
 	_pos = main.bell.global_position
 	# nada pode ficar aberto na frente: loja, inventário, votação de bênção, modo foto
 	main.votacao.cancelar()
+	main.ordem.cancelar()
 	main.modo_foto.fechar()
 	main.fechar_telas()
 	get_tree().paused = false

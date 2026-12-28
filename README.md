@@ -79,6 +79,10 @@ A névoa também sobe um pouco a cada noite.
 - **Caravana do Sal** (Tobias, o mercador de pernas de pau): chega de barca nos dias pares, desce no Cais do Sal e vai a pé até a vila. Entra pelo portão, dorme na vila e vai embora pelo mar na manhã seguinte. Faz trocas de material e oferece um contrato por visita.
 - **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
 - **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
+  Junto da segunda leva vêm também o Sabotador (chega escondido, sobe o muro e arranca a tranca do portão por dentro; um golpe o
+  interrompe), o Abafador (no círculo dele as habilidades demoram mais para voltar) e o Portador de Cinza (cura e fortalece os outros).
+- **A Irmã Calada**: na noite 19 a líder da Ordem vem para um duelo sem som nenhum. Vencida, ela faz uma proposta, e o grupo vota:
+  tocar o sino ou calar o sino. A escolha muda a última noite e a cena final.
 
 ## Protótipo 0.10: modelos 3D
 

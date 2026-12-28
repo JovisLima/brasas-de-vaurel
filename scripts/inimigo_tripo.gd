@@ -39,6 +39,11 @@ const TIPOS := {
 	"pavio": {"arquivo": "ini_pavio", "marcha": Vector2(0.517, 1.385), "altura": 1.75, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.36, "ombro": Vector2(0.12, 0.63),
 		"balanco_braco": 0.35, "quadril": 0.3, "passo": 0.25, "ritmo": 5.5, "olhos": 0, "fumaca": true},
+	# Ordem do Pavio Apagado (tools/separar_ordem.py e tools/blender/ordem_pavio.py): "lacos" = clipes que se repetem
+	"sabotador": {"arquivo": "ord_sabotador", "marcha": Vector2(0.625, 2.0), "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "lacos": ["trabalhar", "escalar"]},
+	"abafador": {"arquivo": "ord_abafador", "marcha": Vector2(0.346, 0.0), "altura": 2.3, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "pesado": true},
+	"portador_cinza": {"arquivo": "ord_portador_cinza", "marcha": Vector2(0.294, 0.783), "altura": 1.85, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0},
+	"irma_calada": {"arquivo": "ord_irma_calada", "marcha": Vector2(0.274, 0.977), "altura": 2.75, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "lacos": ["sinais"]},
 	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "marcha": Vector2(0.375, 0.909), "altura": 1.4, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
 		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
@@ -230,14 +235,14 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## ficava boiando (37 cm no cervo); _deitar() desce o corpo até aqui durante a queda, e o galho entra na terra. Por arquivo, ou
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
-	"ini_rastejante": 0.638, "ini_bruto": 0.055, "ini_bruto_negro": 0.067, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122,
-	"fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160, "fau_carneiro": 0.268, "fau_potro": 0.163,
-	"fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
-	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
-	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.193, "kit_casco_coral": 0.239,
-	"kit_peixe_homem": 0.120, "brumeiro": 0.005, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240,
-	"kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104,
-	"kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ini_rastejante": 0.638, "ini_bruto": 0.055, "ini_bruto_negro": 0.067, "ord_abafador": 0.167, "ord_irma_calada": 0.021, "vulto": 0.065,
+	"asa": -0.075, "lodinho": 0.122, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160,
+	"fau_carneiro": 0.268, "fau_potro": 0.163, "fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161,
+	"kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427,
+	"kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288,
+	"kit_lagosta": 0.193, "kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "brumeiro": 0.005, "aranha_musgo": 0.356, "planta_boca": 0.033,
+	"kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388,
+	"kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: o Vulto terminava de pé e a Armadura Oca, ajoelhada (o clipe é o da Sentinela, que se desmancha no
@@ -380,7 +385,7 @@ func _montar() -> void:
 	if _ap != null and not _ap.has_animation("andar"):
 		_ap = null
 	if _ap != null:
-		for nome in ["parado", "andar", "correr"]:
+		for nome in ["parado", "andar", "correr"] + Array(_d.get("lacos", [])):
 			if _ap.has_animation(nome):
 				_ap.get_animation(nome).loop_mode = Animation.LOOP_LINEAR
 		for nome in GESTOS:
@@ -929,6 +934,16 @@ func _acao_animada(nome: String) -> void:
 					_susto_ate = _t + SUSTO
 		_:
 			especial(nome)
+
+
+## O clipe (de "lacos" em TIPOS) que toca sem parar no lugar do andar, como escalar ou trabalhar; "" volta ao de sempre.
+func laco(nome: String) -> void:
+	if _ap == null or not (nome == "" or _ap.has_animation(nome)):
+		return
+	if nome != "":
+		_tocar_uma(nome, 1.0)
+	elif _acao_rig in Array(_d.get("lacos", [])):
+		_fim_acao(_acao_rig)
 
 
 ## Especiais dos colossos (rugido, arremessar, badalar, invocar...). Devolve false se não tiver.
