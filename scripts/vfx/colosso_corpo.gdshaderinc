@@ -15,7 +15,7 @@ uniform vec3 cor_miolo : source_color = vec3(1.0, 0.9, 0.6);
 uniform vec3 cor_acento : source_color = vec3(1.0, 0.7, 0.25);
 uniform float claro = 0.13;    // luminância das partes claras da pintura (cada modelo tem a sua)
 uniform float metros = 12.0;   // tamanho do modelo: o desenho tem a mesma escala em todos
-uniform float flocos = 0.0;    // 1 = a espuma da água se parte em flocos em vez de riscar o corpo (corpos de pintura nítida)
+uniform float nitido = 0.0;    // 1 = corpo de pintura nítida: a pedra, o tijolo e as dobras pintadas aparecem, e o elemento entra em detalhe fino
 uniform vec3 fraco = vec3(0.0, -9.0, 0.0);  // a brasa das costas (ponto fraco), na pose de repouso: ali o elemento recua
 
 // iguais aos do inimigo_tripo.gdshader (quem escreve não sabe qual dos dois está em uso)
@@ -73,7 +73,7 @@ void fragment() {
 	float grao = miudo.b;
 	float nuvem = tri(v_p * 0.07 + 0.11, nb).b;
 	// em volta da brasa das costas o elemento recua: o ponto fraco continua sendo a única brasa dali
-	float longe = smoothstep(0.05, 0.13, distance(v_p / metros, fraco));
+	float longe = smoothstep(0.05 + 0.02 * nitido, 0.13 + 0.06 * nitido, distance(v_p / metros, fraco));
 	float cima = smoothstep(0.1, 0.8, n_mundo.y + (grao - 0.5) * 0.9);
 
 	vec3 alb = mix(cor_a, cor_b, tom);
@@ -112,19 +112,23 @@ void fragment() {
 		float d2 = texture(ruidos, vec2(v_p.x, v_p.y) * lado + vec2(0.4, TIME * 0.17)).g;
 		float desce = mix(d2, d1, nb.x / max(nb.x + nb.z, 0.001));
 		float fino = texture(ruidos, vec2(v_p.x + v_p.z, v_p.y) * vec2(0.5, 0.06) + vec2(0.0, TIME * 0.31)).r;
-		float lencol = smoothstep(0.5, 0.78, desce + (nuvem - 0.5) * 0.7) * (1.0 - cima * 0.6);
+		float lencol = smoothstep(0.5, 0.78, desce + (nuvem - 0.5) * mix(0.7, 1.5, nitido) - 0.08 * nitido) * (1.0 - cima * 0.6);
 		alb = mix(alb, cor_b * 1.25, lencol * 0.55);
 		float espuma = lencol * smoothstep(0.55, 0.85, fino);
-		// os flocos descem com a água, mais devagar que ela, e juntam onde a pedra faz degrau
-		float solto = tri(v_p * vec3(0.5, 0.34, 0.5) + vec3(0.0, TIME * 0.12, 0.0), nb).b;
-		espuma *= mix(1.0, smoothstep(0.46, 0.74, solto + clamp(cima, 0.0, 1.0) * 0.12), flocos);
-		alb = mix(alb, vec3(0.78, 0.92, 0.95), clamp(espuma, 0.0, 1.0) * 0.8);
+		if (nitido > 0.0) {
+			// de perto, fios tortos que descem aos pedaços e juntam nas dobras: riscos paralelos parecem arranhão
+			float solto = tri(v_p * vec3(0.8, 0.4, 0.8) + vec3(0.0, TIME * 0.12, 0.0), nb).b;
+			float fios = tri(v_p * vec3(2.4, 0.42, 2.4) + vec3(0.0, TIME * 0.2, 0.0), nb).b;
+			espuma = lencol * smoothstep(0.54, 0.8, fios * 0.58 + solto * 0.44 + (0.5 - tom) * 0.14) * 0.6;
+		}
+		alb = mix(alb, mix(vec3(0.78, 0.92, 0.95), vec3(0.52, 0.76, 0.84), nitido), clamp(espuma, 0.0, 1.0) * 0.8);
 		// luz de bicho do fundo do mar, que acende e apaga nos veios
 		float fio = smoothstep(0.86, 0.97, veio) * longe;
-		emi = cor_acento * fio * (0.35 + 0.5 * smoothstep(0.35, 1.0, sin(TIME * 0.9 - v_p.y * 0.7)));
+		emi = cor_acento * fio * (0.35 + 0.5 * smoothstep(0.35, 1.0, sin(TIME * 0.9 - v_p.y * 0.7))) * mix(1.0, 0.65, nitido);
 		emi += cor_luz * (pow(fres, 3.0) * 0.35 + lencol * 0.05);
-		rug = mix(0.16, 0.5, clamp(espuma, 0.0, 1.0));
-		esp = 0.7;
+		// pedra molhada: só onde a água corre ela espelha
+		rug = mix(mix(0.16, 0.62 - 0.3 * lencol, nitido), 0.5, clamp(espuma, 0.0, 1.0));
+		esp = mix(0.7, 0.25 + 0.3 * lencol, nitido);
 	} else if (elemento == 3) {
 		// raio: pedra escura carregada; os veios piscam por pedaços e uma onda de carga sobe pelo corpo
 		float fio = smoothstep(0.84, 0.95, veio) * longe;
@@ -145,9 +149,18 @@ void fragment() {
 		alb *= mix(1.0, 0.22, fresta);
 		alb = mix(alb, alb * vec3(1.25, 0.95, 0.72), smoothstep(0.45, 0.7, nuvem) * 0.6);
 		float po = smoothstep(0.35, 0.7, cima * 0.8 + (grao - 0.5) * 0.7);
-		alb = mix(alb, vec3(0.8, 0.56, 0.3) * (0.6 + 0.6 * grao), po * (1.0 - fresta) * 0.75);
 		float musgo = smoothstep(0.88, 1.05, cima * 0.75 + (nuvem - 0.5) * 1.3 + (grao - 0.5) * 0.4);
-		alb = mix(alb, cor_acento * vec3(0.34, 0.42, 0.24) * (0.5 + 1.1 * grao), musgo * (1.0 - fresta) * 0.8);
+		if (nitido > 0.0) {
+			// de perto: terra batida que deixa ver a pedra pintada, e musgo em tufos, mais cheio nas dobras
+			float fino = tri(v_p * 1.7 + 0.21, nb).b;
+			alb *= 0.6 + 0.8 * fino;
+			alb = mix(alb, vec3(0.46, 0.31, 0.17) * (0.3 + 0.45 * tom + 0.6 * fino), po * (1.0 - fresta) * 0.7);
+			musgo = smoothstep(0.62, 0.9, cima * 0.62 + (nuvem - 0.5) * 1.1 + (fino - 0.5) * 0.8 + (0.5 - tom) * 0.3);
+			alb = mix(alb, cor_acento * vec3(0.24, 0.33, 0.15) * (0.25 + 1.25 * fino), musgo * (1.0 - fresta) * 0.9);
+		} else {
+			alb = mix(alb, vec3(0.8, 0.56, 0.3) * (0.6 + 0.6 * grao), po * (1.0 - fresta) * 0.75);
+			alb = mix(alb, cor_acento * vec3(0.34, 0.42, 0.24) * (0.5 + 1.1 * grao), musgo * (1.0 - fresta) * 0.8);
+		}
 		emi = cor_luz * smoothstep(0.84, 0.97, veio) * longe * (0.45 + 0.2 * sin(TIME * 0.8 + nuvem * 11.0) + 0.95 * furia + 1.5 * preparo);
 		rug = 1.0;
 		esp = 0.05;
@@ -156,7 +169,7 @@ void fragment() {
 		vec3 sobe = vec3(0.0, -TIME * 0.09, 0.0);
 		float fumo = tri(v_p * vec3(0.16, 0.1, 0.16) + sobe, nb).b;
 		float tinta = smoothstep(0.38, 0.7, fumo);
-		alb *= mix(1.0, 0.12, tinta);
+		alb *= mix(1.0, mix(0.12, 0.4, nitido), tinta);
 		float fio = smoothstep(0.83, 0.97, veio) * longe * (1.0 - tinta * 0.7);
 		emi = mix(cor_luz, cor_acento, nuvem) * fio * (0.9 + 0.4 * sin(TIME * 1.7 + v_p.y));
 		emi += cor_luz * pow(fres, 2.6) * (0.1 + 0.9 * smoothstep(0.35, 0.7, fumo)) * 0.6;

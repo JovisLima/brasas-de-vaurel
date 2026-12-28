@@ -52,7 +52,7 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 		float fres = 1.0 - abs(dot(olho, n));
 		float fumo = texture(ruidos, uv * 0.2 - vec2(0.0, hora * 0.22)).b;
 		alb = cor_a * (0.35 + 0.5 * fumo);
-		emi = cor_luz * (fres * fres * (0.25 + 0.6 * fumo) * 0.55 + quina * 0.4 + fio * 0.35 * calor);
+		emi = cor_luz * (fres * fres * (0.25 + 0.6 * fumo) * 0.55 + quina * 0.45 * smoothstep(0.34, 0.62, nuvem + (q.g - 0.5) * 0.35) + fio * 0.35 * calor);
 		emi += cor_miolo * calor * pe * pe * 0.5;
 		rug = 1.0;
 		esp = 0.0;
@@ -86,8 +86,8 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 			esp = 0.5;
 			metal = 0.45 * (1.0 - verde);
 		} else if (materia == 6) {
-			// água: escura, com espuma nas quinas
-			alb = mix(alb, vec3(0.85, 0.95, 0.96), quina * 0.7 + fio * 0.5);
+			// água: escura, com espuma nas quinas (não em todas: ver a pedra, acima)
+			alb = mix(alb, vec3(0.85, 0.95, 0.96), quina * 0.7 * smoothstep(0.36, 0.64, nuvem + (q.g - 0.5) * 0.35) + fio * 0.5);
 			emi = cor_luz * (0.06 + pe * calor * 0.5);
 			rug = 0.2;
 			esp = 0.6;

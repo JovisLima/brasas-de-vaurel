@@ -3,6 +3,8 @@
 ## saem pedras das ameias e o toque do sino. (docs/vfx/colossos/conceito.md)
 extends "res://scripts/vfx_golpes/base.gd"
 
+const PeleElemental = preload("res://scripts/pele_elemental.gd")
+
 ## Voz e braço de cada golpe: [tom da voz do esforço, tom do vento do braço, chance da voz]; 0 = calado. Ver Cena.esforco.
 const ESFORCO := {"tesoura": [1.1, 1.3], "varredura": [1.0, 0.85], "geada": [0.86, 0.0, 0.9], "torre": [0.9, 0.0, 1.0], "blocos": [1.0, 0.0, 0.8], "furia": [0.0, 0.0]}
 ## Cada passo dele no chão: [som, volume, tom, tom da pancada surda, força do tremor]. Ver passo().
@@ -80,16 +82,19 @@ static func _nevoa(x: Cena) -> Color:
 	return Color(x.pal["fumaca"]).lerp(x.pal["nucleo"], 0.45)
 
 
-## Lascas da pedra das ameias: cinza azulada com limo, coberta de geada.
-static func _ameia(op: Dictionary = {}) -> Dictionary:
-	return Malhas._com({"materia": "pedra", "cor_a": Color(0.17, 0.21, 0.21), "cor_b": Color(0.56, 0.63, 0.62)}, op)
+## Lascas da pedra das ameias: cinza azulada com limo, coberta de geada (na variante, a pedra do corpo daquele elemento).
+static func _ameia(x: Cena, op: Dictionary = {}) -> Dictionary:
+	var cores := {"a": Color(0.17, 0.21, 0.21), "b": Color(0.56, 0.63, 0.62)}
+	if ":" in x.kind_fx:
+		cores = PeleElemental.cores_da_carne("carapacu", x.kind_fx.get_slice(":", 1))
+	return Malhas._com({"materia": "pedra", "cor_a": cores["a"], "cor_b": cores["b"]}, op)
 
 
 ## Um pedaço inteiro da muralha (malhas "ameia_0" a "ameia_2"), com a pintura do corpo dele.
 static func _muralha(x: Cena, op: Dictionary = {}) -> Dictionary:
 	var esq := x.esqueleto()
 	var pele: Material = x.chefe.modelo.malha.material_override if esq != null else null
-	return Malhas._com(_ameia({"pintura": pele, "tinge": 1.0 if ":" in x.kind_fx else 0.0, "calor": 0.0}) if pele is ShaderMaterial else _ameia(), op)
+	return Malhas._com(_ameia(x, {"pintura": pele, "tinge": 1.0 if ":" in x.kind_fx else 0.0, "calor": 0.0}) if pele is ShaderMaterial else _ameia(x), op)
 
 
 ## Frio que escorre da pinça enquanto ela desce.
@@ -269,7 +274,7 @@ static func _ergue_a_torre(x: Cena) -> void:
 	for k in 3:
 		x.depois(x.tempo * (0.3 + 0.2 * k), func() -> void:
 			var t := _na_muralha(x, randf() * TAU, 0.2)
-			x.lascas(t, 0.9, x.pal, _ameia({"qtd": 6, "tam": 0.32, "vel": 2.0, "alto": 0.2}))
+			x.lascas(t, 0.9, x.pal, _ameia(x, {"qtd": 6, "tam": 0.32, "vel": 2.0, "alto": 0.2}))
 			x.som("pedra", t, 0.0, 0.8 + 0.1 * k))
 
 
@@ -338,7 +343,7 @@ static func _solta_as_pedras(x: Cena) -> void:
 		tw.tween_property(b, "position", lugar, x.tempo * 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		x.depois(x.tempo * (0.22 + 0.1 * i), func() -> void:
 			if is_instance_valid(b):
-				x.lascas(b.global_position, 0.7, x.pal, _ameia({"qtd": 5, "tam": 0.3, "vel": 3.0, "alto": 0.3}))
+				x.lascas(b.global_position, 0.7, x.pal, _ameia(x, {"qtd": 5, "tam": 0.3, "vel": 3.0, "alto": 0.3}))
 				x.som("pedra", b.global_position, 0.0, 0.7 + 0.08 * i))
 	x.po("torre_b", x.tempo * 0.8, {"cor": _nevoa(x), "tam": 1.6, "qtd": 14, "vida": 0.7, "raio": 2.4, "casca": true, "cai": 3.0, "alfa": 0.4})
 	x.som("pedra", x.osso("torre_b").origin, 2.0, 0.65)
@@ -370,7 +375,7 @@ static func _blocos(x: Cena) -> void:
 				"atraso": t, "entra": 0.02, "vem": Vector3(0, 0.3, 0), "fica": 1.3}], x.pal, _muralha(x))
 		Malhas.flor(x.mundo, p, r * 0.9, x.pal, {"forma": "cristal", "qtd": 9, "altura": 1.3, "vazio": 0.62, "aneis": 1, "centro": false, "pende": 1.2, "atraso": t, "vida": 0.9, "fim": "esfarela"})
 		Malhas.cratera(x.mundo, p, r * 1.4, x.pal, {"atraso": t, "esfria": 0.5, "brilho": 0.7})
-		x.lascas(p, r * 0.5, x.pal, _ameia({"qtd": 10, "tam": 0.3, "atraso": t}))
+		x.lascas(p, r * 0.5, x.pal, _ameia(x, {"qtd": 10, "tam": 0.3, "atraso": t}))
 		Malhas.poeira(x.mundo, p, r, x.pal, {"qtd": 8, "atraso": t, "cor": _nevoa(x)})
 		C.depois(x.mundo, t, func() -> void:
 			x.treme(p, 0.32, 22.0)
@@ -391,7 +396,7 @@ static func _refaz_a_torre(x: Cena) -> void:
 			var voo := randf_range(0.36, 0.48)
 			Malhas.projetil(x.mundo, de - Vector3(0, 0.4, 0), t, voo, x.pal, _muralha(x, {"forma": "ameia_%d" % (i % 3), "tam": randf_range(0.9, 1.6), "arco": 2.2, "trilha": false}))
 			x.depois(voo, func() -> void:
-				x.lascas(t, 0.6, x.pal, _ameia({"qtd": 3, "tam": 0.2, "vel": 3.0}))
+				x.lascas(t, 0.6, x.pal, _ameia(x, {"qtd": 3, "tam": 0.2, "vel": 3.0}))
 				x.som("pedra", t, -3.0 + 0.4 * i, 0.75 + 0.035 * i)))
 	x.som("sino", _sino(x), -4.0, 0.8)
 
@@ -441,7 +446,7 @@ static func morre(x: Cena) -> void:
 	# as patas da esquerda dele escorregam e o casco bate no chão desse lado; o tranco arranca o sino da trave
 	x.depois(x.quadro(22), func() -> void: _desaba(x, x.em_volta(-PI * 0.5, 3.4), 2.0, 0.35))
 	x.depois(x.quadro(24), func() -> void:
-		x.lascas(_sino(x), 0.7, x.pal, _ameia({"qtd": 8, "tam": 0.26, "vel": 4.0, "alto": 0.5}))
+		x.lascas(_sino(x), 0.7, x.pal, _ameia(x, {"qtd": 8, "tam": 0.26, "vel": 4.0, "alto": 0.5}))
 		x.som("sino", _sino(x), 1.0, 1.12))
 	x.depois(x.quadro(56), func() -> void: _desaba(x, x.em_volta(-PI * 0.5, 1.4), 4.4, 0.7))
 	x.depois(x.quadro(59), func() -> void:
@@ -469,7 +474,7 @@ static func morre(x: Cena) -> void:
 	var t0 := x.quadro(90)
 	x.pele_vai("apaga", 0.0, 1.0, 0.7, x.quadro(66))
 	x.quebra(t0, 1.5, {"de": Vector3(0, 5.0, 0), "corre": 24.0, "racha": 0.8, "acaso": 0.12, "vai": Vector3(5.2, 4.6, 4.6), "some": 3.8,
-			"calor": 0.8, "esfria": 0.6, "cor": x.pal["energia"], "dentro": Color(x.pal["nucleo"]).lerp(x.pal["energia"], 0.4).darkened(0.15), "miolo": {}})
+			"calor": 0.8, "esfria": 0.6, "cor": x.pal["energia"], "dentro": Color(x.pal["nucleo"]).lerp(x.pal["energia"], 0.4).darkened(0.15), "miolo": _ameia(x) if x.kind_fx.ends_with(":terra") else {}})
 	x.depois(t0, func() -> void: x.som("mg_gelo", c, 5.0, 1.3))
 	x.depois(t0 + 0.35, func() -> void: x.som("carapacu_gelo", c, 6.0, 0.95))
 	x.depois(t0 + 0.86, func() -> void:
@@ -495,7 +500,7 @@ static func acontece(x: Cena) -> void:
 	for i in 4:
 		x.depois(0.08 * i, func() -> void:
 			var p := x.na_pele("torre_b", 2.3) + Vector3(0, [1.6, -1.2, 0.4, 2.2][i], 0)
-			x.lascas(p, 2.0, x.pal, _ameia({"qtd": 8, "tam": 1.3, "vel": 7.5, "alto": 0.8}))
+			x.lascas(p, 2.0, x.pal, _ameia(x, {"qtd": 8, "tam": 1.3, "vel": 7.5, "alto": 0.8}))
 			x.lascas(p, 1.6, x.pal, {"qtd": 10, "tam": 0.75, "forma": "cristal", "vel": 10.0, "alto": 1.0}))
 	x.po("torre_b", 0.8, {"cor": _nevoa(x), "tam": 2.6, "qtd": 30, "vida": 1.3, "raio": 2.9, "casca": true, "cai": 5.0, "alfa": 0.6})
 	Malhas.clarao(x.mundo, c, 6.0, x.pal, {"luz": 2.5, "dura": 0.35, "brilho": 0.3})
@@ -507,9 +512,9 @@ static func acontece(x: Cena) -> void:
 
 
 static func _desaba(x: Cena, p: Vector3, r: float, forca: float) -> void:
-	Malhas.lajes(x.mundo, p, r, x.pal, _ameia({"ergue": 0.5 + 0.12 * r, "inclina": 0.6, "vida": 1.7, "calor": 0.0}))
+	Malhas.lajes(x.mundo, p, r, x.pal, _ameia(x, {"ergue": 0.5 + 0.12 * r, "inclina": 0.6, "vida": 1.7, "calor": 0.0}))
 	Malhas.poeira(x.mundo, p, r * 1.2, x.pal, {"qtd": 8 + int(r * 1.5), "cor": _nevoa(x)})
-	x.lascas(x.osso("torre_a").origin, 1.4, x.pal, _ameia({"qtd": 6, "tam": 0.4, "vel": 3.0, "alto": 0.3}))
+	x.lascas(x.osso("torre_a").origin, 1.4, x.pal, _ameia(x, {"qtd": 6, "tam": 0.4, "vel": 3.0, "alto": 0.3}))
 	x.treme(p, forca)
 	x.som("colosso_passo", p, 9.0, 0.85)
 	x.som("pedra", p, 2.0, 0.7)

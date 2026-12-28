@@ -36,6 +36,25 @@ void fragment() {
 		espuma = max(espuma, smoothstep(0.58, 0.78, g) * 0.6);
 		cor = mix(mix(cor_borda, cor_luz, 0.3 + 0.75 * g), vec3(0.84, 0.95, 1.0), espuma * 0.85);
 		luz = 0.08;
+	} else if (presa > 0.5) {
+		// água que mora no corpo dele: um véu em que se vê através, fios de espuma que correm nele e beira rasgada em gotas
+		float anda = m == 6 ? 0.2 : 0.42;
+		float corre = m == 6 ? y * v_s.y * 5.2 : p.y;
+		float g = texture(ruidos, vec2(p.x * 0.34 + s * 5.0, corre * 0.05 - TIME * anda)).g;
+		float f = texture(ruidos, vec2(p.x * 0.8 + s * 2.0, corre * 0.06 - TIME * anda * 1.7)).r;
+		float n = texture(ruidos, vec2(p.x * 0.5 + s * 8.0, corre * 0.17 - TIME * anda * 1.25)).b;
+		float rasga = abs(x) + (n - 0.5) * 1.3;
+		float beira = 1.0 - smoothstep(0.42, 0.92, rasga);
+		beira *= 1.0 - smoothstep(0.8, 1.0, abs(x));
+		float espuma = smoothstep(0.5, 0.8, f * 0.62 + g * 0.42 + (n - 0.5) * 0.35);
+		espuma = max(espuma, smoothstep(0.3, 0.75, rasga) * smoothstep(0.38, 0.62, n) * 0.8);
+		if (m == 1) {
+			espuma = max(espuma, smoothstep(0.72, 0.92, y) * smoothstep(0.3, 0.6, n));  // onde ela bate no chão
+		}
+		a = beira * mix(0.2 + 0.34 * g, 0.86, espuma) * smoothstep(0.0, 0.1, y + (n - 0.5) * 0.1);
+		a *= 1.0 - smoothstep(m == 6 ? 0.9 : 0.8, 1.0, y + (n - 0.5) * (m == 6 ? 0.1 : 0.4));
+		cor = mix(mix(cor_borda * 1.4, cor_luz, 0.2 + 0.6 * g), vec3(0.8, 0.93, 0.98), espuma * 0.85);
+		luz = 0.05;
 	} else {
 		// água: lençol rasgado, escuro no corpo, fios claros e espuma na beira
 		float anda = m == 6 ? 0.2 : 0.42;

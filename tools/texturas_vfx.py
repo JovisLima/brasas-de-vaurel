@@ -75,22 +75,27 @@ def ruidos_rocha(n=512):
         fica = r.random((qtd, qtd)) > some   # parte das beiras não racha: a fenda morre no meio da placa
         fica &= fica.T
         grossa = r.uniform(0.35, 1.0, (qtd, qtd)); grossa = np.maximum(grossa, grossa.T)
-        perto = np.full((n, n), 0.0)
+        m1 = np.full((n, n), 99.0); m2 = m1.copy()  # as duas beiras mais perto, em larguras de fenda
         meu = c[i1]
         vx, vy = (px - meu[..., 0] + 0.5) % 1.0 - 0.5, (py - meu[..., 1] + 0.5) % 1.0 - 0.5
         for i, (cx, cy) in enumerate(c):
             ax, ay = (cx - meu[..., 0] + 0.5) % 1.0 - 0.5, (cy - meu[..., 1] + 0.5) % 1.0 - 0.5
             comp = np.hypot(ax, ay) + 1e-9
             d = comp / 2 - (vx * ax + vy * ay) / comp
-            ok = (i1 != i) & fica[i1, i]
-            perto = np.maximum(perto, np.where(ok, np.exp(-d / (larga * grossa[i1, i])), 0.0))
-        return perto
+            d = np.where((i1 != i) & fica[i1, i], d / (larga * grossa[i1, i]), 99.0)
+            m2 = np.where(d < m1, m1, np.minimum(m2, d)); m1 = np.minimum(m1, d)
+        # onde três fendas se encontram elas afinam: senão o nó vira uma mancha acesa
+        return np.exp(-m1 * (1.0 + 1.6 * np.exp(-0.8 * (m2 - m1))))
     grande = placas(34, 0.0030, 0.22, 0.016)
     miudo = placas(230, 0.0016, 0.45, 0.0045)
     forca = 0.35 + 0.65 * igualar(borrar(r.standard_normal((n, n)), 22, 22))
     veios = np.maximum(grande * (0.55 + 0.45 * forca), miudo * 0.8 * forca) + 0.02 * igualar(borrar(r.standard_normal((n, n)), 5, 5))
     im = np.asarray(Image.open(os.path.join(SAIDA, "vfx_ruidos.png"))).copy()
-    im[:, :, 3] = (igualar(borrar(veios, 0.6, 0.6)) * 255 + 0.5).astype(np.uint8)
+    # onde a dobra juntou fendas demais sobra uma poça acesa: ela apaga, e ficam só as linhas
+    poca = borrar((igualar(veios) > 0.9).astype(float), 5, 5)
+    veios = veios * (1.0 - 0.6 * np.clip((poca - 0.5) / 0.2, 0, 1))
+    # a potência afina a fenda: os shaders acendem de 0,84 para cima, e nesta pintura nítida a linha grossa parece tinta
+    im[:, :, 3] = (igualar(borrar(veios, 0.6, 0.6)) ** 1.6 * 255 + 0.5).astype(np.uint8)
     Image.fromarray(im, "RGBA").save(os.path.join(SAIDA, "vfx_ruidos_rocha.png"))
 
 
