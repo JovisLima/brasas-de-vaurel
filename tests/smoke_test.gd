@@ -3949,6 +3949,8 @@ func _estabulo(p) -> void:
 	check(main.montarias.de(1, true) == null and main.montarias.ativa_da_conta() == "" and main.montarias.da_conta().has("brasalisco"), "a montaria vai para o estábulo e continua na conta")
 	main.montarias.alternar(p)
 	check(main.menu.is_open and main.menu.title_label.text == "Suas montarias", "sem montaria por perto, a tecla abre o estábulo")
+	var nas_caixas: Array = main.menu.list.get_children().filter(func(x): return x is Button).map(func(x): return String(x.get_meta("rotulo", "")))
+	check(nas_caixas.any(func(x): return x.begins_with("Brasalisco")) and nas_caixas.any(func(x): return x.begins_with("Draco")), "o estábulo mostra as da conta e as que faltam domar")
 	main.menu.close()
 	main.montarias.livres.clear()
 	p.nivel = 1

@@ -9191,9 +9191,6 @@ msgstr "Caravan"
 msgid "Esta Torre"
 msgstr "This Tower"
 
-msgid " (com você)"
-msgstr " (with you)"
-
 msgid "%s veio! Aperte %s para montar."
 msgstr "%s is here! Press %s to ride."
 
@@ -9683,3 +9680,39 @@ msgstr "Snow pelt"
 
 msgid "Carne de caça"
 msgstr "Game meat"
+
+msgid "Na sua conta"
+msgstr "On your account"
+
+msgid "no estábulo"
+msgstr "in the stable"
+
+msgid "monta no nível %d"
+msgstr "rideable at level %d"
+
+msgid "com você"
+msgstr "with you"
+
+msgid "Ainda por domar"
+msgstr "Not tamed yet"
+
+msgid "nas regiões de fora"
+msgstr "in the outer regions"
+
+msgid "%s (ainda não domado)"
+msgstr "%s (not tamed yet)"
+
+msgid "Montaria  ·  a partir do nível %d"
+msgstr "Mount  ·  from level %d"
+
+msgid "Espaços da bolsa"
+msgstr "Bag slots"
+
+msgid "Como é"
+msgstr "About"
+
+msgid "Para domar"
+msgstr "To tame"
+
+msgid "Montarias"
+msgstr "Mounts"

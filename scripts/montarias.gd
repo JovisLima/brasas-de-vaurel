@@ -27,6 +27,9 @@ const DOMA_LIMITE := 120.0
 const PERIGO := 12.0
 ## Depois que alguém leva uma montaria do mapa, outra da mesma espécie aparece no lugar (s), para quem ainda não tem.
 const RENASCE := 180.0
+## Topo das barras na ficha do estábulo: a mais rápida (%) e a que mais carrega (espaços).
+const MAIS_RAPIDA := 80.0
+const MAIOR_BOLSA := 12.0
 
 var main
 ## Convidado: bichos que chegam pela rede (id do anfitrião → nó).
@@ -291,22 +294,56 @@ func _falta_nivel(who, esp: String) -> String:
 
 ## Uma linha com o que a montaria faz: quanto corre, quanto leva e a partir de que nível.
 static func resumo(esp: String) -> String:
-	var info: Dictionary = BichoScript.ESPECIES[esp]
-	return "+%d%% de velocidade  ·  bolsa de %d espaços  ·  nível %d" % [roundi((float(info["vel"]) - 1.0) * 100.0), espacos_de(esp), nivel_de(esp)]
+	return "+%d%% de velocidade  ·  bolsa de %d espaços  ·  nível %d" % [_rapidez(esp), espacos_de(esp), nivel_de(esp)]
 
 
-## Estábulo: escolher qual das montarias da conta fica com o jogador.
+## Estábulo, em vitrine: as montarias da conta (uma por vez anda com o jogador) e as que ainda faltam domar.
 func abrir_estabulo(who) -> void:
-	var c := conta_de(who.peer_id)
+	var tem: Array = conta_de(who.peer_id)["tem"]
 	var b = de(who.peer_id, true)
+	var atual: String = b.especie if b != null else ""
 	var ops: Array = []
-	for esp in c["tem"]:
-		var aqui: bool = b != null and b.especie == esp
-		ops.append(main._opt("%s%s\n%s" % [BichoScript.ESPECIES[esp]["nome"], " (com você)" if aqui else "", resumo(esp)], not aqui, trocar.bind(who, esp)))
-	if b != null:
-		ops.append(main._opt("Mandar para o estábulo", true, trocar.bind(who, "")))
+	for esp in tem:
+		var o: Dictionary = main._cartao("%s\n%s" % [BichoScript.ESPECIES[esp]["nome"], resumo(esp)], true, trocar.bind(who, esp), "montaria_" + esp,
+			{"nome": BichoScript.ESPECIES[esp]["nome"], "grupo": "Na sua conta", "verbo": "Chamar", "estado": "no estábulo", "ficha": _ficha(esp, atual)})
+		if not pode_usar(who, esp):
+			o["estado"] = "monta no nível %d" % nivel_de(esp)
+			o["ficha"]["aviso"] = _falta_nivel(who, esp)
+		if esp == atual:
+			o.merge({"label": "Mandar para o estábulo", "verbo": "Mandar para o estábulo", "estado": "com você", "selo": "uso", "foco": true, "action": trocar.bind(who, "")}, true)
+		ops.append(o)
+	for esp in BichoScript.ESPECIES:
+		var info: Dictionary = BichoScript.ESPECIES[esp]
+		if not info["montaria"] or tem.has(esp):
+			continue
+		var f := _ficha(esp, atual)
+		f["texto"].append(["Para domar", Game.cost_str(info["custo"])])
+		if info.has("de_chefe"):
+			f["nota"] = info["de_chefe"]
+		ops.append(main._cartao("%s (ainda não domado)" % info["nome"], false, Callable(), "montaria_" + esp,
+			{"nome": info["nome"], "grupo": "Ainda por domar", "grupo_nota": "nas regiões de fora", "estado": "nível %d" % nivel_de(esp), "ficha": f}))
 	ops.append(main._opt("Fechar", true, Callable()))
 	main.menu.open("Suas montarias", "Elas ficam na sua conta, em todas as temporadas. Uma por vez anda com você.", ops)
+
+
+## Ficha da vitrine: o que `esp` faz, comparado com a montaria que está com o jogador (`atual`, ou "").
+func _ficha(esp: String, atual: String) -> Dictionary:
+	var info: Dictionary = BichoScript.ESPECIES[esp]
+	var compara := atual != "" and atual != esp
+	var f := {"titulo": info["nome"], "tipo": "Montaria  ·  a partir do nível %d" % nivel_de(esp), "visual": {"bicho": esp},
+		"stats": [
+			["Velocidade", _rapidez(esp), _rapidez(atual) if compara else null, false, "%", MAIS_RAPIDA],
+			["Espaços da bolsa", espacos_de(esp), espacos_de(atual) if compara else null, false, "", MAIOR_BOLSA],
+		],
+		"texto": [["Como é", info["desc"]]]}
+	if compara:
+		f["compara"] = BichoScript.ESPECIES[atual]["nome"]
+	return f
+
+
+## Quanto `esp` corre a mais que o jogador a pé, em %.
+static func _rapidez(esp: String) -> int:
+	return roundi((float(BichoScript.ESPECIES[esp]["vel"]) - 1.0) * 100.0)
 
 
 ## Tecla F perto de um bicho.
