@@ -1,4 +1,4 @@
-## Como cada um se apresenta no coop durante a partida: nome, mascote, título e aparência da conta. O anfitrião põe os
+## Como cada um se apresenta no coop durante a partida: nome, mascote, montarias, título e aparência da conta. O anfitrião põe os
 ## dele direto no personagem; o convidado manda os seus quando mudam, e o anfitrião repassa a todos na foto lenta.
 ## (Antes da partida quem mostra todo mundo é a tela do lobby: cena_lobby.gd e sala.gd.)
 extends Node
@@ -10,6 +10,7 @@ const MAX_NOME := 18
 var main
 var _enviado := ""
 var _mascote_enviado := "?"
+var _montarias_enviadas := "?"
 var _titulo_enviado := "?"
 var _visual_enviado := "?"
 
@@ -45,6 +46,12 @@ func _process(_delta: float) -> void:
 		_mascote_enviado = m
 		main.player.mascote = m
 		Rede.acao.rpc_id(1, "lobby_mascote", [m])
+	var tem: Array = main.montarias.da_conta()
+	var ativa: String = main.montarias.ativa_da_conta()
+	var resumo := "%s|%s" % [tem, ativa]
+	if resumo != _montarias_enviadas:
+		_montarias_enviadas = resumo
+		Rede.acao.rpc_id(1, "montarias_conta", [tem, ativa])
 	var t: String = main.conquistas.titulo_ativo()
 	if t != _titulo_enviado:
 		_titulo_enviado = t

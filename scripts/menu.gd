@@ -32,6 +32,7 @@ const CONVERSAS := {
 	"Fogueira da Vila": ["fogueira", "Fogueira", "arvore/vila_v5"],
 	"Pira de Oferenda": ["pira", "Pira", "brasa"],
 	"Quadro de Pedidos": ["pedidos", "Pedidos", "mapa"],
+	"Suas montarias": ["montarias", "Montarias", "montaria_brasalisco"],
 }
 const Conversa = preload("res://scripts/conversa.gd")
 

@@ -81,6 +81,10 @@ static func _males(l: Array, main, p) -> void:
 				"icones/arvore/fundidor_o4", -1.0, "Enquanto encostar no fogo", "-%d/s" % int(main.incendios.DANO))
 	if main.tempo.atual == "nevasca":
 		_por(l, "nevasca", false, "Nevasca", "A neve deixa todos %d%% mais lentos." % _pct(1.0 - main.tempo.vel()), "icones/arvore/vila_v4", -1.0, "Até o tempo mudar")
+	var pesado := Game.fator_peso(p)
+	if pesado > 0.0:
+		_por(l, "carga", false, "Carga pesada", "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha." % [roundi(Game.peso(p)), maxi(1, _pct(pesado * Game.PESO_LENTO))],
+			"mapa/bau", -1.0, "Até ficar com menos de %d kg" % int(Game.PESO_LEVE))
 	if p._esgotado:
 		_por(l, "sem_folego", false, "Sem fôlego", "Você esgotou a estamina e só volta a correr com 25% dela.", "icones/arvore/vila_v6", -1.0, "Até recuperar o fôlego")
 	if main.desafio.tem("colheita_magra"):
