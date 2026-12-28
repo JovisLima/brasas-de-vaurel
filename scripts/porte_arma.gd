@@ -44,6 +44,8 @@ const PORTE_ESQ := {
 	"arco": [[Vector3(0.17, -0.42, 0.14), Vector3(0.3, 0.93, 0.22)], [Vector3(0.17, -0.4, 0.14), Vector3(0.3, 0.93, 0.22)],
 		[Vector3(0.16, -0.32, 0.18), Vector3(0.3, 0.92, 0.26)], [Vector3(0.28, -0.22, 0.1), Vector3(0.12, 0.98, 0.16)]],
 }
+## Mirando, é a mão esquerda que aponta para onde o disparo vai (corpo.gd): a lâmina dela aponta junto, em vez de pender.
+const MIRA_GEMEAS := [Vector3(-0.08, -0.12, 0.42), Vector3(-0.06, 0.5, 0.86)]
 const COTOVELO := Vector3(-0.55, -0.45, -0.7)
 ## No salto o corpo mergulha para a frente e a cabeça passava por dentro da arma: ela abre mais para a direita.
 const SALTO := [Vector3(-0.2, -0.34, 0.32), Vector3(-0.45, 0.89, 0.09)]
@@ -103,9 +105,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	if PORTE.has(corpo.tipo):
 		_lado("Right", PORTE[corpo.tipo])
-	# mirando, é a esquerda que aponta para onde o disparo vai
-	if corpo.punho_esq != null and PORTE_ESQ.has(corpo.tipo) and corpo.acao != "beber" and not corpo.mira:
+	if corpo.punho_esq == null or not PORTE_ESQ.has(corpo.tipo) or corpo.acao == "beber":
+		return
+	if not corpo.mira:
 		_lado("Left", PORTE_ESQ[corpo.tipo])
+	elif corpo.tipo == "gemeas":
+		_levar("Left", MIRA_GEMEAS[0], MIRA_GEMEAS[1], _peso, COTOVELO * Vector3(-1, 1, 1), 0.0)
 
 
 func _lado(lado: String, p: Array) -> void:
