@@ -5,7 +5,10 @@ extends Node
 ## Numa máquina sem placa de vídeo: VK_ICD_FILENAMES=<Vulkan por software>.json xvfb-run -a godot [...] --rendering-driver vulkan
 
 const Diagnostico := preload("res://scripts/diagnostico.gd")
+const InimigoTripo := preload("res://scripts/inimigo_tripo.gd")
 const PASTAS := ["res://scripts", "res://shaders", "res://assets"]
+## O shader dos mascotes é montado em código, a partir do inimigo_tripo.gdshader.
+const MASCOTES := "inimigo_tripo.shader_amigo()"
 
 
 func _ready() -> void:
@@ -29,6 +32,7 @@ func _rodar() -> void:
 	var lista: Array[String] = []
 	for p in PASTAS:
 		_achar(p, lista)
+	lista.append(MASCOTES)
 	var so := OS.get_cmdline_user_args()
 	if not so.is_empty():
 		lista = lista.filter(func(s: String) -> bool: return Array(so).any(func(q: String) -> bool: return s.contains(q)))
@@ -37,7 +41,7 @@ func _rodar() -> void:
 	for s in lista:
 		var escuta := Diagnostico.Escuta.new()
 		OS.add_logger(escuta)
-		var no := _usar(load(s), ambiente)
+		var no := _usar(InimigoTripo.shader_amigo() if s == MASCOTES else load(s), ambiente)
 		add_child(no)
 		for i in 2:
 			await RenderingServer.frame_post_draw

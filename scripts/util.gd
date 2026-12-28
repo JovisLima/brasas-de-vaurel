@@ -230,6 +230,19 @@ static func dist_linha(x: Vector3, a: Vector3, b: Vector3) -> float:
 	return (ax - ab * t).length()
 
 
+## Em cima do que o jogador pisa: chão, construções, cenário e pedras.
+const PISOS := 1 | 16 | 64 | 256
+
+## Altura do que há para pisar em `pos`, procurando de `de` para baixo até `ate` (-INF = nada). Vê o que o relevo não sabe:
+## ponte, muralha, telhado, pedra, chão da Fenda. `fora` = corpos que não contam.
+static func piso(no: Node3D, pos: Vector3, de: float, ate: float, fora: Array[RID] = []) -> float:
+	if de <= ate:
+		return -INF
+	var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, de, pos.z), Vector3(pos.x, ate, pos.z), PISOS, fora)
+	var r := no.get_world_3d().direct_space_state.intersect_ray(q)
+	return (r["position"] as Vector3).y if not r.is_empty() else -INF
+
+
 static func yaw_for(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)
 
