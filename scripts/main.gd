@@ -4528,10 +4528,27 @@ func _update_camera(delta: float) -> void:
 		if player.global_position.distance_to(_queda_onde if caindo else c.global_position) < 40.0:
 			desejado = maxf(desejado, ZOOM_COLOSSO)
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
-	var off := CAMERA_OFFSET * zoom_cam
+	ang_cam = lerpf(ang_cam, _angulo_da_camera(player.global_position, zoom_cam), clampf(delta * 4.0, 0.0, 1.0))
+	var off := Vector3(0, sin(ang_cam), cos(ang_cam)) * CAMERA_OFFSET.length() * zoom_cam
 	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
 	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
 	camera.look_at(camera.global_position - off)
+
+
+## De que altura a câmera olha (ângulo com o chão). Ela fica sempre ao sul do personagem, a 53 graus: no pé de um paredão
+## que sobe para o sul, o próprio chão tapava ele e a luta. Ali ela olha mais de cima, só o que precisa, da mesma distância.
+var ang_cam := CAMERA_ANGULO
+const CAMERA_ANGULO := 0.9218  # o de CAMERA_OFFSET
+const CAMERA_ANGULO_MAX := 1.43  # 82 graus
+func _angulo_da_camera(p: Vector3, zoom: float) -> float:
+	if relevo == null or p.y < relevo.altura(p) - 4.0:  # na Fenda e nas Arenas não há chão por cima
+		return CAMERA_ANGULO
+	var ang := CAMERA_ANGULO
+	for i in range(1, 19):
+		var d := CAMERA_OFFSET.z * zoom * i / 18.0
+		# meio metro acima do chão tem de caber debaixo da linha que vai do peito dele até a câmera
+		ang = maxf(ang, atan2(relevo.altura(p + Vector3(0, 0, d)) + 0.5 - (p.y + 1.1), d) + 0.04)
+	return minf(ang, CAMERA_ANGULO_MAX)
 
 
 ## Mede até onde há chão à vista (alcance_camera.gd).
