@@ -172,7 +172,7 @@ func acao(nome: String) -> void:
 			_tw.tween_property(self, "_golpe", 1.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			_tw.tween_interval(0.12)
 			_tw.tween_property(self, "_golpe", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
-		"dano":
+		"dano", "dano_andando":
 			var tw := create_tween()
 			tw.tween_property(_corpo, "position:z", 0.12 * altura, 0.06)
 			tw.tween_property(_corpo, "position:z", 0.0, 0.18)

@@ -14,6 +14,7 @@ const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
 
 const LADO := 66.0
 
@@ -38,6 +39,8 @@ var bt_guardar: Button
 var dica: Label
 var info: Label
 var centro: CenterContainer
+## Mantém a janela dentro da tela, com qualquer tamanho de texto (encaixe.gd).
+var encaixe: Encaixe
 
 
 func _ready() -> void:
@@ -127,6 +130,7 @@ func _ready() -> void:
 	dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(dica)
+	encaixe = Encaixe.new(self, raiz, janela)
 	raiz.visible = false
 	Game.stock_changed.connect(_atualizar)
 
@@ -164,6 +168,7 @@ func abrir(qual: String) -> void:
 		sub.text = "um só para a partida inteira" + ("  ·  compartilhado com o grupo" if not Rede.solo() else "")
 		dica.text = "Clique: mover tudo  ·  Botão direito: mover 10  ·  F ou Esc fecham"
 	_atualizar()
+	encaixe.ajustar()
 	get_tree().paused = Rede.solo()
 	Fx.play("bau" if modo == "bau" else "clique", -8.0, 0.05)
 

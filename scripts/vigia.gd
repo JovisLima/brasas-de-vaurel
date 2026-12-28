@@ -19,8 +19,12 @@ const ALCANCE := 1.8
 const RECARGA := 1.0
 const RAIO_POSTO := 10.0
 const VELOCIDADE := 4.2
-## Fração da velocidade na volta ao posto (andando, em passo firme).
-const PASSO_POSTO := 0.45
+## Fração da velocidade na volta ao posto: andando, em passo firme. Mais que isto e o veterano, de perna curta, passa a
+## trotar (vida_npc.gd), primeiro na tela do convidado, onde a posição chega aos pulos.
+const PASSO_POSTO := 0.3
+## Correndo, a mão sobe e o cabo, preso no ângulo dela, entrava no ombro e na cabeça: a lança passa a apontar para cá
+## (a frente do corpo é -Z).
+const LANCA_CORRENDO := Vector3(-0.15, 0.7, -0.7)
 const GRAVITY := 22.0
 ## Segundos de chuva até ficar ensopado, segundos até secar e quantas vezes mais devagar ele ataca molhado.
 const MOLHA := 4.0
@@ -28,6 +32,8 @@ const SECA := 25.0
 const LENTO := 1.5
 ## De onde ele atira as flechas de fogo: o meio da rua do portão, a esta distância (m) da muralha.
 const RUA := 8.5
+## De guarda, olha para a estrada: um ponto a esta distância (m) para fora do portão dele.
+const ESTRADA := 6.0
 
 var main
 var post := Vector3.ZERO
@@ -69,6 +75,11 @@ var _desiste := Callable()
 var _na_rua := false
 ## Golpes dados: o convidado repete a animação quando este número muda.
 var golpes := 0
+## Clipe do passo de agora (parado, andando ou correndo); o convidado toca o mesmo, que vem na foto.
+var clipe := "idle"
+## Como o Punho fica na mão (equipamento.gd) e quanto do jeito de correr com a lança já entrou (0 a 1).
+var _na_mao := Transform3D.IDENTITY
+var _corre := 0.0
 var _passo: PassoRelevo  # anda com o chão lido da grade (scripts/passo_relevo.gd)
 
 
@@ -89,11 +100,13 @@ func _ready() -> void:
 	placa.pixel_size = 0.007
 	set_nivel(nivel)
 	placa.modulate = Color(0.9, 0.9, 0.8, 0.8)
+	visual.rotation.y = _giro_do_posto()
 	if main != null and main.get("multidao") != null:
 		corpo = main.multidao.entrar(self, 0.38)
 
 
 func _process(delta: float) -> void:
+	_mudar_pegada(delta)
 	if main == null or main.get("fogos") == null:
 		return
 	var chove: bool = main.fogos.chove()
@@ -165,21 +178,54 @@ func _physics_process(delta: float) -> void:
 				visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(move.normalized()), 6.0 * delta)
 		else:
 			guardar_arco()
+			visual.rotation.y = lerp_angle(visual.rotation.y, _giro_do_posto(), 4.0 * delta)
 			if health < max_health:
 				health = minf(max_health, health + (12.0 if nivel >= 3 else 6.0) * delta)
 	velocity.x = move.x
 	velocity.z = move.z
 	_passo.andar(main)
 	if acao_left <= 0.0:
-		var anim := "idle"
+		clipe = "idle"
 		if move.length() > VELOCIDADE * (PASSO_POSTO + 0.1):
-			anim = "run"
+			clipe = "run"
 		elif move.length() > 0.1:
-			anim = "walk"
-		Modelos.tocar(modelo, anim)
+			clipe = "walk"
+		Modelos.tocar(modelo, clipe)
 		var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
 		if ap != null:
-			ap.speed_scale = 1.15 if anim == "walk" else 1.0
+			ap.speed_scale = 1.15 if clipe == "walk" else 1.0
+
+
+## O giro de quem está de guarda: para a estrada, pelo vão do próprio portão.
+func _giro_do_posto() -> float:
+	if main == null or not _achar_portao():
+		return visual.rotation.y
+	return Util.yaw_for((_portao.dir * (main.MURO_RAIO + ESTRADA) - post).normalized())
+
+
+## Entra e sai do jeito de correr com a lança, na mesma mistura do braço (mais depressa, ela voltava ao ângulo da mão
+## com o braço ainda alto e pegava no rosto). Vale o clipe que está tocando de verdade: quem anda depressa demais
+## também corre (vida_npc.gd), e no convidado o clipe vem pela rede.
+func _mudar_pegada(delta: float) -> void:
+	var ap := modelo.get_node_or_null("Anim") as AnimationPlayer
+	if ap == null:
+		return
+	var antes := _corre
+	_corre = move_toward(_corre, 1.0 if ap.current_animation == "run" else 0.0, delta * ap.speed_scale / VidaNpc.MISTURA)
+	if _corre <= 0.0 and antes > 0.0:
+		lanca.transform = _na_mao
+
+
+## Depois que o clipe põe a mão no lugar do quadro: correndo, o cabo gira dentro dela para apontar para a frente.
+func _lanca_correndo() -> void:
+	if _corre <= 0.0:
+		return
+	lanca.transform = _na_mao
+	var solta := lanca.global_basis.orthonormalized()
+	var cabo := (visual.global_basis * LANCA_CORRENDO).normalized()
+	var fio := (solta.x - cabo * solta.x.dot(cabo)).normalized()
+	var certa := Basis(fio, cabo, fio.cross(cabo))
+	lanca.global_basis = Basis(solta.get_rotation_quaternion().slerp(certa.get_rotation_quaternion(), _corre))
 
 
 func _vivo(t) -> bool:
@@ -390,15 +436,17 @@ func guardar_arco() -> void:
 
 # ---------------------------------------------------------------- coop
 
-## Foto rápida: só de quem está fora do descanso.
+## Foto rápida: só de quem está fora do descanso (inclui quem chegou ao posto e ainda se vira para a estrada).
 func foto() -> Array:
-	if not dead and (_vivo(alvo) or (arco != null and arco.acao != "") or Vector2(velocity.x, velocity.z).length() > 0.1):
-		return [global_position, visual.rotation.y, golpes, arco != null and arco.acao != ""]
+	if not dead and (_vivo(alvo) or (arco != null and arco.acao != "") or Vector2(velocity.x, velocity.z).length() > 0.1
+			or absf(angle_difference(visual.rotation.y, _giro_do_posto())) > 0.02):
+		return [global_position, visual.rotation.y, golpes, arco != null and arco.acao != "", clipe]
 	return []
 
 
 func aplicar_foto(f: Array) -> void:
 	if f.is_empty():
+		clipe = "idle"
 		guardar_arco()
 		return
 	set_meta("alvo", f[0])
@@ -410,18 +458,19 @@ func aplicar_foto(f: Array) -> void:
 		_pegar_arco()
 	else:
 		guardar_arco()
+	clipe = String(f[4])
 
 
-## Convidado: segue a posição que veio do anfitrião, com o passo que combina.
+## Convidado: segue a posição e o clipe que vieram do anfitrião. (Escolhido aqui pela distância até o alvo, o clipe
+## trocava a cada foto e a corrida recomeçava do zero umas onze vezes por segundo.)
 func seguir_rede(k: float) -> void:
 	if not has_meta("alvo"):
 		return
-	var falta := Util.flat_dist(global_position, get_meta("alvo"))
 	global_position = global_position.lerp(get_meta("alvo"), k)
 	if arco == null or not arco.atirando():
 		visual.rotation.y = lerp_angle(visual.rotation.y, float(get_meta("giro")), k)
 	if not dead and acao_left <= 0.0:
-		Modelos.tocar(modelo, "run" if falta > 0.24 else ("walk" if falta > 0.05 else "idle"))
+		Modelos.tocar(modelo, clipe)
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
@@ -481,6 +530,8 @@ func set_nivel(n: int) -> void:
 		modelo.set_meta("arquivo", arquivo)
 		body_mesh = Modelos.malha(modelo)
 		lanca = Equipamento.punho(modelo)
+		_na_mao = lanca.transform
+		Tripo._esqueleto(modelo).skeleton_updated.connect(_lanca_correndo)
 		VidaNpc.armar(modelo)
 		if n >= 3:
 			load("res://scripts/capa_viva.gd").vestir_guarda(modelo)  # capa de tecido que se mexe

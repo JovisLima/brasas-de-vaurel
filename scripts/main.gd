@@ -6326,6 +6326,7 @@ func _process_convidado(delta: float) -> void:
 		var e = inimigos_rede[id]
 		if not is_instance_valid(e):
 			continue
+		e.dano_left -= delta
 		var alvo: Vector3 = e.get_meta("alvo", e.global_position)
 		var antes: Vector3 = e.global_position
 		e.global_position = antes.lerp(alvo, k) if antes.distance_to(alvo) < 8.0 else alvo

@@ -4,6 +4,8 @@
 ## 2. TwoBoneIK3D: dobra as pernas até os alvos;
 ## 3. este script (depois = true): devolve ao pé a rotação da animação, inclinada com o chão.
 ## No plano os alvos caem no lugar da animação e nada muda.
+## Com as pernas no rumo (pernas_no_rumo.gd) ele também segura o pé: o que pisou fica onde pisou, mesmo que o corpo vire ou
+## mude de rumo no meio do passo, e ao parar cada pé dá um passinho até a guarda, um de cada vez (_segurar_pes).
 extends SkeletonModifier3D
 
 ## Chão, construções e cenário (como no player.gd, sem os Enfumados).
@@ -12,6 +14,17 @@ const SOBE := 0.4  # o maior degrau (m) que o pé acompanha, para cima e para ba
 const DESCE_QUADRIL := 0.3
 const INCLINA_MAX := deg_to_rad(28.0)
 const SUAVE := 14.0  # 1/s
+const AFUNDA := 0.05  # até quanto (m) o pé que a pose põe dentro do chão sobe de volta
+## O pé que pisou só desiste e vai junto quando fica mais longe do quadril (m) do que a perna alcança com o calcanhar no ar.
+const SOLTA := 0.52
+## Em quanto tempo o pé solto chega à pose: por metro que falta, no mínimo e no máximo (s).
+const EMENDA := [0.5, 0.14, 0.26]
+## Andando, a altura muda mais depressa (s): o pé que vai dar o passo sai logo do chão em vez de correr rente a ele.
+const SOBE_PE := 0.08
+## Ao parar: quanto dura cada passinho (s), quando o segundo pé sai (parte do primeiro) e a altura (por metro andado, m no máximo).
+const PASSINHO := 0.17
+const SEGUNDO_PE := 0.7
+const PASSINHO_ALTO := [0.28, 0.08]
 
 var corpo
 var depois := false
@@ -19,10 +32,23 @@ var _antes_no: SkeletonModifier3D  # no de depois: quem guardou a rotação dos 
 var _alvos := {}  # lado -> Marker3D
 var _joelhos := {}
 var _dif := {"Left": 0.0, "Right": 0.0}
+var _ergue := {"Left": 0.0, "Right": 0.0}  # ver AFUNDA
 var _normal := {"Left": Vector3.UP, "Right": Vector3.UP}
 var _pe := {}  # lado -> rotação do pé no espaço do modelo
 var _quadril := 0.0
 var _peso := 0.0
+## lado -> como o pé ficou na tela, no mundo: "ponta" (posição) e "q" (rotação); o que falta dali até a pose ("falta",
+## "vira"), em quanto tempo ("dura"), há quanto ele se soltou ("t") e o passo mudou ("tv"). No passinho, "de" e "de_q" são
+## de onde ele saiu.
+var _tela := {}
+enum { NADA, ANDANDO, SOLTO, PARANDO }
+var _fase := NADA
+var _parou := 0.0
+var _primeiro := "Left"
+var _trocas := 0
+var _onde := Vector3.ZERO
+var _sola := {}  # lado -> do tornozelo à ponta do pé, no espaço do osso
+var _dedo := {}  # lado -> a ponta do pé que fica no chão quando o calcanhar sobe (espaço do modelo)
 
 
 static func prender(quem, sk: Skeleton3D) -> Node:
@@ -37,6 +63,7 @@ static func prender(quem, sk: Skeleton3D) -> Node:
 	ik.setting_count = 2
 	var i := 0
 	for lado in ["Left", "Right"]:
+		a._sola[lado] = (quem._b(lado + "Foot") as Basis).inverse() * ((quem._p(lado + "ToeBase") as Vector3) - (quem._p(lado + "Foot") as Vector3))
 		for par in [[a._alvos, "Alvo"], [a._joelhos, "Joelho"]]:
 			var m := Marker3D.new()
 			m.name = String(par[1]) + lado
@@ -74,7 +101,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	_peso = move_toward(_peso, 1.0 if _ligado() else 0.0, delta * 8.0)
 	ik.active = _peso > 0.0
 	_pe.clear()
+	_dedo.clear()
 	if _peso <= 0.0:
+		_tela.clear()
+		_fase = NADA
 		return
 	# espaço do modelo (metros, chão em y = 0) para o mundo
 	var mundo := sk.global_transform * Transform3D(corpo._a_inv, Vector3.ZERO).scaled_local(Vector3.ONE / corpo._k)
@@ -88,8 +118,21 @@ func _process_modification_with_delta(delta: float) -> void:
 		fora.append((corpo.dono as CollisionObject3D).get_rid())
 	var k := 1.0 - exp(-delta * SUAVE)
 	var menor := 0.0
+	# joelhos e tornozelos da animação, antes de baixar o quadril
+	var pes := {}
+	var joelhos := {}
 	for lado in ["Left", "Right"]:
-		var p: Vector3 = mundo * (corpo._pos(lado + "Foot") as Vector3)
+		pes[lado] = corpo._pos(lado + "Foot")
+		joelhos[lado] = corpo._pos(lado + "Leg")
+		_pe[lado] = corpo._base(lado + "Foot")
+		# na guarda das armas a mistura dos clipes deixa as duas botas 3 cm dentro do chão
+		var fundo: float = (corpo._p(lado + "ToeBase") as Vector3).y - ((pes[lado] as Vector3) + (_pe[lado] as Basis) * (_sola[lado] as Vector3)).y
+		_ergue[lado] = lerpf(_ergue[lado], clampf(fundo, 0.0, AFUNDA), k)
+		pes[lado].y += float(_ergue[lado]) * _peso
+	if corpo.no_rumo != null:
+		_segurar_pes(mundo, pes, joelhos, delta)
+	for lado in ["Left", "Right"]:
+		var p: Vector3 = mundo * (pes[lado] as Vector3)
 		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, chao_y + SOBE + 0.1, p.z), Vector3(p.x, chao_y - SOBE - 0.1, p.z), MASCARA, fora)
 		var r := esp.intersect_ray(q)
 		var d := 0.0
@@ -103,20 +146,132 @@ func _process_modification_with_delta(delta: float) -> void:
 		_normal[lado] = (_normal[lado] as Vector3).lerp(n, k).normalized()
 		menor = minf(menor, _dif[lado])
 	_quadril = maxf(menor, -DESCE_QUADRIL) * _peso
-	# joelhos e tornozelos da animação, antes de baixar o quadril
-	var pes := {}
-	var joelhos := {}
-	for lado in ["Left", "Right"]:
-		pes[lado] = corpo._pos(lado + "Foot")
-		joelhos[lado] = corpo._pos(lado + "Leg")
-		_pe[lado] = corpo._base(lado + "Foot")
 	var hip: int = corpo._o["Hips"]
 	sk.set_bone_pose_position(hip, sk.get_bone_pose_position(hip) + corpo._a_inv * Vector3(0, _quadril, 0) / corpo._k)
 	for lado in ["Left", "Right"]:
 		var sobe := Vector3(0, float(_dif[lado]) * _peso, 0)
-		(_alvos[lado] as Node3D).global_position = mundo * ((pes[lado] as Vector3) + sobe)
+		var tornozelo: Vector3 = (pes[lado] as Vector3) + sobe
+		if _fase != NADA:
+			tornozelo = _na_ponta_do_pe(lado, tornozelo)
+		(_alvos[lado] as Node3D).global_position = mundo * tornozelo
 		# o joelho continua dobrando para onde a animação dobra (e um pouco para a frente, na perna esticada)
 		(_joelhos[lado] as Node3D).global_position = mundo * ((joelhos[lado] as Vector3) + sobe * 0.5 + _frente_do_joelho(lado))
+
+
+## Troca os tornozelos (`pes`), os joelhos e a rotação dos pés da pose pelos do pé preso no mundo. A conta é na ponta do pé.
+func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delta: float) -> void:
+	var rumo = corpo.no_rumo
+	var giro := mundo.basis.orthonormalized()
+	if _onde.distance_to(mundo.origin) > 1.0:
+		_tela.clear()  # teletransporte: os pés não ficaram para trás
+		_fase = NADA
+	_onde = mundo.origin
+	var pontas := {}
+	var qs := {}
+	for lado in ["Left", "Right"]:
+		pontas[lado] = mundo * ((pes[lado] as Vector3) + (_pe[lado] as Basis) * (_sola[lado] as Vector3))
+		qs[lado] = (giro * (_pe[lado] as Basis)).get_rotation_quaternion()
+		if not _tela.has(lado):
+			_tela[lado] = {"ponta": pontas[lado], "q": qs[lado], "falta": Vector3.ZERO, "vira": Quaternion.IDENTITY, "dura": EMENDA[1], "t": 1.0, "tv": 1.0}
+	var mudou: bool = rumo.trocas != _trocas
+	_trocas = rumo.trocas
+	_parou += delta
+	if rumo.andando:
+		mudou = mudou or _fase != ANDANDO
+		_fase = ANDANDO
+	elif _fase == ANDANDO or (_fase == PARANDO and corpo.vel > 0.4):
+		mudou = true
+		_fase = SOLTO
+		if corpo.vel <= 0.4 and _ligado():
+			# parou: sai primeiro o pé que estava no ar ou, com os dois no chão, o que ficou mais longe do corpo
+			_fase = PARANDO
+			_parou = 0.0
+			_primeiro = "Left" if _longe("Left", mundo.origin) > _longe("Right", mundo.origin) else "Right"
+			for lado in _tela:
+				_tela[lado]["de"] = _tela[lado]["ponta"]
+				_tela[lado]["de_q"] = _tela[lado]["q"]
+	elif (_fase == PARANDO and _parou > PASSINHO * (1.0 + SEGUNDO_PE)) or (_fase == SOLTO and minf(_tela["Left"]["tv"], _tela["Right"]["tv"]) > EMENDA[2]):
+		_fase = NADA
+	for lado in ["Left", "Right"]:
+		var e: Dictionary = _tela[lado]
+		var ponta: Vector3 = pontas[lado]
+		var q: Quaternion = qs[lado]
+		if _fase == PARANDO:
+			var u := clampf(_parou / PASSINHO - (0.0 if lado == _primeiro else SEGUNDO_PE), 0.0, 1.0)
+			var de: Vector3 = e["de"]
+			de.y = lerpf(de.y, ponta.y, smoothstep(0.0, 1.0, _parou / PASSINHO))  # o pé que espera já desce para o chão
+			e["ponta"] = de.lerp(ponta, smoothstep(0.0, 1.0, u)) + Vector3(0, _arco(de - ponta, u), 0)
+			e["q"] = (e["de_q"] as Quaternion).slerp(q, smoothstep(0.0, 1.0, u))
+		elif _fase != NADA:
+			if rumo.andando:
+				ponta.y = mundo.origin.y + float(rumo.alto[lado])  # na saída a pose ainda é quase a da guarda e o pé ia rente ao chão
+			if mudou:
+				e["falta"] = (e["ponta"] as Vector3) - ponta
+				e["alto"] = (e["ponta"] as Vector3).y - mundo.origin.y
+				e["vira"] = ((e["q"] as Quaternion) * q.inverse()).normalized()
+				e["t"] = 0.0
+				e["tv"] = 0.0
+			var falta: Vector3 = e["falta"]
+			var longe := (e["ponta"] as Vector3) - mundo * (corpo._pos(lado + "UpLeg") as Vector3)
+			if rumo.andando and rumo.pisa[lado] and Vector2(longe.x, longe.z).length() < SOLTA:
+				falta = Vector3((e["ponta"] as Vector3).x - ponta.x, falta.y, (e["ponta"] as Vector3).z - ponta.z)
+				e["falta"] = falta
+				e["t"] = 0.0
+			else:
+				e["t"] = float(e["t"]) + delta
+			if float(e["t"]) <= delta:
+				e["dura"] = clampf(falta.length() * EMENDA[0], EMENDA[1], EMENDA[2])
+			e["tv"] = float(e["tv"]) + delta
+			var h := 1.0 - smoothstep(0.0, 1.0, float(e["t"]) / float(e["dura"]))
+			var v := 1.0 - smoothstep(0.0, 1.0, float(e["tv"]) / float(e["dura"]))
+			e["ponta"] = ponta + Vector3(falta.x * h, falta.y * v, falta.z * h)
+			if rumo.andando:
+				var alto := lerpf(e["alto"], rumo.alto[lado], smoothstep(0.0, 1.0, float(e["tv"]) / SOBE_PE))
+				e["ponta"].y = mundo.origin.y + maxf(alto, (corpo._p(lado + "ToeBase") as Vector3).y)
+			e["q"] = Quaternion.IDENTITY.slerp(e["vira"], v) * q
+		else:
+			e["ponta"] = ponta
+			e["q"] = q
+			continue
+		_pe[lado] = giro.inverse() * Basis(e["q"] as Quaternion)
+		var antes: Vector3 = pes[lado]
+		pes[lado] = mundo.affine_inverse() * (e["ponta"] as Vector3) - (_pe[lado] as Basis) * (_sola[lado] as Vector3)
+		joelhos[lado] = (joelhos[lado] as Vector3) + ((pes[lado] as Vector3) - antes) * 0.5
+
+
+## O pé que fica de apoio para sair na direção `para` (no mundo) e onde está a ponta dele: o único que pisa ou, com os dois
+## no chão, o que já está mais para lá.
+func apoio(para: Vector3) -> Array:
+	if _tela.is_empty():
+		return []
+	var lado := "Left" if ((_tela["Left"]["ponta"] as Vector3) - (_tela["Right"]["ponta"] as Vector3)).dot(para) > 0.0 else "Right"
+	if _fase == ANDANDO and corpo.no_rumo.pisa["Left"] != corpo.no_rumo.pisa["Right"]:
+		lado = "Left" if corpo.no_rumo.pisa["Left"] else "Right"
+	return [lado, _tela[lado]["ponta"]]
+
+
+## Para escolher quem dá o primeiro passinho: o pé no ar vale mais que o do chão, e depois o mais longe do corpo.
+func _longe(lado: String, corpo_em: Vector3) -> float:
+	var d := (_tela[lado]["ponta"] as Vector3) - corpo_em
+	return Vector2(d.x, d.z).length() + d.y * 10.0
+
+
+static func _arco(vai: Vector3, u: float) -> float:
+	return sin(PI * u) * minf(Vector2(vai.x, vai.z).length() * float(PASSINHO_ALTO[0]), PASSINHO_ALTO[1])
+
+
+## O corpo passou do pé que está no chão e a perna não alcança mais: o calcanhar sobe e a ponta do pé continua no lugar.
+func _na_ponta_do_pe(lado: String, tornozelo: Vector3) -> Vector3:
+	var junta: Vector3 = corpo._pos(lado + "UpLeg")
+	var alcance: float = (float(corpo._len[lado + "Coxa"]) + float(corpo._len[lado + "Canela"])) * 0.995
+	if junta.distance_to(tornozelo) <= alcance:
+		return tornozelo
+	var pe: Basis = _pe[lado]
+	var sola: Vector3 = pe * (_sola[lado] as Vector3)
+	var novo: Vector3 = corpo._ik(junta, tornozelo + sola, alcance, sola.length(), tornozelo - junta)
+	_dedo[lado] = pe * (corpo._base(lado + "Foot") as Basis).inverse() * (corpo._base(lado + "ToeBase") as Basis)
+	_pe[lado] = Basis(Quaternion(sola.normalized(), (tornozelo + sola - novo).normalized())) * pe
+	return novo
 
 
 func _frente_do_joelho(lado: String) -> Vector3:
@@ -137,7 +292,7 @@ func _por_pes() -> void:
 		var n: Vector3 = giro * (a._normal[lado] as Vector3)
 		var ang := minf(Vector3.UP.angle_to(n), INCLINA_MAX) * float(a._peso)
 		var eixo := Vector3.UP.cross(n)
-		var b: Basis = a._pe[lado]
-		if eixo.length() > 0.001:
-			b = Basis(eixo.normalized(), ang) * b
-		corpo._por_base(lado + "Foot", b)
+		var inclina := Basis(eixo.normalized(), ang) if eixo.length() > 0.001 else Basis.IDENTITY
+		corpo._por_base(lado + "Foot", inclina * (a._pe[lado] as Basis))
+		if a._dedo.has(lado):
+			corpo._por_base(lado + "ToeBase", inclina * (a._dedo[lado] as Basis))

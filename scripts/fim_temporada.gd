@@ -13,11 +13,14 @@ extends CanvasLayer
 const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
 
 ## Segundos até a barra começar a encher.
 const INICIO_BARRA := 0.9
 ## Intervalo entre os itens que aparecem depois da barra.
 const ENTRE_ITENS := 0.22
+## Quanto cada toque para cima ou para baixo rola a tela, quando ela não cabe inteira.
+const PASSO_ROLAGEM := 70
 
 var main
 ## Diário (para o texto completo).
@@ -54,6 +57,9 @@ var grupo_caixa: VBoxContainer
 var grupo: GridContainer
 var botoes: HBoxContainer
 var dica: Label
+## O miolo da tela rola quando não cabe; o título e os botões ficam sempre à vista (encaixe.gd).
+var rolagem: ScrollContainer
+var encaixe: Encaixe
 
 
 func _ready() -> void:
@@ -124,6 +130,8 @@ func abrir(pacote: Dictionary, voltar: Callable = Callable()) -> void:
 	_t = 0.0 if not voltar.is_valid() else 0.35
 	_nivel_mostrado = Progressao.nivel_de_xp(int(_meu.get("xp_ini", 0)))
 	painel.modulate.a = 0.0
+	rolagem.scroll_vertical = 0
+	encaixe.ajustar()
 	Fx.play("sino", 0.0 if bool(pacote.get("venceu", false)) else -6.0, 0.0, 1.0 if bool(pacote.get("venceu", false)) else 0.8)
 	_animar(0.0)
 	_focar.call_deferred()
@@ -158,6 +166,10 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_acao_voltar()
+	elif event.is_action_pressed("ui_down", true) or event.is_action_pressed("ui_up", true):
+		# os botões ficam lado a lado: para cima e para baixo servem para rolar
+		rolagem.scroll_vertical += PASSO_ROLAGEM if event.is_action("ui_down") else -PASSO_ROLAGEM
+		get_viewport().set_input_as_handled()
 
 
 func _acao_voltar() -> void:
@@ -242,15 +254,14 @@ func _preencher() -> void:
 	grupo_caixa.visible = jog.size() > 1
 	if jog.size() > 1:
 		for txt in ["Jogador", "Classe", "XP", "Abates", "Dano", "Coleta"]:
-			grupo.add_child(_rotulo(txt, 14, Tema.TEXTO_APAGADO))
+			_celula(txt, 14, Tema.TEXTO_APAGADO)
 		for j in jog:
 			var e: Dictionary = j.get("est", {})
-			grupo.add_child(_rotulo(String(j.get("nome", "?")), 16, Tema.TEXTO))
-			grupo.add_child(_rotulo(String(Game.OFICIOS.get(String(j.get("oficio", "")), {"nome": "?"})["nome"]), 16, Tema.TEXTO_SUAVE))
-			grupo.add_child(_rotulo("+%d" % int(j.get("xp", 0)), 16, Tema.BRASA_CLARA))
-			grupo.add_child(_rotulo(str(int(e.get("abates", 0))), 16, Tema.TEXTO_SUAVE))
-			grupo.add_child(_rotulo(str(int(e.get("dano", 0))), 16, Tema.TEXTO_SUAVE))
-			grupo.add_child(_rotulo(str(int(e.get("coleta", 0))), 16, Tema.TEXTO_SUAVE))
+			_celula(String(j.get("nome", "?")), 16, Tema.TEXTO)
+			_celula(String(Game.OFICIOS.get(String(j.get("oficio", "")), {"nome": "?"})["nome"]), 16, Tema.TEXTO_SUAVE)
+			_celula("+%d" % int(j.get("xp", 0)), 16, Tema.BRASA_CLARA)
+			for k in ["abates", "dano", "coleta"]:
+				_celula(str(int(e.get(k, 0))), 16, Tema.TEXTO_SUAVE)
 
 	# quando cada item aparece
 	var t0 := INICIO_BARRA + _dur_barra + 0.3
@@ -420,6 +431,8 @@ func _animar(delta: float) -> void:
 		var a := clampf((_t - float(it[1])) / 0.25, 0.0, 1.0)
 		if a > 0.0 and c.modulate.a <= 0.0 and delta > 0.0 and _t < _fim_anim + 0.3:
 			Fx.play("clique", -14.0, 0.05, 1.3)
+			if _t < _fim_anim:
+				rolagem.ensure_control_visible(c)  # quem pula a animação fica no começo da lista
 		c.modulate.a = a
 	dica.modulate.a = 1.0 if animando() else 0.0
 
@@ -492,9 +505,13 @@ func _montar() -> void:
 	vb.add_child(sub)
 	vb.add_child(_divisor())
 
+	rolagem = ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(rolagem)
 	var colunas := HBoxContainer.new()
+	colunas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	colunas.add_theme_constant_override("separation", 36)
-	vb.add_child(colunas)
+	rolagem.add_child(colunas)
 
 	# coluna do personagem
 	var esq := VBoxContainer.new()
@@ -536,6 +553,16 @@ func _montar() -> void:
 	fontes = VBoxContainer.new()
 	fontes.add_theme_constant_override("separation", 2)
 	esq.add_child(fontes)
+	# o grupo (coop) fica embaixo, no espaço que sobra ao lado das conquistas
+	grupo_caixa = VBoxContainer.new()
+	grupo_caixa.add_theme_constant_override("separation", 4)
+	esq.add_child(grupo_caixa)
+	grupo_caixa.add_child(_cabecalho("O GRUPO"))
+	grupo = GridContainer.new()
+	grupo.columns = 6
+	grupo.add_theme_constant_override("h_separation", 12)
+	grupo.add_theme_constant_override("v_separation", 2)
+	grupo_caixa.add_child(grupo)
 
 	# coluna do que ganhou
 	var dir := VBoxContainer.new()
@@ -555,18 +582,6 @@ func _montar() -> void:
 	liberado.add_theme_constant_override("separation", 4)
 	dir.add_child(liberado)
 
-	# grupo (coop)
-	grupo_caixa = VBoxContainer.new()
-	grupo_caixa.add_theme_constant_override("separation", 4)
-	vb.add_child(grupo_caixa)
-	grupo_caixa.add_child(_divisor())
-	grupo_caixa.add_child(_cabecalho("O GRUPO"))
-	grupo = GridContainer.new()
-	grupo.columns = 6
-	grupo.add_theme_constant_override("h_separation", 28)
-	grupo.add_theme_constant_override("v_separation", 2)
-	grupo_caixa.add_child(grupo)
-
 	vb.add_child(_divisor())
 	botoes = HBoxContainer.new()
 	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -575,6 +590,7 @@ func _montar() -> void:
 	dica = _rotulo("Clique ou aperte qualquer tecla para pular", 13, Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(dica)
+	encaixe = Encaixe.new(self, raiz, painel, rolagem)
 
 
 ## Tira os filhos já (para a lista nova não contar os velhos) e solta da memória.
@@ -590,6 +606,16 @@ func _rotulo(texto: String, tam: int, cor: Color) -> Label:
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", cor)
 	return l
+
+
+## Casa da tabela do grupo: o nome e a classe à esquerda, os números à direita.
+func _celula(texto: String, tam: int, cor: Color) -> void:
+	var l := _rotulo(texto, tam, cor)
+	if grupo.get_child_count() % grupo.columns >= 2:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elif grupo.get_child_count() % grupo.columns == 0:
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grupo.add_child(l)
 
 
 func _cabecalho(texto: String) -> Label:

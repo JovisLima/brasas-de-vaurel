@@ -109,6 +109,7 @@ var _mira_estoca := Vector3(0, 0, 1)
 var _mist_dur := 0.1
 var mistura_golpe := MISTURA_GOLPE
 var _ativa_ant := false
+var _mira_ant := false
 var _golpe_ant := 0
 
 
@@ -217,19 +218,21 @@ func _process_modification_with_delta(delta: float) -> void:
 	var andando: bool = corpo.vel > VEL_ANDA
 	_andar_clipe(dt)
 	var golpeando: bool = corpo.em_golpe() and corpo.golpe_na_camada
-	# pernas do clipe só parado; o tronco também durante o golpe andando e no começo da volta
+	# pernas do clipe só parado; o tronco também durante o golpe andando e no começo da volta. Mirando parado, da guarda vêm
+	# só as pernas: o tronco e os braços ficam na pose de mira do corpo.gd
 	var parado := _clipe in PARADOS
-	var quer_t := 1.0 if ativa and (golpeando or (not andando and not (parado and corpo.familia() in BRACOS_DO_CORPO))) else 0.0
+	var quer_t := 1.0 if ativa and (golpeando or (not andando and not corpo.mira and not (parado and corpo.familia() in BRACOS_DO_CORPO))) else 0.0
 	var quer_p := 1.0 if ativa and not andando else 0.0
 	_peso_tronco = move_toward(_peso_tronco, quer_t, dt * (ENTRA if quer_t > _peso_tronco else (SAI if ativa else ENTRA)))
 	_peso_pernas = move_toward(_peso_pernas, quer_p, dt * (ENTRA if golpeando or not ativa else SAI))
 	var comecou: bool = corpo.suaviza != null and golpeando and corpo.golpe_n != _golpe_ant
 	_golpe_ant = corpo.golpe_n
-	if corpo.suaviza != null and (ativa != _ativa_ant or comecou):
+	if corpo.suaviza != null and (ativa != _ativa_ant or comecou or corpo.mira != _mira_ant):
 		# mudou de ação: quem faz a passagem é o suaviza_corpo.gd
 		_peso_tronco = quer_t
 		_peso_pernas = quer_p
 	_ativa_ant = ativa
+	_mira_ant = corpo.mira
 	_mist += dt
 	_misturar(sk, dt)
 
