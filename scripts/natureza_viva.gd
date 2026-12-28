@@ -11,6 +11,7 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const M = preload("res://scripts/vfx_malhas.gd")
 const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
+const ClimaMapa = preload("res://scripts/clima_mapa.gd")
 
 const CORPOS := 4
 const ANEIS := 28
@@ -82,6 +83,22 @@ func nivel_da_agua(p: Vector3) -> float:
 	if p.y < RelevoScript.MAR_NIVEL + 0.1 and p.y > RelevoScript.MAR_NIVEL - 12.0:
 		return RelevoScript.MAR_NIVEL
 	return -INF
+
+
+## Altura em que pisa um bicho que acompanha o jogador, dado o chão `chao` embaixo dele: no lago congelado, o gelo; na água,
+## boia com `calado` metros do corpo de molho (INF = a água não segura); no resto, o próprio chão.
+func pisar(p: Vector3, chao: float, calado: float) -> float:
+	for i in main.lagos.size():
+		var l: Array = main.lagos[i]
+		if Util.flat_dist(p, l[0]) > float(l[1]) + 0.4:
+			continue
+		var nivel: float = main.relevo.nivel_lago(i)
+		if main.clima == null:
+			return maxf(chao, nivel - calado)
+		if main.clima.estado_lago == "gelo":
+			return maxf(chao, nivel)
+		return maxf(chao, nivel - ClimaMapa.FUNDO * main.clima.seca - calado)
+	return maxf(chao, RelevoScript.MAR_NIVEL - calado)
 
 
 ## Monstros que podem mexer água e moitas perto do jogador (a lista é refeita 5 vezes por segundo).

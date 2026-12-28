@@ -6,24 +6,32 @@
 ## O mascote ativo de cada jogador vai na fotografia rápida e cada computador desenha o seu.
 extends Node
 
-const Modelos = preload("res://scripts/modelos.gd")
-const Util = preload("res://scripts/util.gd")
-const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const MascoteCorpo = preload("res://scripts/mascote_corpo.gd")
 const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## Chance de cada jogador ganhar o mascote quando o colosso cai (o Silêncio é ainda mais raro).
 const CHANCE := 0.03
 const CHANCE_SILENCIO := 0.015
+## "voa": altura do voo em metros (sem isso, anda no chão); "deita": o corpo acompanha a ladeira (quatro patas ou mais);
+## "rastro": o que se solta dele (ver RASTROS em mascote_corpo.gd), na cor "brilho"; "luz": cor da luz da noite, se não
+## for a do "brilho".
 const MASCOTES := {
-	"carapacu": {"nome": "Carapacinho", "desc": "Uma tartaruguinha de rocha com gelo nas costas.", "brilho": Color(0.6, 0.85, 1.0)},
-	"tecelao": {"nome": "Tecelãozinho", "desc": "Puxa fiapos de cinza por onde passa.", "brilho": Color(0.75, 0.7, 1.0)},
-	"mae_lodo": {"nome": "Lodinha", "desc": "Uma gotinha de lama que pula atrás de você.", "brilho": Color(0.75, 0.6, 0.35)},
-	"eco": {"nome": "Ecozinho", "desc": "Um gigantinho de pedra do cânion, com veios de brasa nas costas.", "brilho": Color(0.9, 0.7, 0.5)},
-	"arauto": {"nome": "Badalinho", "desc": "Toca um sininho desafinado quando você corre.", "brilho": Color(1.0, 0.7, 0.35)},
-	"ruina": {"nome": "Ruininha", "desc": "Uma casinha caída que resolveu passear, com um sininho rachado no peito.", "brilho": Color(1.0, 0.62, 0.3)},
-	"silencio": {"nome": "Silencinho", "desc": "Um dragãozinho de sombra. Quase ninguém tem.", "brilho": Color(0.6, 0.55, 0.9)},
+	"carapacu": {"nome": "Carapacinho", "desc": "Um caranguejo encouraçado de gelo, com uma torre em ruínas nas costas.",
+		"brilho": Color(0.72, 0.9, 1.0), "rastro": "geada", "deita": true},
+	"tecelao": {"nome": "Tecelãozinho", "desc": "Uma aranha de osso que fia a cinza do caminho enquanto anda ao seu lado.",
+		"brilho": Color(0.72, 0.62, 1.0), "rastro": "fio", "deita": true},
+	"mae_lodo": {"nome": "Lodinha", "desc": "Uma fera do charco, com galhada de raízes e seiva acesa entre o musgo.",
+		"brilho": Color(0.72, 0.95, 0.4), "luz": Color(1.0, 0.8, 0.45), "rastro": "luzes", "deita": true},
+	"eco": {"nome": "Ecozinho", "desc": "Um golem de arenito do cânion, com brasa viva nas rachaduras.",
+		"brilho": Color(1.0, 0.5, 0.18), "rastro": "brasas"},
+	"arauto": {"nome": "Badalinho", "desc": "Um cavaleiro de bronze. Os sinos dele tocam baixinho quando você corre.",
+		"brilho": Color(1.0, 0.76, 0.36), "rastro": "luzes"},
+	"ruina": {"nome": "Ruininha", "desc": "Uma casa em ruínas que anda, com a lareira acesa e o sino rachado no peito.",
+		"brilho": Color(1.0, 0.6, 0.25), "rastro": "brasas"},
+	"silencio": {"nome": "Silencinho", "desc": "Um dragão de sombra que voa ao seu lado. Quase ninguém tem.",
+		"brilho": Color(0.5, 0.44, 0.78), "rastro": "sombra", "voa": 1.35},
 }
-## Altura do mascote em metros.
+## Altura em metros de um mascote sem modelo próprio em inimigo_tripo.gd (os outros têm a sua lá).
 const ALTURA := 0.75
 
 var main
@@ -121,9 +129,9 @@ func _process(delta: float) -> void:
 			if n != null and is_instance_valid(n):
 				n.queue_free()
 			n = _criar(id)
-			n.global_position = p.global_position + Vector3(1.2, 0, 1.0)
+			n.aparecer(p)
 			nos[chave] = n
-		_seguir(n, p, delta)
+		n.seguir(p, delta)
 	for chave in nos.keys():
 		if not vivos.has(chave):
 			if is_instance_valid(nos[chave]):
@@ -132,36 +140,4 @@ func _process(delta: float) -> void:
 
 
 func _criar(id: String) -> Node3D:
-	var n := Node3D.new()
-	n.set_meta("id", id)
-	main.add_child(n)
-	var modelo: Node3D
-	if InimigoTripo.tem("masc_" + id):
-		# miniatura do colosso feita no Tripo, animada por código (pulinhos; o Silencinho flutua)
-		modelo = InimigoTripo.criar(n, "masc_" + id, 1.0, 0.3)
-	else:
-		var md: Array = main.EnemyScript.MODELOS[id]
-		modelo = Modelos.monstro(n, md[0], md[1], ALTURA, float(md[3]), md[4])
-		if id == "silencio":
-			modelo.position.y = 1.45 * ALTURA / float(md[3])
-	n.set_meta("modelo", modelo)
-	var fagulhas = Fx.embers(n, Vector3(0, 0.5, 0), 0.25, 5)
-	if fagulhas != null:
-		fagulhas.color = MASCOTES[id]["brilho"]
-	return n
-
-
-func _seguir(n: Node3D, p, delta: float) -> void:
-	var lado := Vector3(-p.facing.z, 0, p.facing.x)
-	var alvo: Vector3 = p.global_position - p.facing * 1.3 + lado * 1.4
-	alvo.y = p.global_position.y + 0.12 * absf(sin(Time.get_ticks_msec() / 180.0))
-	var dist := n.global_position.distance_to(alvo)
-	if dist > 15.0:
-		n.global_position = alvo
-	else:
-		n.global_position = n.global_position.lerp(alvo, clampf(delta * 4.0, 0.0, 1.0))
-	var olhar := alvo - n.global_position
-	olhar.y = 0.0
-	if olhar.length() > 0.05:
-		n.rotation.y = lerp_angle(n.rotation.y, Util.yaw_for(olhar.normalized()), clampf(delta * 8.0, 0.0, 1.0))
-	Modelos.tocar_monstro(n.get_meta("modelo"), "andar" if dist > 0.4 else "parado")
+	return MascoteCorpo.criar(main, id, MASCOTES[id], ALTURA)
