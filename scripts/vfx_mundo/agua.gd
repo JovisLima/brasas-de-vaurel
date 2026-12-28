@@ -31,7 +31,7 @@ const PAL := {"nucleo": Color(0.92, 0.97, 0.97), "energia": Color(0.42, 0.64, 0.
 const PINGOS := {"nucleo": Color(0.92, 0.97, 0.97), "energia": Color(0.42, 0.64, 0.7), "borda": Color(0.3, 0.45, 0.48),
 	"fumaca": Color(0.74, 0.8, 0.82), "acento": Color(0.8, 0.95, 0.95), "materia": "agua",
 	"materia_a": Color(0.42, 0.6, 0.63), "materia_b": Color(0.76, 0.89, 0.9), "materia_c": Color(0.97, 1.0, 1.0)}
-const VAPOR := Color(0.83, 0.85, 0.85)
+const VAPOR := Color(0.74, 0.79, 0.81)
 const ALCANCE := 45.0
 ## Respingos inteiros por JANELA (ms); os que passam disso ficam só com gotas e anel (cardume pulando no mar que ferve).
 const LOTE := 3
@@ -252,7 +252,7 @@ static func banquete(raiz: Node, pos: Vector3) -> void:
 	if not perto(raiz, pos):
 		return
 	var pal := C.paleta(Color(1.0, 0.66, 0.24))
-	vapor(raiz, pos, 0.6, 1.9, {"qtd": 10, "vida": 1.9, "alfa": 0.55, "cor": Color(0.9, 0.86, 0.78)})
+	vapor(raiz, pos, 0.6, 1.9, {"qtd": 10, "vida": 1.9, "alfa": 0.42, "cor": Color(0.88, 0.84, 0.77)})
 	M.faiscas(raiz, pos, 0.8, Elementos.paleta("fogo"), {"qtd": 16, "vel": 3.6, "alto": 1.6, "vida": 0.75, "gravidade": 5.0})
 	K.aro(raiz, Transform3D(Basis.IDENTITY, pos), 0.4, 1.7, pal, {"largura": 0.34, "some": 0.45, "pontas": "agulha"})
 	var no := C.temporario(raiz, pos, "Banquete", 1.6)
@@ -260,14 +260,14 @@ static func banquete(raiz: Node, pos: Vector3) -> void:
 	no.add_child(OrbeVfx._centelhas(Color(1.0, 0.72, 0.25), C.n(14), Vector3.UP))
 
 
-## Baforada que recebe a luz da cena, sobe, incha e se desfaz. op: "qtd" (9), "vida" (1,5 s), "alfa" (0,48), "junto" (0,7: 1 sai toda de
+## Baforada que recebe a luz da cena, sobe, incha e se desfaz. op: "qtd" (9), "vida" (1,5 s), "alfa" (0,36), "junto" (0,7: 1 sai toda de
 ## uma vez), "cor", "sobe" (m/s² que a leva para cima, 0,4).
 static func vapor(raiz: Node, pos: Vector3, raio: float, alto: float, op: Dictionary = {}) -> CPUParticles3D:
 	if not perto(raiz, pos):
 		return null
 	var vida := float(op.get("vida", 1.5))
 	var p := C.emissor(raiz, "brilho", false, 1.0, C.n(int(op.get("qtd", 9))), vida)
-	_de_vapor(p, raio * 1.7, float(op.get("alfa", 0.48)), op.get("cor", VAPOR))
+	_de_vapor(p, raio * 1.7, float(op.get("alfa", 0.36)), op.get("cor", VAPOR))
 	p.explosiveness = float(op.get("junto", 0.7))
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = raio * 0.5
@@ -303,7 +303,7 @@ static func _de_vapor(p: CPUParticles3D, tam: float, alfa: float, cor: Color) ->
 	p.mesh = M.tufo(tam)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.scale_amount_curve = C.curva(0.45, 1.45)
-	p.color = Color(cor, 1.0)
+	p.color = Color(cor.srgb_to_linear(), 1.0)  # o shader lê a cor da partícula como luz
 	p.color_ramp = C.rampa(alfa, true)
 	p.anim_speed_min = 1.0
 	p.anim_speed_max = 1.0

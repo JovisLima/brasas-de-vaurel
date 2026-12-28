@@ -180,7 +180,7 @@ static func _brilho(parent: Node3D, m: Mesh, cor: Color, pos: Vector3, forca: fl
 
 ## Fagulhas da cor da raridade, subindo devagar em volta da arma (as de quatro pontas, dos portais e das orbes).
 static func faiscas(parent: Node3D, pos: Vector3, cor: Color, raio: float = 0.25, qtd: int = 10) -> CPUParticles3D:
-	var p: CPUParticles3D = load("res://scripts/vfx_basico.gd").fagulhas_sempre(cor, qtd, raio, 0.75)
+	var p: CPUParticles3D = load("res://scripts/vfx_basico.gd").fagulhas_sempre(cor, qtd, raio, 1.05)
 	p.position = pos
 	parent.add_child(p)
 	return p

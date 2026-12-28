@@ -22,7 +22,9 @@ void vertex() {
 	v_giro = vec2(cos(a), sin(a));
 	v_i = vec2(k, s);
 	vec4 v = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0);
-	VERTEX = v.xyz + vec3(VERTEX.xy * tam, 0.0);
+	// anda um terço do tamanho para a câmera, sem sair do lugar na tela: senão o chão corta o tufo numa linha reta
+	float perto = 1.0 - min(abs(VERTEX.x) * 2.0 * tam * 0.34 / length(v.xyz), 0.4);
+	VERTEX = (v.xyz + vec3(VERTEX.xy * tam, 0.0)) * perto;
 	MODELVIEW_MATRIX = mat4(1.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }

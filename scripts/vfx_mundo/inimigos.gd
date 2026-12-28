@@ -705,16 +705,20 @@ static func bate_queda(raiz: Node, pos: Vector3, tipo: String, raio: float) -> v
 
 # ---------------------------------------------------------------- colosso
 
-## O colosso sobe do poço de névoa (ou volta dele): a névoa de longe corre para o poço, o chão racha e ela estoura para fora.
+## O colosso sobe do poço de névoa (ou volta dele): o mesmo redemoinho de quem nasce à noite, do tamanho dele e com a luz dele
+## nos braços; a névoa de longe corre para dentro, o chão racha e ela estoura para fora.
 static func colosso_chega(raiz: Node, pos: Vector3, pal: Dictionary, raio: float = 6.5) -> void:
 	if not B.vale(raiz, pos, raio * 5.0):
 		return
 	var piso := _piso(raiz, pos)
-	M.clarao(raiz, piso, raio * 0.95, _escura(pal), {"dura": 1.5, "escurece": 0.95, "tinge": 1.0, "brilho": 0.6, "luz": 0.0})
-	_fecha(raiz, piso + CIMA * 1.0, raio * 1.9, NEVOA["fumaca"], 30, 0.95)
-	var j := K.junta(raiz, Vector3.ZERO, raio * 1.5, 0.8, pal, {"qtd": 26, "largo": 0.12, "viagem": 0.45, "bola": false})
+	var nevoa: Color = NEVOA["fumaca"]
+	M.clarao(raiz, piso, raio * 0.95, _escura(pal), {"dura": 1.5, "sobe": 0.3, "escurece": 0.8, "tinge": 0.35, "brilho": 0.2, "luz": 0.0})
+	K.redemoinho(raiz, piso, raio * 1.1, M._com(pal, {"nucleo": (pal["energia"] as Color).lerp(pal["nucleo"], 0.18), "energia": nevoa.lightened(0.12), "borda": nevoa.darkened(0.72)}),
+			{"abre": 0.45, "segura": 0.45, "some": 0.45, "bracos": 6.0, "voltas": 0.8, "torce": 2.3, "corpo": 0.94, "brilho": 0.95})
+	_fecha(raiz, piso + CIMA * raio * 0.26, raio * 1.6, nevoa.lightened(0.05), 34, 0.95, 0.4)
+	var j := K.junta(raiz, Vector3.ZERO, raio * 1.15, 0.85, pal, {"qtd": 20, "largo": 0.075, "viagem": 0.42, "brilho": 0.75, "bola": false})
 	if j != null:
-		j.global_position = piso + CIMA * raio * 0.45
+		j.global_position = piso + CIMA * raio * 0.3
 	C.depois(raiz, 0.8, func() -> void:
 		M.onda(raiz, piso, Vector3.RIGHT, 1.0, raio * 1.7, PI, pal, {"vel": 15.0, "altura": raio * 0.34, "rabo": 2.0})
 		M.jato(raiz, piso, raio * 0.62, raio * 0.75, pal, {"dura": 1.0})
@@ -835,8 +839,9 @@ static func _escura(pal: Dictionary) -> Dictionary:
 
 
 ## Tufos que nascem em roda e correm para o meio, em parafuso, subindo um pouco: a névoa se juntando.
-static func _fecha(raiz: Node, pos: Vector3, raio: float, cor: Color, qtd: int, dura: float) -> void:
-	var p := _tufos("NevoaFecha", raio * 0.62, qtd, dura)
+## `tufo`: tamanho de cada um, em raios (o centro dele fica a uns 0,4 do tamanho do chão, senão o chão o corta reto).
+static func _fecha(raiz: Node, pos: Vector3, raio: float, cor: Color, qtd: int, dura: float, tufo: float = 0.62) -> void:
+	var p := _tufos("NevoaFecha", raio * tufo, qtd, dura)
 	p.explosiveness = 0.5
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = CIMA

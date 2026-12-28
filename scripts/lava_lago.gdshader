@@ -35,12 +35,12 @@ void fragment() {
 	}
 	float fresta = d2 - d1;
 	float quente = smoothstep(0.9, 0.1, r) * 0.6 + (n - 0.4) * 1.1;
-	float viva = 1.0 - smoothstep(0.03, mix(0.1, 0.42, clamp(quente, 0.0, 1.0)), fresta);
+	float viva = 1.0 - smoothstep(0.02, mix(0.06, 0.25, clamp(quente, 0.0, 1.0)), fresta);
 	float pulso = 0.82 + 0.18 * sin(TIME * 0.9 + n * 9.0);
 	vec3 crosta = mix(vec3(0.03, 0.018, 0.016), vec3(0.11, 0.045, 0.03), n);
-	vec3 lava = mix(vec3(0.8, 0.07, 0.006), vec3(1.0, 0.36, 0.04), smoothstep(0.35, 1.0, viva)) * pulso;
+	vec3 lava = mix(vec3(0.8, 0.07, 0.006), vec3(1.0, 0.3, 0.03), smoothstep(0.35, 1.0, viva)) * pulso;
 	vec3 c = mix(crosta, lava * 1.4, smoothstep(0.02, 0.4, viva));
 	c += vec3(0.5, 0.07, 0.01) * clamp(quente, 0.0, 1.0) * 0.18;
-	c = mix(c, vec3(1.0, 0.66, 0.24) * 1.5, smoothstep(0.9, 1.0, viva) * smoothstep(0.65, 1.0, quente));
+	c = mix(c, vec3(1.0, 0.52, 0.13) * 1.35, smoothstep(0.93, 1.0, viva) * smoothstep(0.75, 1.1, quente));
 	ALBEDO = c;
 }

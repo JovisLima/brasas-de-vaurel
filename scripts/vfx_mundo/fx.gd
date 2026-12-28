@@ -7,7 +7,7 @@ const Util = preload("res://scripts/util.gd")
 
 const MOSTRA := ["burst_madeira", "burst_pedra", "burst_agua", "burst_brasa", "burst_premio", "burst_poeira", "burst_magia", "burst_pena", "burst_muro", "burst_some",
 	"smoke_rola", "smoke_alto", "smoke", "smoke_colosso", "faiscas", "faiscas_forte", "anel", "anel_grande", "cuspe_fogo", "cuspe_gelo", "cuspe_lodo",
-	"arma_rara", "rastro", "rastro_forte", "borda", "desintegra"]
+	"arma_rara", "rastro", "rastro_forte", "borda_leve", "borda", "desintegra"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -56,8 +56,8 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			no.global_position = pos
 			Combate.rastro(no, Vector3(0, 0, 1), 2.2, Combate.cor_da_arma({"raridade": "raro"}, nome == "rastro_forte"), nome == "rastro_forte")
 			no.queue_free()
-		"borda":
-			Combate.borda_de_dano(raiz, 0.4)
+		"borda", "borda_leve":
+			Combate.borda_de_dano(raiz, 0.4 if nome == "borda" else 0.08)
 		"desintegra":
 			var quem: Node3D = load("res://assets/modelos/tripo/jog_base_masculino.glb").instantiate()
 			raiz.add_child(quem)
