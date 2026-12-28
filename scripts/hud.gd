@@ -111,6 +111,8 @@ var objetivo_titulo: Label
 var objetivo: Label
 var objetivo_padrao: Label
 var _objetivo_titulo_pedido := ""
+## O texto pedido como veio, com as marcas de tecla.
+var _objetivo_pedido := ""
 # colosso
 var boss_box: Control
 var boss_card: PanelContainer
@@ -213,12 +215,12 @@ func _ready() -> void:
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.visible = false
 	baixo.add_child(help)
-	atualizar_ajuda()
 
 	ganhos = Ganhos.new()
 	add_child(ganhos)
 	Game.stock_changed.connect(_refresh_stock)
-	_refresh_stock()
+	Game.teclas_mudaram.connect(_teclas_novas)
+	_teclas_novas()
 	get_viewport().size_changed.connect(_caber)
 	_caber()
 
@@ -712,7 +714,6 @@ func _montar_voce() -> void:
 	bloco.add_child(faixa_efeitos)
 	# dica dos controles, no canto, com um fundo leve: em cima da grama e da neve o texto sozinho sumia
 	help_dica = _label(16, baixo, 4)
-	help_dica.text = "%s: controles" % Game.tecla("ajuda")
 	help_dica.add_theme_color_override("font_color", Tema.TEXTO.lerp(Tema.TEXTO_APAGADO, 0.25))
 	help_dica.add_theme_stylebox_override("normal", Tema.caixa(Color(PEDRA, 0.6), Color.TRANSPARENT, 0, 6, Vector2(8, 2)))
 	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
@@ -856,7 +857,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
 		atualizar_ajuda()
-		help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
+
+
+## Trocou de teclado para controle, ou de tecla nas Opções: o que já está na tela acompanha.
+func _teclas_novas() -> void:
+	atualizar_ajuda()
+	_refresh_stock()
+	set_objetivo(_objetivo_pedido, _objetivo_titulo_pedido)
 
 
 ## Canto de cima: o que está na mochila deste jogador (o baú da vila se vê no próprio baú e no inventário).
@@ -990,7 +997,7 @@ func set_estado(d: Dictionary) -> void:
 	})
 	# objetivo da vez (quando nenhum texto foi pedido)
 	var padrao: Array = d.get("objetivo", [])
-	objetivo_padrao.text = String(padrao[1]) if padrao.size() > 1 else ""
+	objetivo_padrao.text = Game.com_teclas(String(padrao[1])) if padrao.size() > 1 else ""
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
 
 
@@ -1047,34 +1054,32 @@ func _atualizar_objetivo(titulo_padrao: String = "") -> void:
 
 
 func set_prompt(text: String) -> void:
-	# as teclas podem ter sido trocadas (ou o jogador está no controle): mostra a de verdade
-	var f := Game.tecla("interact")
-	if f != "F" and text != "":
-		text = text.replace("F:", f + ":").replace("Segure F", "Segure " + f)
-	var v := Game.tecla("melhorar")
-	if v != "V" and text != "":
-		text = text.replace("V:", v + ":")
+	# escritos com o F e o V de fábrica: sai a tecla de verdade, ou o botão do controle
+	if text != "":
+		text = Game.com_teclas(text.replace("F:", "{interact}:").replace("Segure F", "Segure {interact}").replace("V:", "{melhorar}:"))
 	_escrever(prompt_label, text, baixo.size.x - 60.0)
 
 
 ## Lista de controles (H), com as teclas atuais ou os botões do controle.
 func atualizar_ajuda() -> void:
+	help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
+	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
 		mover, t.call("attack"), t.call("ataque_pesado"), t.call("trocar_arma"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
-		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
+		t.call("montar"), Game.teclas_dos_emotes(), t.call("ping"), t.call("mapa"), t.call("bestiario"), t.call("modo_foto"), t.call("pause"),
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
 	if slot_acorde != null and slot_acorde.visible:
 		help.text += "\n" + Bardo.explica()
 	if Game.usando_controle:
-		help.text += "\n%s: ver o que está ajudando ou atrapalhando você" % t.call("efeitos")
+		help.text += "\n%s: ver o que está ajudando ou atrapalhando você\nAnalógico direito: mirar" % t.call("efeitos")
 
 
 ## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.
 func set_objetivo(text: String, titulo: String = "") -> void:
-	objetivo.text = text
+	_objetivo_pedido = text
+	objetivo.text = Game.com_teclas(text)
 	_objetivo_titulo_pedido = titulo
 	_atualizar_objetivo()
 
@@ -1159,6 +1164,7 @@ func show_message(text: String, duration: float = 4.0, na_frente: bool = false) 
 	if desvio.is_valid():
 		desvio.call(text, true, duration)
 		return
+	text = Game.com_teclas(text)
 	if text == "" or duration <= 0.0:
 		_fila.clear()
 	elif message.text != "" and message_left > 0.0 and _message_ha < _tempo_de_leitura(message.text):
@@ -1194,7 +1200,7 @@ func toast(text: String, duration: float = 2.5) -> void:
 	if desvio.is_valid():
 		desvio.call(text, false, 0.0)
 		return
-	_escrever(toast_label, text, baixo.size.x - 60.0)
+	_escrever(toast_label, Game.com_teclas(text), baixo.size.x - 60.0)
 	toast_left = duration
 	if text != "" and not toast_box.visible:
 		Movimento.entrar(toast_box, 0.92)
@@ -1478,7 +1484,8 @@ class Slot extends Control:
 			fb.set_corner_radius_all(5)
 			draw_style_box(fb, rb)
 			draw_texture_rect(reserva, rb.grow(-3.0), false, Color(1, 1, 1, 0.92))
-			_texto(tr(Game.tecla("trocar_arma")).left(5), Vector2(8.0, size.y + 17.0), 11, Color(0.96, 0.91, 0.83))
+			var troca := tr(Game.tecla_curta("trocar_arma"))
+			_texto(troca, Vector2(8.0, size.y + 17.0), _letra(troca, 11), Color(0.96, 0.91, 0.83))
 		if selo != null:
 			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":
@@ -1487,10 +1494,9 @@ class Slot extends Control:
 			Harmonias.desenhar_nota(self, Vector2(size.x - 9.0, size.y - 9.0), 10.0, nota, 1.0 if nota_pronta else 0.0)
 		if acao != "":
 			var tecla := tr(Game.tecla_curta(acao))
-			if tecla.length() > 5:
-				tecla = tecla.substr(0, 5)
 			var fonte := get_theme_default_font()
-			var w := fonte.get_string_size(tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var tam := _letra(tecla, 12)
+			var w := fonte.get_string_size(tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 			var caixa := Rect2(Vector2(size.x / 2.0 - w / 2.0 - 5.0, -9.0), Vector2(w + 10.0, 17.0))
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.16, 0.12, 0.1)
@@ -1498,7 +1504,13 @@ class Slot extends Control:
 			sb.set_border_width_all(1)
 			sb.set_corner_radius_all(4)
 			draw_style_box(sb, caixa)
-			draw_string(fonte, Vector2(caixa.position.x + 5.0, 4.0), tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.91, 0.83))
+			draw_string(fonte, Vector2(caixa.position.x + 5.0, 4.0), tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0.96, 0.91, 0.83))
+
+	## Nome comprido de tecla (Select, Page Down) sai em letra menor, inteiro, em vez de cortado.
+	func _letra(t: String, tam: int) -> int:
+		while tam > 8 and get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > size.x - 8.0:
+			tam -= 1
+		return tam
 
 	func _texto(t: String, pos: Vector2, tam: int, cor: Color, direita: bool = false) -> void:
 		t = tr(t)

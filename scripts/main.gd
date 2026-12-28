@@ -5241,9 +5241,25 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
-	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha (no Bardo, acorde) · analógico direito mira · direcional: ↓ Frasco de Brasa, ↑ marca no mapa, → especial e ← suprema da arma lendária · R3 efeitos em você · Start pausa." % controle, ops, false)
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo ({ui_cancel} cancela). Se outra ação usava a tecla, as duas trocam.\nÀ direita, o botão do controle (%s), que não muda. Start pausa, R3 mostra o que ajuda ou atrapalha você e o analógico direito mira. LB e RB sozinhos erguem torre e muro quando você solta." % controle, ops, false)
+	for i in Game.NOMES_ACOES.size():
+		_botao_ao_lado(menu.list.get_child(i), Game.botao_do_controle(Game.NOMES_ACOES[i][0]))
 	if foco > 0 and foco < menu.list.get_child_count():
 		menu.list.get_child(foco).call_deferred("grab_focus")
+
+
+## O botão do controle, à direita da tecla.
+func _botao_ao_lado(linha: Control, botao: String) -> void:
+	var l := Label.new()
+	l.text = botao
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_right = -26.0
+	linha.add_child(l)
 
 
 func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
@@ -5251,13 +5267,12 @@ func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
 	for row in Game.NOMES_ACOES:
 		if row[0] == action:
 			nome = row[1]
-	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\nEsc cancela." % nome, [], false)
+	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\n{ui_cancel} cancela." % nome, [], false)
 	Game.capturar(action, _open_controles.bind(back, foco))
 
 
 func _restaurar_teclas(back: Callable) -> void:
 	Game.restaurar_teclas()
-	hud.atualizar_ajuda()
 	Fx.play("bau")
 	_open_controles(back)
 

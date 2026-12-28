@@ -15,6 +15,8 @@ const FILTROS := [
 const DIST_MIN := 2.5
 const DIST_MAX := 30.0
 const PASTA := "user://fotos"
+## As teclas deste modo e o botão de cada uma no controle.
+const BOTOES := {KEY_T: JOY_BUTTON_X, KEY_Y: JOY_BUTTON_Y, KEY_U: JOY_BUTTON_LEFT_STICK, KEY_C: JOY_BUTTON_RIGHT_STICK}
 
 var main
 var ativo := false
@@ -52,6 +54,7 @@ func _ready() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_flash)
+	Game.teclas_mudaram.connect(func(): if ativo: _atualizar_texto())
 	visible = false
 
 
@@ -148,11 +151,19 @@ func _aplicar_desfoque() -> void:
 
 func _atualizar_texto() -> void:
 	var t := func(a: String) -> String: return Game.tecla(a)
-	_texto.text = ("Foto salva em %s\n" % _aviso if _aviso != "" else "") + "MODO FOTO\n%s%s%s%s ou botão direito do mouse: girar  ·  roda ou R/F: aproximar\nT: filtro (%s)  ·  Y: desfoque (%s)  ·  U: esconder personagem (%s)%s\n%s/%s/%s/%s: emotes  ·  Enter: tirar foto  ·  Esc ou %s: sair" % [
-		t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right"),
-		FILTROS[filtro]["nome"], "sim" if desfoque else "não", "sim" if esconder else "não",
-		("  ·  C: congelar o mundo (%s)" % ("sim" if congelado else "não")) if Rede.solo() else "",
-		t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("modo_foto")]
+	var c: bool = Game.usando_controle
+	var girar := "Analógico esquerdo" if c else "%s%s%s%s ou botão direito do mouse" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
+	var b := func(k: Key) -> String: return Game.JOY_NOMES[BOTOES[k]] if c else OS.get_keycode_string(k)
+	_texto.text = ("Foto salva em %s\n" % _aviso if _aviso != "" else "") + "MODO FOTO\n%s: girar  ·  %s: aproximar\n%s: filtro (%s)  ·  %s: desfoque (%s)  ·  %s: esconder personagem (%s)%s\n%s: emotes  ·  %s: tirar foto  ·  %s ou %s: sair" % [
+		girar, "Analógico direito" if c else "roda ou R/F",
+		b.call(KEY_T), FILTROS[filtro]["nome"], b.call(KEY_Y), "sim" if desfoque else "não", b.call(KEY_U), "sim" if esconder else "não",
+		("  ·  %s: congelar o mundo (%s)" % [b.call(KEY_C), "sim" if congelado else "não"]) if Rede.solo() else "",
+		Game.teclas_dos_emotes(), t.call("ui_accept"), t.call("ui_cancel"), t.call("modo_foto")]
+
+
+## Apertou a tecla `k` do modo foto, ou o botão dela no controle?
+func _apertou(event: InputEvent, k: Key) -> bool:
+	return (event is InputEventKey and event.physical_keycode == k) or (event is InputEventJoypadButton and event.button_index == BOTOES[k])
 
 
 func _process(delta: float) -> void:
@@ -169,6 +180,7 @@ func _process(delta: float) -> void:
 		dist = maxf(DIST_MIN, dist - 10.0 * delta)
 	if Input.is_physical_key_pressed(KEY_F):
 		dist = minf(DIST_MAX, dist + 10.0 * delta)
+	dist = clampf(dist + Input.get_axis("mira_cima", "mira_baixo") * 10.0 * delta, DIST_MIN, DIST_MAX)
 	posicionar()
 
 
@@ -188,6 +200,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			abrir()
 		return
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
+		Game.usando_controle = event is InputEventJoypadButton  # o que esta tela usa não chega ao game.gd
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
@@ -206,19 +220,21 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventAction) or not event.is_pressed() or event.is_echo():
 		return
+	if event is InputEventJoypadButton and Game.JOY_TOQUES.has(event.button_index):
+		return  # LB e RB segurados mudam os outros botões (game.gd)
 	if event.is_action_pressed("pause") or event.is_action_pressed("modo_foto") or event.is_action_pressed("ui_cancel"):
 		fechar()
 	elif event.is_action_pressed("ui_accept") or (event is InputEventKey and event.physical_keycode == KEY_ENTER):
 		tirar_foto()
-	elif event is InputEventKey and event.physical_keycode == KEY_T:
+	elif _apertou(event, KEY_T):
 		trocar_filtro()
-	elif event is InputEventKey and event.physical_keycode == KEY_Y:
+	elif _apertou(event, KEY_Y):
 		desfoque = not desfoque
 		_aplicar_desfoque()
-	elif event is InputEventKey and event.physical_keycode == KEY_U:
+	elif _apertou(event, KEY_U):
 		esconder = not esconder
 		main.player.visual.visible = not esconder
-	elif event is InputEventKey and event.physical_keycode == KEY_C and Rede.solo():
+	elif _apertou(event, KEY_C) and Rede.solo():
 		congelado = not congelado
 		_aplicar_congelar()
 	else:

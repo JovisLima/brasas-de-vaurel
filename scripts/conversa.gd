@@ -316,13 +316,13 @@ func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 	var partes := title.split(", ", true, 1)
 	nome.text = partes[0]
 	sub.text = partes[1] if partes.size() > 1 else ""
-	var fr := _separar_fala(text)
+	var fr := _separar_fala(Game.com_teclas(text))
 	fala.text = fr[0]
 	fala.get_parent().visible = fr[0] != ""
 	regra.text = fr[1]
 	regra_caixa.visible = fr[1] != ""
 	fechar.visible = menu.tem_saida() and fechar.texture_normal != null
-	dica.text = menu.dica()
+	mostrar_rodape(menu._rodape)
 	# sem ficha nem detalhe em nenhuma opção: só a lista, mais larga
 	compacta = true
 	for opt in options:
@@ -382,14 +382,18 @@ func _posicionar() -> void:
 static func nome_de(opt: Dictionary) -> String:
 	if opt.has("nome"):
 		return String(opt["nome"])
-	return String(opt["label"]).split("\n")[0].split("  ·  ")[0].strip_edges()
+	return Game.com_teclas(String(opt["label"])).split("\n")[0].split("  ·  ")[0].strip_edges()
+
+
+func mostrar_rodape(texto: String) -> void:
+	dica.text = Game.com_teclas(texto)
 
 
 ## O que o rótulo tem além do nome (para quem não tem ficha).
 static func _detalhe(opt: Dictionary) -> String:
 	if opt.has("nome"):
 		return ""
-	var rot := String(opt["label"]).replace("\n      ", "\n")
+	var rot := Game.com_teclas(String(opt["label"])).replace("\n      ", "\n")
 	var primeira := rot.split("\n")[0]
 	var resto := rot.substr(primeira.length()).strip_edges()
 	var segs := primeira.split("  ·  ")
@@ -428,7 +432,7 @@ func _botao(opt: Dictionary) -> Button:
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		linha.add_child(tr)
 	var n := Label.new()
-	n.text = nome_de(opt) if not compacta else String(opt["label"]).split("\n")[0]
+	n.text = nome_de(opt) if not compacta else Game.com_teclas(String(opt["label"])).split("\n")[0]
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -518,7 +522,7 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	var cor: Color = opt.get("cor", Color.WHITE)
 	f_titulo.text = String(f.get("titulo", nome_de(opt)))
 	f_titulo.add_theme_color_override("font_color", Tema.BRASA_CLARA if cor == Color.WHITE else cor)
-	f_tipo.text = String(f.get("tipo", ""))
+	f_tipo.text = Game.com_teclas(String(f.get("tipo", "")))
 	f_tipo.visible = f_tipo.text != ""
 	for c in f_stats.get_children():
 		f_stats.remove_child(c)
@@ -548,12 +552,12 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	for t in f.get("texto", []):
 		if bb != "":
 			bb += "\n"
-		bb += "[color=#%s][b]%s[/b][/color]  %s" % [Tema.BRASA_CLARA.to_html(false), t[0], t[1]]
+		bb += "[color=#%s][b]%s[/b][/color]  %s" % [Tema.BRASA_CLARA.to_html(false), t[0], Game.com_teclas(t[1])]
 	if f.is_empty():
 		bb = _detalhe(opt)
 	f_texto.text = bb
 	f_texto.visible = bb != ""
-	f_nota.text = String(f.get("nota", ""))
+	f_nota.text = Game.com_teclas(String(f.get("nota", "")))
 	f_nota.visible = f_nota.text != ""
 	var vis: Dictionary = f.get("visual", {})
 	f_previa.visible = not vis.is_empty()

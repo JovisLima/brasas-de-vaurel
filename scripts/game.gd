@@ -530,6 +530,19 @@ const JOY_BUTTONS := [
 	# nos menus: a Godot não liga nenhum botão do controle a confirmar e a voltar, e nada se escolhia com ele
 	["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B],
 ]
+## O controle não tem botão para tudo: com LB ou RB segurado, estes valem outra ação até soltar.
+## [ação, o que se segura, botão]. O A e o B, de lutar, ficam de fora: quem ergue uma torre no meio da briga não abre nada.
+const JOY_COMBOS := [
+	["melhorar", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_X], ["arvore", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_Y],
+	["mapa", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_UP], ["retorno", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_DOWN],
+	["bestiario", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_LEFT], ["inventario", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
+	["ajuda", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_BACK], ["modo_foto", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_START],
+	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
+	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
+]
+## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
+const JOY_TOQUES := {JOY_BUTTON_LEFT_SHOULDER: "build_tower", JOY_BUTTON_RIGHT_SHOULDER: "build_wall"}
+const JOY_TOQUE_MS := 500
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 	["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0],
@@ -556,10 +569,14 @@ const JOY_NOMES := {
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
 	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
 }
+## Teclas dos menus e das cenas, que não se trocam: [no teclado, no controle]. Servem para `tecla` e `com_teclas`.
+const TECLAS_FIXAS := {"ui_accept": ["Enter", "A"], "ui_cancel": ["Esc", "B"], "avancar": ["Espaço", "A"],
+	"escolher": ["Setas ou mouse", "Direcional"], "abas": ["Q e E", "LB e RB"], "clicar": ["Clique", "Aperte A"]}
 ## Nome dos botões do mouse nos avisos e no menu Controles (os números são do MouseButton da Godot).
 const MOUSE_NOMES := {MOUSE_BUTTON_LEFT: "Botão esquerdo", MOUSE_BUTTON_RIGHT: "Botão direito", MOUSE_BUTTON_MIDDLE: "Botão do meio",
 	MOUSE_BUTTON_XBUTTON1: "Botão lateral 1", MOUSE_BUTTON_XBUTTON2: "Botão lateral 2"}
-const MOUSE_CURTOS := {MOUSE_BUTTON_LEFT: "Esq.", MOUSE_BUTTON_RIGHT: "Dir.", MOUSE_BUTTON_MIDDLE: "Meio"}
+const MOUSE_CURTOS := {MOUSE_BUTTON_LEFT: "Esq.", MOUSE_BUTTON_RIGHT: "Dir.", MOUSE_BUTTON_MIDDLE: "Meio",
+	MOUSE_BUTTON_XBUTTON1: "Lat. 1", MOUSE_BUTTON_XBUTTON2: "Lat. 2"}
 ## Tamanhos do texto e da interface (%).
 const TAMANHOS_TEXTO := [100, 115, 130, 150]
 
@@ -581,8 +598,17 @@ var diagnostico: Node
 ## Brilho da tela inteira e brilho só da noite (e da Fenda), em %, nas Opções.
 const BRILHOS_TELA := [80, 90, 100, 110, 120, 130]
 const BRILHOS_NOITE := [50, 75, 100, 125, 150, 200]
+## O nome das teclas na tela mudou: trocou de teclado para controle (ou o contrário), ou de tecla nas Opções.
+signal teclas_mudaram
 ## true quando o último toque veio do controle (os avisos mostram os botões dele).
-var usando_controle := false
+var usando_controle := false:
+	set(sim):
+		if usando_controle != sim:
+			usando_controle = sim
+			teclas_mudaram.emit()
+## LB e RB apertados agora, na ordem, e quando cada um desceu (some daqui quando vira combinação).
+var _joy_segurados: Array = []
+var _joy_desceu := {}
 ## Ação esperando a tecla nova no menu Controles ("" = nenhuma) e o que fazer depois.
 var capturando := ""
 var _depois_captura: Callable = Callable()
@@ -619,9 +645,8 @@ func _ready() -> void:
 	if not InputMap.has_action("efeitos"):
 		InputMap.add_action("efeitos")
 	for row in JOY_BUTTONS:
-		var jb := InputEventJoypadButton.new()
-		jb.button_index = row[1]
-		InputMap.action_add_event(row[0], jb)
+		if not JOY_TOQUES.has(row[1]):
+			InputMap.action_add_event(row[0], _botao_joy(row[1]))
 	# roda do mouse: aproxima e afasta a câmera
 	for z in [["zoom_mais", MOUSE_BUTTON_WHEEL_UP], ["zoom_menos", MOUSE_BUTTON_WHEEL_DOWN]]:
 		if not InputMap.has_action(z[0]):
@@ -676,26 +701,62 @@ func tecla_principal(action: String) -> int:
 ## Nome da tecla (ou do botão do controle, se é ele que está em uso) de uma ação, para os avisos.
 func tecla(action: String) -> String:
 	if usando_controle:
-		for ev in InputMap.action_get_events(action):
-			if ev is InputEventJoypadButton and JOY_NOMES.has(ev.button_index):
-				return JOY_NOMES[ev.button_index]
-			if ev is InputEventJoypadMotion and ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
-				return "LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT"
-		if action == "ataque_pesado":
-			return "Segurar %s" % tecla("attack")
+		var b := botao_do_controle(action)
+		if b != "":
+			return b
+	if TECLAS_FIXAS.has(action):
+		return TECLAS_FIXAS[action][0]
 	var k := tecla_principal(action)
 	if k == 0:
 		return "?"
 	return nome_da_tecla(k)
 
 
-## O mesmo nome, curto, para os espaços das habilidades: "Meio" em vez de "Botão do meio".
+## O mesmo nome, curto, para os espaços das habilidades: "Meio" em vez de "Botão do meio", "LB+Y" em vez de "LB + Y".
 func tecla_curta(action: String) -> String:
 	if not usando_controle:
 		var k := tecla_principal(action)
 		if MOUSE_CURTOS.has(-k):
 			return MOUSE_CURTOS[-k]
-	return tecla(action)
+	return tecla(action).replace(" + ", "+")
+
+
+## Como a ação sai no controle ("X", "LB + X", "RT"), ou "" se ela não existe nele.
+func botao_do_controle(action: String) -> String:
+	for row in JOY_BUTTONS:
+		if row[0] == action:
+			return JOY_NOMES[row[1]]
+	for row in JOY_COMBOS:
+		if row[0] == action:
+			return "%s + %s" % [JOY_NOMES[row[1]], JOY_NOMES[row[2]]]
+	for row in JOY_AXES:
+		if row[0] == action:
+			return {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AXIS_LEFT_X: "Analógico esquerdo", JOY_AXIS_LEFT_Y: "Analógico esquerdo"}.get(row[1], "Analógico direito")
+	if action == "ataque_pesado":
+		return "Segurar %s" % botao_do_controle("attack")
+	return TECLAS_FIXAS[action][1] if TECLAS_FIXAS.has(action) else ""
+
+
+## Os quatro emotes de uma vez: "1/2/3/4", ou o que se segura no controle.
+func teclas_dos_emotes() -> String:
+	if usando_controle:
+		return "%s + direcional" % botao_do_controle("emote_1").get_slice(" + ", 0)
+	return "%s/%s/%s/%s" % [tecla("emote_1"), tecla("emote_2"), tecla("emote_3"), tecla("emote_4")]
+
+
+## Troca cada "{ação}" do texto pela tecla ou botão que ela tem agora. Quem faz isso é a tela (hud.gd, menu.gd...), na
+## hora de mostrar: no coop o texto viaja com a marca, e cada jogador lê a tecla dele. No en.po a marca é um %s.
+func com_teclas(texto: String) -> String:
+	var i := texto.find("{")
+	while i >= 0:
+		var f := texto.find("}", i)
+		if f < 0:
+			break
+		var acao := texto.substr(i + 1, f - i - 1)
+		if ACTIONS.has(acao) or TECLAS_FIXAS.has(acao) or acao == "pause":
+			texto = texto.left(i) + tecla(acao) + texto.substr(f + 1)
+		i = texto.find("{", i + 1)
+	return texto
 
 
 static func nome_da_tecla(k: int) -> String:
@@ -719,6 +780,7 @@ func remapear(action: String, nova: int, salvar: bool = true) -> void:
 	_trocar_principal(action, nova)
 	_acertar_extras()
 	settings["teclas"][action] = nova
+	teclas_mudaram.emit()
 	if salvar:
 		save_settings()
 
@@ -801,17 +863,21 @@ func restaurar_teclas() -> void:
 	for action in ACTIONS:
 		_trocar_principal(action, int(ACTIONS[action][0]))
 	settings["teclas"] = {}
+	teclas_mudaram.emit()
 	save_settings()
 
 
-## Espera a próxima tecla ou botão do mouse para `action` (Esc cancela) e chama `depois`.
+## Espera a próxima tecla ou botão do mouse para `action` (Esc, ou B no controle, cancela) e chama `depois`.
 func capturar(action: String, depois: Callable) -> void:
 	capturando = action
 	_depois_captura = depois
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+	if event is InputEventJoypadButton:
+		usando_controle = true
+		_combinar(event)
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
 		usando_controle = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		usando_controle = false
@@ -826,6 +892,65 @@ func _input(event: InputEvent) -> void:
 			remapear(a, _codigo(event))
 		if _depois_captura.is_valid():
 			_depois_captura.call_deferred()
+
+
+static func _botao_joy(b: int) -> InputEventJoypadButton:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = b as JoyButton
+	return ev
+
+
+## LB e RB: o toque ergue torre ou muro; segurados, mudam o que os botões de JOY_COMBOS fazem.
+func _combinar(ev: InputEventJoypadButton) -> void:
+	var b := int(ev.button_index)
+	# o que soltou com a janela fora de foco não mandou aviso
+	_joy_segurados = _joy_segurados.filter(func(m): return m != b and Input.is_joy_button_pressed(ev.device, m))
+	if not JOY_TOQUES.has(b):
+		if not ev.pressed:
+			_por_camada(b)
+		elif _combo_de(b) != "":
+			_joy_desceu.clear()
+		return
+	if ev.pressed:
+		_joy_segurados.append(b)
+		_joy_desceu[b] = Time.get_ticks_msec()
+	elif _joy_desceu.has(b):
+		if Time.get_ticks_msec() - int(_joy_desceu[b]) < JOY_TOQUE_MS:
+			Input.action_press(JOY_TOQUES[b])
+			Input.action_release(JOY_TOQUES[b])
+		_joy_desceu.erase(b)
+	# o botão que já estava apertado só muda de ação quando soltar: o que se segura (mirar, levantar) não é cortado
+	for row in JOY_COMBOS:
+		if not Input.is_joy_button_pressed(ev.device, row[2]):
+			_por_camada(row[2])
+
+
+## A ação que o botão `b` tem com o LB ou RB que está segurado; "" = a de sempre.
+func _combo_de(b: int) -> String:
+	for row in JOY_COMBOS:
+		if not _joy_segurados.is_empty() and row[1] == _joy_segurados.back() and row[2] == b:
+			return row[0]
+	return ""
+
+
+func _por_camada(b: int) -> void:
+	var combo := _combo_de(b)
+	for row in JOY_BUTTONS:
+		if row[1] == b:
+			_ligar_botao(row[0], b, combo == "")
+	for row in JOY_COMBOS:
+		if row[2] == b:
+			_ligar_botao(row[0], b, row[0] == combo)
+
+
+func _ligar_botao(action: String, b: int, sim: bool) -> void:
+	var ev := _botao_joy(b)
+	if InputMap.action_has_event(action, ev) == sim:
+		return
+	if sim:
+		InputMap.action_add_event(action, ev)
+	else:
+		InputMap.action_erase_event(action, ev)
 
 
 func load_settings() -> void:

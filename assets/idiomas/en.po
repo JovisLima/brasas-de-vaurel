@@ -33,8 +33,14 @@ msgstr "Ember"
 msgid "Foto salva em %s\n"
 msgstr "Photo saved to %s\n"
 
-msgid "MODO FOTO\n%s%s%s%s ou botão direito do mouse: girar  ·  roda ou R/F: aproximar\nT: filtro (%s)  ·  Y: desfoque (%s)  ·  U: esconder personagem (%s)%s\n%s/%s/%s/%s: emotes  ·  Enter: tirar foto  ·  Esc ou %s: sair"
-msgstr "PHOTO MODE\n%s%s%s%s or right mouse button: rotate  ·  wheel or R/F: zoom\nT: filter (%s)  ·  Y: blur (%s)  ·  U: hide character (%s)%s\n%s/%s/%s/%s: emotes  ·  Enter: take photo  ·  Esc or %s: exit"
+msgid "MODO FOTO\n%s: girar  ·  %s: aproximar\n%s: filtro (%s)  ·  %s: desfoque (%s)  ·  %s: esconder personagem (%s)%s\n%s: emotes  ·  %s: tirar foto  ·  %s ou %s: sair"
+msgstr "PHOTO MODE\n%s: rotate  ·  %s: zoom\n%s: filter (%s)  ·  %s: blur (%s)  ·  %s: hide character (%s)%s\n%s: emotes  ·  %s: take photo  ·  %s or %s: exit"
+
+msgid "%s ou botão direito do mouse"
+msgstr "%s or right mouse button"
+
+msgid "roda ou R/F"
+msgstr "wheel or R/F"
 
 msgid "sim"
 msgstr "yes"
@@ -42,8 +48,8 @@ msgstr "yes"
 msgid "não"
 msgstr "no"
 
-msgid "  ·  C: congelar o mundo (%s)"
-msgstr "  ·  C: freeze the world (%s)"
+msgid "  ·  %s: congelar o mundo (%s)"
+msgstr "  ·  %s: freeze the world (%s)"
 
 msgid "Nevasca"
 msgstr "Blizzard"
@@ -1617,8 +1623,8 @@ msgstr "Hold "
 msgid "Analógico esquerdo"
 msgstr "Left stick"
 
-msgid "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
-msgstr "%s: move  ·  %s: weapon combo  ·  %s: heavy attack (hold: charged strike)  ·  %s: swap weapon  ·  %s: roll (hold: run; against a rock: climb)\n%s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s/%s/%s/%s: emotes  ·  %s: mark on the map  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
+msgid "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
+msgstr "%s: move  ·  %s: weapon combo  ·  %s: heavy attack (hold: charged strike)  ·  %s: swap weapon  ·  %s: roll (hold: run; against a rock: climb)\n%s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s: emotes  ·  %s: mark on the map  ·  %s: map (near, far, whole)  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
 
 msgid "Solte para disparar. Atacar ou Rolar cancela."
 msgstr "Release to fire. Attack or Roll cancels."
@@ -4269,14 +4275,14 @@ msgstr "controller connected: %s"
 msgid "Controles e teclas"
 msgstr "Controls and keys"
 
-msgid "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha (no Bardo, acorde) · analógico direito mira · direcional: ↓ Frasco de Brasa, ↑ marca no mapa, → especial e ← suprema da arma lendária · R3 efeitos em você · Start pausa."
-msgstr "Choose an action and press the new key or mouse button (Esc cancels). If another action used that key, the two swap.\nController (%s): A combo · hold A heavy attack · L3 swaps weapon · X interacts · Y skill · Select 2nd skill · RT rolls · LT mounts · RB wall · LB tower · B trap (Bard: chord) · right stick aims · D-pad: ↓ Ember Flask, ↑ mark on the map, → special and ← supreme of the legendary weapon · R3 effects on you · Start pause."
+msgid "Escolha uma ação e aperte a tecla ou o botão do mouse novo (%s cancela). Se outra ação usava a tecla, as duas trocam.\nÀ direita, o botão do controle (%s), que não muda. Start pausa, R3 mostra o que ajuda ou atrapalha você e o analógico direito mira. LB e RB sozinhos erguem torre e muro quando você solta."
+msgstr "Pick an action and press the new key or mouse button (%s cancels). If another action used that key, the two swap.\nOn the right, the controller button (%s), which does not change. Start pauses, R3 shows what helps or hinders you, and the right stick aims. LB and RB on their own raise a tower and a wall when you let go."
 
 msgid "Nova tecla"
 msgstr "New key"
 
-msgid "Aperte a tecla ou o botão do mouse para \"%s\".\nEsc cancela."
-msgstr "Press the key or mouse button for \"%s\".\nEsc cancels."
+msgid "Aperte a tecla ou o botão do mouse para \"%s\".\n%s cancela."
+msgstr "Press the key or mouse button for \"%s\".\n%s cancels."
 
 msgid "Semana %s. Mapa e regras iguais para todo mundo nesta semana, sempre em Chama Firme e sem salvamento.\n\nRegras:\n%s\n\nPontos: 100 por noite, 400 por colosso, 1500 pela vitória e até 500 pelo sino inteiro.\n\nSeu placar:\n%s"
 msgstr "Week %s. Same map and rules for everyone this week, always on Steady Flame and without saving.\n\nRules:\n%s\n\nPoints: 100 per night, 400 per colossus, 1500 for victory and up to 500 for a whole bell.\n\nYour scoreboard:\n%s"
@@ -4806,23 +4812,20 @@ msgstr "Rotate the character (or drag the image)"
 msgid "Custo (você tem / precisa)"
 msgstr "Cost (you have / need)"
 
-msgid "Setas ou mouse para escolher  ·  Enter confirma"
-msgstr "Arrows or mouse to choose  ·  Enter confirms"
+msgid "%s para escolher  ·  %s confirma"
+msgstr "%s to choose  ·  %s confirms"
 
-msgid "  ·  Esc ou F fecha"
-msgstr "  ·  Esc or F closes"
+msgid "Setas ou mouse"
+msgstr "Arrows or mouse"
 
-msgid "  ·  Esc ou F volta"
-msgstr "  ·  Esc or F goes back"
+msgid "Direcional"
+msgstr "D-pad"
 
-msgid "Direcional para escolher  ·  A confirma"
-msgstr "D-pad to choose  ·  A confirms"
+msgid "  ·  %s ou %s fecha"
+msgstr "  ·  %s or %s closes"
 
-msgid "  ·  B fecha"
-msgstr "  ·  B closes"
-
-msgid "  ·  B volta"
-msgstr "  ·  B goes back"
+msgid "  ·  %s ou %s volta"
+msgstr "  ·  %s or %s goes back"
 
 msgid "Falta: "
 msgstr "Missing: "
@@ -8133,11 +8136,8 @@ msgstr "Hair color"
 msgid "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
 msgstr "High: as the art intends. Medium: shorter shadows and lights. Low: for weaker PCs. If the game stutters, try Low with a 30 or 60 FPS limit."
 
-msgid "Setas ou mouse escolhem e ajustam  ·  Q e E trocam de aba  ·  Esc ou F volta"
-msgstr "Arrows or mouse choose and adjust  ·  Q and E switch tabs  ·  Esc or F goes back"
-
-msgid "Direcional escolhe e ajusta  ·  LB e RB trocam de aba  ·  B volta"
-msgstr "D-pad chooses and adjusts  ·  LB and RB switch tabs  ·  B goes back"
+msgid "%s para escolher e ajustar  ·  %s trocam de aba  ·  %s ou %s volta"
+msgstr "%s to choose and adjust  ·  %s switch tabs  ·  %s or %s goes back"
 
 msgid "Domando o %s"
 msgstr "Taming the %s"
@@ -8501,6 +8501,15 @@ msgstr "Ends in %s"
 
 msgid "%s: ver o que está ajudando ou atrapalhando você"
 msgstr "%s: see what is helping or hindering you"
+
+msgid "Analógico direito: mirar"
+msgstr "Right stick: aim"
+
+msgid "Analógico direito"
+msgstr "Right stick"
+
+msgid "%s + direcional"
+msgstr "%s + D-pad"
 
 msgid "Ataque pesado"
 msgstr "Heavy attack"

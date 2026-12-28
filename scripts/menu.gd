@@ -30,6 +30,8 @@ var is_open := false
 var can_close := true
 ## A opção "Voltar" da tela aberta ({} = ela não veio de outra): Esc, F, o B do controle e o X fazem o mesmo que ela.
 var _volta := {}
+## A linha de ajuda de baixo, ainda com as marcas de tecla.
+var _rodape := ""
 var closed_frame := -10
 ## Coop: quando o anfitrião abre um menu para um convidado, o menu vai para a rede em vez da tela.
 var desvio: Callable
@@ -154,6 +156,9 @@ func _ready() -> void:
 	encaixe = Encaixe.new(self, raiz, painel, rolagem)
 	encaixe.ao_lado = vitrine
 	conversa = Conversa.new(self)
+	Game.teclas_mudaram.connect(func():
+		_por_rodape(_rodape)
+		conversa.mostrar_rodape(_rodape))
 	raiz.add_child(conversa)
 	visible = false
 
@@ -197,9 +202,14 @@ func abas(lista: Array, atual: int) -> void:
 		b.pressed.connect(_ir_aba.bind(i))
 		faixa_abas.add_child(b)
 	faixa_abas.visible = true
-	hint.text = "Direcional escolhe e ajusta  ·  LB e RB trocam de aba  ·  B volta" if Game.usando_controle \
-		else "Setas ou mouse escolhem e ajustam  ·  Q e E trocam de aba  ·  Esc ou F volta"
+	_por_rodape("{escolher} para escolher e ajustar  ·  {abas} trocam de aba  ·  {ui_cancel} ou {interact} volta")
 	_ajustar_altura()
+
+
+## O que fazer nesta tela, com as teclas do jogador ou os botões do controle; acompanha quem troca de um para o outro.
+func _por_rodape(texto: String) -> void:
+	_rodape = texto
+	hint.text = Game.com_teclas(texto)
 
 
 func _ir_aba(i: int) -> void:
@@ -389,7 +399,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		c.queue_free()
 	faixa_abas.visible = false
 	title_label.text = title
-	info.text = text
+	info.text = Game.com_teclas(text)
 	info.visible = text != ""
 	can_close = closable
 	_volta = {}
@@ -403,7 +413,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	dim.visible = not em_conversa
 	conversa.visible = false
 	list = conversa.lista if em_conversa else lista_menu
-	hint.text = dica() if tem_saida() or not options.is_empty() else ""
+	_por_rodape(dica() if tem_saida() or not options.is_empty() else "")
 	if em_conversa:
 		# as placas do mundo (nomes por cima das cabeças) atravessariam a tela de conversa
 		get_tree().call_group("placas", "set", "visible", false)
@@ -418,7 +428,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	var first: Button = null
 	for opt in options:
 		var b := Button.new()
-		var rotulo := String(opt["label"])
+		var rotulo := Game.com_teclas(String(opt["label"]))
 		b.set_meta("rotulo", rotulo)
 		b.text = rotulo
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -523,11 +533,9 @@ func sair() -> void:
 		close()
 
 
-## A linha de ajuda de baixo: como escolher, confirmar e sair, no teclado ou no controle.
+## A linha de ajuda de baixo: como escolher, confirmar e sair, com as teclas do jogador ou os botões do controle.
 func dica() -> String:
-	if Game.usando_controle:
-		return "Direcional para escolher  ·  A confirma" + ("  ·  B volta" if not _volta.is_empty() else ("  ·  B fecha" if can_close else ""))
-	return "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F volta" if not _volta.is_empty() else ("  ·  Esc ou F fecha" if can_close else ""))
+	return "{escolher} para escolher  ·  {ui_accept} confirma" + ("  ·  {ui_cancel} ou {interact} %s" % ("fecha" if _volta.is_empty() else "volta") if tem_saida() else "")
 
 
 ## Evita que a mesma tecla que fechou o menu o abra de novo no mesmo instante.

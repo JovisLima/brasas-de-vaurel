@@ -250,6 +250,7 @@ var dash_dir := Vector3.FORWARD
 var dash_vel := 0.0
 ## Tempo restante sem levar dano (rolamento).
 var esquiva_left := 0.0
+var _tela_aberta := false  # havia uma tela aberta (menu, inventário, foto, doma) no último passo de física
 var _aviso_esquiva := 0.0
 ## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
 var _mouse_t := -99.0
@@ -828,9 +829,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	# a tecla que fecha uma janela não age no mundo no mesmo instante (fechar com o B do controle montava armadilha)
-	var livre: bool = (main.menu == null or not (main.menu.is_open or main.menu.just_closed())) and not main.camera_cena and not main.camera_foto \
-		and (main.inventario == null or not (main.inventario.aberto or main.inventario.acabou_de_fechar())) and not main.doma.ativa()
+	var tela: bool = main.menu != null and main.menu.is_open or main.camera_cena or main.camera_foto \
+		or main.inventario != null and main.inventario.aberto or main.doma.ativa()
+	# no passo em que uma tela fecha, a tecla que a fechou não age no mundo (o B do controle também monta armadilha)
+	var livre := not tela and not _tela_aberta
+	_tela_aberta = tela
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)
