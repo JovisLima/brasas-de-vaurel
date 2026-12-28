@@ -4174,7 +4174,7 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 	if a.has("habilidade"):
 		texto.append(["Passiva", a["habilidade"]])
 	var f := {"titulo": a["nome"], "tipo": "Armadura %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower()), "stats": stats, "texto": texto,
-		"visual": _visual_de(who, {"armadura": id, "item": "armadura"})}
+		"visual": _visual_de(who, {"armadura": id, "item": "armadura", "arma": "maos", "cinto": ""})}  # sem armas, que tapam a roupa
 	if not vestindo:
 		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(a["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
