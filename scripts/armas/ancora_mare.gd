@@ -279,7 +279,7 @@ static func _folha(raiz: Node, pos: Vector3, raio: float, alto: float, pal: Dict
 static func _molha(raiz: Node, pos: Vector3, raio: float, vida: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
-	var meio := Vector2.ONE * (raio * 1.1 + (0.2 if not op.has("voltas") else 1.3))
+	var meio := Vector2.ONE * (raio + (1.1 if not op.has("voltas") else 2.3))  # até onde a beira treme: com menos, o quadro a corta reta
 	var m := _mat_agua("chao", raiz, pos, pal, op)
 	m.set_shader_parameter("meio", meio)
 	m.set_shader_parameter("raio", raio)
@@ -291,7 +291,7 @@ static func _molha_faixa(raiz: Node, de: Vector3, ate: Vector3, largo: float, vi
 	if not C.ok(raiz):
 		return null
 	var d := Vector2(ate.x - de.x, ate.z - de.z)
-	var meio := Vector2(d.length() * 0.5 + 0.4, largo * 1.15 + 0.2)
+	var meio := Vector2(d.length() * 0.5 + 1.3, largo + 1.1)
 	var pos := de.lerp(ate, 0.5)
 	var m := _mat_agua("chao", raiz, pos, pal, op)
 	m.set_shader_parameter("meio", meio)
