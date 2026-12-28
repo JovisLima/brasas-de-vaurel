@@ -1274,10 +1274,14 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 		if i % 2 == 0:
 			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.5, 7.5) * k, 0), -a - PI / 2.0, 3000).position += p
 		else:
-			Tripo.objeto(raiz, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), -a - PI / 2.0, 3100).position += p
-			# a bacia é a que o pilar segura na frente, virada para o meio (medida na malha)
-			var bacia := (Vector3(0.04, 0.549, 0.155) * 4.6 * k).rotated(Vector3.UP, -a - PI / 2.0)
-			Fx.fogo(raiz, p + bacia + Vector3(0, 0.07, 0), 0.75, false, 4.0, Color(1.0, 0.5, 0.15))
+			# pilar e fogo num nó só: cada filho da raiz pousa no relevo do lugar dele, e a chama saía da bacia na encosta
+			var pilar := Node3D.new()
+			raiz.add_child(pilar)
+			pilar.position = p
+			pilar.rotation.y = -a - PI / 2.0
+			Tripo.objeto(pilar, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), 0.0, 3100)
+			# a bacia fica na frente do pilar, virada para o meio (medida na malha)
+			Fx.fogo(pilar, Vector3(0.04, 0.549, 0.155) * 4.6 * k + Vector3(0, 0.07, 0), 0.75, false, 4.0, Color(1.0, 0.5, 0.15))
 	for i in 1 + n_tam / 2:
 		var a := rng.randf() * TAU
 		Tripo.objeto(raiz, "cz_pedra_correntes", Vector3(0, 2.8 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * (raio - 4.5)
