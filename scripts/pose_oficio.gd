@@ -385,12 +385,12 @@ func _balanco(sk: Skeleton3D) -> Vector3:
 	return (_pos(sk, "RightArm") + _pos(sk, "LeftArm") - _rp["RightArm"] - _rp["LeftArm"]) * 0.5
 
 
-## A mão se fecha num cabo que passa por `ponto` e vai para `eixo` (do mindinho para o polegar), com os dedos para o lado em
-## que o braço vai. Devolve o cabo como ficou na mão: a origem é o meio dela e +Y a direção dele.
-func _segurar(sk: Skeleton3D, l: String, ponto: Vector3, eixo: Vector3, polo: Vector3) -> Transform3D:
+## A mão se fecha num cabo que passa por `ponto` e vai para `eixo` (do mindinho para o polegar), com os dedos para `dedos`
+## ou, sem ele, para o lado em que o braço vai. Devolve o cabo como ficou na mão: a origem é o meio dela e +Y a direção dele.
+func _segurar(sk: Skeleton3D, l: String, ponto: Vector3, eixo: Vector3, polo: Vector3, dedos := Vector3.ZERO) -> Transform3D:
 	var cabo: Transform3D = _mao[l]["cabo"]
 	eixo = eixo.normalized()
-	var fio := ponto - _pos(sk, l + "Arm")
+	var fio := dedos if dedos != Vector3.ZERO else ponto - _pos(sk, l + "Arm")
 	fio = (fio - eixo * fio.dot(eixo)).normalized()
 	return _levar_mao(sk, l, ponto, cabo.origin, Basis(fio, eixo, fio.cross(eixo)) * cabo.basis.inverse(), DOBRA_CABO, polo) * cabo
 

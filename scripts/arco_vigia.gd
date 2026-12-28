@@ -1,6 +1,6 @@
 ## O arco dos vigias: pegar a flecha, acender o pano, puxar a corda, mirar e soltar (fogos_vila.gd diz em quê).
-## A pose vai por cima das animações do modelo, como a dos ofícios (pose_oficio.gd); a madeira dobra e a corda
-## acompanha a mão. Andando com ele, o arco vai na mão esquerda. Só visual.
+## A pose vai por cima das animações do modelo, como a dos ofícios (pose_oficio.gd): a mão esquerda se fecha no punho do
+## arco e a direita na corda, a madeira dobra e a flecha passa por cima da mão. Só visual.
 extends "res://scripts/pose_oficio.gd"
 
 const Flecha = preload("res://scripts/flecha_fogo.gd")
@@ -10,10 +10,11 @@ const SOLTA := 1.1
 const CICLO := 1.6
 ## Atira de lado, com o ombro esquerdo para o alvo: quem manda no corpo (vigia.gd) o vira isto (rad) para a direita.
 const DE_LADO := 0.8
-## Medidas em alturas do corpo: da corda ao punho com o arco solto e puxado, e do pulso ao meio da mão fechada.
+## Medidas em alturas do corpo: da corda ao punho com o arco solto e puxado.
 const FOLGADA := 0.1
 const PUXADA := 0.31
-const PALMA := 0.05
+## Quanto (em palmos da mão dele) a flecha passa acima do meio da mão que segura o arco.
+const ACIMA := 0.45
 ## Pedaços de cada lâmina do arco e quanto cada um dobra (rad), solto e puxado.
 const GOMOS := 4
 const DOBRA := Vector2(0.075, 0.2)
@@ -42,6 +43,9 @@ static func dar(modelo: Node3D, dono: Node3D, alt: float, costas: float) -> Skel
 	m.altura = alt
 	m.influence = 0.0
 	sk.add_child(m)
+	m._modelo = modelo
+	m._fecha = MaoFechada.prender(sk)
+	sk.skeleton_updated.connect(m._levar_ferramenta)
 	m._montar_arco()
 	m._montar_aljava(modelo, costas)
 	return m
@@ -50,8 +54,7 @@ static func dar(modelo: Node3D, dono: Node3D, alt: float, costas: float) -> Skel
 ## Uma flechada; `quando_solta` recebe o lugar de onde a flecha sai.
 func atirar(para_cima: float, quando_solta: Callable) -> void:
 	mira = clampf(para_cima, -0.2, 1.15)
-	acao = "arco_tiro"
-	_feita = acao
+	fazer("arco_tiro")
 	t = 0.0
 	_soltou = false
 	_quando_solta = quando_solta
@@ -70,9 +73,7 @@ func atirando() -> bool:
 
 
 func passar(delta: float) -> void:
-	t += delta
-	influence = move_toward(influence, 1.0 if acao != "" else 0.0, delta * 4.0)
-	active = influence > 0.001
+	super(delta)
 	_arco.visible = influence > 0.3
 	_aljava.visible = _arco.visible
 	if acao != "arco_tiro":
@@ -90,8 +91,7 @@ func passar(delta: float) -> void:
 		_quando_solta = Callable()
 		_guardar_flecha()
 	if t >= CICLO:
-		acao = "arco_leva"
-		_feita = acao
+		fazer("arco_leva")
 
 
 ## De onde a flecha sai (a ponta dela, no mundo).
@@ -108,7 +108,7 @@ func _guardar_flecha() -> void:
 # ---------------------------------------------------------------- pose
 
 func _rumo(sobe: float = 1.0) -> Vector3:
-	var e := lerpf(-0.35, mira, sobe)
+	var e := lerpf(-0.12, mira, sobe)
 	return Vector3(-sin(DE_LADO) * _lado * cos(e), sin(e), -cos(DE_LADO) * cos(e))
 
 
@@ -118,67 +118,69 @@ func _alvo(x: float, y: float, frente: float) -> Vector3:
 
 
 func _sobe() -> float:
-	return smoothstep(0.38, 0.8, t) - 0.75 * smoothstep(SOLTA + 0.16, CICLO, t)
+	return smoothstep(0.38, 0.8, t) - smoothstep(SOLTA + 0.16, CICLO, t) if _feita == "arco_tiro" else 0.0
 
 
 func _puxa() -> float:
-	return smoothstep(0.5, 0.92, t) if t < SOLTA else 0.0
+	return smoothstep(0.5, 0.92, t) if _feita == "arco_tiro" and t < SOLTA else 0.0
 
 
+## Onde a flecha cruza o arco. Puxada, a corda para ao lado do rosto, sem a mão entrar nele.
 func _punho(sobe: float) -> Vector3:
-	return _v(-0.09, 0.56, 0.25).lerp(_alvo(0.055, 0.8, 0.05) + _rumo() * PUXADA * altura, sobe)
+	return _v(-0.11, 0.57, 0.28).lerp(_alvo(0.1, 0.78, 0.12) + _rumo() * PUXADA * altura, sobe)
 
 
 func _pose() -> Dictionary:
 	if _feita != "arco_tiro":
-		# andando: o arco na mão esquerda, ao lado do corpo
-		return {"e": _v(-0.2, 0.5, 0.09)}
+		return {"dedos": [0.2, 1.0], "maos": _andar_com_ele}
 	var sobe := _sobe()
+	return {"giro": lerpf(0.0, -0.6, sobe), "incl": -0.15 * mira * sobe, "cabeca": -0.5 * maxf(mira, 0.0) * sobe, "rosto": lerpf(0.3, DE_LADO, smoothstep(0.1, 0.5, t)),
+		"quadril": _v(0.0, -0.012 * sobe, 0.0), "pes": [_v(0.09, 0.0, -0.05), _v(-0.09, 0.0, 0.07)], "dedos": [smoothstep(0.08, 0.26, t) - 0.75 * smoothstep(SOLTA, SOLTA + 0.05, t), 1.0], "maos": _puxar.bind(sobe)}
+
+
+## O arco na mão esquerda, quase em pé e com o pé dele para fora: deitado, ele atravessava a capa e as pernas.
+func _andar_com_ele(sk: Skeleton3D) -> void:
+	_segurar(sk, "Left", _v(-0.2, 0.56, 0.2) + _balanco(sk), Vector3(0.2 * _lado, 0.95, -0.2), Vector3(-_lado * 0.6, -0.8, 0.45))
+
+
+## A esquerda no punho do arco e a direita na corda, com os dedos para o alvo e o cotovelo atrás da flecha.
+func _puxar(sk: Skeleton3D, sobe: float) -> void:
 	var rumo := _rumo(sobe)
-	var punho := _punho(sobe)
-	var corda := punho - rumo * lerpf(FOLGADA, PUXADA, _puxa()) * altura
-	var mao := _v(0.15, 0.52, -0.1).lerp(corda, smoothstep(0.08, 0.26, t)) - rumo * PALMA * altura
+	var cima := (Vector3.UP - rumo * rumo.y).normalized().rotated(rumo, 0.2 * _lado)  # um pouco deitado para a direita
+	var acima := cima * ACIMA * float(_mao["Left"]["palmo"])
+	var punho := _segurar(sk, "Left", _punho(sobe) - acima, cima, Vector3(-_lado * 0.8, -0.6, 0.3)).origin + acima
+	var mao := _v(0.15, 0.52, -0.1).lerp(punho - rumo * lerpf(FOLGADA, PUXADA, _puxa()) * altura, smoothstep(0.08, 0.26, t))
 	if t > SOLTA:
 		# solta e a mão escorrega para trás
-		var solta := _punho(1.0) - _rumo() * (PUXADA + PALMA + 0.06 * smoothstep(SOLTA, SOLTA + 0.12, t)) * altura
+		var solta := punho - rumo * (PUXADA + 0.06 * smoothstep(SOLTA, SOLTA + 0.12, t)) * altura
 		mao = solta.lerp(_v(0.15, 0.55, 0.05), smoothstep(SOLTA + 0.2, CICLO, t))
-	return {"d": mao, "e": punho - rumo * PALMA * altura, "giro": lerpf(0.0, -0.6, sobe), "incl": -0.15 * mira * sobe, "cabeca": -0.5 * maxf(mira, 0.0) * sobe, "rosto": lerpf(0.3, DE_LADO, smoothstep(0.1, 0.5, t)),
-		"quadril": _v(0.0, -0.012 * sobe, 0.0), "pes": [_v(0.09, 0.0, -0.05), _v(-0.09, 0.0, 0.07)]}
+	_segurar(sk, "Right", mao, cima, Vector3(_lado * 0.6, -0.8, 0.45).lerp(Vector3(0, -0.15, 0) - rumo, sobe), rumo)
 
 
-func _process_modification() -> void:
-	# fora da tela ninguém vê a pose (0,12 ms por vigia a cada quadro); a flecha sai de ponta(), que não depende dela
-	if not Vista.ve(quem):
-		return
-	super()
-	if not _ok or _arco == null:
+## O arco fica onde a mão esquerda se fechou, e a corda puxada onde a direita chegou.
+func _levar_ferramenta() -> void:
+	if not _ok or not _arco.visible or not Vista.ve(quem):
 		return
 	var sk := get_skeleton()
-	var puxa := 0.0
-	if _feita == "arco_tiro":
-		# o arco vai na mão esquerda e a corda na direita, onde o braço de cada modelo as levou de verdade
-		var rumo := _rumo(_sobe())
-		var punho := _palma(sk, "Left")
-		puxa = _puxa()
-		if puxa > 0.0:
-			var fio := punho - _palma(sk, "Right")
-			rumo = rumo.slerp(fio.normalized(), puxa)
-			_puxada = fio.length()
-		var cima := (Vector3.UP - rumo * rumo.y).normalized().rotated(rumo, 0.2 * _lado)  # um pouco deitado para a direita
-		_arco.transform = Transform3D(Basis(cima.cross(-rumo), cima, -rumo), punho)
-	else:
-		var mao := _pos(sk, "LeftHand")
-		# quase em pé e com o pé do arco para fora: deitado, ele atravessava a capa e as pernas
-		var cima := Vector3(0.2 * _lado, 0.95, -0.2).normalized()
-		var tras := Vector3.RIGHT.cross(cima).normalized()
-		_arco.transform = Transform3D(Basis(cima.cross(tras), cima, tras), mao + Vector3(0, -0.05, 0))
-	_dobrar(puxa)
+	var esq := _cabo(sk, "Left")
+	var cima := esq.basis.y
+	var punho := esq.origin + cima * ACIMA * float(_mao["Left"]["palmo"])
+	var rumo := _rumo(_sobe())
+	rumo = (rumo - cima * rumo.dot(cima)).normalized()
+	# com a direita na corda, a flecha vai na linha entre as duas mãos; solta, o arco volta aos poucos ao da esquerda
+	var linha := smoothstep(0.5, 0.92, t) - smoothstep(SOLTA, SOLTA + 0.2, t) if _feita == "arco_tiro" else 0.0
+	if linha > 0.0:
+		var fio := punho - _cabo(sk, "Right").origin
+		rumo = rumo.slerp(fio.normalized(), linha)
+		_puxada = fio.length()
+		cima = (cima - rumo * cima.dot(rumo)).normalized()
+	_arco.transform = Transform3D(Basis(cima.cross(-rumo), cima, -rumo), punho)
+	_dobrar(_puxa())
 
 
-## O meio da mão fechada, no espaço do corpo.
-func _palma(sk: Skeleton3D, lado: String) -> Vector3:
-	var mao := _pos(sk, lado + "Hand")
-	return mao + (mao - _pos(sk, lado + "ForeArm")).normalized() * PALMA * altura
+## Por onde passa um cabo na mão fechada, como ela está agora.
+func _cabo(sk: Skeleton3D, l: String) -> Transform3D:
+	return Transform3D(_base(sk, l + "Hand"), _pos(sk, l + "Hand")) * (_mao[l]["cabo"] as Transform3D)
 
 
 # ---------------------------------------------------------------- arco e aljava
@@ -189,8 +191,9 @@ func _montar_arco() -> void:
 	quem.add_child(_arco)
 	_arco.visible = false
 	var mad := Color(0.36, 0.23, 0.14)
-	Util.mesh(_arco, Util.cyl(0.024, 0.024, 0.17, 8), Color(0.17, 0.11, 0.08), Vector3.ZERO)
-	for k in [-0.075, 0.075]:
+	# o couro do punho fica abaixo da flecha, onde a mão segura
+	Util.mesh(_arco, Util.cyl(0.024, 0.024, 0.21, 8), Color(0.17, 0.11, 0.08), Vector3(0, -0.055, 0))
+	for k in [-0.15, 0.04]:
 		Util.mesh(_arco, Util.cyl(0.027, 0.027, 0.018, 8), Color(0.45, 0.33, 0.17), Vector3(0, k, 0))
 	var g := altura * 0.4 / GOMOS
 	for s in [1.0, -1.0]:
