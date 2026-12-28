@@ -2,6 +2,7 @@
 // e a luz do elemento, como a pele dele (colosso_corpo.gdshaderinc). Onde quebrou (COLOR.r = 1), pedra nova. Só visual.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+stencil_mode write, compare_always, 1;  // dura pouco e é do golpe: a silhueta do jogador não sai por cima (silhueta.gdshader)
 
 uniform sampler2D textura : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D relevo : hint_normal, filter_linear_mipmap, repeat_enable;
