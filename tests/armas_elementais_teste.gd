@@ -65,8 +65,7 @@ func _reliquias() -> void:
 static func conferir(mundo, p, check: Callable) -> void:
 	var antes := {"arma": p.weapon_id, "pos": p.global_position, "escala": Engine.time_scale, "vida": p.health}
 	Engine.time_scale = 1.0
-	# longe das torres da vila, que ferem os alvos e estragariam a conta
-	var campo := Vector3(0, 0, 100)
+	var campo := _campo(mundo, p)
 	var chao := Vector3(campo.x, mundo.altura(campo) + 1.0, campo.z)
 	for id in ["montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela"]:
 		var linha: Dictionary = Combos.ARMAS.get(id, {})
@@ -268,6 +267,27 @@ static func conferir(mundo, p, check: Callable) -> void:
 	p.apply_loadout()
 	p.global_position = antes["pos"]
 	p.health = antes["vida"]
+
+
+## Um lugar plano e sem nada no caminho, longe das torres da vila, que ferem os alvos e estragariam a conta. O mapa é sorteado:
+## num ponto fixo, de vez em quando uma pedra ou uma ladeira segurava o Arrastão e o Passo do Eco.
+static func _campo(mundo, p) -> Vector3:
+	var melhor := Vector3(0, 0, 100)
+	var menor := INF
+	for r in [100.0, 90.0, 110.0, 80.0, 120.0]:
+		for k in 24:
+			var c := Vector3(sin(TAU * k / 24.0), 0, cos(TAU * k / 24.0)) * float(r)
+			var torto: float = mundo.relevo.desnivel(c, 10.0)
+			if torto >= menor or mundo.em_lago(c, 12.0):
+				continue
+			var de := Transform3D(Basis.IDENTITY, Vector3(c.x, mundo.altura(c) + 0.6, c.z))
+			if [Vector3(0, 0, -10), Vector3(6.5, 0, 0), Vector3(-6.5, 0, 0)].any(func(v): return p.test_move(de, v)):
+				continue
+			melhor = c
+			menor = torto
+			if menor < 0.5:
+				return melhor
+	return melhor
 
 
 static func _arma(mundo, p, id: String, onde: Vector3) -> void:
