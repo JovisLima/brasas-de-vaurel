@@ -200,11 +200,12 @@ const CLAREAR_AMIGO := 0.25
 
 ## Limite de triângulos dos bichos que vêm aos montes: na câmera do jogo ficam iguais à malha cheia (fotos lado a lado em
 ## tests/malhas_leves.tscn) e pesam metade ou menos na tela e na sombra. Fora da lista, malha cheia: colossos, chefes, o
-## Capitão, a Ruína Andante e o javali (a versão leve dele abre buracos).
+## Capitão e a Ruína Andante. Se a versão leve de um bicho abre buracos, a malha dele está descosturada: soldar com
+## tools/soldar_costuras_glb.py antes de pôr o limite.
 const TRIS := {
 	"ini_rastejante": 6500, "ini_vulto": 6500, "ini_asa": 6500, "ini_bruto": 7100, "ini_bruto_negro": 6500,
 	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 4950, "ini_lodinho": 6500,
-	"fau_carneiro": 5400, "fau_potro": 8200, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14200,
+	"fau_carneiro": 5800, "fau_potro": 8400, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14700, "fau_javali": 19000,
 	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 	"bic_brasalisco": 24000,
 }
