@@ -9,6 +9,7 @@ const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
 const Adornos = preload("res://scripts/adornos.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -218,22 +219,29 @@ static func faiscas(parent: Node3D, pos: Vector3, cor: Color, raio: float = 0.25
 	p.gravity = Vector3(0, 0.4, 0)
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.025
-	mesh.height = 0.05
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.emission_enabled = true
-	m.emission = cor
-	m.emission_energy_multiplier = 4.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = m
+	p.scale_amount_curve = _acende_e_some()
+	p.lifetime_randomness = 0.35
+	# um ponto de luz macio de frente para a câmera: a bolinha lisa de antes virava um disco chapado de perto (no lobby)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * 0.2
+	mesh.material = Efeitos.material("brasa", Color(cor.r * 1.7, cor.g * 1.7, cor.b * 1.7), false, BaseMaterial3D.BILLBOARD_PARTICLES)
 	p.mesh = mesh
 	p.position = pos
 	parent.add_child(p)
 	return p
+
+
+static var _brota: Curve
+
+
+static func _acende_e_some() -> Curve:
+	if _brota == null:
+		_brota = Curve.new()
+		_brota.add_point(Vector2(0.0, 0.0))
+		_brota.add_point(Vector2(0.18, 1.0))
+		_brota.add_point(Vector2(0.55, 0.8))
+		_brota.add_point(Vector2(1.0, 0.0))
+	return _brota
 
 
 static func _luz(parent: Node3D, cor: Color, pos: Vector3, alcance: float = 2.2, energia: float = 0.9) -> void:

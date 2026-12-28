@@ -10,6 +10,8 @@
 extends MeshInstance3D
 
 const Util = preload("res://scripts/util.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
+const Relevo = preload("res://scripts/relevo.gd")
 const SHADER = preload("res://scripts/mira_chao.gdshader")
 const CELULA := 0.9
 const MAX_ANEIS := 12
@@ -147,9 +149,9 @@ static func _plano(v: Vector3, lado: Vector3, dir: Vector3) -> Vector2:
 	return Vector2(v.dot(lado), v.dot(dir))
 
 
-## Grade que acompanha o relevo; em cima de ponte, construção ou na Fenda fica plana na altura dos pés.
+## Grade que acompanha o relevo, o mar e a ponte do colosso; em cima de construção ou na Fenda fica plana na altura dos pés.
 static func _malha(main, de: Vector3, dir: Vector3, lado: Vector3, area: Rect2) -> ArrayMesh:
-	var segue: bool = main != null and absf(de.y - main.altura(de)) < 1.2
+	var segue: bool = main != null and absf(de.y - Efeitos.altura_chao(main, de)) < 1.2
 	var nx := clampi(ceili(area.size.x / CELULA), 1, 40) if segue else 1
 	var nz := clampi(ceili(area.size.y / CELULA), 1, 40) if segue else 1
 	var pontos := PackedVector3Array()
@@ -161,7 +163,7 @@ static func _malha(main, de: Vector3, dir: Vector3, lado: Vector3, area: Rect2) 
 			var z := area.position.y + area.size.y * j / nz
 			var y := 0.14
 			if segue:
-				y += main.altura(de + lado * x + dir * z) - de.y
+				y += maxf(Efeitos.altura_chao(main, de + lado * x + dir * z), Relevo.MAR_NIVEL) - de.y
 			pontos.append(Vector3(x, y, z))
 			normais.append(Vector3.UP)
 			if i < nx and j < nz:

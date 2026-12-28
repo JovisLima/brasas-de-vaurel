@@ -5,6 +5,7 @@ extends Node
 
 const Armas = preload("res://scripts/armas_elementais.gd")
 const Combos = preload("res://scripts/combos.gd")
+const Tiro = preload("res://scripts/tiro.gd")
 const VIDA := 1e7
 
 var main
@@ -248,6 +249,19 @@ static func conferir(mundo, p, check: Callable) -> void:
 	todo = (VIDA - alvo.health) / _dano(p)
 	check.call(todo > 3.8 and todo < 5.6, "Chuva de Vigília: cai em quem está na mira, ×%.1f ao todo" % todo)
 	await _limpa(mundo, [alvo])
+	var vale := Vale.new()
+	var t = Tiro.new()
+	t.main = vale
+	t.dir = Vector3(0, 0, -1)
+	t.alcance = 14.0
+	t._medir_chao()
+	var reto: bool = range(15).all(func(d): return is_zero_approx(t._chao_do_voo(d)))
+	vale.ladeira = true
+	t._piso.clear()
+	t._medir_chao()
+	check.call(reto and absf(t._chao_do_voo(10.0) + 5.0) < 0.01, "Arco: a flecha passa por cima do desfiladeiro e acompanha a ladeira")
+	t.free()
+	vale.free()
 
 	Engine.time_scale = float(antes["escala"])
 	p.weapon_id = antes["arma"]
@@ -286,6 +300,16 @@ static func _parede(mundo, onde: Vector3) -> StaticBody3D:
 	mundo.add_child(corpo)
 	corpo.global_position = onde
 	return corpo
+
+
+## Terreno de mentira para o voo da flecha: um desfiladeiro de 12 m de fundo atravessado no caminho ou uma ladeira que desce.
+class Vale extends Node:
+	var ladeira := false
+
+	func altura(q: Vector3) -> float:
+		if ladeira:
+			return q.z * 0.5
+		return -12.0 if q.z < -3.0 and q.z > -9.0 else 0.0
 
 
 static func _bate(p) -> void:

@@ -1,7 +1,7 @@
 // Silhueta da capa quando árvore, rocha ou telhado tampa o jogador: a mesma conta de silhueta.gdshader, andando com o pano.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-stencil_mode read, compare_not_equal, 1;  // 1 = mascote na frente (inimigo_tripo.shader_amigo): ele não conta como tampa
+stencil_mode read, compare_not_equal, 1;  // 1 = não conta como tampa: o próprio corpo (silhueta_marca), os mascotes (inimigo_tripo.shader_amigo) e as pedras do golpe (vfx/laje e outras)
 
 #include "res://scripts/capa_pano.gdshaderinc"
 

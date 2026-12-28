@@ -135,6 +135,13 @@ static func altura_chao(terreno: Node, p: Vector3) -> float:
 	return h if ponte == null else maxf(h, ponte.altura_em(p))
 
 
+## O mesmo sem mergulhar: no mar e nos lagos, a superfície da água.
+static func superficie(terreno: Node, p: Vector3) -> float:
+	p.y = altura_chao(terreno, p)
+	var natureza = terreno.get("natureza")
+	return p.y if natureza == null else maxf(p.y, natureza.nivel_da_agua(p))
+
+
 ## Grade quadrada de lado 2·raio que segue o chão. Devolve [malha, altura da base]; a malha fica em
 ## coordenadas relativas a (pos.x, base, pos.z). Fora do relevo (ou em cima de construção) fica plana.
 static func malha_chao(raiz: Node, pos: Vector3, raio: float) -> Array:
