@@ -56,6 +56,7 @@ PES = {
     "kit_besouro_gelo": {"d": [(0.29, -0.29), (0.37, 0.0), (0.28, 0.3)], "e": [(-0.27, -0.3), (-0.37, 0.0), (-0.28, 0.28)]},
     "kit_besouro_brasa": {"d": [(0.3, -0.27), (0.38, 0.0), (0.3, 0.33)], "e": [(-0.3, -0.27), (-0.38, 0.0), (-0.3, 0.33)]},
     "kit_besouro_musgo": {"d": [(0.31, -0.33), (0.38, -0.03), (0.28, 0.4)], "e": [(-0.33, -0.23), (-0.36, -0.02), (-0.34, 0.38)]},
+    # a malha só tem duas patas do lado esquerdo: a do meio não existe
     "kit_casco_coral": {"d": [(0.3, -0.32), (0.4, -0.02), (0.22, 0.38)], "e": [(-0.33, -0.3), (-0.32, 0.0), (-0.34, 0.33)]},
     "kit_caranguejo": {"d": [(0.49, 0.02), (0.44, 0.2), (0.25, 0.37)], "e": [(-0.46, 0.0), (-0.48, 0.22), (-0.36, 0.38)]},
     # quadril e joelho medidos na malha: as três de cada lado saem juntas da frente da barriga
@@ -91,9 +92,9 @@ def rig_kit_patas(nome):
                 topo = Vector((p.x * 0.5, p.y * 0.72, z * 0.72))
                 joelho = topo.lerp(p, 0.55)
                 joelho.z = max(joelho.z, topo.z * 0.8)
-                ossos += cadeia(f"pata{i + 1}_{lado}", [topo, joelho, p], "corpo")
                 if juntas:
                     topo, joelho = map(Vector, juntas)
+                ossos += cadeia(f"pata{i + 1}_{lado}", [topo, joelho, p], "corpo")
         if nome in GARRAS:
             for lado, pts in GARRAS[nome].items():
                 ossos += cadeia(f"pinca_{lado}", [Vector(p) for p in pts], "corpo")
