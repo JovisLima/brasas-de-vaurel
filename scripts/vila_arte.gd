@@ -15,6 +15,7 @@ const PocoVila = preload("res://scripts/poco_vila.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const Casas = preload("res://scripts/casas.gd")
+const Muralha = preload("res://scripts/muralha.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
 const TRIS_CASA := 7000
 const TRIS_BANCA := 4000
@@ -27,6 +28,8 @@ const PORTAO_PRINCIPAL := 0
 ## Estrada calçada do portão principal: até onde vai, a partir do centro.
 const ESTRADA_FIM := 56.0
 const ESTRADA_LARGURA := 4.8
+## Vão livre (m) entre a torre do portão e a ponta de cada muro baixo da estrada: passa-se por ele para o gramado de fora.
+const VAO_DO_PORTAO := 2.2
 ## Arco de ruína (ruined_stone_arch) da ponte principal: largura e altura (m). O vão livre é 30% da
 ## largura no pé (os pilares do modelo são grossos): passagem de ~2,3 m, os pés por cima do muro.
 ## Antes 10 × 6 m: grande demais perto do personagem (1,8 m); agora ~2,4 vezes a altura dele.
@@ -523,7 +526,7 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 ## muro de pedra com entalhes e hera dos dois lados (trechos inteiros e quebrados), colunas caídas
 ## nas beiras e, na ponte principal, o arco de pedra cruzando a estrada no meio do caminho.
 ## Os penhascos modulares (lajes.gd) fecham o desfiladeiro debaixo da passarela.
-## Hierarquia: VilaArte/Ponte_<i>/{Muros, Arco, Colunas, Tochas, Colisao}.
+## Hierarquia: VilaArte/Ponte_<i>/{Muros, Arco, Colunas, Tochas, Colisao, Muretas, Grade}.
 func _estrada(dir: Vector3, indice: int) -> void:
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var ini: float = main.MURO_RAIO + 0.6
@@ -538,11 +541,12 @@ func _estrada(dir: Vector3, indice: int) -> void:
 	var muros := _grupo(ponte, "Muros")
 	var colunas := _grupo(ponte, "Colunas")
 	var tochas := _grupo(ponte, "Tochas")
-	var colisao := StaticBody3D.new()
-	colisao.name = "Colisao"
-	colisao.collision_layer = 64  # cenário: segura jogadores e Enfumados
-	colisao.collision_mask = 0
-	ponte.add_child(colisao)
+	var colisao := _corpo_solido(ponte, "Colisao")
+	# os muros baixos: andando contra eles o jogador sobe e passa para o outro lado (player._escalar)
+	var muretas := _corpo_solido(ponte, "Muretas")
+	muretas.set_meta("escalavel", true)
+	# para os Enfumados, que não sobem, o muro segue inteiro e alto até a ponta: ninguém cai da estrada no aperto da fila
+	var grade := _corpo_solido(ponte, "Grade", Muralha.CAMADA_PORTAO)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7741 + indice * 131
 	var principal := indice == PORTAO_PRINCIPAL
@@ -551,25 +555,32 @@ func _estrada(dir: Vector3, indice: int) -> void:
 	var arco_larg := ARCO_LARGURA * 0.35
 	# muro dos dois lados, em trechos de 3 a 4,5 m que se encostam; alguns baixos e quebrados
 	for s in [-1.0, 1.0]:
-		var k := ini + 2.2
+		var beira: Vector3 = lado * s * (meia + 0.32)
+		var k := ini + VAO_DO_PORTAO
+		_caixa_colisao(grade, dir * (k + fim) / 2.0 + beira, dir, Vector3(fim - k, 2.4, 0.7))
 		var n := 0
 		while k < fim - 0.6:
 			var comp := minf(rng.randf_range(3.0, 4.5), fim - k)
+			var de := k
 			var meio := k + comp / 2.0
 			k += comp - 0.15
 			n += 1
 			if absf(meio - arco_em) < arco_larg * 0.5 + 0.4:
-				continue  # o arco ocupa este pedaço
+				# aqui fica o arco: o muro vai até encostar nos pés dele
+				for par in [[de, arco_em - 0.5], [arco_em + 0.5, de + comp]]:
+					if par[1] - par[0] > 0.6:
+						_mureta(muros, muretas, dir * (par[0] + par[1]) / 2.0 + beira, dir * -s, Vector3(par[1] - par[0], 1.0, 0.72))
+				continue
 			var quebrado := rng.randf() < 0.35
 			var alt := rng.randf_range(0.55, 0.75) if quebrado else rng.randf_range(0.95, 1.25)
-			var base: Vector3 = dir * meio + lado * s * (meia + 0.32)
-			# a face trabalhada do muro (+Z do modelo) para a estrada
-			_ruina(muros, "lev_ruined_stone_wall", base, dir * -s, Vector3(comp + 0.25, alt, 0.72 * rng.randf_range(0.95, 1.1)))
+			var base: Vector3 = dir * meio + beira
+			_mureta(muros, muretas, base, dir * -s, Vector3(comp, alt, 0.72 * rng.randf_range(0.95, 1.1)))
 			# tocha em cima do muro, alternando os lados
 			if n % 3 == (1 if s > 0 else 2) and not quebrado:
 				var poste := Node3D.new()
 				tochas.add_child(poste)
 				poste.position = base + Vector3(0, alt - 0.05, 0)
+				_poste_solido(colisao, poste.position)
 				# braseiro de ferro do Tripo (est_braseiro) no lugar do pau e da tigela low poly (pedido de 10/12)
 				Tripo.objeto(poste, "est_braseiro", Vector3(0, 1.35, 0), rng.randf() * TAU)
 				Fx.fogo(poste, Vector3(0, 1.32, 0), 0.6)
@@ -582,8 +593,6 @@ func _estrada(dir: Vector3, indice: int) -> void:
 					l.position = Vector3(0, 1.8, 0)
 					poste.add_child(l)
 					Iluminacao.fogo(l)
-		# colisão contínua do lado: ninguém cai da ponte nem passa pelos vãos do muro quebrado
-		_caixa_colisao(colisao, dir * (ini + fim) / 2.0 + lado * s * (meia + 0.32), dir, Vector3(fim - ini, 1.6, 0.7))
 	if principal:
 		_arco(ponte, colisao, dir * arco_em, dir, lado)
 	# colunas caídas na beira de fora (mais na esquerda) e perto da quina do desfiladeiro
@@ -601,6 +610,64 @@ func _estrada(dir: Vector3, indice: int) -> void:
 		var frente := (-lado * float(pc[1])).rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
 		_ruina(colunas, "lev_broken_columns_cluster", p, Vector3.UP.cross(frente).normalized(), Vector3(e, e * 0.85, e * 0.83))
 		_caixa_colisao(colisao, p, dir, Vector3(e * 0.7, 2.6, e * 0.6))
+
+
+## Um trecho do muro baixo da estrada, com a base no meio de `base`: a face trabalhada do modelo (+Z) olha para a estrada,
+## e a colisão tem a altura da pedra que se vê, para quem sobe nele não ficar de pé no ar. Os trechos se encostam: ninguém
+## sai da estrada sem querer.
+func _mureta(muros: Node3D, corpo: StaticBody3D, base: Vector3, eixo_x: Vector3, tam: Vector3) -> void:
+	_ruina(muros, "lev_ruined_stone_wall", base, eixo_x, tam + Vector3(0.25, 0, 0))
+	_caixa_colisao(corpo, base, eixo_x, tam)
+
+
+## O braseiro em cima do muro: quem sobe ali escorrega para o lado dele, em vez de passar por dentro.
+func _poste_solido(corpo: StaticBody3D, pos: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var cil := CylinderShape3D.new()
+	cil.radius = 0.2
+	cil.height = 1.4
+	cs.shape = cil
+	cs.position = pos + Vector3(0, 0.7, 0)
+	corpo.add_child(cs)
+
+
+## Quem não escala (os Enfumados atrás de um jogador) dá a volta no muro baixo da estrada pelo vão do portão: o próximo ponto do
+## caminho de `de` até `para`, ou o próprio `para` se não há muro no meio.
+func pelo_vao(de: Vector3, para: Vector3) -> Vector3:
+	var ini: float = main.MURO_RAIO + 0.6 + VAO_DO_PORTAO  # onde o muro começa
+	var vao := ini - VAO_DO_PORTAO * 0.4  # o meio do vão, descontada a base da torre
+	var linha := ESTRADA_LARGURA / 2.0 + 0.32
+	for ar in main.AREAS:
+		var g := deg_to_rad(float(ar["angulo"]))
+		var dir := Vector3(cos(g), 0, sin(g))
+		var lado := Vector3(-dir.z, 0, dir.x)
+		var x := de.dot(dir)
+		if x < main.MURO_RAIO or x > ESTRADA_FIM + 1.0:
+			continue
+		var x2 := para.dot(dir)
+		for s in ([1.0, -1.0] if de.dot(lado) > 0.0 else [-1.0, 1.0]):
+			# distância até a linha do muro deste lado: positiva para fora da estrada
+			var eu: float = de.dot(lado) * s - linha
+			var la: float = para.dot(lado) * s - linha
+			var no_vao := x < ini + 0.1 and x2 > ini - 0.3 and absf(eu) < 1.0  # passando: não corta a quina do muro
+			if not no_vao:
+				if eu * la >= 0.0:
+					continue
+				var cruza := lerpf(x, x2, eu / (eu - la))
+				if cruza < ini - 0.5 or cruza > ESTRADA_FIM + 0.5:
+					continue
+			var passa := no_vao or absf(x - vao) < 0.45
+			return dir * vao + lado * s * (linha + (signf(la) * 1.3 if passa else signf(eu) * 1.1)) + Vector3(0, para.y, 0)
+	return para
+
+
+func _corpo_solido(pai: Node3D, nome: String, camada: int = 64) -> StaticBody3D:
+	var c := StaticBody3D.new()
+	c.name = nome
+	c.collision_layer = camada  # 64, cenário: segura jogadores e Enfumados
+	c.collision_mask = 0
+	pai.add_child(c)
+	return c
 
 
 ## Arco de pedra cruzando a estrada: os pés ficam em cima dos muros e só eles têm colisão (passagem

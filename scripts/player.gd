@@ -93,6 +93,8 @@ const EMPACOU_CANTO := 0.25
 ## De quanto para fora e para o lado (m) procura a face livre da parede, do mais perto ao mais longe.
 const ESCALA_FORA := [0.12, 0.35, 0.7, 1.1, 1.6, 2.2, 3.0, 4.0, 5.5]
 const ESCALA_LADOS := [0.0, 1.0, -1.0, 2.0, -2.0]
+## No pé da parede, quanto acima do chão (m) procura lugar para o corpo.
+const ESCALA_PE := [0.15, 0.3, 0.45]
 ## Quanto a parede pode virar em relação a para onde o jogador empurra.
 const ESCALA_ABRE := deg_to_rad(50.0)
 ## Terreno que sobe menos que isto (m) logo à frente é só um degrau: passa por cima com este impulso (m/s).
@@ -425,7 +427,9 @@ func _escalar(dir: Vector3, delta: float) -> bool:
 		face = {"p": global_position + passo, "n": _escala_n}  # só uma saliência: continua sem parar em cima dela
 	if face["n"] == Vector3.ZERO or (face["n"] as Vector3).y > cos(floor_max_angle) + 0.06:
 		# acabou a parede: dali dá para andar
-		if passo.y > 0.0 or face["n"] != Vector3.ZERO:
+		if not antes:
+			_no_degrau = true  # mal passa do pé (meio-fio, laje baixa): um passo mais alto, sem escalar
+		elif passo.y > 0.0 or face["n"] != Vector3.ZERO:
 			_saiu_por = "topo"
 			velocity = -nh * SPEED * 0.5 + Vector3.UP * 0.5
 		return false
@@ -507,14 +511,28 @@ func _face(p: Vector3, nh: Vector3) -> Dictionary:
 	q.collision_mask = collision_mask & ~32  # os Enfumados não atrapalham
 	q.exclude = [get_rid()]
 	var lado := nh.cross(Vector3.UP)
+	var no_pe: bool = p.y < main.altura(p) + 0.5
 	for s in ESCALA_LADOS:
 		for fora in ESCALA_FORA:
 			var de: Vector3 = p + nh * fora + lado * s
 			if (fora > 0.6 or s != 0.0) and (main.relevo.no_mar(de) or de.y < main.altura(de)):
 				continue
+			if fora > 0.6 and _terra_no_meio(p, de):
+				break  # o chão sobe atrás dele (o fundo de uma vala): por ali só atravessando a terra
 			q.transform = Transform3D(Basis.IDENTITY, de + Vector3(0, 0.87, 0))
 			if not esp.intersect_shape(q, 1).is_empty():
-				continue
+				if not no_pe or s != 0.0 or fora > 0.6:
+					continue
+				# no pé da parede quem não deixa caber é o chão em volta: um pouco mais alto cabe
+				var sobe := 0.0
+				for alto in ESCALA_PE:
+					q.transform.origin.y = de.y + 0.87 + alto
+					if esp.intersect_shape(q, 1).is_empty():
+						sobe = alto
+						break
+				if sobe == 0.0:
+					continue
+				de.y += sobe
 			var vai: Vector3 = -nh * (fora + 0.6)
 			q.motion = vai
 			var f := esp.cast_motion(q)
@@ -534,6 +552,16 @@ func _face(p: Vector3, nh: Vector3) -> Dictionary:
 				n = _escala_n
 			return {"p": de + vai * f[0], "n": n}
 	return {}
+
+
+## Há terra acima dos pés no caminho reto de `a` até `b`?
+func _terra_no_meio(a: Vector3, b: Vector3) -> bool:
+	var n := ceili(a.distance_to(b) / 0.5)
+	for k in range(1, n):
+		var q := a.lerp(b, float(k) / n)
+		if q.y < main.altura(q) - 0.1:
+			return true
+	return false
 
 
 ## Um tantinho menor que a do corpo, para não prender na própria parede.
@@ -572,6 +600,7 @@ func _ready() -> void:
 	if remoto:
 		collision_layer = 0
 	collision_mask = 1 | 16 | 32 | 64 | 256  # chão, construções, corrimão, Enfumados, cenário e pedras (pedras.gd)
+	wall_min_slide_angle = deg_to_rad(4.0)  # de frente para um tronco, poste ou braseiro escorrega para o lado (de fábrica, 15°: parava)
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
 	shape.height = 1.7
