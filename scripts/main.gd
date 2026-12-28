@@ -1716,20 +1716,9 @@ const ROCHAS_POCO := {
 
 func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	var y := altura(centro)
-	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
-	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
-	# agora é uma mancha escura fosca que se desfaz no chão)
-	Util.moldar(Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y, 0)), relevo.altura_malha)
-	for i in 3:
-		var veu := MeshInstance3D.new()
-		var q := PlaneMesh.new()
-		q.size = Vector2.ONE * (11.0 - i * 2.6)
-		veu.mesh = q
-		veu.material_override = _mat_veu_poco()
-		veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
-		veu.rotation.y = i * 0.9
-		_no_relevo.add_child(veu)
+	for m in EnemyScript.Inimigos.poco(_no_relevo, centro + Vector3(0, y, 0)):
+		if not m in _nevoas_pintadas:
+			_nevoas_pintadas.append(m)
 	# cada bioma cerca o poço com a rocha dele (antes eram as mesmas colunas listradas nos quatro)
 	var pecas: Array = ROCHAS_POCO.get(bioma, [[ROCHA, 1.0, 1.0]])
 	var rochas := {}
@@ -1748,31 +1737,6 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 		rochas[peca[0]][0].append(t)
 	for m in rochas:
 		Modelos.multi(_no_relevo, m, rochas[m][0], rochas[m][1], int(TRIPO_TRIS.get(m, 900)))
-
-
-var _veu_poco: StandardMaterial3D
-
-
-func _mat_veu_poco() -> StandardMaterial3D:
-	if _veu_poco != null:
-		return _veu_poco
-	var tex := GradientTexture2D.new()
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	var g := Gradient.new()
-	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
-	g.set_color(0, Color(0.56, 0.56, 0.64, 0.24))
-	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
-	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.13))
-	tex.gradient = g
-	_veu_poco = StandardMaterial3D.new()
-	_veu_poco.albedo_texture = tex
-	# com luz: de noite escurece junto com o resto, em vez de brilhar
-	_veu_poco.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-	_veu_poco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_veu_poco.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	return _veu_poco
 
 
 ## Tudo que já nasce na altura certa do relevo fica aqui (o assentamento não mexe).

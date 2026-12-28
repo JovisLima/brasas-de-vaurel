@@ -3,7 +3,7 @@
 ##   xvfb-run -a godot --path . --rendering-method forward_plus --rendering-driver vulkan --fixed-fps 30 \
 ##     --resolution 1280x720 res://tests/vfx_no_mapa.tscn -- <pasta> [dia|noite|chuva|nevasca|chuva_cinzas|limpo] <cena>[,<cena>...] ...
 ## Cenas: vila, torre, muralha, sino, oficina, coleta, bau, bichos, caido, marca, acampamento, vulcao, resgate, caravana,
-## missao, travessia, montaria, incendio, armadilha. Hora e tempo valem para as cenas escritas depois. O mapa leva um
+## missao, travessia, montaria, incendio, armadilha, poco. Hora e tempo valem para as cenas escritas depois. O mapa leva um
 ## minuto para carregar, então vale pedir várias de uma vez. Não grava nada na conta do jogador.
 extends "res://tests/fotos_chuva_vila.gd"
 
@@ -267,6 +267,12 @@ func _c_marca() -> void:
 	var onde := _no_chao(CAMPO)
 	await _serie("marca_aqui", onde, func(): main.comunicacao.aplicar("ping", 1, [onde, "aqui"]), [0.3, 1.5], 0.9)
 	await _serie("marca_perigo", onde + Vector3(6, 0, 0), func(): main.comunicacao.aplicar("ping", 1, [onde + Vector3(6, 0, 0), "perigo"]), [0.3, 1.5], 0.9)
+
+
+func _c_poco() -> void:
+	for r in main.regioes:
+		if r.has("ninho"):
+			await _serie("poco_" + String(r["bioma"]), _no_chao(r["centro"]), func(): pass, [0.5], 1.15, Vector3(7, 0, 7))
 
 
 func _c_acampamento() -> void:

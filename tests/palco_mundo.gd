@@ -20,15 +20,15 @@ extends "res://tests/palco_golpes.gd"
 const JEITO := {"coleta": [3, 5.2, 1.0], "festa": [1, 0.0, 0.62], "fogo": [2, 8.0, 0.95], "obra": [2, 7.0, 0.95]}
 const LARGOS := {"vila": [1, 0.0, 1.0], "vulcao": [1, 0.0, 7.0], "lava": [1, 0.0, 1.0], "muralha_volta": [1, 0.0, 1.3], "ergue_portaria": [1, 0.0, 1.2],
 	"melhora_portaria": [1, 0.0, 1.2], "portaria": [1, 0.0, 1.0], "badalada": [1, 0.0, 1.3], "badalada_fraca": [1, 0.0, 1.3], "pulso": [1, 0.0, 1.3],
-	"colosso": [1, 0.0, 1.0], "estrela": [1, 0.0, 0.8], "estrela_bate": [1, 0.0, 0.8], "baleia": [1, 0.0, 1.4], "smoke_colosso": [1, 0.0, 0.9]}
+	"colosso": [1, 0.0, 1.0], "poco": [1, 0.0, 1.0], "estrela": [1, 0.0, 0.8], "estrela_bate": [1, 0.0, 0.8], "baleia": [1, 0.0, 1.4], "smoke_colosso": [1, 0.0, 0.9]}
 ## Estes acontecem no próprio personagem; os outros da mesma caixa, ao lado dele.
 const NO_CORPO := ["nivel", "aprende", "treino", "entra", "cura", "caiu", "levanta", "rola", "tombo"]
 const SECO := ["balde", "apaga", "vapor", "banquete"]  # os efeitos da água que não precisam do lago
 ## Ficam ligados de propósito: quem os criou é que os apaga.
 const FICAM := ["vila", "flecha", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_cor", "incendio", "chamine", "vapor", "vagalumes",
 	"pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "corpo_enfumado", "corpo_vulto", "corpo_chefe", "pega", "apagando", "bau", "nasce", "nasce_gelo",
-	"nasce_chefe", "prepara", "garra", "punho", "tonto", "arma_rara", "borda", "borda_leve", "rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra", "chamine_ruina"]
-const GRANDES := ["colosso", "smoke_colosso", "desperta", "pira", "nivel", "badalada", "pulso", "bencao", "estrela", "estrela_bate", "ergue_portaria", "melhora_portaria", "portaria",
+	"nasce_chefe", "prepara", "garra", "punho", "tonto", "arma_rara", "borda", "borda_leve", "rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra", "chamine_ruina", "poco"]
+const GRANDES := ["colosso", "poco", "smoke_colosso", "desperta", "pira", "nivel", "badalada", "pulso", "bencao", "estrela", "estrela_bate", "ergue_portaria", "melhora_portaria", "portaria",
 	"muralha_volta", "baleia", "vila", "vulcao", "lava", "reforja"]
 
 

@@ -10,7 +10,7 @@
 ##   tiro_torre, torre_apaga, flecha_sai, flecha_bate, golpe_amigo    quem defende a vila
 ##   espinhos_sobem, laco_aperta                                      as armadilhas
 ##   marca_queda, bate_queda                                          a estrela da Chuva de Brasas
-##   colosso_chega     o colosso sobe da névoa; nevoa_do_corpo, brasas_de_chefe: o que eles soltam o tempo todo
+##   poco              a boca de névoa no meio do ninho; colosso_chega: o colosso sobe dela; nevoa_do_corpo, brasas_de_chefe: o que eles soltam o tempo todo
 ## Cada monstro tem a cor dele (`paleta`): a do elemento da terra dele, ou brasa com fumaça roxa nos Enfumados da noite.
 ## Numa noite de 60: nada sai fora da câmera nem a mais de LONGE m (vfx_basico.gd), só LOTE por JANELA saem inteiros, e
 ## nenhum acende lâmpada de verdade.
@@ -728,6 +728,33 @@ static func bate_queda(raiz: Node, pos: Vector3, tipo: String, raio: float) -> v
 
 # ---------------------------------------------------------------- colosso
 
+## O poço no meio do ninho, que fica no mapa o tempo todo: a boca escura no chão e duas camadas de névoa que transbordam dela em
+## rolos lentos. `raio`: até onde a última ponta de névoa chega. Devolve os materiais, para quem cuida da cor da hora.
+static func poco(raiz: Node, centro: Vector3, raio: float = 7.6) -> Array:
+	var mats := []
+	for i in 2:
+		var k := "poco%d" % i
+		if not _cache.has(k):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/vfx/nevoa_poco.gdshader")
+			m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
+			m.set_shader_parameter("segue", 1.0)
+			m.set_shader_parameter("boca", 1.0 - i)
+			m.set_shader_parameter("alto", 0.1 + 0.75 * i)
+			m.set_shader_parameter("semente", 0.37 * i)
+			m.set_shader_parameter("voltas", 0.007 + 0.005 * i)
+			m.set_meta("alfa", 0.54 - 0.16 * i)
+			m.set_meta("claro", 0.3)  # de noite a névoa da hora é escura demais para se ver no chão
+			m.set_shader_parameter("cor", Color(0.88, 0.9, 0.93, float(m.get_meta("alfa"))))
+			_cache[k] = m
+		mats.append(_cache[k])
+		var r := raio * (1.0 - 0.3 * i)
+		var mi := M._peca(raiz, "Poco%d" % i, M._grade(Vector2.ONE * r), _cache[k], centro, 0.0)
+		mi.scale = Vector3(r, 1.0, r)
+		mi.extra_cull_margin = 2.0  # o desenho sobe com o relevo
+	return mats
+
+
 ## O colosso sobe do poço de névoa (ou volta dele): o mesmo redemoinho de quem nasce à noite, do tamanho dele e com a luz dele
 ## nos braços; a névoa de longe corre para dentro, o chão racha e ela estoura para fora.
 static func colosso_chega(raiz: Node, pos: Vector3, pal: Dictionary, raio: float = 6.5) -> void:
@@ -968,7 +995,7 @@ static func _rampa_nevoa(cor: Color, a: float) -> Gradient:
 
 const MOSTRA := ["nasce", "nasce_gelo", "nasce_chefe", "morre", "morre_fogo", "morre_gelo", "morre_lodo", "morre_pedra", "morre_agua", "morre_sombra", "animal",
 	"prepara", "garra", "punho", "acertou", "pancada", "cuspe_fogo", "cuspe_gelo", "cuspe_lodo", "pisca", "tonto", "torre", "torre_fria", "torre_apaga",
-	"flecha_sai", "flecha_bate", "amigo", "armadilha", "armadilha_mestre", "laco", "estrela", "estrela_bate", "colosso", "corpo_enfumado", "corpo_vulto", "corpo_chefe"]
+	"flecha_sai", "flecha_bate", "amigo", "armadilha", "armadilha_mestre", "laco", "estrela", "estrela_bate", "poco", "colosso", "corpo_enfumado", "corpo_vulto", "corpo_chefe"]
 
 
 static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
@@ -1024,6 +1051,8 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			C.depois(raiz, 1.8, func() -> void: bate_queda(raiz, pos, "estrela", 3.2))
 		"estrela_bate":
 			bate_queda(raiz, pos, "estrela", 3.2)
+		"poco":
+			poco(raiz, pos)
 		"colosso":
 			colosso_chega(raiz, pos, load("res://scripts/vfx_colossos.gd").paleta("eco"))
 		"corpo_enfumado", "corpo_vulto", "corpo_chefe":
