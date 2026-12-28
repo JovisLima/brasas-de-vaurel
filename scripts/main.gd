@@ -109,6 +109,7 @@ const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
 const CarregandoScript = preload("res://scripts/carregando.gd")
+const AqueceVfx = preload("res://scripts/vfx_mundo/aquece.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
@@ -902,7 +903,9 @@ func _ready() -> void:
 		Rede.chamar_todos(semente, ProgressaoScript.partida_id)
 	if not Game.partida.is_empty():
 		_enter_preparo()  # o sino toca quando a sala inteira estiver no mundo (ver _esperar_sala)
-	_carregou(0.96)
+	_carregou(0.96, "", 0.97)
+	if carregando != null:
+		AqueceVfx.tudo(carregando, player.global_position, _andou)
 	var movimento := MovimentoScript.new()
 	movimento.name = "MovimentoMenus"
 	add_child(movimento)
