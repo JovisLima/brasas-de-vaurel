@@ -169,6 +169,8 @@ func _process(delta: float) -> void:
 	# o primeiro trecho começa no próprio corpo: quem está colado também leva
 	var de := _de + dir * antes if antes > 0.0 else _de
 	var ate := _de + dir * _andou
+	if meu and main.fauna_viva != null:
+		main.fauna_viva.atingir(func(q: Vector3, r: float) -> bool: return Util.dist_linha(q, de, ate) < float(g.get("raio", 0.3)) + r, _de, true)
 	for t in _no_trecho(de, ate):
 		_ja.append(t)
 		global_position = _lugar(maxf(0.0, ((t.global_position as Vector3) - _de).dot(dir) - float(t.hit_radius)))
@@ -221,6 +223,8 @@ func _estourar(t) -> void:
 	var centro: Vector3 = (t.global_position if t != null and float(t.hit_radius) < 1.5 else global_position)
 	centro.y = Efeitos.superficie(main, centro) if not _piso.is_empty() else _chao0
 	VfxTiro.estouro(self, centro, r)
+	if meu and main.fauna_viva != null:
+		main.fauna_viva.atingir(func(q: Vector3, raio: float) -> bool: return Util.flat_dist(q, centro) - raio <= r, centro)
 	if t != null:
 		_ferir([t])
 	var volta: Array = _alvos().filter(func(e): return is_instance_valid(e) and e != t and e.is_inside_tree() and float(e.get("health") if "health" in e else 1.0) > 0.0 \

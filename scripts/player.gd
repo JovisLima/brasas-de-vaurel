@@ -727,6 +727,27 @@ func equipar(id: String) -> void:
 	apply_loadout()
 
 
+## Arma ganha sem escolher (a do chefe): entra no cinto, para não trocar a da mão no meio da luta. Só vai para a mão de
+## quem está sem arma ou tem no cinto uma tão boa quanto ela.
+func receber_arma(id: String) -> void:
+	if not cabe_arma(id):
+		return
+	if weapon_id == "maos" or (arma_b != "" and _forca_da_arma(arma_b) >= _forca_da_arma(id)):
+		equipar(id)
+		return
+	arma_b = id
+	arma_b_cd = 0.0
+	furia_b = 0
+	vestir_arma()
+
+
+## Há lugar para a arma, ou alguma das duas é mais fraca que ela?
+func cabe_arma(id: String) -> bool:
+	if id in [weapon_id, arma_b]:
+		return false
+	return weapon_id == "maos" or arma_b == "" or minf(_forca_da_arma(weapon_id), _forca_da_arma(arma_b)) < _forca_da_arma(id)
+
+
 static func _forca_da_arma(id: String) -> float:
 	var w: Dictionary = Game.WEAPONS[id]
 	return float(["comum", "raro", "lendario"].find(String(w.get("raridade", "comum")))) * 1000.0 + float(w["dano"])
@@ -2043,6 +2064,9 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 		Combate.rastro(self, facing, reach_max, Combate.cor_da_arma(w, forte), forte)
 	if forte and nome == "":
 		Util.ring(main, global_position, Color(1.0, 0.6, 0.25), reach_max)
+	# os bichos de enfeite são de cada computador: quem bateu acerta os seus
+	if not remoto and not tiro and main != null and main.fauna_viva != null:
+		main.fauna_viva.golpear(self, func(para: Vector3, raio: float) -> bool: return Combos.acerta(g, facing, para, raio, reach_max))
 	if Rede.cliente():
 		# o golpe é calculado pelo anfitrião; aqui só a animação, o som e a sensação do acerto
 		Rede.acao.rpc_id(1, "atacar", [facing, forte, nome])
