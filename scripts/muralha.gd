@@ -25,7 +25,7 @@ const CAMADA_PORTAO := 128
 ## Nível 1 paliçada sobre pedras, nível 2 pedra com passarela, nível 3 pedra com ameias e estandartes.
 const MURO_TAM := [Vector3(LARGURA + 0.2, 2.1, 0.9), Vector3(LARGURA + 0.2, 2.5, 1.0), Vector3(LARGURA + 0.2, 2.7, 1.0)]
 ## Portaria do Tripo (vil_portao.glb): duas torres com braseiro e um arco no meio.
-const PORTAO_TAM := Vector3(11.0, 5.575, 2.6)
+const PORTAO_TAM := Vector3(11.0, 5.594, 2.6)
 ## Leito de brasas dos dois braseiros da portaria (medido na malha vil_portao.glb: as torres não são simétricas).
 const BRASEIROS := [Vector3(-3.34, 5.51, 0.04), Vector3(2.97, 5.51, 0.0)]
 ## Meia largura e altura do arco da portaria, onde ficam as folhas.
