@@ -20,6 +20,7 @@ const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
+const Perigo = preload("res://scripts/perigo.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -214,6 +215,14 @@ const NOME_DO_BICHO := {"carneiro": "carneiro", "potro": "potro", "lhama": "lham
 	"lagosta": "lagosta", "lagarto_gola": "lagarto", "ieti": "ieti", "tigre_gelo": "tigre", "jacare_lodo": "jacaré"}
 
 var ember_drop := 1
+## Morador de uma terra (perigo.gd): o grau dela, quanto rende o XP, o material a mais e o elemento do golpe que ele usa.
+var grau := 0
+var xp_vezes := 1.0
+var tesouro := ""
+var golpe_terra := ""
+var _golpe_cd := 3.0
+## Veterano: o elemento da aura ("" = não é). Decidido antes de entrar na árvore; vai na foto do coop.
+var veterano := ""
 ## Brasa antes do corte da brasa dos comuns (main.BRASA_COMUNS): o orbe de XP segue o valor cheio.
 var xp_brasa := -1
 ## Animal selvagem: "" (monstro), "foge", "revida" ou "lobo" (caça em bando à noite).
@@ -331,7 +340,7 @@ func _ready() -> void:
 	attack_cd = randf_range(0.0, attack_interval)
 	_realcar.call_deferred()
 
-	var s: float = k["escala"]
+	var s: float = k["escala"] * (Perigo.VETERANO_TAM if veterano != "" else 1.0)
 	var shape := CapsuleShape3D.new()
 	shape.radius = (0.4 if is_colossus else 0.45) * s
 	shape.height = 1.6 * s
@@ -339,6 +348,8 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
+	if veterano != "":
+		Inimigos.veterano(self, veterano, s)
 	if kind == "enfumado":
 		# modelo do Tripo, sem esqueleto: flutua e golpeia por código (scripts/enfumado_visual.gd)
 		modelo = EnfumadoVisual.criar(visual, float(MODELOS[kind][2]) * s)
@@ -495,6 +506,8 @@ func _physics_process(delta: float) -> void:
 	if bote_left > 0.0:
 		_no_bote(delta)
 		return
+	if golpe_terra != "":
+		_tentar_golpe_da_terra(delta)
 
 	if windup_left > 0.0:
 		windup_left -= delta
@@ -613,6 +626,39 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < _chao() - 14.0 and not (main != null and main.masmorra.dentro(global_position)):
 		_remove()
+
+
+## Veteranos e grandes das terras distantes: de tempos em tempos plantam os pés e soltam o golpe da terra (golpes_terra.gd).
+func _tentar_golpe_da_terra(delta: float) -> void:
+	_golpe_cd -= delta
+	if _golpe_cd > 0.0 or windup_left > 0.0 or parado_left > 0.0 or not _alive(target) or not target.is_in_group("players"):
+		return
+	var planta: float = main.golpes_terra.usar(self, target)
+	if planta <= 0.0:
+		_golpe_cd = 0.4  # longe demais ou é a vez de outro
+		return
+	_golpe_cd = randf_range(main.golpes_terra.DESCANSO[0], main.golpes_terra.DESCANSO[1])
+	parado_left = maxf(parado_left, planta)
+	attack_cd = maxf(attack_cd, planta + 0.3)
+	acao_left = maxf(acao_left, planta)
+	gesto_da_terra(planta)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["gesto_terra", global_position, [get_instance_id(), planta]])
+
+
+## O corpo no golpe da terra, aqui e nos convidados (impactos.gd): quem sabe rugir ruge; os outros batem no chão.
+func gesto_da_terra(tempo: float) -> void:
+	Combate.brilho_preparo(body_mesh, tempo * 0.7, 0.35, Elementos.cor(golpe_terra if golpe_terra != "" else veterano))
+	var tw := create_tween()
+	tw.tween_interval(tempo)
+	tw.tween_callback(func() -> void:
+		if windup_left <= 0.0:
+			Combate.apagar_preparo(body_mesh))
+	if veterano == "" and modelo != null and modelo.has_method("especial") and modelo.especial("rugido", tempo, tempo * 0.85):
+		Fx.play_em(voz(), global_position + Vector3(0, 1.6, 0), 1.0, 0.05, 0.62)
+	else:
+		Modelos.tocar_monstro(modelo, "atacar")
+		rugir()
 
 
 ## Salto/investida em andamento: segue reto, fere uma vez cada jogador que encostar e para no obstáculo.
@@ -1609,6 +1655,8 @@ func _die() -> void:
 	if not is_colossus:  # o colosso tem a morte dele (vfx_golpes/<colosso>.gd, `morre`)
 		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0, 0.1, 0.8)
 	var no_chao: bool = main != null and main.drops != null and not Rede.cliente()
+	if no_chao and tesouro != "":
+		Perigo.premio(main, self)
 	var drop: Dictionary = KINDS[kind].get("drop", {})
 	if not drop.is_empty():
 		# animais: o material também fica no chão até alguém pegar (sem orbe extra)
@@ -1621,15 +1669,15 @@ func _die() -> void:
 			Fx.float_text(global_position + Vector3(0, 0.5, 0), "+%s" % Game.cost_str(drop), Color(1.0, 0.85, 0.6))
 	if ember_drop <= 0:
 		if no_chao and not drop.is_empty():
-			main.drops.largar("xp", 4, global_position)
+			main.drops.largar("xp", int(4 * xp_vezes), global_position)
 		elif no_chao and xp_brasa > 0:
-			main.drops.largar("xp", 4 + 2 * xp_brasa, global_position)
+			main.drops.largar("xp", int((4 + 2 * xp_brasa) * xp_vezes), global_position)
 		Inimigos.fim(self)
 		_remove()
 		return
 	if not is_colossus and no_chao:
 		# a brasa e o orbe de XP ficam no chão até alguém pegar (ver drops.gd)
-		main.drops.inimigo_caiu(global_position, ember_drop, 4 + 2 * (xp_brasa if xp_brasa > 0 else ember_drop))
+		main.drops.inimigo_caiu(global_position, ember_drop, int((4 + 2 * (xp_brasa if xp_brasa > 0 else ember_drop)) * xp_vezes))
 	else:
 		Game.add("brasa", ember_drop)
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))

@@ -56,6 +56,7 @@ const LUTA_MAX := 40.0
 const BAU_BOIANDO := {"madeira": Vector2i(5, 10), "sal": Vector2i(1, 4), "brasa": Vector2i(3, 7)}
 ## Nível em que o barqueiro para de avisar que a terra é perigosa. É só aviso: ele leva qualquer um.
 const NIVEL_DA_TERRA := {"bosque": 3, "charco": 5, "gelo": 7, "cinzas": 9}
+const NIVEL_POR_CAVEIRA := 2
 
 ## O cais (no espaço dele, -Z para a água): altura do tablado acima do mar e onde o meio do corpo pode ficar.
 const TABLADO := 0.78
@@ -654,6 +655,9 @@ func _falar(who, id: String) -> void:
 		return
 	var lado := int(c["lado"])
 	var texto := "\"Suba, suba. Levo você até %s num instante. Pode andar pelo convés, e o bicho vai junto.\"" % _destino(id, lado)
+	var caveiras: int = main.Perigo.caveiras_da_terra(main, id) if lado == 0 else 0
+	if caveiras > 0:
+		texto += "\nPerigo de lá hoje: %d de %d caveiras." % [caveiras, main.Perigo.CAVEIRAS_MAX]
 	var aviso := _aviso(who, id) if lado == 0 else ""
 	if aviso != "":
 		texto += "\n\"%s\"" % aviso
@@ -671,8 +675,9 @@ func _falar(who, id: String) -> void:
 ## O que o barqueiro diz a quem parece despreparado para a terra do outro lado ("" = nada).
 func _aviso(who, id: String) -> String:
 	var falta: PackedStringArray = []
-	if int(who.nivel) < int(NIVEL_DA_TERRA.get(id, 0)):
-		falta.append("Lá os bichos são mais fortes que você. Eu levo, mas fique perto do cais.")
+	# a terra endurece com os dias, e o nível que ele acha bastante sobe junto
+	if NIVEL_DA_TERRA.has(id) and int(who.nivel) < int(NIVEL_DA_TERRA[id]) + NIVEL_POR_CAVEIRA * main.Perigo.caveiras_a_mais(main.day):
+		falta.append("Lá os bichos são mais fortes que você. Se um deles tiver uma caveira em cima da cabeça, saia de onde o chão acender. Eu levo, mas fique perto do cais.")
 	var traje: String = {"gelo": "traje_geada", "cinzas": "traje_brasa"}.get(id, "")
 	if traje != "" and not who.trajes.has(traje):
 		falta.append("Sem o %s, %s mata devagar: não vá longe da praia." % ["Traje de Geada" if id == "gelo" else "Traje de Brasa", "o frio" if id == "gelo" else "o calor"])

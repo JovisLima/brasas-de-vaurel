@@ -471,9 +471,7 @@ func povoar_lobos() -> void:
 		for j in LOBOS:
 			var pos := p + Vector3(j * 1.6, 0, 0)
 			pos.y = main.altura(pos) + 0.3
-			var e = main._make_enemy("lobo", pos)
-			e.is_guard = true
-			e.home = pos
+			var e = main.novo_guarda("lobo", pos)
 			e.set_meta("origem", p)
 			main.guards.append({"area": "ronda", "tipo": "lobo", "no": e})
 		return

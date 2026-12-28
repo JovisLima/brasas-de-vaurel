@@ -1538,7 +1538,10 @@ func _run() -> void:
 	if not mas.bau_aberto:
 		var st_dbg = main._nearest_station(p)
 		print("  (baú fechado: estação=", st_dbg, " menu=", main.menu.is_open, " '", main.menu.title_label.text, "' estado=", main.state, "/", mas.estado, " pos=", p.global_position, ")")
-	check(mas.bau_aberto and Game.total("brasa") >= br0 + 10 and Game.total("cinza") == cz0 + 3, "baú raro dá material e cinza-viva")
+	# a Fenda abre numa terra sorteada, e o baú rende conforme o perigo dela (perigo.gd)
+	var pr_f: Dictionary = main.Perigo.achados(mas.RECOMPENSA, main.Perigo.grau(main.Perigo.bioma_em(main, mas.entrada_pos)))
+	check(mas.bau_aberto and int(pr_f["cinza"]) >= 3 and Game.total("brasa") >= br0 + int(pr_f["brasa"]) and Game.total("cinza") == cz0 + int(pr_f["cinza"]),
+		"baú raro dá material e cinza-viva (%d, esperadas %d)" % [Game.total("cinza") - cz0, int(pr_f["cinza"])])
 	check(get_tree().get_nodes_in_group("armas_caidas").size() == armas0 + 1, "baú raro solta uma arma rara ou lendária")
 	Game.unlocks = unl0
 	mas.resta = 0.01

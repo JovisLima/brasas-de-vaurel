@@ -202,6 +202,13 @@ func _run() -> void:
 	check(await ate(func(): return main.travessia.bordo_de(c) == "gelo", 40.0), "o anfitrião vê o convidado a bordo da barca")
 	check(await ate(func(): return main.travessia.ilhas["gelo"]["viaja"], 30.0), "a barca parte com o convidado")
 	check(await ate(func(): return main.travessia.bordo_de(c) == "" and main.relevo.ilha_de(c.global_position) != null, 60.0), "o convidado chega à Geleira de barca")
+	# um veterano da Geleira ao lado do convidado, que confere a aura e o gesto na tela dele
+	var vet = main._make_enemy("cuspidor_geada", c.global_position + Vector3(4, 0, 0), "gelo")
+	vet.set_physics_process(false)
+	await wait(1.5)
+	Rede.a_todos(&"efeito", ["gesto_terra", vet.global_position, [vet.get_instance_id(), 1.2]])
+	main.impactos.efeito("elemento", vet.global_position, ["lanca", 1.6, 0.9, 0.9])
+	get_tree().create_timer(12.0).timeout.connect(vet.queue_free)
 	if main.casas.ATIVO:
 		check(await ate(func(): return main.casas.casa_de(c.peer_id) != null and main.casas.casa_de(c.peer_id)["moveis"].size() == 1, 20.0), "convidado ergue a casa e põe um móvel")
 	# só agora, longe da hora de domar o Brasalisco (a Bia perto dele roubaria o E)

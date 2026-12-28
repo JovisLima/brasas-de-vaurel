@@ -195,11 +195,7 @@ func _acordar_guardas(id: String) -> void:
 		var a := TAU * k / guardas.size()
 		var pos: Vector3 = d["centro"] + Vector3(cos(a), 0, sin(a)) * 3.5
 		pos.y = 0.3
-		var e = main._make_enemy(guardas[k], pos)
-		e.is_guard = true  # guardam a ruína: não vão atrás da vila
-		e.home = pos
-		e.max_health *= 1.5
-		e.health = e.max_health
+		var e = main.novo_guarda(guardas[k], pos)  # guardam a ruína: não vão atrás da vila
 		Festa.surge(main, Vector3(pos.x, main.altura(pos), pos.z))
 		d["guardas"].append(e)
 
@@ -228,9 +224,10 @@ func abrir_relicario(id: String) -> void:
 	d["estado"] = "saqueada"
 	Game.unlocks["ruina:" + id] = true  # vai no salvamento: cada relicário é um por temporada
 	_aplicar_visual(id)
-	for k in RECOMPENSA:
-		Game.add(k, int(RECOMPENSA[k]))
-	var txt := "Relicário de %s: +%s." % [RUINAS[id]["nome"], Game.cost_str(RECOMPENSA)]
+	var premio: Dictionary = main.Perigo.achados(RECOMPENSA, main.Perigo.grau(main.Perigo.bioma_em(main, d["centro"])))
+	for k in premio:
+		Game.add(k, premio[k])
+	var txt := "Relicário de %s: +%s." % [RUINAS[id]["nome"], Game.cost_str(premio)]
 	var arma: String = main.masmorra._arma_rara()
 	if arma != "":
 		Game.unlocks["arma:" + arma] = true

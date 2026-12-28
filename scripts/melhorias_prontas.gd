@@ -55,12 +55,15 @@ static func _obras(l: Array, main) -> void:
 			grupos["torre"].append(no)
 		elif no.is_in_group("structures"):
 			# a Serraria e a Pedreira sobem juntas: um ícone só
-			if not feitas.has("produtoras"):
+			var pr: Dictionary = main.info_melhoria(no)["prox"]
+			# a lista das setas atrasa um pouco: a obra que acabou de chegar ao último nível ainda está nela
+			if not pr.is_empty() and not feitas.has("produtoras"):
 				feitas["produtoras"] = true
-				var pr: Dictionary = main.info_melhoria(no)["prox"]
 				_por(l, "produtoras", "Serraria e Pedreira", _vira(pr, pr["custo"]), "mapa/serraria", "{melhorar} perto de uma delas")
 		else:
 			var prox: Dictionary = main.info_melhoria(no)["prox"]
+			if prox.is_empty():
+				continue
 			if no == main.bell:
 				_por(l, "sino", "Sino-Brasa: nível %d" % (main.bell.level + 1), _vira(prox, prox["custo"]), "mapa/sino", "{melhorar} perto do Sino-Brasa")
 			elif no == main.nena:
@@ -78,6 +81,7 @@ static func _vigias(l: Array, main) -> void:
 
 ## Várias iguais num ícone só. Nos detalhes, uma linha por nível: "2 × Torre de pedra: 16 pedra, 8 madeira, 4 brasa".
 static func _grupo(l: Array, main, id: String, nome: String, nos: Array, icone: String, quando: String) -> void:
+	nos = nos.filter(func(n) -> bool: return not (main.info_melhoria(n)["prox"] as Dictionary).is_empty())
 	if nos.is_empty():
 		return
 	var conta := {}
