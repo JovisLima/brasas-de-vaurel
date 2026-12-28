@@ -81,10 +81,10 @@ void fragment() {
 		float cheio = max(1.0 - smoothstep(0.35, 0.8, t), smoothstep(vida - 0.5, vida, t));
 		float esp = smoothstep(0.76, 0.95, fio * 0.6 + rasto.b * 0.4 + 0.16 * h + 0.14 * smoothstep(1.0, 0.0, beira) - 0.05 * (1.0 - cheio)) * (1.0 - olho) * mix(0.6, 0.78, cheio);
 		vec4 a = agua(n, ver, clamp(h * 0.75, 0.0, 1.0) * (1.0 - olho * 0.8), esp);
-		a.a = mix(mix(0.46, 0.78, olho), 0.92, max(cheio, esp * 0.5)) * mar;
+		a = filtra(a.rgb, mix(mix(0.46, 0.78, olho), 0.92, max(cheio, esp * 0.5)) * mar);
 		// fora da água, só o chão molhado
 		c.a = 0.36 * smoothstep(-1.1, 0.2, beira);
-		c = vec4(mix(c.rgb * c.a, a.rgb, a.a), c.a + a.a - c.a * a.a);
+		c = vec4(c.rgb * c.a * (1.0 - a.a) + a.rgb, c.a + a.a - c.a * a.a);
 		c.rgb /= max(c.a, 0.001);
 	} else {
 		// o céu treme nas poças e, enquanto a água corre, há renda na beira
