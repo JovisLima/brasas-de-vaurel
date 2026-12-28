@@ -920,7 +920,7 @@ def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7, n
         amostrar_fluido(arm, "parado", 130, assenta(parado), True, firme, pes_parado, molas, esq, chao=chao)
         marcha(ma, "andar")
         marcha(mc, "correr")
-        amostrar_fluido(arm, "atacar", 36, assenta(atacar), False, firme, pes_ataque, molas, esq, chao={o: min(f, -0.01) for o, f in (chao or {}).items()})
+        amostrar_fluido(arm, "atacar", 36, assenta(atacar), False, firme, pes_ataque, molas, esq, chao={o: min(f, -0.01) for o, f in (chao or {}).items()}, rente=True)
         amostrar_fluido(arm, "dano", 16, assenta(dano), False, firme, None, molas, esq, chao=chao)
         amostrar_fluido(arm, "morrer", 54, assenta(morrer, lambda t: 1 - suave((t - 0.3) / 0.3)), False, None, None, molas, esq)
         guardar_velocidade(nome, ma, mc)
