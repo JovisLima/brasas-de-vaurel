@@ -117,7 +117,7 @@ const TIPOS := {
 	"escoria": {"clarear": 0.8, "arquivo": "fen_escoria", "marcha": Vector2(0.455, 1.043), "altura": 1.5, "alt_arq": 0.998, "modo": 0,
 		"braco_x0": 0.24, "braco_x1": 0.3, "braco_y": 0.25, "ombro": Vector2(0.26, 0.7),
 		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.35, "ritmo": 3.8, "olhos": 1, "forca_olhos": 3.0, "pesado": true},
-	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "marcha": Vector2(0.35, 0.824), "altura": 1.3, "alt_arq": 1.0, "modo": 1,
+	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "marcha": Vector2(0.35, 1.537), "altura": 1.3, "alt_arq": 1.0, "modo": 1,
 		"pata_y": 0.25, "casco": Vector2(0.2, 0.22), "passo": 0.9, "ritmo": 5.0, "olhos": 0, "forca_olhos": 0.6},
 	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
@@ -144,8 +144,8 @@ const TIPOS := {
 	"cervo_musgo": {"arquivo": "kit_cervo_musgo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
 	"besouro_musgo": {"arquivo": "kit_besouro_musgo", "altura": 1.1, "alt_arq": 0.587, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.414, 1.062)},
 	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
-	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
-	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
+	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.64, 1.42)},
+	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.61, 1.34)},
 	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "fumaca": Vector3(0.0, 0.86, -0.03), "marcha": Vector2(0.346, 0.0), "pesado": true},
 	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
 	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
@@ -166,7 +166,7 @@ const TIPOS := {
 	"marujo_sal": {"arquivo": "kit_marujo_sal", "altura": 1.95, "alt_arq": 0.955, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.545, 1.261)},
 	"ieti": {"arquivo": "kit_ieti", "altura": 1.8, "alt_arq": 0.891, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.458, 1.123), "pesado": true},
 	"tigre_gelo": {"arquivo": "kit_tigre_gelo", "altura": 1.05, "alt_arq": 0.399, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.581, 2.163)},
-	"jacare_lodo": {"arquivo": "kit_jacare_lodo", "altura": 0.88, "alt_arq": 0.273, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.29, 0.692)},
+	"jacare_lodo": {"arquivo": "kit_jacare_lodo", "altura": 0.88, "alt_arq": 0.273, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.218, 0.462)},
 	"mosquito": {"arquivo": "kit_mosquito", "altura": 0.85, "alt_arq": 0.767, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
 	"brumeiro": {"arquivo": "kit_brumeiro", "altura": 1.7, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.12},
 	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},
@@ -200,11 +200,12 @@ const CLAREAR_AMIGO := 0.25
 
 ## Limite de triângulos dos bichos que vêm aos montes: na câmera do jogo ficam iguais à malha cheia (fotos lado a lado em
 ## tests/malhas_leves.tscn) e pesam metade ou menos na tela e na sombra. Fora da lista, malha cheia: colossos, chefes, o
-## Capitão, a Ruína Andante e o javali (a versão leve dele abre buracos).
+## Capitão e a Ruína Andante. Se a versão leve de um bicho abre buracos, a malha dele está descosturada: soldar com
+## tools/soldar_costuras_glb.py antes de pôr o limite.
 const TRIS := {
 	"ini_rastejante": 6500, "ini_vulto": 6500, "ini_asa": 6500, "ini_bruto": 7100, "ini_bruto_negro": 6500,
 	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 4950, "ini_lodinho": 6500,
-	"fau_carneiro": 5400, "fau_potro": 8200, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14200,
+	"fau_carneiro": 5800, "fau_potro": 8400, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14700, "fau_javali": 19000,
 	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 	"bic_brasalisco": 24000,
 }
@@ -217,13 +218,14 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## ficava boiando (37 cm no cervo); _deitar() desce o corpo até aqui durante a queda, e o galho entra na terra. Por arquivo, ou
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
-	"ini_rastejante": 0.609, "ini_bruto_negro": 0.081, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122, "fen_besouro_raiz": 0.154,
-	"fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.161, "fau_carneiro": 0.271, "fau_potro": 0.163, "fau_javali": 0.264,
-	"sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.169, "kit_javali_gelo": 0.183, "kit_ente_gelo": 0.060, "kit_cervo_gelo": 0.123,
-	"kit_javali_brasa": 0.215, "kit_ente_brasa": 0.074, "kit_cervo_brasa": 0.144, "kit_lobo_musgo": 0.242, "kit_javali_musgo": 0.203, "kit_cervo_musgo": 0.166,
-	"kit_caranguejo": 0.271, "kit_lagosta": 0.205, "kit_casco_coral": 0.283, "kit_peixe_homem": 0.117, "brumeiro": 0.005, "aranha_musgo": 0.356,
-	"planta_boca": 0.031, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.190, "kit_abutre": 0.133, "kit_golem_minerio": 0.151,
-	"kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.100, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ini_rastejante": 0.638, "ini_bruto": 0.055, "ini_bruto_negro": 0.067, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122,
+	"fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.161, "fau_carneiro": 0.268, "fau_potro": 0.163,
+	"fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.163, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.060,
+	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
+	"kit_lobo_musgo": 0.231, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.202, "kit_casco_coral": 0.250,
+	"kit_peixe_homem": 0.120, "brumeiro": 0.005, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240,
+	"kit_lagarto_gola": 0.190, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104,
+	"kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: o Vulto terminava de pé e a Armadura Oca, ajoelhada (o clipe é o da Sentinela, que se desmancha no

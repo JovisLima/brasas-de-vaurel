@@ -27,11 +27,11 @@ const PORTE := {
 		[Vector3(-0.2, -0.16, 0.24), Vector3(-0.28, 0.91, -0.3)]],
 	# de pé ao lado do corpo
 	"lanca": EM_PE, "foice": EM_PE,
-	# espadão e âncora são estreitos: descansam no ombro
-	"montante": [[], [Vector3(0.0, -0.3, 0.23), Vector3(-0.14, 0.86, -0.48)], [Vector3(0.0, -0.28, 0.23), Vector3(-0.14, 0.86, -0.48)],
+	# espadão e âncora: a mão à frente do peito e a arma caída para trás, rente ao ombro por fora
+	"montante": [[], [Vector3(-0.1, -0.23, 0.28), Vector3(-0.16, 0.92, -0.3)], [Vector3(-0.1, -0.21, 0.28), Vector3(-0.16, 0.92, -0.3)],
 		[Vector3(-0.29, -0.17, 0.14), Vector3(-0.12, 0.97, -0.2)]],
-	"ancora": [[], [Vector3(0.0, -0.27, 0.23), Vector3(-0.12, 0.87, -0.46)], [Vector3(0.0, -0.25, 0.23), Vector3(-0.12, 0.87, -0.46)],
-		[Vector3(-0.29, -0.16, 0.16), Vector3(-0.19, 0.95, -0.24)]],
+	"ancora": [[], [Vector3(-0.16, -0.22, 0.3), Vector3(-0.12, 0.92, -0.36)], [Vector3(-0.16, -0.2, 0.3), Vector3(-0.12, 0.92, -0.36)],
+		[Vector3(-0.32, -0.1, 0.28), Vector3(-0.1, 0.95, -0.33)]],
 	"gemeas": UMA_MAO,
 	# punhos de pedra pesados: cotovelos abertos, longe das coxas
 	"manopla": [[Vector3(-0.2, -0.36, 0.17), null], [Vector3(-0.19, -0.33, 0.19), null], [Vector3(-0.17, -0.26, 0.24), null], [Vector3(-0.22, -0.3, 0.24), null]],
@@ -41,8 +41,8 @@ const PORTE_ESQ := {
 	"gemeas": [[Vector3(0.18, -0.37, 0.24), Vector3(0.38, 0.9, 0.2)], [Vector3(0.18, -0.4, 0.16), Vector3(0.34, 0.93, 0.14)],
 		[Vector3(0.13, -0.34, 0.21), Vector3(0.32, 0.94, 0.05)], [Vector3(0.26, -0.34, 0.16), Vector3(0.3, 0.93, 0.2)]],
 	"manopla": [[Vector3(0.2, -0.36, 0.17), null], [Vector3(0.19, -0.33, 0.19), null], [Vector3(0.17, -0.26, 0.24), null], [Vector3(0.22, -0.3, 0.24), null]],
-	"arco": [[Vector3(0.17, -0.42, 0.14), Vector3(0.3, 0.93, 0.22)], [Vector3(0.17, -0.4, 0.14), Vector3(0.3, 0.93, 0.22)],
-		[Vector3(0.16, -0.32, 0.18), Vector3(0.3, 0.92, 0.26)], [Vector3(0.28, -0.22, 0.1), Vector3(0.12, 0.98, 0.16)]],
+	"arco": [[Vector3(0.23, -0.4, 0.16), Vector3(0.12, 0.97, 0.2)], [Vector3(0.23, -0.37, 0.18), Vector3(0.12, 0.97, 0.16)],
+		[Vector3(0.22, -0.29, 0.22), Vector3(0.14, 0.96, 0.18)], [Vector3(0.38, -0.14, 0.16), Vector3(-0.1, 0.98, 0.16)]],
 }
 ## Mirando, é a mão esquerda que aponta para onde o disparo vai (corpo.gd): a lâmina dela aponta junto, em vez de pender.
 const MIRA_GEMEAS := [Vector3(-0.08, -0.12, 0.42), Vector3(-0.06, 0.5, 0.86)]
@@ -166,7 +166,7 @@ func _levar(lado: String, mao: Vector3, dir, peso: float, cotovelo: Vector3, bal
 		else:
 			base = corpo._base_da_mao_esq(y, Vector3(0, 0, 1))
 			pega = corpo.punho_esq.position
-		if corpo.tipo != "arco":  # o arco tem frente: a corda fica para trás
+		if not corpo.tipo in corpo.COM_FRENTE:
 			base = corpo._menos_torcido(lado, base, 1.0)
 		corpo._braco(lado, p - base * pega, cotovelo, base, corpo.PULSO_PARADO)
 	if peso < 1.0:

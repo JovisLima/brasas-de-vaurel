@@ -162,6 +162,10 @@ def desbastar(pos, nor, uv, idx, quantos, com_base=True):
     base = conta >= 60
     # um pouco de sorte na escolha, senão sobram só as folhas de um lado
     nota = area / conta * (0.6 + 0.8 * np.random.default_rng(7).random(len(conta)))
+    # as que passam da metade da altura fazem a silhueta e, no junco, são os talos finos que seguram as espigas
+    ponta = np.full(len(conta), -np.inf)
+    np.maximum.at(ponta, ilha, pos[idx, 1].max(1))
+    nota[ponta > pos[:, 1].min() + np.ptp(pos[:, 1]) * 0.5] *= 4
     fica = np.zeros(len(conta), bool)
     soma = 0
     for i in np.argsort(-nota):

@@ -168,6 +168,11 @@ void fragment() {
 		// tronco: do avermelhado para o marrom-acinzentado
 		vec3 tronco = mix(vec3(lum), alb, 0.45) * vec3(0.98, 0.94, 0.9);
 		alb = mix(tronco, copa, na_copa);
+		// a normal macia ilumina a folha que está de costas para o sol, e ela recebia a própria sombra em pontilhado:
+		// na copa, a sombra é lida uns 14 cm para fora da folha
+		if (!na_sombra) {
+			LIGHT_VERTEX += normalize(NORMAL) * 0.2 * copa_macia * na_copa;
+		}
 	}
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 nm = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

@@ -326,6 +326,10 @@ const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22, "rec_sal": 0.18,
 	"nat_musgo": 0.7, "nat_pedrinha": 0.6, "nat_acacia_canion": 0.42, "nat_salgueiro_charco": 0.65, "nat_arvore_campina": 0.7,
 	"nat_carvalho_bosque": 0.65, "nat_arvore_ambar": 0.65, "nat_mangue": 0.8, "nat_arvore_vila": 0.8, "nat_macieira": 0.85,
 	"rec_veio_ferro": 0.55, "pai_mesa_canion": 0.7, "rec_rocha_canion": 0.75, "rec_enxofre": 0.6, "pai_agulha_canion": 0.6, "ru_forja_soterrada": 0.6}
+## Pedra clara ou musgo vivo que destoava da terra onde o modelo mora (topo branco no laranja do Cânion): cor que
+## multiplica a textura.
+const TOM_DA_TERRA := {"rec_rocha_canion": Color(1.0, 0.77, 0.6), "nat_rocha_kit_cogumelo": Color(1.08, 0.83, 0.64),
+	"nat_arvore5": Color(1.0, 0.84, 0.68)}
 ## Árvores altas somem em pontilhado quando ficam perto da câmera (entre ela e o jogador),
 ## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem.
 const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_arvore_queimada", "nat_pinheiro_neve",
@@ -364,6 +368,10 @@ static func textura_desbotada(tex: Texture2D, saturacao: float) -> Texture2D:
 		img.generate_mipmaps()
 		_desbotadas[chave] = ImageTexture.create_from_image(img)
 	return _desbotadas[chave]
+
+
+static func tom_da_terra(caminho: String) -> Color:
+	return TOM_DA_TERRA.get(caminho.get_file().get_basename(), Color.WHITE)
 
 
 ## Quanto de cor deixar na textura deste modelo (1 = como veio).
@@ -483,7 +491,7 @@ static func _acabada(malha: Mesh, caminho: String, tinta: Color, caixa: AABB, pa
 		if base == null:
 			continue
 		var m := base.duplicate() as StandardMaterial3D
-		m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a)
+		m.albedo_color = base.albedo_color.lerp(Color(tinta.r, tinta.g, tinta.b), tinta.a) * tom_da_terra(caminho)
 		if saturacao_de(caminho) < 1.0:
 			m.albedo_texture = textura_desbotada(m.albedo_texture, saturacao_de(caminho))
 		some_perto(m, caminho)
