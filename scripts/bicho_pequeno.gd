@@ -11,7 +11,7 @@ const PASTA := "res://assets/modelos/tripo/"
 const TIPOS := {
 	"galinha": {"arquivo": "bic_galinha", "tam": 0.55, "modo": 1, "pata_y": 0.27, "pescoco": Vector2(0.6, 0.2), "passo": 0.09},
 	"galo": {"arquivo": "bic_galo", "tam": 0.68, "modo": 1, "pata_y": 0.25, "pescoco": Vector2(0.56, 0.24), "passo": 0.09},
-	"cachorro": {"arquivo": "bic_cachorro", "tam": 0.95, "modo": 0, "pata_y": 0.34, "pescoco": Vector2(0.5, 0.16), "cabeca": Vector4(0.58, 0.81, -0.05, 0.15), "passo": 0.12},
+	"cachorro": {"arquivo": "bic_cachorro", "tam": 0.95, "modo": 0, "pata_y": 0.34, "pescoco": Vector2(0.44, 0.12), "cabeca": Vector4(0.6, 0.8, -0.06, 0.2), "passo": 0.12},
 	"gato": {"arquivo": "bic_gato", "tam": 0.68, "modo": 0, "pata_y": 0.27, "pescoco": Vector2(0.42, 0.22), "cabeca": Vector4(0.94, 0.34, -0.08, 0.09), "passo": 0.09},
 	"gato_sentado": {"arquivo": "bic_gato_sentado", "tam": 0.5, "modo": 3, "pata_y": 0.1, "pescoco": Vector2(0.6, 0.0), "passo": 0.0},
 	"corvo": {"arquivo": "bic_corvo", "tam": 0.52, "modo": 1, "pata_y": 0.24, "pescoco": Vector2(0.56, 0.2), "passo": 0.07},
