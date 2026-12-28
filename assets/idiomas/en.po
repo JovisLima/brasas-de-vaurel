@@ -2133,8 +2133,8 @@ msgstr "Bring the guards down first and fight it as a group. Bringing it down yi
 msgid "Carapaçu"
 msgstr "Carapaçu"
 
-msgid "Primeiro colosso da temporada, uma tartaruga de rocha que desce da Geleira com gelo nas costas. Dizem que a concha dele já foi o telhado de uma vila."
-msgstr "The first colossus of the season, a rock turtle that comes down from the Glacier with ice on its back. They say its shell was once the roof of a village."
+msgid "Primeiro colosso da temporada, um caranguejo do tamanho de um morro que desce da Geleira com um castelo em ruínas nas costas. O sino da torre ainda balança a cada passo. Dizem que era de uma vila que não o tocou a tempo."
+msgstr "The first colossus of the season, a crab the size of a hill that comes down from the Glacier with a ruined castle on its back. The bell in the tower still sways with every step. They say it belonged to a village that did not ring it in time."
 
 msgid "A concha absorve o dano até rachar. Golpes pesados racham mais rápido, e o ponto fraco brilha nas costas (+50% de dano). Deixa Escamas de Geada para o traje do Ivo."
 msgstr "The shell absorbs damage until it cracks. Heavy blows crack it faster, and the weak spot glows on its back (+50% damage). Drops Frost Scales for Ivo's suit."

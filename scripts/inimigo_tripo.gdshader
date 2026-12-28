@@ -5,7 +5,7 @@
 //   modo 2 = alado: asas batem (giram em volta do eixo da frente), patinhas balançam;
 //   modo 3 = fumaça: sem pernas, a base ondula e os braços balançam (igual ao Enfumado);
 //   modo 4 = caranguejo-ermitão (Carapaçu): oito patas em onda, duas garras na frente e a torre-concha
-//            que balança por cima. "rachada" acende veios na torre;
+//            que balança por cima. "rachada" abre fendas em brasa na torre;
 //   modo 5 = bolha que pula (Lodinho): o corpo amassa e estica no script, aqui só os bracinhos;
 //   modo 6 = Tecelão: patas de aranha embaixo (como o modo 1) e braços em cima;
 //   modo 7 = quatro patas (fauna, Brasalisco): pares em diagonal, cabeça que balança e rabo que abana.
@@ -34,7 +34,7 @@ uniform vec2 casco = vec2(0.36, 0.3);
 // fumaça: altura até onde a base ondula
 uniform float cauda_y = 0.35;
 uniform float ritmo = 5.0;
-// cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa
+// cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa, 2 = azul de gelo (pintura_acesa.gdshaderinc)
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
 // caranguejo-ermitão: garras na frente (z acima de garra_z, entre o chão e garra_y), torre acima de torre_y
@@ -42,6 +42,8 @@ uniform float garra_z = 0.14;
 uniform float garra_y = 0.36;
 uniform float garra_x = 0.1;
 uniform float torre_y = 0.42;
+// peça que não racha com a concha (o sino, de bronze): x e z do meio dela, raio e de que altura para cima, em repouso
+uniform vec4 inteira = vec4(0.0);
 // 1 = pinta as regiões (garra vermelho, pata verde, torre azul) para ajustar os números
 uniform int ver_mascara = 0;
 // modelos de textura muito escura: clareia os tons baixos e acende a borda (não viram silhuetas pretas)
@@ -77,6 +79,9 @@ uniform vec3 cor_preparo = vec3(1.0, 0.3, 0.08);
 
 varying vec3 pos_obj;
 varying vec3 mascara;
+
+#include "res://scripts/pintura_acesa.gdshaderinc"
+#include "res://scripts/concha_partida.gdshaderinc"
 
 vec3 girar_x(vec3 p, float a) {
 	float c = cos(a);
@@ -206,40 +211,6 @@ void vertex() {
 	}
 }
 
-float _h(vec3 p) {
-	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
-}
-
-// veios de rachadura: bordas de células (Voronoi) no espaço do modelo
-float veios(vec3 p) {
-	p *= 8.0;
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	for (int x = -1; x <= 1; x++) {
-		for (int y = -1; y <= 1; y++) {
-			for (int z = -1; z <= 1; z++) {
-				vec3 o = vec3(float(x), float(y), float(z));
-				vec3 c = i + o;
-				vec3 hv = vec3(_h(c), _h(c + 17.0), _h(c + 41.0));
-				float d = length(o + hv - f);
-				// só parte das células racha: as rachaduras ficam esparsas, não uma rede inteira
-				if (_h(c + 7.0) < 0.35) {
-					continue;
-				}
-				if (d < d1) {
-					d2 = d1;
-					d1 = d;
-				} else if (d < d2) {
-					d2 = d;
-				}
-			}
-		}
-	}
-	return 1.0 - smoothstep(0.0, 0.05, d2 - d1);
-}
-
 void fragment() {
 	vec4 cor = texture(textura, UV);
 	ALBEDO = mix(cor.rgb, pow(cor.rgb, vec3(0.62)) * 1.08, clarear);
@@ -253,28 +224,23 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	METALLIC = 0.0;
 	float luz = max(cor.r, max(cor.g, cor.b));
-	float acesa;
-	if (olhos == 0) {
-		acesa = step(cor.r + 0.12, cor.b) * smoothstep(0.55, 0.8, luz);
-	} else {
-		// brasa: laranja forte (muito vermelho, pouco azul)
-		acesa = smoothstep(0.25, 0.45, cor.r - cor.b) * smoothstep(0.5, 0.8, luz);
-	}
+	float acesa = pintura_acesa(cor.rgb, olhos);
 	float forca = forca_olhos;
 	vec3 extra = vec3(0.0);
 	// colossos na fase 2: o que brilha pulsa mais forte e acende um pouco mais em volta
 	forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0));
 	if (olhos == 1) {
 		acesa = max(acesa, furia * smoothstep(0.12, 0.3, cor.r - cor.b) * smoothstep(0.35, 0.6, luz) * 0.6);
+	} else if (olhos == 2) {
+		// o gelo pendurado e o que resta de vidro nas janelas
+		acesa = max(acesa, furia * smoothstep(0.17, 0.3, cor.b - cor.r) * smoothstep(0.25, 0.45, cor.b) * 0.45);
 	} else {
 		acesa = max(acesa, furia * step(cor.r + 0.06, cor.b) * smoothstep(0.4, 0.65, luz) * 0.6);
 	}
-	if (modo == 4) {
-		if (rachada > 0.01) {
-			float t = smoothstep(torre_y, torre_y + 0.1, pos_obj.y);
-			extra = vec3(1.0, 0.42, 0.12) * veios(pos_obj) * t * rachada * (2.6 + 0.8 * sin(TIME * 3.0));
-			ALBEDO *= 1.0 - 0.15 * rachada * t;
-		}
+	if (modo == 4 && rachada > 0.01) {
+		vec3 alb = ALBEDO;
+		extra = concha_partida(pos_obj, luz, rachada, alb);
+		ALBEDO = alb;
 	}
 	if (ver_mascara == 1) {
 		ALBEDO = mascara;
@@ -282,7 +248,7 @@ void fragment() {
 	// dano e preparo do golpe acendem a borda e a própria pintura, sem cobrir o corpo com uma cor lisa
 	float beirada = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
 	ALBEDO = max(ALBEDO, vec3(0.035, 0.032, 0.05));
-	EMISSION = cor.rgb * cor_brilho * acesa * forca + extra
+	EMISSION = cor.rgb * (cor_brilho * acesa + vec3(pintura_brasa(cor.rgb, olhos))) * forca + extra
 		+ (cor.rgb * 1.1 + vec3(0.1) + vec3(1.0, 0.93, 0.85) * beirada * 0.9) * brilho
 		+ cor_preparo * preparo * (0.12 + 0.95 * beirada);
 	if (contraluz > 0.0) {

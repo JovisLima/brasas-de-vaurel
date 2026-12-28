@@ -14,6 +14,10 @@ uniform float contraluz = 0.0;
 uniform vec3 cor_contraluz : source_color = vec3(0.62, 0.68, 0.9);
 uniform vec4 tinta : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 cor_brilho : source_color = vec3(1.0);
+uniform int modo = 0;
+uniform float torre_y = 0.42;
+uniform vec4 inteira = vec4(0.0);
+uniform vec3 est = vec3(0.0);  // z = concha rachada
 
 uniform float apaga : hint_range(0.0, 1.0) = 0.0;  // os olhos e a brasa apagam
 // o que toma a pele antes do fim: geada, ferrugem, lodo mole. Sobe do chão.
@@ -30,8 +34,13 @@ uniform vec3 come_fio : source_color = vec3(1.0, 0.85, 0.5);
 uniform vec3 come_cor : source_color = vec3(1.0, 0.35, 0.05);
 
 #include "res://scripts/vfx/quebra.gdshaderinc"
+#include "res://scripts/pintura_acesa.gdshaderinc"
+#include "res://scripts/concha_partida.gdshaderinc"
+
+varying vec3 v_corpo;  // na pose, antes de quebrar: as fendas vão com cada bloco
 
 void vertex() {
+	v_corpo = VERTEX;
 	if (come_modo == 1 && come > 0.0) {
 		// o pano encolhe e enrola perto da chama
 		vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - pe_mundo;
@@ -54,13 +63,15 @@ void fragment() {
 	nb /= nb.x + nb.y + nb.z;
 	vec4 r1 = texture(ruidos, p.zy * 0.16) * nb.x + texture(ruidos, p.xz * 0.16) * nb.y + texture(ruidos, p.xy * 0.16) * nb.z;
 	float fino = texture(ruidos, (p.xy + p.zx) * 0.45).b;
-	float luz = max(cor.r, max(cor.g, cor.b));
-	float acesa = olhos == 0 ? step(cor.r + 0.12, cor.b) * smoothstep(0.55, 0.8, luz) : smoothstep(0.25, 0.45, cor.r - cor.b) * smoothstep(0.5, 0.8, luz);
+	float acesa = pintura_acesa(cor.rgb, olhos);
 	alb = max(alb, vec3(0.035, 0.032, 0.05));
-	vec3 emi = cor.rgb * cor_brilho * acesa * forca_olhos * (1.0 - apaga);
+	vec3 emi = cor.rgb * (cor_brilho * acesa + vec3(pintura_brasa(cor.rgb, olhos))) * forca_olhos * (1.0 - apaga);
 	float rug = 0.9;
 	float esp = 0.3;
 
+	if (modo == 4 && est.z > 0.01) {
+		emi += concha_partida(v_corpo, max(cor.r, max(cor.g, cor.b)), est.z, alb) * (1.0 - apaga);
+	}
 	if (toma > 0.0) {
 		float h = p.y / toma_alto;
 		float frente = toma * 1.5 - h - (r1.b - 0.5) * 0.7;

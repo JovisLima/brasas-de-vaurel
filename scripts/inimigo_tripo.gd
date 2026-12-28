@@ -10,6 +10,7 @@ const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
 const GolpePorCima := preload("res://scripts/golpe_por_cima.gd")
 const AsasAbertas := preload("res://scripts/asas_abertas.gd")
 const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
+const PatasVivas := preload("res://scripts/patas_vivas.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
@@ -38,11 +39,11 @@ const TIPOS := {
 	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "marcha": Vector2(0.375, 0.909), "altura": 1.4, "alt_arq": 1.0, "modo": 0,
 		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
 		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
-	# colosso: caranguejo-ermitão com uma torre de pedra por concha. O esqueleto que veio do Tripo
-	# misturava patas e garras, então foi tirado do arquivo; patas, garras e torre mexem no shader.
-	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.296, 0.0), "altura": 1.8, "alt_arq": 0.979, "modo": 4,
-		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 1, "forca_olhos": 2.2,
-		"brasa": Vector3(0.0, 0.17, -0.3)},
+	# colosso: caranguejo-ermitão com um castelo em ruínas por concha e um sino solto no alto da torre. Corpo, esqueleto e
+	# clipes de tools/blender/chefes (corpo_carapacu.py, rig_carapacu.py) e golpes_carapacu.py.
+	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.864, "modo": 4,
+		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 2, "forca_olhos": 3.0, "cor_brilho": Color(0.42, 0.78, 1.0), "torre_y": 0.345, "inteira": Vector4(0.068, -0.11, 0.054, 0.745), "contraluz": 0.12,
+		"brasa": Vector3(0.05, 0.312, -0.215), "brasa_pintada": true, "luz_furia": Vector3(0.0, 0.48, -0.004), "patas": [["pata1_d", "pata2_e", "pata3_d"], ["pata1_e", "pata2_d", "pata3_e"]]},
 	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
 	"cuspidor": {"arquivo": "ini_cuspidor", "marcha": Vector2(0.333, 0.839), "altura": 1.7, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.19, "ombro": Vector2(0.19, 0.42),
@@ -268,6 +269,13 @@ var _luz: OmniLight3D
 var _fumo: CPUParticles3D  # fumaça do Vulto, do Pavio, do Ente de Brasa e do Vulcão
 var _susto_ate := 0.0  # `_t` em que o "dano" solta as pernas (SUSTO)
 var _furia := 0.0
+## Fendas da concha (Carapaçu): 0 = inteira, 1 = aberta, mais que isso no estouro; e o osso do castelo, com que elas andam.
+var _rachada := 0.0
+var _rachada_quer := 0.0
+var _castelo := -1
+## A luz que acende dentro do castelo na fúria e sai pelas janelas ("luz_furia" em TIPOS), e a cor dela (a do elemento, se tiver).
+var _luz_furia: OmniLight3D
+var cor_furia := Color.WHITE
 ## Ossos do lombo, onde o cavaleiro senta (ver assento).
 var _ossos_lombo: Array[int] = []
 ## Montaria com asas: abre as asas para o cavaleiro caber (criado na primeira vez que alguém monta).
@@ -284,6 +292,8 @@ var _ap: AnimationPlayer
 var _acao_rig := ""
 ## Golpes da cintura para cima, com as pernas andando (colossos). Criado no primeiro golpe.
 var _por_cima: SkeletonModifier3D
+## Patas que pisam no mapa (scripts/patas_vivas.gd), em quem tem "patas".
+var patas: SkeletonModifier3D
 ## Golpe de corpo inteiro tocando (golpe_inteiro): quanto falta para ele poder sair andando e para destravar.
 var _inteiro := false
 var _solta_left := 0.0
@@ -336,6 +346,7 @@ static func criar(parent: Node3D, k: String, escala: float, tempo_preparo: float
 	n.kind = k
 	n._d = dados(k)
 	n.altura = float(n._d["altura"]) * escala
+	n.cor_furia = n._d.get("cor_brilho", Color.WHITE)
 	n.preparo = tempo_preparo
 	n.name = "Tripo_" + k
 	parent.add_child(n)
@@ -386,9 +397,10 @@ func _montar() -> void:
 		_chamine(_d["chamine"])
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
+	if _d.has("patas") and _ap != null and malha != null and not Vista.em_previa(self):
+		patas = PatasVivas.prender(malha.get_node(malha.skeleton) as Skeleton3D, "corpo", _d["patas"])
 	if _d.get("brasa") != null:
-		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
-		# e mostra de longe onde bater pelas costas
+		# a brasa fica nas costas: a luz dela mostra de longe onde bater
 		_luz = OmniLight3D.new()
 		var b: Vector3 = _d["brasa"]
 		var onde := Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
@@ -397,12 +409,16 @@ func _montar() -> void:
 		_luz.omni_range = altura * 0.55
 		_luz.light_energy = 1.6
 		_luz.shadow_enabled = false
-		_prender(_luz)
-		if int(_d["modo"]) != 4:
+		if _d.get("brasa_pintada", false):
+			_luz.position.z += altura * 0.035  # um palmo para fora do rombo, para pegar as pedras da beira
+			_luz.omni_attenuation = 1.8  # forte nas pedras do rombo e fraca no chão: laranja ralo na neve azulada vira rosa
+			_fagulhas(onde)
+		else:
 			_brasa_cravada(onde)
+		_prender(_luz)
 
 
-## O ponto fraco dos colossos que não trazem a brasa pintada: um caroço de magma cravado nas costas, com lascas acesas em
+## O ponto fraco dos colossos: um caroço de magma cravado nas costas, com lascas acesas em
 ## volta, no mesmo material das peças dos golpes (scripts/vfx_malhas.gd).
 func _brasa_cravada(onde: Vector3) -> void:
 	var caixa: Script = load("res://scripts/vfx_malhas.gd")
@@ -423,13 +439,41 @@ func _brasa_cravada(onde: Vector3) -> void:
 		lasca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Quando a brasa já vem no corpo (um rombo na muralha, com o fogo pintado: pintura_brasa no shader), aqui só sobem as
+## fagulhas dela. Nenhuma na Qualidade baixa.
+func _fagulhas(onde: Vector3) -> void:
+	var camadas: Script = load("res://scripts/vfx_camadas.gd")
+	if camadas.baixa():
+		return
+	var no := Node3D.new()
+	no.name = "Brasa"
+	no.position = onde
+	var p: CPUParticles3D = camadas.emissor(no, "brasa", true, altura * 0.012, 12, 2.0)
+	p.one_shot = false
+	p.explosiveness = 0.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.035, 0.07, 0.01) * altura
+	p.direction = Vector3(0.0, 0.8, 0.6)
+	p.spread = 24.0
+	p.initial_velocity_min = altura * 0.04
+	p.initial_velocity_max = altura * 0.13
+	p.gravity = Vector3(0.0, altura * 0.08, 0.0)
+	p.color_ramp = camadas.rampa(0.9, true)
+	p.color_initial_ramp = camadas.sorteio([Color(1.0, 0.45, 0.1), Color(1.0, 0.75, 0.35)], [0.7, 0.3])
+	p.ready.connect(p.set_emitting.bind(true), CONNECT_ONE_SHOT)  # o corpo ainda não está na cena
+	_prender(no)
+
+
 ## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva
-## ou cai. Sem esqueleto, fica no corpo.
-func _prender(no: Node3D) -> void:
+## ou cai, ou a outro osso. Sem esqueleto, fica no corpo.
+func _prender(no: Node3D, em: String = "") -> void:
 	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
 	var osso := -1
 	if esq != null:
-		osso = esq.find_bone("peito") if esq.find_bone("peito") >= 0 else esq.find_bone("corpo")
+		for nome in [em, "peito", "corpo"]:
+			if osso < 0:
+				osso = esq.find_bone(nome)
 	if osso < 0:
 		_corpo.add_child(no)
 		return
@@ -488,7 +532,7 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 		mat.set_shader_parameter("relevo", base.normal_texture)
 	for p in ["modo", "braco_x0", "braco_x1", "braco_y", "ombro", "eixo_braco", "balanco_braco",
 			"quadril", "passo", "pata_y", "casco", "cauda_y", "ritmo", "olhos", "forca_olhos",
-			"garra_z", "garra_y", "garra_x", "torre_y", "clarear", "tinta", "cor_brilho"]:
+			"garra_z", "garra_y", "garra_x", "torre_y", "inteira", "clarear", "tinta", "cor_brilho"]:
 		if d.has(p):
 			mat.set_shader_parameter(p, d[p])
 	# as criaturas dos kits têm muito relevo na malha: a borda cheia cobriria a pintura
@@ -720,8 +764,12 @@ func _process(delta: float) -> void:
 			_corpo.position.y = altura * float(_d.get("voa", 0.07))  # flutua; o balanço vem da animação
 		if _luz != null:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
+		if _luz_furia != null:
+			_luz_furia.light_energy = _furia * (5.0 + 1.2 * sin(_t * 5.0) + 0.8 * sin(_t * 13.0))
 		if malha != null:
 			malha.material_override.set_shader_parameter("mov", Vector4(0.0, _golpe, 0.0, 1.0))
+		if _rachada != _rachada_quer:
+			_abrir_fendas(delta)
 		if _inteiro:
 			_cuidar_do_golpe(delta)
 		if _d.has("marcha"):
@@ -791,11 +839,58 @@ func _process(delta: float) -> void:
 		malha.material_override.set_shader_parameter("mov", Vector4(_andar, _golpe, _ciclo, _passo_k))
 
 
-## Colosso: fase 2 (mais brilho na brasa) e concha rachada (veios acesos na torre, só o Carapaçu).
+## Colosso: fase 2 (mais brilho na brasa) e concha rachada (fendas em brasa na torre, só o Carapaçu).
 func estado(furia: float, rachada: float) -> void:
 	_furia = furia
+	if furia > 0.0 and _luz_furia == null and _d.has("luz_furia") and _ap != null:
+		_acender_por_dentro()
+	if rachada != _rachada_quer:
+		_rachada_quer = rachada
+		if rachada > 0.0:
+			_rachada = 2.6  # estoura acesa e assenta
+			_levar_fendas(true)
 	if malha != null:
-		malha.material_override.set_shader_parameter("est", Vector3(_fase, furia, rachada))
+		malha.material_override.set_shader_parameter("est", Vector3(_fase, furia, _rachada))
+
+
+func _acender_por_dentro() -> void:
+	var b: Vector3 = _d["luz_furia"]
+	_luz_furia = OmniLight3D.new()
+	_luz_furia.position = Vector3(-b.x, b.y, -b.z) * (altura / float(_d["alt_arq"]))
+	_luz_furia.light_color = cor_furia
+	_luz_furia.omni_range = altura * 0.3
+	_luz_furia.light_energy = 0.0
+	_luz_furia.shadow_enabled = false
+	_prender(_luz_furia, "torre_a")
+
+
+func _abrir_fendas(delta: float) -> void:
+	_rachada = lerpf(_rachada, _rachada_quer, 1.0 - exp(-3.0 * delta))
+	if absf(_rachada - _rachada_quer) < 0.01:
+		_rachada = _rachada_quer
+		if _rachada <= 0.0:
+			_levar_fendas(false)
+	malha.material_override.set_shader_parameter("est", Vector3(_fase, _furia, _rachada))
+
+
+## Com a concha rachada, o shader precisa saber onde cada pedra do castelo fica em repouso, senão o desenho das fendas
+## escorre pela parede quando o corpo se mexe.
+func _levar_fendas(sim: bool) -> void:
+	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
+	if esq == null:
+		return
+	_castelo = esq.find_bone("torre_a")
+	if _castelo < 0 or sim == esq.skeleton_updated.is_connected(_fendas_na_pedra):
+		return
+	if sim:
+		esq.skeleton_updated.connect(_fendas_na_pedra)
+	else:
+		esq.skeleton_updated.disconnect(_fendas_na_pedra)
+
+
+func _fendas_na_pedra() -> void:
+	var esq := malha.get_node(malha.skeleton) as Skeleton3D
+	malha.material_override.set_shader_parameter("repouso", esq.get_bone_global_rest(_castelo) * esq.get_bone_global_pose(_castelo).affine_inverse())
 
 
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar. Do Enemy.reagir(): dano (o golpe freou o bicho) e
@@ -1161,6 +1256,8 @@ func morrer() -> float:
 		return _morte_dura
 	if _por_cima != null:
 		_por_cima.parar()
+	if patas != null:
+		patas.soltar(0.5)
 	if not _tombo.has("para"):
 		_morte_dura = maxf(_morte_dura, _ap.get_animation("morrer").length)
 	_esq_morto = malha.get_node_or_null(malha.skeleton) as Skeleton3D
