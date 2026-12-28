@@ -102,6 +102,7 @@ func _run() -> void:
 	main.player.global_position = Vector3(0, 0.5, 6.0)
 	portoes = get_tree().get_nodes_in_group("portoes")
 	vigias = get_tree().get_nodes_in_group("vigias")
+	print("semente=%d" % main.semente)
 	var partes := Array(OS.get_cmdline_user_args()).filter(func(a): return not a.begins_with("semente="))
 	for p in ["manha", "ponte", "muro", "noite", "cuspidores", "rocha"]:
 		if partes.is_empty() or p in partes:
@@ -197,8 +198,10 @@ func muro() -> void:
 	var d: float = fora.distancia(m, -m)
 	print("  %d formas em %.1f ms; medir de uma vez %.1f ms; caminho de meia volta (%.0f m) %.1f ms" % [formas, (us2 - us) / 1000.0, (us3 - us2) / 1000.0, d, (Time.get_ticks_usec() - us3) / 1000.0])
 	var setores := [{}, {}, {}, {}]
-	var arvores := get_tree().get_nodes_in_group("recursos").filter(func(r): return r.kind == "madeira" and raio(r) < 60.0)
-	var pior := [INF]
+	# sem as que saíram para dar lugar a um portal: continuam no grupo, invisíveis e sem corpo
+	var arvores := get_tree().get_nodes_in_group("recursos").filter(func(r): return r.kind == "madeira" and raio(r) < 60.0 and not r.engolido)
+	print("  %d árvores por perto, e %d que deram lugar a um portal" % [arvores.size(), get_tree().get_nodes_in_group("recursos").filter(func(r): return raio(r) < 60.0 and r.engolido).size()])
+	var pior := [INF, ""]
 	var escalou := [0]
 	var t := await ate(func(): return setores.all(func(s): return s.size() == 36) and vigias.all(no_posto), 200.0, func():
 		for i in 4:
@@ -208,9 +211,14 @@ func muro() -> void:
 				if vigias[i].escala.ativa:
 					escalou[0] += 1
 				for a in arvores:
-					pior[0] = minf(pior[0], Util.flat_dist(p, a.global_position) - a.shape_node.shape.radius))
+					var d_a: float = Util.flat_dist(p, a.global_position) - a.shape_node.shape.radius
+					if d_a < pior[0]:
+						pior[0] = d_a
+						pior[1] = "%s em %s, árvore em %s, sem corpo %s, fase '%s', vel %s" % [vigias[i].nome, p, a.global_position, a.shape_node.disabled, main.patrulha.de(vigias[i]).fase, vigias[i].velocity])
 	ver(t > 0.0, "os de nível 3 dão a volta inteira por fora e voltam (%s de 36 setores, %.0f s)" % [setores.map(func(s): return s.size()), t])
 	ver(pior[0] > 0.3, "sem entrar em nenhuma árvore (a mais perto a %.2f m do tronco)" % pior[0])
+	if pior[0] <= 0.3:
+		print("DBG ", pior[1])
 	print("  passos em cima de rocha: %d" % escalou[0])
 
 
