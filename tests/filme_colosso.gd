@@ -3,8 +3,8 @@
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1920x1080 [--write-movie saida.avi] res://tests/filme_colosso.tscn -- <pasta> <cena>[,<cena>...] \
 ##     [colosso=carapacu] [lugar=x,z,graus] [hora=0.85] [limpo=0]
-## `cena`: chegada, perto, golpes (ou o nome de um golpe do kit), concha (ou outro momento), fase, elementos (ou elemento=fogo),
-## morte; "noite" e "dia" valem para as que vêm depois. limpo=0 deixa as árvores, as pedras e os muros do lugar.
+## `cena`: chegada, perto, golpes (ou o nome de um golpe do kit), concha (ou outro momento), ancoras, fase, elementos (ou
+## elemento=fogo), morte; "noite" e "dia" valem para as que vêm depois. limpo=0 deixa as árvores, as pedras e os muros do lugar.
 ## A linha FILME diz em que quadros do vídeo cada tomada está.
 ## O mapa inteiro usa uns 13 GB de memória e cada direção de câmera pede mais: poucas cenas por vez e uma corrida de cada vez.
 ## Não grava na conta do jogador.
@@ -14,6 +14,26 @@ const BossScript = preload("res://scripts/boss.gd")
 const Golpes = preload("res://scripts/golpes_colossos.gd")
 const Util = preload("res://scripts/util.gd")
 const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
+## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus], em trilha aberta do bioma dele.
+const LUGARES := {
+	"carapacu": [-143.0, -411.0, -22.0],  # Geleira, com o navio preso no gelo ao fundo
+	"tecelao": [-395.0, 168.6, -100.0],  # Campo de Cinzas, de cara para o sol; com 80 graus o vulcão fica ao fundo, contra a luz
+}
+## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
+const PERTO := {
+	"carapacu": [
+		["perto_pinca", false, [12.5, 7.0, 2.4, 4.2, 2.2, 3.2, 40.0], [11.0, 0.5, 3.6, 3.0, 0.2, 4.2, 40.0], 3.4],
+		["perto_castelo", false, [10.5, -1.0, 6.0, -1.0, -0.4, 6.8, 40.0], [8.5, 6.0, 11.0, -1.0, -0.4, 9.8, 34.0], 3.4],
+		["perto_costas", true, [13.5, 0.5, 2.8, 0.8, 0.0, 4.2, 44.0], [12.0, 6.5, 4.6, 0.8, 0.0, 5.2, 42.0], 3.2],
+	],
+	"tecelao": [
+		["perto_cara", false, [14.0, 5.5, 2.2, 3.6, 0.6, 4.6, 38.0], [12.0, -1.5, 4.0, 3.4, 0.0, 5.2, 34.0], 3.4],
+		["perto_coroa", false, [11.0, -7.0, 8.0, -1.0, 0.0, 8.6, 38.0], [9.4, 0.8, 10.8, -1.1, 0.0, 8.8, 38.0], 3.4],
+		["perto_costas", true, [15.0, -2.0, 3.0, 2.0, 0.0, 5.6, 44.0], [13.0, 6.0, 5.0, 2.0, 0.0, 6.2, 42.0], 3.2],
+	],
+}
+## A que distância fica o jogador em cada golpe (m, fora o passo do chefe). Os outros: 4.
+const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0}
 
 var main
 var p
@@ -24,9 +44,10 @@ var cenas: PackedStringArray = ["chegada"]
 var hora := 0.85  # fim de tarde: o sol baixo pega o corpo de lado
 var noite := false
 var limpo := true
+var com_ancoras := false
 var filme := OS.has_feature("movie")
-var lugar := Vector3(-143, 0, -411)  # Geleira: trilha aberta, com o navio preso no gelo ao fundo
-var frente := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(-22.0))  # para onde ele olha e anda; a câmera fica deste lado
+var lugar := Vector3.INF
+var frente := Vector3.BACK  # para onde ele olha e anda; a câmera fica deste lado
 var _camera: Callable  # segundos da tomada -> [de onde, para onde olha, abertura]
 var _t := 0.0
 
@@ -59,6 +80,10 @@ func _ready() -> void:
 			var n := v.split_floats(",")
 			lugar = Vector3(n[0], 0, n[1])
 			frente = Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(n[2]))
+	if lugar == Vector3.INF:
+		var l: Array = LUGARES.get(kind, LUGARES["carapacu"])
+		lugar = Vector3(l[0], 0, l[1])
+		frente = Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(l[2]))
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	_rodar.call_deferred()
@@ -129,7 +154,10 @@ func _por(f: float, anda: bool, variante := "", de_costas := false) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	p.global_position = onde(30.0, 0.0, 0.1)  # embaixo dele, o corpo dele iria junto quando o jogador trocasse de lugar
-	b = BossScript.new()
+	for a in get_tree().get_nodes_in_group("anchors"):
+		a.queue_free()
+	b = Chefe.new()
+	b.cena = self
 	b.main = main
 	b.kind = kind
 	b.variante = variante
@@ -237,8 +265,11 @@ func cena(c: String) -> void:
 		"perto":
 			await _perto()
 		"golpes":
-			for g in ["martelo", "tesoura", "varredura", "geada", "torre", "blocos"]:
-				await _golpe(g)
+			for g: String in Golpes.kit(kind):
+				if not bool(Golpes.kit(kind)[g].get("corrente", false)):
+					await _golpe(g)
+		"ancoras":
+			await _ancoras()
 		"elementos":
 			for e in ELEMENTOS:
 				await _elemento(e)
@@ -259,23 +290,40 @@ func _chegada() -> void:
 	await tomada("chegada", 8.0, _anda([15.5, 3.0, 1.5, -14.0, -0.6, 2.6, 38.0], [15.0, 3.4, 1.7, -3.0, -0.4, 3.6, 52.0], 8.0))
 
 
-## Três passeios de perto: a pinça e a cara, o castelo e o sino, as costas com a brasa.
 func _perto() -> void:
-	await _por(0.0, false)
-	_por_jogador(-4.0, 16.0)
-	await tomada("perto_pinca", 3.4, _anda([12.5, 7.0, 2.4, 4.2, 2.2, 3.2, 40.0], [11.0, 0.5, 3.6, 3.0, 0.2, 4.2, 40.0], 3.4))
-	await tomada("perto_castelo", 3.4, _anda([10.5, -1.0, 6.0, -1.0, -0.4, 6.8, 40.0], [8.5, 6.0, 11.0, -1.0, -0.4, 9.8, 34.0], 3.4))
-	await _por(0.0, false, "", true)
-	await tomada("perto_costas", 3.2, _anda([13.5, 0.5, 2.8, 0.8, 0.0, 4.2, 44.0], [12.0, 6.5, 4.6, 0.8, 0.0, 5.2, 42.0], 3.2))
+	var de_costas = null
+	for v: Array in PERTO.get(kind, PERTO["carapacu"]):
+		if de_costas != v[1]:
+			de_costas = v[1]
+			await _por(0.0, false, "", de_costas)
+			_por_jogador(-4.0, 16.0)
+		await tomada(v[0], v[4], _anda(v[2], v[3], v[4]))
+
+
+## Os fios-âncora do Tecelão, e as três partindo no meio da tomada.
+func _ancoras() -> void:
+	com_ancoras = true
+	await _por(0.0, true)
+	com_ancoras = false
+	b.speed = 0.0
+	_por_jogador(6.0, -4.0)
+	await espera(1.4)
+	await tomada("ancoras", 5.0, _anda([21.0, 13.0, 5.0, 0.0, 0.0, 5.0, 52.0], [19.0, 16.0, 7.5, 0.0, 0.0, 5.0, 52.0], 5.0),
+		func() -> void:
+			await espera(1.3)
+			for a in b.anchors.duplicate():
+				if is_instance_valid(a):
+					a.take_hit(1e6, p)
+				await espera(0.7))
 
 
 func _golpe(g: String) -> void:
 	await _por(-3.0, true)
 	var ate: float = b.luta._metros(b.luta.kit[g])
-	_por_jogador({"geada": 9.5, "blocos": 5.2}.get(g, 4.0) + ate, 1.2)
+	_por_jogador(LONGE.get(g, 4.0) + ate, 1.2)
 	await espera(0.5)
 	var lado := -1.0 if noite else 1.0  # do lado de onde vem a luz: o sol da tarde ou a lua
-	var longe := 1.18 if g in ["torre", "blocos", "geada"] else 1.0
+	var longe := 1.18 if g in ["torre", "blocos", "geada"] or kind == "tecelao" else 1.0
 	var dur: float = 0.4 + float(b.luta.kit[g]["bate"]) / 30.0 + 1.7
 	await tomada(g, dur, _anda([ate + 14.0 * longe, 10.5 * longe * lado, 5.4 * longe, ate - 1.0, 0.0, 4.2, 49.0],
 			[ate + 13.0 * longe, 8.5 * longe * lado, 4.6 * longe, ate - 0.5, 0.0, 4.2, 49.0], dur),
@@ -309,3 +357,12 @@ func _elemento(e: String) -> void:
 	_por_jogador(7.5, -5.0)
 	await espera(1.2)
 	await tomada("elemento_" + e, 2.2, _anda([18.0, 9.0, 4.2, 0.0, 0.0, 5.2, 42.0], [20.0, 3.0, 4.2, 0.0, 0.0, 5.2, 42.0], 2.2))
+
+
+## Só cria âncoras na cena delas: os fios passariam na frente de todas as outras.
+class Chefe extends "res://scripts/boss.gd":
+	var cena
+
+	func _spawn_anchors(tipo: String = "") -> void:
+		if cena.com_ancoras:
+			super._spawn_anchors(tipo)

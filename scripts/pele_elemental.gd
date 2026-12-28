@@ -210,11 +210,11 @@ const FITAS_DE := {
 ## Ajuste por colosso: "claro" = luminância das partes claras da pintura; "tam" encolhe as peças onde o corpo é fino;
 ## "volta" = raio do corpo (fração da altura), para o que gira em volta. "ruidos" = a textura dos veios, se não for a de
 ## todos; "teto" = de que altura (fração) para cima nada cresce; "nitido" = corpo de pintura nítida (ver o shader do corpo);
-## "carne" = outras cores de CARNE.
+## "carne" = outras cores de CARNE; "arranjo" = usa as PECAS_DE e FITAS_DE de outro (no Tecelão a coroa nasce no casulo).
 const CORPOS := {
 	"carapacu": {"claro": 0.26, "tam": 0.62, "volta": 0.3, "ruidos": "vfx_ruidos_rocha", "teto": 0.84, "nitido": 1.0,
 		"carne": {"terra": {"a": Color(0.11, 0.075, 0.045), "b": Color(0.5, 0.37, 0.24)}, "sombra": {"a": Color(0.028, 0.022, 0.044), "b": Color(0.27, 0.22, 0.37)}}},
-	"tecelao": {"claro": 0.1, "tam": 0.75, "volta": 0.2},
+	"tecelao": {"arranjo": "carapacu", "claro": 0.26, "tam": 0.56, "volta": 0.3, "teto": 0.9, "nitido": 1.0, "olho_brando": 1.0},
 	"mae_lodo": {"claro": 0.085, "tam": 1.0, "volta": 0.32},
 	"eco": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
 	"sentinela": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
@@ -288,7 +288,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	var ruidos: Texture2D = V._tex(CORPOS[kind].get("ruidos", "vfx_ruidos"))
 	var valores := {"ruidos": ruidos, "elemento": ORDEM.find(el), "cor_a": carne["a"], "cor_b": carne["b"],
 			"cor_luz": pal["energia"], "cor_miolo": pal["nucleo"], "cor_acento": pal["acento"],
-			"claro": float(CORPOS[kind]["claro"]), "nitido": float(CORPOS[kind].get("nitido", 0.0)), "metros": metros, "fraco": d["fraco"]}
+			"claro": float(CORPOS[kind]["claro"]), "nitido": float(CORPOS[kind].get("nitido", 0.0)), "metros": metros, "fraco": d["fraco"], "olho_brando": float(CORPOS[kind].get("olho_brando", 0.0))}
 	for nome in valores:
 		_mat_corpo.set_shader_parameter(nome, valores[nome])
 	var pele: Dictionary = _pele(kind, el)
@@ -504,7 +504,7 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 		var osso := ossos[o[i * 4 + maior]]
 		var nn := n[i]
 		var h := p.y / alt
-		if osso.begins_with("olho") or osso.begins_with("maca"):
+		if osso.begins_with("olho") or osso.begins_with("maca") or osso.begins_with("fuso"):
 			continue
 		reg["pele"].append(i)
 		var braco := osso.begins_with("braco") or osso.begins_with("mao") or osso.begins_with("garra")
@@ -520,8 +520,8 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 			if nn.y > 0.0 and h > 0.08:
 				reg["perna"].append(i)
 		else:
-			if osso == "corpo" and h > 0.3 and ate_fraco > 0.03 and not (absf(p.x) < 0.11 and p.z > 0.05):
-				# o casco do Carapaçu: a parte de cima, em volta do castelo, e a beira, de onde o que é líquido cai (os olhos ficam livres)
+			if osso in ["corpo", "abdome"] and h > 0.3 and ate_fraco > 0.03 and not (absf(p.x) < 0.11 and p.z > 0.05):
+				# o casco do Carapaçu (e o casulo do Tecelão): a parte de cima, em volta do castelo, e a beira, de onde o que é líquido cai (os olhos ficam livres)
 				if nn.y > 0.2:
 					reg["casco"].append(i)
 				elif nn.y > -0.4:
@@ -553,11 +553,11 @@ static func _pele(kind: String, el: String) -> Dictionary:
 	mt.pe_fino = CORPOS[kind].has("nitido")
 	var pontas: Array = []
 	var esc := float(CORPOS[kind]["tam"])
-	for g in PECAS_DE.get(kind, PECAS)[el]:
+	for g in PECAS_DE.get(CORPOS[kind].get("arranjo", kind), PECAS)[el]:
 		_grupo(d, g, mt, rng, esc, float(CORPOS[kind]["volta"]), pontas)
 	var acesas := Tiras.new()
 	var foscas := Tiras.new()
-	for f in FITAS_DE.get(kind, FITAS)[el]:
+	for f in FITAS_DE.get(CORPOS[kind].get("arranjo", kind), FITAS)[el]:
 		_grupo_fitas(d, f, acesas if int(f["jeito"]) in ACESAS else foscas, rng, float(CORPOS[kind]["volta"]), pontas, 2 if CORPOS[kind].has("nitido") else 1)
 	_peles[k] = {"pecas": mt.malha(), "acesas": acesas.malha(), "fitas": foscas.malha()}
 	return _peles[k]

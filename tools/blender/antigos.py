@@ -11,7 +11,7 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py",
+           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
            "mortes_colossos.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
@@ -268,54 +268,6 @@ for _n in GIGANTES:
     CRIATURAS[_n]["anim"] = anim_gigante(_n)
 
 
-def golpes_tecelao():
-    """Quatro braços: os dois de um lado chicoteiam, os quatro varrem, os de cima jogam a brasa."""
-    def braco4(P, l, sg, i, sobe, frente, abre):
-        P.gira(f"braco{i}_{l}_a", X, -1.3 * sobe - 0.9 * frente)
-        P.gira(f"braco{i}_{l}_a", Y, -sg * abre)
-        P.gira(f"braco{i}_{l}_b", X, -0.6 * sobe + 0.3 * frente)
-
-    def chicote(sgs):
-        def fn(t):
-            P = Pose()
-            for i in (1, 2):
-                a = 0.03 * (i - 1)  # o braço de baixo chega um instante depois
-                arma = curva(t, [(0, 0), (0.36 + a, 1), (0.47 + a, 1), (GOLPE + a, 0), (1, 0)])
-                vai = curva(t, [(0, 0), (0.47 + a, 0), (GOLPE + a, 1), (0.7, 1), (1, 0)])
-                for l, sg in LADOS:
-                    k = 1.0 if sg == sgs else 0.2
-                    braco4(P, l, sg, i, arma * k, vai * k, 0.35 * arma * k)
-            arma = curva(t, [(0, 0), (0.36, 1), (0.47, 1), (GOLPE, -1), (0.7, -0.9), (1, 0)])
-            P.gira("coluna", Z, sgs * 0.4 * arma)
-            P.gira("coluna", X, -0.1 * max(0, arma) + 0.25 * max(0, -arma))
-            P.gira("cabeca", Z, -sgs * 0.3 * arma)
-            return P
-        return fn
-
-    def varrer(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.38, 1), (0.46, 1), (0.66, -1), (0.8, -0.9), (1, 0)])
-        for l, sg in LADOS:
-            for i in (1, 2):
-                braco4(P, l, sg, i, 0.0, 0.7 * curva(t, [(0, 0), (0.38, 1), (0.8, 1), (1, 0)]), 0.6 * max(0, arma * sg))
-        P.gira("coluna", Z, 0.7 * arma)
-        P.gira("coluna", X, 0.15 * abs(arma))
-        P.gira("cabeca", Z, -0.45 * arma)
-        return P
-
-    def lancar(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.42, 1), (0.5, 1), (0.62, 0), (1, 0)])
-        solta = curva(t, [(0, 0), (0.5, 0), (0.62, 1), (0.75, 0.8), (1, 0)])
-        for l, sg in LADOS:
-            braco4(P, l, sg, 1, arma, solta, 0.15 * arma)
-            braco4(P, l, sg, 2, 0.0, 0.2 * arma, 0.5 * arma)
-        P.gira("coluna", X, -0.2 * arma + 0.35 * solta)
-        P.gira("tear", X, -0.1 * arma + 0.1 * solta)
-        return P
-    return {"soco_d": (38, chicote(1), False), "soco_e": (38, chicote(-1), False), "varrer": (42, varrer, False), "lancar": (44, lancar, False)}
-
-
 def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
     """Gigantes de muitas patas: poses de anim_criaturas.py com cada pata presa no chão."""
     def fn(arm):
@@ -344,8 +296,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
 
 
 CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
-CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao, 3, (42, 0.62, 0.1, 0.04), [
-    Mola([f"braco{i}_{l}_{s_}" for i in (1, 2) for l in "de" for s_ in "bc"], 3.0, 0.4, 0.9), Mola(["tear"], 1.6, 0.3), Mola(["cabeca"], 2.5, 0.5, 0.6)], golpes_tecelao())
+CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao_novo, 3, (44, 0.66, 0.085, 0.055), [], socos_tecelao())
 ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao", "col_silencio"]
 
 

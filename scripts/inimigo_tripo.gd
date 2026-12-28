@@ -71,10 +71,12 @@ const TIPOS := {
 		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
 	# Tecelão: patas de aranha embaixo e quatro braços tecendo os fios em cima (modo 6)
-	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.23, 0.0), "altura": 1.7, "alt_arq": 0.979, "modo": 6,
-		"pata_y": 0.25, "casco": Vector2(0.1, 0.08), "passo": 0.7, "ritmo": 3.0,
-		"braco_x0": 0.14, "braco_x1": 0.18, "braco_y": 0.3, "ombro": Vector2(0.13, 0.62), "eixo_braco": 1,
-		"balanco_braco": 0.12, "olhos": 0, "forca_olhos": 3.0, "brasa": Vector3(0.0, 0.55, -0.03)},
+	# Tecelão: aranha de osso com quatro garras à frente e a coroa de carretéis em brasa. Corpo e clipes de tools/blender/chefes
+	# (corpo_tecelao.py, rig_tecelao.py) e golpes_tecelao.py; a brasa se vê pelo rasgo do casulo, atrás
+	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.176, 0.0), "altura": 1.7, "alt_arq": 0.869, "modo": 6,
+		"pata_y": 0.36, "casco": Vector2(0.24, 0.3), "passo": 0.7, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.6, "contraluz": 0.16,
+		"brasa": Vector3(0.012, 0.47, -0.317), "brasa_pintada": true, "brasa_osso": "abdome", "luz_furia": Vector3(0.01, 0.74, -0.08), "luz_osso": "tear",
+		"patas": [["pata1_d", "pata2_e", "pata3_d"], ["pata1_e", "pata2_d", "pata3_e"]]},
 	# O Silêncio: manto que flutua, desfiando fumaça (modo 3); a altura do voo está nos clipes (golpes_silencio.py)
 	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.0,
 		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
@@ -412,10 +414,10 @@ func _montar() -> void:
 		if _d.get("brasa_pintada", false):
 			_luz.position.z += altura * 0.035  # um palmo para fora do rombo, para pegar as pedras da beira
 			_luz.omni_attenuation = 1.8  # forte nas pedras do rombo e fraca no chão: laranja ralo na neve azulada vira rosa
-			_fagulhas(onde)
+			_fagulhas(onde, _d.get("brasa_osso", ""))
 		else:
 			_brasa_cravada(onde)
-		_prender(_luz)
+		_prender(_luz, _d.get("brasa_osso", ""))
 
 
 ## O ponto fraco dos colossos: um caroço de magma cravado nas costas, com lascas acesas em
@@ -441,7 +443,7 @@ func _brasa_cravada(onde: Vector3) -> void:
 
 ## Quando a brasa já vem no corpo (um rombo na muralha, com o fogo pintado: pintura_brasa no shader), aqui só sobem as
 ## fagulhas dela. Nenhuma na Qualidade baixa.
-func _fagulhas(onde: Vector3) -> void:
+func _fagulhas(onde: Vector3, osso := "") -> void:
 	var camadas: Script = load("res://scripts/vfx_camadas.gd")
 	if camadas.baixa():
 		return
@@ -462,7 +464,7 @@ func _fagulhas(onde: Vector3) -> void:
 	p.color_ramp = camadas.rampa(0.9, true)
 	p.color_initial_ramp = camadas.sorteio([Color(1.0, 0.45, 0.1), Color(1.0, 0.75, 0.35)], [0.7, 0.3])
 	p.ready.connect(p.set_emitting.bind(true), CONNECT_ONE_SHOT)  # o corpo ainda não está na cena
-	_prender(no)
+	_prender(no, osso)
 
 
 ## Põe `no` (posição no espaço do corpo) preso ao peito, para a brasa ir junto quando o colosso se curva
@@ -806,7 +808,7 @@ func _acender_por_dentro() -> void:
 	_luz_furia.omni_range = altura * 0.3
 	_luz_furia.light_energy = 0.0
 	_luz_furia.shadow_enabled = false
-	_prender(_luz_furia, "torre_a")
+	_prender(_luz_furia, _d.get("luz_osso", "torre_a"))
 
 
 func _abrir_fendas(delta: float) -> void:

@@ -24,6 +24,7 @@ uniform float torre_y = 0.42;
 uniform vec4 inteira = vec4(0.0);  // o que segue como era em qualquer elemento (o sino): x e z do meio, raio, altura mínima
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
+uniform float olho_brando = 0.0;  // 1 = o que acende é grande (os carretéis do Tecelão): guarda a cor em vez de estourar em branco
 uniform vec3 est = vec3(0.0);   // fase, fúria, rachada
 uniform float brilho = 0.0;     // apanhou
 uniform float preparo = 0.0;    // vai bater
@@ -195,7 +196,7 @@ void fragment() {
 	// olhos e o que já brilhava no modelo: a mesma máscara do inimigo_tripo, na cor do elemento
 	float luz = max(cor.r, max(cor.g, cor.b));
 	float acesa = pintura_acesa(cor.rgb, olhos);
-	vec3 cor_olho = mix(mix(cor_luz, cor_miolo, 0.45), cor.rgb, 1.0 - longe);
+	vec3 cor_olho = mix(mix(cor_luz, cor_miolo, 0.45 - 0.4 * olho_brando), cor.rgb, 1.0 - longe) * mix(1.0, 0.25 + 0.4 * luz * luz * luz, olho_brando);
 	emi += (cor_olho * luz * acesa + cor.rgb * pintura_brasa(cor.rgb, olhos)) * forca_olhos * vivo;
 #ifndef MORTE
 	// dano e preparo acendem a beira e a própria pintura
