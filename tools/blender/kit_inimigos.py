@@ -421,7 +421,8 @@ for _n in SERPENTES:
     registrar(_n, rig_serpente(_n), anim_serpente(_n))
 for _n in PLANTAS_KIT:
     registrar(_n, rig_planta(_n), anim_planta(_n))
-registrar("kit_aranha_musgo", rig_aranha, anim_volta_fluida("kit_aranha_musgo", (20, 0.58, 0.08, 0.06), (13, 0.5, 0.12, 0.07), extras_aranha, False, n=4, juntas=3))
+registrar("kit_aranha_musgo", rig_aranha, anim_volta_fluida("kit_aranha_musgo", (20, 0.58, 0.08, 0.06), (13, 0.5, 0.12, 0.07), extras_aranha, False, n=4, juntas=3,
+                                                                   baixa=0.035, empina=-0.06))
 
 
 def endireitar(nome):

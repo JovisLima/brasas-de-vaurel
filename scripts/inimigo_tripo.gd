@@ -217,13 +217,14 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## ficava boiando (37 cm no cervo); _deitar() desce o corpo até aqui durante a queda, e o galho entra na terra. Por arquivo, ou
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
-	"ini_rastejante": 0.609, "ini_bruto_negro": 0.081, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122, "fen_besouro_raiz": 0.154,
-	"fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.161, "fau_carneiro": 0.271, "fau_potro": 0.163, "fau_javali": 0.264,
-	"sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.169, "kit_javali_gelo": 0.183, "kit_ente_gelo": 0.060, "kit_cervo_gelo": 0.123,
-	"kit_javali_brasa": 0.215, "kit_ente_brasa": 0.074, "kit_cervo_brasa": 0.144, "kit_lobo_musgo": 0.242, "kit_javali_musgo": 0.203, "kit_cervo_musgo": 0.166,
-	"kit_caranguejo": 0.271, "kit_lagosta": 0.205, "kit_casco_coral": 0.283, "kit_peixe_homem": 0.117, "brumeiro": 0.005, "aranha_musgo": 0.356,
-	"planta_boca": 0.031, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.190, "kit_abutre": 0.133, "kit_golem_minerio": 0.151,
-	"kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.100, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ini_rastejante": 0.609, "ini_bruto": 0.055, "ini_bruto_negro": 0.067, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122,
+	"fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.161, "fau_carneiro": 0.272, "fau_potro": 0.163,
+	"fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.166, "kit_javali_gelo": 0.222, "kit_ente_gelo": 0.060,
+	"kit_cervo_gelo": 0.130, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.167, "kit_lobo_musgo": 0.242,
+	"kit_javali_musgo": 0.252, "kit_cervo_musgo": 0.187, "kit_caranguejo": 0.288, "kit_lagosta": 0.202, "kit_casco_coral": 0.250, "kit_peixe_homem": 0.120,
+	"brumeiro": 0.005, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.190,
+	"kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204,
+	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: o Vulto terminava de pé e a Armadura Oca, ajoelhada (o clipe é o da Sentinela, que se desmancha no

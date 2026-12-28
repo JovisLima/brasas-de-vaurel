@@ -356,6 +356,16 @@ MARCHA_PATAS = {
     "kit_eremita": ((14, 0.55, 0.07, 0.05), (9, 0.46, 0.09, 0.05)),
 }
 MARCHA_BESOURO = ((20, 0.58, 0.08, 0.06), (13, 0.5, 0.115, 0.07))
+# Várias patas vieram da foto no ar: o corpo desce e empina até todas alcançarem o chão, e pinça e chifre não entram nele.
+POSTURA_PATAS = {
+    "kit_caranguejo": dict(baixa=0.15, empina=0.14, chao={"pinca_d_a": 0.02, "pinca_e_a": 0.02}),
+    "kit_lagosta": dict(baixa=0.1, empina=0.1, chao={"pinca_d_a": 0.02, "pinca_e_a": 0.02}),
+    "kit_eremita": dict(baixa=0.02, empina=0.04, chao={"pinca_d_a": 0.005, "pinca_e_a": 0.005}),
+    "kit_besouro_gelo": dict(baixa=0.025, chao={"chifre_a": 0.0}),
+    "kit_besouro_brasa": dict(baixa=0.025, chao={"chifre_a": 0.0}),
+    "kit_besouro_musgo": dict(baixa=0.03, chao={"chifre_a": 0.0}),
+    "kit_casco_coral": dict(baixa=0.04, chao={"chifre_a": 0.0}),
+}
 
 
 def extras_patas(nome):
@@ -386,7 +396,7 @@ def anim_kit_patas(nome):
     andar, correr = MARCHA_PATAS.get(nome, MARCHA_BESOURO)
     molas = [Mola([f"pinca_{l}_b", f"pinca_{l}_c"], 4.0, 0.5, 0.8) for l in "de"]
     molas += [Mola([f"antena_{l}_a", f"antena_{l}_b"], 1.8, 0.2, 1.3) for l in "de"] + [Mola(["cauda_a", "cauda_b", "cauda_c"], 2.4, 0.35)]
-    return anim_volta_fluida(nome, andar, correr, extras_patas(nome), nome not in GARRAS, molas)
+    return anim_volta_fluida(nome, andar, correr, extras_patas(nome), nome not in GARRAS, molas, **POSTURA_PATAS.get(nome, {}))
 
 
 def anim_kit_espirito(nome):
