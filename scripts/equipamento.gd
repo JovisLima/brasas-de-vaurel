@@ -759,15 +759,15 @@ const KIT_PADRAO := {
 ## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). Cada kit traz a luva numa pose:
 ## "dedos" e "palma" dizem para onde apontam no arquivo, e a luva é girada para ficar de dedos para baixo
 ## e palma virada para a coxa ("trocar" false: este kit traz a luva esquerda). "cobre": a roupa e a pele furavam as faces
-## grandes da peça (_fazer_kit_na_pele).
+## grandes da peça; "mangas": o peitoral tem mangas, que acompanham o braço (_fazer_kit_na_pele).
 const KIT_TRIPO := {
 	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0), "trocar": false}, "peitoral": {"cobre": true}},
 	"gibao_la": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}},
 	"couraca_ferro": {"peitoral": {"cobre": true}},
 	"couraca_pedra": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95, "cobre": true}, "elmo": {"cobre": true}},
+	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95, "cobre": true, "mangas": true}, "elmo": {"cobre": true}},
 	# "queixo": o fecho do capuz ficava em cima da boca (_fazer_kit_na_pele)
-	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9, "cobre": true},
+	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9, "cobre": true, "mangas": true},
 		"cinto": {"cobre": true}, "bota": {"cobre": true}, "elmo": {"queixo": 0.075}},
 	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
 	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
@@ -1017,6 +1017,8 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 			if lado == "Right":
 				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * local
 				pele = pele.map(func(o): return String(o).replace("Left", "Right"))
+			if dd.has("mangas"):
+				pele += ["LeftArm", "RightArm"]
 			var furo := ArmaduraPele.FURO_MAX
 			if dd.has("cobre") and nome != "elmo":
 				cobre = ArmaduraPele.regiao(d, pele + PELE_DA_BORDA.get(nome, []))
