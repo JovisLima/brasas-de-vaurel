@@ -10,7 +10,8 @@
 ## décimo dos triângulos), para a partida, onde a câmera nunca chega a menos de 11 m e a diferença não passa de um pixel.
 ##
 ## Peça nova: a função em tools/adornos_pecas.py (ou adornos_pelos.py), uma linha na tabela dela aqui, assar de novo, a
-## miniatura (tests/miniaturas_adornos.tscn) e o nome no en.po.
+## miniatura (tests/miniaturas_adornos.tscn) e o nome no en.po. A de cabeça com partes em pé vai também em DEITAM
+## (tests/assar_adornos.gd), para elas passarem por cima do cabelo.
 extends RefCounted
 
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
@@ -297,6 +298,7 @@ static func _material(materia: String, cor_pelo: Color, metal: String, tinta: St
 			m.roughness = 0.08
 			m.metallic_specular = 0.9
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color.a = 0.25  # no Forward+ a mistura é na luz: um véu de 10% já deixava o olho leitoso
 		_:
 			m.albedo_texture = load(PASTA + "grao.res")
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
