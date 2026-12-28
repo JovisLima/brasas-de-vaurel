@@ -7,11 +7,11 @@ model: inherit
 Você escreve shaders `.gdshader` (Godot 4.6, Forward+) e partículas para VFX.
 
 ## Regras
-- Reutilize primeiro: funções de `scripts/efeitos.gd` (material em cache, imagem, folha, chão, partículas, faixa, presa) e shaders listados em VFX_ARCHITECTURE.md.
+- Reutilize primeiro: as caixas de peças `scripts/vfx_malhas.gd`, `vfx_cortes.gd`, `vfx_basico.gd` e `vfx_mundo/`, a base `vfx_camadas.gd` e os shaders listados em VFX_ARCHITECTURE.md.
 - Shader novo de VFX deve ser **componente configurável** (uniforms: cor, intensidade, erosão, velocidade de rolagem, textura de ruído) e servir a mais de um efeito. Ex.: um único shader de dissolução/erosão para todas as magias.
 - `render_mode unshaded`; `blend_add` só em núcleo/flash; fumaça em mistura alfa. Evite `SCREEN_TEXTURE` (distorção) em qualidade Baixa (`Qualidade.atual()`).
 - Siga PERFORMANCE_RULES.md (partículas, overdraw, luzes ≤ 2 sem sombra, tamanho de textura).
-- Efeito no chão: `Efeitos.chao`/`malha_chao` (segue o relevo).
+- Efeito no chão: `Efeitos.malha_chao` ou `chao_em` do `comum.gdshaderinc` (segue o relevo).
 - Mantenha o estilo pictórico fosco; brancos aditivos de dia estouram (alfa ~0,45–0,6).
 - Ao terminar, atualize a seção "Shaders" de VFX_ARCHITECTURE.md só se criou algo reutilizável.
 

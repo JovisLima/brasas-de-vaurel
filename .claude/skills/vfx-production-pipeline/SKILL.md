@@ -29,7 +29,7 @@ A sessão principal coordena. Especialistas em `.claude/agents/` são chamados p
 
 **E — Shaders e partículas** (shader-engineer). Dissolução, erosão, distorção, emissão, transparência, animação de material, partículas. Componentes configuráveis e reutilizáveis.
 
-**F — Reação do ambiente.** Avaliar poeira, fragmentos, marca no chão (`Efeitos.chao`, segue o relevo), luz temporária (≤ 2, sem sombra, curta), onda de choque, reação de inimigos (`reagir`, `stun`, cadáver). Só se melhorar a leitura do golpe.
+**F — Reação do ambiente.** Avaliar poeira, fragmentos, marca no chão (`M.clarao`/`M.poca`/`M.lajes`, seguem o relevo), luz temporária (≤ 2, sem sombra, curta), onda de choque, reação de inimigos (`reagir`, `stun`, cadáver). Só se melhorar a leitura do golpe.
 
 **G — Integração** (combat-integrator; carregar Skill `vfx-integrate`). Sincronia com `corpo.fracao_acerto()`, dano no anfitrião, visual no coop por `HabArma.visual(..., true)`/`Rede.sinal`.
 
