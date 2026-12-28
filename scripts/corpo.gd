@@ -95,7 +95,7 @@ const CLIPE_MISTURA := 0.18
 const CLIPE_SALTO := ["Run_and_Jump", 0.45, 2.0, 0.83]
 ## Chegou no alto da rocha: o fim do "subir a escada" (o quadril vem de baixo e de trás, Tripo.RELATIVO).
 const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
-## Soltou da rocha sem estamina (ou parou de subir): a queda do clipe de tentar escalar.
+## Derrubado da sela: sai sentado, de braços para cima (a queda do clipe de tentar escalar).
 const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
 ## Quadro (s) de climbing_up_wall com o peito virado para a parede.
 const CLIPE_ESCALA_POSE := 0.7
@@ -206,6 +206,7 @@ var acao_n := 0
 var acao_ponto := Vector3.ZERO
 var suaviza = null  # passagem entre as ações (suaviza_corpo.gd)
 var no_rumo = null  # pernas para onde ele anda (pernas_no_rumo.gd)
+var queda = null  # cair de uma pedra ou de um muro e pousar (queda_corpo.gd)
 var pes = null  # pés firmes no chão (pes_no_chao.gd)
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
@@ -233,6 +234,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 	if golpes_novos:
 		c.no_rumo = load("res://scripts/pernas_no_rumo.gd").prender(c, sk)
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
+		c.queda = load("res://scripts/queda_corpo.gd").prender(c, sk)
 	load("res://scripts/porte_arma.gd").prender(c, sk)
 	if c.camada != null:
 		c.coreo = load("res://scripts/coreografia.gd").prender(c, sk)
@@ -620,7 +622,7 @@ func agir(nome: String, ponto := Vector3.ZERO) -> bool:
 
 ## Lutar, rolar, montar, escalar e cair vêm antes de qualquer gesto.
 func pode_agir() -> bool:
-	return not (morto or montado or escalando or mira or carga > 0.0 or preparo >= 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento())
+	return not (morto or montado or escalando or mira or carga > 0.0 or preparo >= 0.0 or em_golpe() or rolando > 0.0 or esquivando() or em_movimento() or caindo())
 
 
 ## Para o gesto (só se o nome começa com `prefixo`).
@@ -647,6 +649,11 @@ func esquivando() -> bool:
 
 func em_movimento() -> bool:
 	return _mov_clipe > 0.0
+
+
+## No ar, caindo de um lugar alto.
+func caindo() -> bool:
+	return queda != null and queda.caindo
 
 
 func _medir(dt: float) -> void:
@@ -683,7 +690,7 @@ func rumo() -> float:
 
 ## As pernas vêm do clipe de andar ou de correr (mesmo com o tronco e os braços por código, mirando).
 func no_passo() -> bool:
-	return clipes and vel > 0.4 and ap.current_animation in ["walk", "run"] and not (montado or morto or escalando or esquivando() or em_movimento())
+	return clipes and vel > 0.4 and ap.current_animation in ["walk", "run"] and not (montado or morto or escalando or esquivando() or em_movimento() or caindo())
 
 
 ## Velocidade em que o clipe de andar ou correr toca para o pé acompanhar o chão (negativa andando de costas).
@@ -719,8 +726,18 @@ func _fase_do_passo(nome: String) -> float:
 	var apoio: Array = pes.apoio(para) if pes != null else []
 	if apoio.is_empty():
 		return 0.0
-	var longe := ((apoio[1] as Vector3) - modelo.global_position).dot(para) * (-1.0 if de_costas else 1.0)
-	return fposmod(float(CLIPE_MEIO[nome][apoio[0]]) - clampf(longe, -0.36, 0.36) / (float(CLIPE_VEL[nome]) * ap.get_animation(nome).length), 1.0)
+	return _fase_do_pe(nome, apoio[0], ((apoio[1] as Vector3) - modelo.global_position).dot(para) * (-1.0 if de_costas else 1.0))
+
+
+## A fase em que o pé de `lado` está `longe` metros à frente do quadril.
+func _fase_do_pe(nome: String, lado: String, longe: float) -> float:
+	return fposmod(float(CLIPE_MEIO[nome][lado]) - clampf(longe, -0.36, 0.36) / (float(CLIPE_VEL[nome]) * ap.get_animation(nome).length), 1.0)
+
+
+## Pousou de uma queda com o pé de `lado` na frente (`longe` metros): o passo segue dele em vez de trocar de perna.
+func pousar(lado: String, longe: float) -> void:
+	if no_passo():
+		ap.seek(_fase_do_pe(ap.current_animation, lado, longe) * ap.current_animation_length)
 
 
 ## Mirando, o corpo por código faz só o tronco e os braços: as pernas são as do clipe, as mesmas de quem anda batendo.

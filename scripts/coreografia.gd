@@ -338,7 +338,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var dur: float = f["dur"]
 	var volta := float(f.get("volta", dur * 0.7))
 	_peso = 1.0 if preparando else 1.0 - smoothstep(volta, dur, _t)
-	var andando: bool = corpo.vel > VEL_ANDA and (preparando or float(f.get("anda", 1.0)) > 0.0)
+	var andando: bool = (corpo.vel > VEL_ANDA and (preparando or float(f.get("anda", 1.0)) > 0.0)) or corpo.caindo()
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if andando else 1.0, dt * (PERNAS_SAI if andando else PERNAS_ENTRA))
 	_pose(sk, f["curvas"], f, dt)
 	if golpeando:

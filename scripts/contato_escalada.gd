@@ -120,7 +120,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var quadril := mundo.affine_inverse() * (meio + nor * (FORA - _chega) + lateral * balanco * 0.035)
 	var antes := {}
 	for m in MEMBROS:
-		antes[m] = [corpo._pos(m), corpo._base(m)]
+		antes[m] = [corpo._pos(m), corpo._base(m), _dobra(m)]
 	var b0: Basis = corpo._base("Hips")
 	var b1 := giro * b0
 	corpo._por_base("Hips", Basis(b0.get_rotation_quaternion().slerp(b1.get_rotation_quaternion(), _peso)), (corpo._pos("Hips") as Vector3).lerp(quadril, _peso))
@@ -144,11 +144,21 @@ func _process_modification_with_delta(delta: float) -> void:
 			alvo += n * PALMA
 		alvo = (antes[m][0] as Vector3).lerp(alvo, _peso)
 		b = Basis((antes[m][1] as Basis).get_rotation_quaternion().slerp(b.get_rotation_quaternion(), _peso))
+		var polo := (antes[m][2] as Vector3).slerp((giro * (Vector3(x * 0.75, 0.35, 0.55) if pe else Vector3(x * 0.8, -0.6, -0.25))).normalized(), _peso)
 		if pe:
-			corpo._perna(lado, alvo, giro * Vector3(x * 0.75, 0.35, 0.55), b)
+			corpo._perna(lado, alvo, polo, b)
 		else:
-			corpo._braco(lado, alvo, giro * Vector3(x * 0.8, -0.6, -0.25), b)
+			corpo._braco(lado, alvo, polo, b)
 		final[m] = (corpo._pos(m) as Vector3).distance_to(alvo)
+
+
+## Para onde o joelho ou o cotovelo dobra na pose de antes do contato: agarrar e largar a parede partem dela.
+func _dobra(m: String) -> Vector3:
+	var pe := m.ends_with("Foot")
+	var lado := m.trim_suffix("Foot").trim_suffix("Hand")
+	var raiz: Vector3 = corpo._pos(lado + ("UpLeg" if pe else "Arm"))
+	var fora: Vector3 = (corpo._pos(lado + ("Leg" if pe else "ForeArm")) as Vector3) - (raiz + (corpo._pos(m) as Vector3)) * 0.5
+	return fora.normalized() if fora.length() > 0.02 else Vector3(0, 0, 1.0 if pe else -1.0)
 
 
 ## Escalar é com as duas mãos: a arma vai para as costas, no ombro que a do cinto deixa livre, e volta à mão no fim.

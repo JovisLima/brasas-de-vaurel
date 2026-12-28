@@ -573,11 +573,9 @@ func _capsula_escala() -> CapsuleShape3D:
 	return _escala_forma
 
 
-## Parou de escalar: chegou no alto (o corpo termina de subir) ou soltou no meio (cai).
+## Parou de escalar: chegou no alto (o corpo termina de subir) ou soltou no meio (a queda é do queda_corpo.gd).
 func _sair_da_escalada() -> void:
-	if _saiu_por == "queda" and global_position.y - main.altura(global_position) > 0.8:
-		_mov("queda")
-	elif _saiu_por == "topo" and global_position.y - _escala_de > 0.9 and _escala_n.y < 0.55:
+	if _saiu_por == "topo" and global_position.y - _escala_de > 0.9 and _escala_n.y < 0.55:
 		_mov("topo")
 
 
@@ -1138,7 +1136,7 @@ func _sela_no_corpo() -> void:
 ## O próprio jogador ouve baixinho; os outros, pela posição no mundo.
 var _passo_ultimo := Vector3.INF
 func _passos() -> void:
-	if montado or mist_left > 0.0 or main == null:
+	if montado or mist_left > 0.0 or main == null or (corpo != null and corpo.caindo()):
 		return
 	var p := global_position
 	if _passo_ultimo == Vector3.INF:

@@ -29,6 +29,8 @@ const PORTE := {
 const COTOVELO := Vector3(-0.55, -0.45, -0.7)
 ## No salto o corpo mergulha para a frente e a cabeça passava por dentro da arma: ela abre mais para a direita.
 const SALTO := [Vector3(-0.2, -0.34, 0.32), Vector3(-0.45, 0.89, 0.09)]
+## Caindo de uma pedra o braço da arma abre para o lado, como o outro (queda_corpo.gd).
+const QUEDA := [Vector3(-0.35, -0.12, 0.17), Vector3(-0.42, 0.9, 0.1)]
 ## Na cambalhota o braço se abre e a arma vai deitada para trás, ao lado de quem rola: em pé, o corpo girava por dentro
 ## dela. O cotovelo é no espaço do peito, que dá a volta.
 const CAMBALHOTA := [Vector3(-0.4, 0.155, 0.11), Vector3(-0.24, 0.12, -0.96)]
@@ -92,10 +94,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	var p: Array = PORTE[corpo.tipo]
 	var peso := _peso
+	var cai: float = corpo.queda.no_tronco() if corpo.queda != null else 0.0
 	var parado: Array = p[3 if corpo.montado or corpo.mira else 0]
 	if parado.is_empty():
 		# sai da pose de duas mãos do corpo.gd conforme ela dá lugar ao andar, sem passar pela mão vazia do clipe
-		peso *= clampf(2.0 * (1.0 - corpo.influence), 0.0, 1.0)
+		peso *= maxf(clampf(2.0 * (1.0 - corpo.influence), 0.0, 1.0), cai)
 		parado = p[1]
 	if peso <= 0.0:
 		return
@@ -103,7 +106,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var corre := 0.0 if corpo.mira else _corre
 	var mao: Vector3 = (parado[0] as Vector3).lerp(p[1][0], anda).lerp(p[2][0], corre)
 	var dir: Vector3 = (parado[1] as Vector3).lerp(p[1][1], anda).lerp(p[2][1], corre)
-	_levar(mao, dir, peso)
+	_levar(mao.lerp(QUEDA[0], cai), dir.lerp(QUEDA[1], cai), peso, COTOVELO, 1.0 - cai)
 
 
 func _levar(mao: Vector3, dir: Vector3, peso: float, cotovelo := COTOVELO, balanco := 1.0) -> void:
