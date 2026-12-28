@@ -70,7 +70,7 @@ static func malha_chao(raiz: Node, pos: Vector3, raio: float) -> Array:
 		segue = absf(pos.y - h0) < 1.2
 		if segue:
 			base = h0
-	var n := clampi(int(raio * 1.5), 3, 20) if segue else 1
+	var n := clampi(ceili(raio * 2.0 / 0.6), 4, 40) if segue else 1  # gomos maiores afundam nas dobras do relevo
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in n + 1:

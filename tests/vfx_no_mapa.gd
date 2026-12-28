@@ -214,7 +214,7 @@ func _c_oficina() -> void:
 func _c_coleta() -> void:
 	var p = main.player
 	var arma = p.weapon_id
-	p.weapon_id = "machado"  # de mãos vazias o golpe cheio só sai a cada três
+	p.weapon_id = "machado_pedra"  # de mãos vazias o golpe cheio só sai a cada três
 	for k in ["madeira", "pedra", "sal"]:
 		var r = _perto_da_vila(get_tree().get_nodes_in_group("recursos"), func(x): return x.kind == k and x.hits_left > 2 and Util.flat_dist(x.global_position, Vector3.ZERO) > 45.0)
 		if r == null:
@@ -245,7 +245,7 @@ func _c_bichos() -> void:
 		e.set_physics_process(false)
 		await _serie("bate_" + k, onde, func(): e.take_hit(1.0, main.player), [0.07], 0.6, Vector3(1.4, 0, 1.0))
 		await _serie("morre_" + k, onde, func():
-			e.set_physics_process(true)  # é nele que o contorno do golpe se apaga
+			e.set_physics_process(true)
 			e.take_hit(e.health + 1.0, main.player), [0.12, 0.5, 1.0], 0.6, Vector3(1.4, 0, 1.0))
 
 
@@ -323,15 +323,17 @@ func _c_missao() -> void:
 
 func _c_travessia() -> void:
 	var t = main.travessia
-	for id in t.pontos if "pontos" in t else {}:
-		print("travessia ", id)
-	for n in t.estacoes():
-		var id := String(n.get_meta("id", ""))
-		var tipo := String(n.get_meta("tipo", ""))
-		print("MAPA estação ", id, " ", tipo, " ", n.global_position)
-	for n in t.estacoes().slice(0, 2):
-		await _serie("travessia_%s" % n.name, n.global_position, func(): t.interagir(main.player, n), [0.3, 0.9], 0.9)
-		main.menu.close()
+	var id: String = t.ilhas.keys()[0]
+	var c: Dictionary = t.ilhas[id]
+	for k in t.custo(id):
+		Game.add(k, 900)
+	for k in t.CUSTO_PORTAL:
+		Game.add(k, 900)
+	await _serie("travessia_cais", c["cais_c"].global_position, func(): t.consertar(id), [0.2, 0.8], 0.9)
+	await _serie("travessia_portal", c["portal_vila"].global_position, func(): t.acender(id), [0.3, 1.2], 0.8, Vector3(1.0, 0, 3.0))
+	# de volta da ilha: o respingo da balsa e a saída pelo portal da vila
+	await _serie("travessia_rema", c["cais_c"].global_position, func(): t.atravessar(main.player, id, false), [0.3, 0.6], 0.9)
+	await _serie("travessia_chega", c["portal_vila"].global_position, func(): t.teleportar_portal(main.player, id, false), [0.15, 0.6], 0.8, Vector3(3.0, 0, 5.0))
 
 
 func _c_montaria() -> void:

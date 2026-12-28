@@ -67,6 +67,7 @@ static func surge(e) -> void:
 ## Acabou: bicho cai, monstro se desmancha, quem só saiu da vista de todos some na névoa. Vem de enemy._die e, no convidado,
 ## de main._aplicar_inimigos. Quem morre pela magia profana tem a desintegração dela.
 static func fim(e) -> void:
+	_de_pe(e.visual)
 	if not C.ok(e) or e.has_meta("morte_profana") or float(e.morte_profana) > 0.0:
 		return
 	var onde: Vector3 = e.global_position + CIMA * float(e.voo)
@@ -77,6 +78,18 @@ static func fim(e) -> void:
 	else:
 		morre(_raiz(e), onde, e.kind, _tam_de(e))
 
+
+## Morto enquanto ainda subia do redemoinho (`nasce`): o corpo acaba de sair na hora, senão cairia afundado no chão.
+static func _de_pe(corpo) -> void:
+	if corpo == null or not is_instance_valid(corpo) or not corpo.has_meta("subindo"):
+		return
+	var tw: Tween = corpo.get_meta("subindo")
+	corpo.remove_meta("subindo")
+	if tw.is_valid():
+		tw.kill()
+		corpo.position.y = 0.0
+
+
 ## Sai da névoa em `pos`. `tam`: 1 o comum, 2 o chefinho. `corpo`: o visual dele, que sobe de dentro do redemoinho.
 static func nasce(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0, corpo: Node3D = null) -> void:
 	if not vale(raiz, pos, 2.4 * tam):
@@ -86,7 +99,9 @@ static func nasce(raiz: Node, pos: Vector3, kind: String, tam: float = 1.0, corp
 	var piso := _piso(raiz, pos)
 	if corpo != null:
 		corpo.position.y = -1.5 * tam
-		corpo.create_tween().tween_property(corpo, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var sobe := corpo.create_tween()
+		sobe.tween_property(corpo, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		corpo.set_meta("subindo", sobe)
 	K.redemoinho(raiz, piso, 1.25 * tam, M._com(pal, {"nucleo": (pal["energia"] as Color).lerp(pal["nucleo"], 0.18), "energia": nevoa.lightened(0.12), "borda": nevoa.darkened(0.72)}),
 			{"abre": 0.16, "segura": 0.42, "some": 0.42, "voltas": 1.5, "torce": 1.9, "corpo": 0.92, "brilho": 1.7})
 	var inteiro := _cabe("nasce") or tam > 1.5
