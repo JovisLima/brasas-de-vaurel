@@ -527,6 +527,8 @@ const JOY_BUTTONS := [
 	["restart", JOY_BUTTON_START], ["efeitos", JOY_BUTTON_RIGHT_STICK],
 	# no controle o ataque pesado é segurar o A (player.gd), como o golpe carregado de antes
 	["trocar_arma", JOY_BUTTON_LEFT_STICK],
+	# nos menus: a Godot não liga nenhum botão do controle a confirmar e a voltar, e nada se escolhia com ele
+	["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B],
 ]
 const JOY_AXES := [
 	["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
@@ -602,6 +604,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # o menu pausa o jogo, e a tela "Nova tecla" ficava sem ouvir tecla nenhuma
 	for action in ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -814,11 +817,12 @@ func _input(event: InputEvent) -> void:
 		usando_controle = false
 	if capturando == "" or not event.is_pressed() or event.is_echo():
 		return
-	if event is InputEventKey or (event is InputEventMouseButton and MOUSE_NOMES.has(event.button_index)):
+	var teclou: bool = event is InputEventKey or (event is InputEventMouseButton and MOUSE_NOMES.has(event.button_index))
+	if teclou or event.is_action_pressed("ui_cancel"):  # no controle, o B desiste como o Esc
 		get_viewport().set_input_as_handled()
 		var a := capturando
 		capturando = ""
-		if _codigo(event) != KEY_ESCAPE:
+		if teclou and _codigo(event) != KEY_ESCAPE:
 			remapear(a, _codigo(event))
 		if _depois_captura.is_valid():
 			_depois_captura.call_deferred()

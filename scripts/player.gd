@@ -829,8 +829,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_cena and not main.camera_foto \
-		and (main.inventario == null or not main.inventario.aberto) and not main.doma.ativa()
+	# a tecla que fecha uma janela não age no mundo no mesmo instante (fechar com o B do controle montava armadilha)
+	var livre: bool = (main.menu == null or not (main.menu.is_open or main.menu.just_closed())) and not main.camera_cena and not main.camera_foto \
+		and (main.inventario == null or not (main.inventario.aberto or main.inventario.acabou_de_fechar())) and not main.doma.ativa()
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)

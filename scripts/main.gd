@@ -2814,7 +2814,7 @@ func _process(delta: float) -> void:
 	if Rede.cliente():
 		_process_convidado(delta)
 		return
-	if Input.is_action_just_pressed("restart") and not menu.is_open and state != "playing":
+	if Input.is_action_just_pressed("restart") and not menu.is_open and not menu.just_closed() and state != "playing":
 		_restart()
 		return
 	if state != "playing":
