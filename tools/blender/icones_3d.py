@@ -6,8 +6,10 @@ Sem "gravar" só deixa os ícones grandes (520 px) e os de 64 px em <pasta>, par
 assets/interface/icones/. Sem nomes, faz todos.
 - MATERIAIS: os do estoque que não têm desenho nas folhas pintadas. Enguia e junco saem do modelo do jogo; lã, couro,
   pele e seiva são modelados aqui, com a mesma forma que o orbe deles tem no chão (scripts/orbe_malhas.gd).
+- COMIDAS: os pratos da Fogueira da Vila (scripts/pesca.gd), com os peixes do jogo, em comida_<id>.png.
 - ARMAS: o próprio modelo da arma (assets/modelos/tripo/arm_<id>.glb), de ponta a ponta do aro, no lugar dos desenhos
   que mostravam outra peça (os antigos ficam em assets/interface/originais/icones_armas_v1).
+- ARMADURAS: o peitoral do kit de cada uma (assets/modelos/tripo/kit_<id>.glb), em armadura_<id>.png.
 """
 import math
 import os
@@ -39,6 +41,12 @@ ARMAS = {
     "fuso_cinza": [0, 8, 1.45],
     "lamina_sino": [0, 10, 1.2],
     "racha_nevoa": [0, 10, 1.15],
+}
+
+## Por armadura: quanto clareia a pintura (as escuras somem no fundo do aro) e se tem brasa acesa.
+ARMADURAS = {
+    "gibao_casca": (1.7, 0.0), "gibao_la": (1.0, 0.0), "couraca_pedra": (1.3, 0.0), "capa_charco": (1.35, 0.0), "manto_sal": (1.0, 0.0),
+    "couraca_ferro": (1.5, 0.0), "armadura_eco": (1.4, 0.0), "carapaca": (1.35, 0.0), "couraca_brasa": (2.0, 6.0),
 }
 
 
@@ -212,6 +220,20 @@ def arma(nome):
     pai, malhas, tam = trazer("arm_" + nome)
     pai.matrix_world = Matrix.Rotation(math.radians(-45), 4, "Z") @ Matrix.Rotation(math.radians(inclina), 4, "X") \
         @ Matrix.Rotation(math.radians(gira), 4, "Y") @ Matrix.Diagonal((gordo, 1, gordo, 1)) @ Matrix.Scale(1.9 / max(tam), 4)
+
+
+def armadura(nome):
+    """O peitoral do kit, de frente, um nada virado para mostrar o volume."""
+    clareia, brasa = ARMADURAS[nome]
+    pai, malhas, _tam = trazer("kit_" + nome)
+    peito = next(o for o in malhas if o.name.split(".")[0] == "peitoral")
+    for o in malhas:
+        o.hide_render = o is not peito
+    ganho([peito], (clareia, clareia, clareia), (0.004, 0.004, 0.004), brasa)
+    v = pontos(peito)
+    meio, tam = (v.min(0) + v.max(0)) / 2, v.max(0) - v.min(0)
+    pai.matrix_world = Matrix.Rotation(math.radians(14), 4, "X") @ Matrix.Rotation(math.radians(-16), 4, "Y") \
+        @ Matrix.Scale(1.8 / max(tam), 4) @ Matrix.Translation(-Vector(meio))
 
 
 # ------------------------------------------------------------------ materiais
@@ -477,6 +499,112 @@ def enguia():
 MATERIAIS = {"la": la, "couro": couro, "pele_neve": pele_neve, "junco": junco, "seiva_lodo": seiva_lodo, "enguia": enguia}
 
 
+# ------------------------------------------------------------------ comidas
+
+def torno(perfil, mat, lados=56, onda=0.0):
+    """Peça redonda: `perfil` = [(raio, altura)], girado em volta do eixo de pé. `onda` franze a beirada."""
+    v, f = [], []
+    for r, y in perfil:
+        for k in range(lados):
+            a = math.tau * k / lados
+            fr = onda * math.sin(a * 11) * max(0.0, r - 0.6)
+            v.append((math.cos(a) * r * (1 + fr), y + fr * 0.6, math.sin(a) * r * (1 + fr)))
+    for i in range(len(perfil) - 1):
+        for k in range(lados):
+            q = (k + 1) % lados
+            f.append((i * lados + k, (i + 1) * lados + k, (i + 1) * lados + q, i * lados + q))
+    m = bpy.data.meshes.new("torno")
+    m.from_pydata(v, [], f)
+    m.polygons.foreach_set("use_smooth", [True] * len(f))
+    m.materials.append(mat)
+    return junta(bpy.data.objects.new("torno", m))
+
+
+def bicho(arq, comp, onde, giro, tinta):
+    """Peixe do jogo dentro do prato: comprimento, lugar, giros (graus em X, Y, Z) e a tinta por cima da pintura."""
+    pai, malhas, tam = trazer(arq)
+    ganho(malhas, tinta)
+    gira = Matrix.Identity(4)
+    for eixo, g in zip("XYZ", giro):
+        gira = Matrix.Rotation(math.radians(g), 4, eixo) @ gira
+    pai.matrix_world = Matrix.Translation(onde) @ gira @ Matrix.Scale(comp / max(tam), 4)
+
+
+def cubo(onde, lado, giro, mat):
+    bpy.ops.mesh.primitive_cube_add(size=lado, location=onde, rotation=[math.radians(g) for g in giro])
+    o = bpy.context.object
+    q = o.modifiers.new("quina", "BEVEL")
+    q.width = lado * 0.09
+    q.segments = 2
+    o.data.materials.append(mat)
+
+
+def inclina(graus, z=0.0):
+    """Vira o prato todo para a câmera, para ver o que tem dentro."""
+    m = Matrix.Rotation(math.radians(z), 4, "Z") @ Matrix.Rotation(math.radians(graus), 4, "X")
+    bpy.context.view_layer.update()
+    for o in bpy.context.scene.collection.objects:
+        if o.parent is None and o.type in ("MESH", "CURVE", "EMPTY"):
+            o.matrix_world = m @ o.matrix_world
+
+
+def caldo():
+    """Caldo de Névoa: tigela de madeira, caldo claro e a sardela saindo dele."""
+    madeira = material("madeira", (0.42, 0.21, 0.09), 0.8, manchas=[(0.24, 0.11, 0.045), 4.0, 0.5])
+    torno([(0, -0.5), (0.36, -0.5), (0.4, -0.42), (0.7, -0.12), (0.86, 0.22), (0.88, 0.3), (0.8, 0.31), (0.74, 0.2), (0.6, 0.0)], madeira)
+    torno([(0.0, 0.17), (0.76, 0.17)], material("caldo", (0.5, 0.66, 0.62), 0.35, manchas=[(0.32, 0.5, 0.5), 2.5, 0.0]))
+    bicho("bic_sardela", 1.15, (0.02, 0.26, 0.02), (0, 24, 20), (0.8, 0.95, 1.05))
+    folha = material("folha", (0.2, 0.42, 0.08), 0.8)
+    for x, z in [(-0.36, 0.42), (0.3, 0.46), (0.5, 0.1), (-0.1, 0.56)]:
+        cubo((x, 0.19, z), 0.1, (5, 40 * x * 9, 0), folha)
+    inclina(38)
+
+
+def espeto():
+    """Espeto Salgado: a sardela assada no espeto, com o sal por cima."""
+    tubo([(-1.12, 0.0, 0.0), (1.12, 0.0, 0.0)], 0.038, material("vara", (0.55, 0.36, 0.17), 0.9))
+    bicho("bic_sardela", 1.5, (0, 0, 0), (0, 0, 0), (0.86, 0.5, 0.22))
+    sal = material("sal", (0.95, 0.93, 0.9), 0.6)
+    random.seed(3)
+    for i in range(16):
+        cubo((random.uniform(-0.5, 0.3), random.uniform(-0.08, 0.16), 0.24), random.uniform(0.035, 0.06), (random.uniform(0, 90), random.uniform(0, 90), 0), sal)
+    inclina(6, 40)
+
+
+def torta():
+    """Torta de Enguia-Brasa: massa dourada, recheio de brasa e a enguia por cima."""
+    massa = material("massa", (0.74, 0.44, 0.15), 0.85, manchas=[(0.5, 0.24, 0.07), 3.5, 0.4])
+    torno([(0, -0.34), (0.62, -0.34), (0.8, 0.02), (0.92, 0.08), (0.92, 0.16), (0.82, 0.2), (0.7, 0.14), (0.66, 0.06)], massa, 88, 0.35)
+    torno([(0.0, 0.1), (0.72, 0.1)], material("recheio", (0.62, 0.17, 0.03), 0.6, manchas=[(0.36, 0.07, 0.02), 5.0, 0.5]))
+    bicho("bic_enguia", 1.12, (0, 0.2, 0), (0, 0, 0), (1.5, 2.0, 1.7))
+    inclina(56)
+
+
+def refresco():
+    """Peixe no Gelo: a sardela deitada nos cubos de gelo."""
+    gelo = material("gelo", (0.42, 0.66, 0.86), 0.3, brilho=0.5, dentro=(0.3, 0.6, 1.0), fundo=0.15, manchas=[(0.62, 0.82, 0.95), 2.2, 0.0])
+    for onde, giro in [((-0.52, -0.3, 0.0), (18, 24, 6)), ((0.02, -0.4, 0.12), (24, -18, -4)), ((0.54, -0.28, 0.0), (12, 40, 10)), ((-0.24, 0.02, -0.4), (20, 10, 0)), ((0.3, 0.04, -0.4), (20, 50, 0))]:
+        cubo(onde, 0.56, giro, gelo)
+    bicho("bic_sardela", 1.62, (0.0, 0.2, 0.36), (12, 0, 14), (0.75, 0.92, 1.05))
+
+
+def ensopado():
+    """Ensopado de Viagem: panela de ferro com alça, caldo grosso e pedaços de raiz e de peixe."""
+    ferro = material("ferro", (0.12, 0.11, 0.12), 0.6, brilho=0.4, manchas=[(0.2, 0.17, 0.16), 5.0, 0.4])
+    torno([(0, -0.6), (0.34, -0.6), (0.7, -0.38), (0.84, -0.04), (0.8, 0.2), (0.74, 0.28), (0.84, 0.36), (0.8, 0.41), (0.7, 0.36), (0.66, 0.2)], ferro)
+    torno([(0.0, 0.27), (0.74, 0.27)], material("caldo", (0.5, 0.2, 0.05), 0.4, manchas=[(0.32, 0.09, 0.025), 3.0, 0.4]))
+    tubo([(math.cos(a) * 0.82, 0.3 + math.sin(a) * 0.62, -0.08) for a in np.linspace(0.05, math.pi - 0.05, 32)], 0.035, ferro)
+    raiz = material("raiz", (0.85, 0.36, 0.06), 0.8)
+    batata = material("batata", (0.8, 0.62, 0.32), 0.85)
+    for onde, lado, mat in [((-0.38, 0.3, 0.2), 0.2, raiz), ((0.12, 0.3, 0.4), 0.22, batata), ((0.42, 0.3, -0.02), 0.19, raiz), ((-0.12, 0.3, -0.22), 0.22, batata), ((-0.42, 0.3, -0.24), 0.15, batata)]:
+        cubo(onde, lado, (20, 70 * onde[0], 14), mat)
+    bicho("bic_sardela", 0.8, (0.18, 0.4, 0.02), (0, -30, -38), (0.9, 0.8, 0.7))
+    inclina(34)
+
+
+COMIDAS = {"caldo": caldo, "espeto": espeto, "torta": torta, "refresco": refresco, "ensopado": ensopado}
+
+
 # ------------------------------------------------------------------ pintura
 
 def pincel(im, r=5):
@@ -554,12 +682,18 @@ def main():
     pasta = args.pop(0)
     os.makedirs(pasta, exist_ok=True)
     grava = "gravar" in args
-    nomes = [a for a in args if a != "gravar"] or list(MATERIAIS) + ["arma_" + a for a in ARMAS]
+    nomes = [a for a in args if a != "gravar"] or list(MATERIAIS) + ["comida_" + c for c in COMIDAS] + ["arma_" + a for a in ARMAS] + ["armadura_" + a for a in ARMADURAS]
     for nome in nomes:
         limpar()
         if nome.startswith("arma_"):
             arma(nome[5:])
             cabe = 1.2  # de ponta a ponta, passando um pouco do cobre
+        elif nome.startswith("armadura_"):
+            armadura(nome[9:])
+            cabe = 1.02
+        elif nome.startswith("comida_"):
+            COMIDAS[nome[7:]]()
+            cabe = 1.0
         else:
             MATERIAIS[nome]()
             cabe = 0.97

@@ -889,7 +889,7 @@ func _pulsar(n: Control) -> void:
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
-## arma, arma_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## arma, arma_icone, armadura_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
 ## efeitos (de efeitos_ativos.gd),
 ## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
@@ -966,6 +966,7 @@ func set_estado(d: Dictionary) -> void:
 	skill_label.text = "%s  ·  %s" % [Game.tecla("skill"), "pronto" if d["skill_pronto"] else "%ds" % int(d["skill"])]
 	# o que veste e come
 	slot_armadura.dica = String(d.get("armadura", ""))
+	slot_armadura.icone = Tema.icone(String(d.get("armadura_icone", "armadura")))
 	slot_armadura.travado = slot_armadura.dica == ""
 	slot_armadura.atualizar(0.0)
 	var traje := String(d.get("traje", ""))

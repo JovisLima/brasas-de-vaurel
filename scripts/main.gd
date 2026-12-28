@@ -3915,16 +3915,17 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var titulo := _com_raridade(a["nome"], rar)
 			var o_ar: Dictionary
 			if who.armor_id == id:
-				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor)
 			elif int(a.get("oficina", 1)) > nivel:
-				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor)
 			elif not tem_receita(id):
-				o_ar = _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor)
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
 					label += "\n      " + String(a["habilidade"])
-				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura")
+				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor)
+			o_ar["icone"] = icone_armadura(id)
 			_ficha_armadura(o_ar, who, id, nivel)
 			options.append(o_ar)
 	var niveis: Array = Game.OFICINAS[dono]
@@ -4677,6 +4678,11 @@ func icone_arma(id: String) -> String:
 	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
 
 
+## Ícone da armadura: o dela (assets/interface/icones/armadura_<id>.png) ou, sem arte própria, o de todas.
+func icone_armadura(id: String) -> String:
+	return "armadura_" + id if Tema.icone("armadura_" + id) != null else "armadura"
+
+
 func _texto_arma_hud() -> String:
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	if not w.has("especial"):
@@ -4709,7 +4715,7 @@ func observar_ganhos() -> void:
 	if player.armor_id != "nenhuma" and Game.ARMORS.has(player.armor_id):
 		var a: Dictionary = Game.ARMORS[player.armor_id]
 		var rar_a := String(a.get("raridade", "comum"))
-		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": "armadura", "raridade": rar_a}
+		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": icone_armadura(player.armor_id), "raridade": rar_a}
 	if Game.TRAJES.has(player.traje):
 		tem["traje:" + player.traje] = {"tipo": "Traje novo", "nome": Game.TRAJES[player.traje]["nome"], "icone": "fio" if "brasa" in player.traje else "escama", "raridade": "raro"}
 	var mochila: Dictionary = Game.mochila(null)
@@ -4875,6 +4881,7 @@ func _update_hud() -> void:
 		"nome": player.nome_lobby if not Rede.solo() else "",
 		"oficio_id": player.oficio, "nivel": player.nivel, "xp": ProgressaoScript.barra(xp_of),
 		"armadura": String(Game.ARMORS.get(player.armor_id, {}).get("nome", "")) if player.armor_id != "nenhuma" else "",
+		"armadura_icone": icone_armadura(player.armor_id),
 		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
 		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
 		"pontos": livres,

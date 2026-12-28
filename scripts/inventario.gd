@@ -218,7 +218,7 @@ func _montar_equip() -> void:
 	var linhas := [
 		["Arma", String(Game.WEAPONS[p.weapon_id]["nome"]), main.icone_arma(p.weapon_id) if main.has_method("icone_arma") else "espada"],
 		["Elemento", Elementos.nome(p.elemento_da_mao()) if p.elemento_da_mao() != "" else "nenhum", Elementos.icone(p.elemento_da_mao())],
-		["Armadura", String(Game.ARMORS[p.armor_id]["nome"]) if p.armor_id != "nenhuma" else "nenhuma", "armadura"],
+		["Armadura", String(Game.ARMORS[p.armor_id]["nome"]) if p.armor_id != "nenhuma" else "nenhuma", main.icone_armadura(p.armor_id) if main.has_method("icone_armadura") else "armadura"],
 		["Traje", String(Game.TRAJES[p.traje]["nome"]) if Game.TRAJES.has(p.traje) else "nenhum", "escama"],
 		["Vida", "%d / %d" % [int(p.health), int(p.max_health)], "coracao"],
 	]
