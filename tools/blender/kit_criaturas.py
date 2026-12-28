@@ -58,7 +58,11 @@ PES = {
     "kit_besouro_musgo": {"d": [(0.31, -0.33), (0.38, -0.03), (0.28, 0.4)], "e": [(-0.33, -0.23), (-0.36, -0.02), (-0.34, 0.38)]},
     "kit_casco_coral": {"d": [(0.3, -0.32), (0.4, -0.02), (0.22, 0.38)], "e": [(-0.33, -0.3), (-0.32, 0.0), (-0.34, 0.33)]},
     "kit_caranguejo": {"d": [(0.49, 0.02), (0.44, 0.2), (0.25, 0.37)], "e": [(-0.46, 0.0), (-0.48, 0.22), (-0.36, 0.38)]},
-    "kit_lagosta": {"d": [(0.27, -0.1), (0.3, 0.02), (0.23, 0.15)], "e": [(-0.272, -0.2), (-0.282, -0.032), (-0.214, 0.14)]},
+    # quadril e joelho medidos na malha: as três de cada lado saem juntas da frente da barriga
+    "kit_lagosta": {"d": [(0.247, -0.142, (0.105, -0.124, 0.212), (0.22, -0.145, 0.192)), (0.269, -0.02, (0.11, -0.063, 0.235), (0.24, -0.048, 0.193)),
+                          (0.219, 0.145, (0.08, -0.01, 0.236), (0.211, 0.06, 0.22))],
+                    "e": [(-0.272, -0.2, (-0.155, -0.171, 0.241), (-0.243, -0.184, 0.207)), (-0.282, -0.032, (-0.105, -0.068, 0.247), (-0.243, -0.068, 0.205)),
+                          (-0.214, 0.14, (-0.075, -0.013, 0.242), (-0.205, 0.052, 0.236))]},
     "kit_eremita": {"d": [(0.25, -0.38), (0.34, -0.25), (0.3, 0.0)], "e": [(-0.31, -0.25), (-0.34, -0.07), (-0.24, 0.1)]},
 }
 # Garras: da ponta (x, y, z) até o ombro (x, y, z); None = bicho sem garras.
@@ -81,13 +85,15 @@ def rig_kit_patas(nome):
             {"nome": "corpo", "cabeca": (0, 0.12, z), "cauda": (0, -0.08, z), "pai": "raiz"},
         ]
         for lado, lista in PES[nome].items():
-            for i, (x, y) in enumerate(lista):
+            for i, (x, y, *juntas) in enumerate(lista):
                 p = g.co[min(range(len(g.co)), key=lambda k: (g.co[k].x - x) ** 2 + (g.co[k].y - y) ** 2 + 0.6 * g.co[k].z ** 2)]
                 # coxa sai da borda do casco, joelho mais alto que a ponta
                 topo = Vector((p.x * 0.5, p.y * 0.72, z * 0.72))
                 joelho = topo.lerp(p, 0.55)
                 joelho.z = max(joelho.z, topo.z * 0.8)
                 ossos += cadeia(f"pata{i + 1}_{lado}", [topo, joelho, p], "corpo")
+                if juntas:
+                    topo, joelho = map(Vector, juntas)
         if nome in GARRAS:
             for lado, pts in GARRAS[nome].items():
                 ossos += cadeia(f"pinca_{lado}", [Vector(p) for p in pts], "corpo")
@@ -396,7 +402,7 @@ MARCHA_BESOURO = ((20, 0.58, 0.08, 0.06), (13, 0.5, 0.115, 0.07))
 # Várias patas vieram da foto no ar: o corpo desce e empina até todas alcançarem o chão, e pinça e chifre não entram nele.
 POSTURA_PATAS = {
     "kit_caranguejo": dict(baixa=0.15, empina=0.14, chao={"pinca_d_a": 0.02, "pinca_e_a": 0.02}),
-    "kit_lagosta": dict(baixa=0.1, empina=0.1, chao={"pinca_d_a": 0.02, "pinca_e_a": 0.02}),
+    "kit_lagosta": dict(baixa=0.1, empina=0.1, chao={"pinca_d_a": 0.02, "pinca_e_a": 0.02, "cauda_a": 0.0}),
     "kit_eremita": dict(baixa=0.02, empina=0.04, chao={"pinca_d_a": 0.005, "pinca_e_a": 0.005}),
     "kit_besouro_gelo": dict(baixa=0.025, chao={"chifre_a": 0.0}),
     "kit_besouro_brasa": dict(baixa=0.025, chao={"chifre_a": 0.0}),
