@@ -2151,11 +2151,11 @@ msgstr "Get out of the circles on the ground: that's where its boulders land. Wh
 msgid "Mãe-Lodo"
 msgstr "Mudmother"
 
-msgid "Um lago de lama que resolveu andar. Por onde passa, o chão fica mole e as botas grudam."
-msgstr "A mud lake that decided to walk. Wherever it goes, the ground turns soft and boots stick."
+msgid "Um lago de lama que resolveu andar: uma fera de quatro patas, com uma coroa de raízes e, no lombo, bolsas de seiva onde dormem as crias. Por onde passa, o chão fica mole e as botas grudam."
+msgstr "A mud lake that decided to walk: a four-legged beast crowned with roots, carrying sap sacs on her back where her young sleep. Wherever she goes, the ground turns soft and boots stick."
 
-msgid "Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama."
-msgstr "When she loses health she splits into Mudlings, unless she is dried by fire. Take the fight near the ember towers: their shots burn and dry the mud."
+msgid "Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama. As bolsas acesas no lombo são o ponto fraco (+50% de dano)."
+msgstr "When she loses health she splits into Mudlings, unless she is dried by fire. Take the fight near the ember towers: their shots burn and dry the mud. The glowing sacs on her back are the weak spot (+50% damage)."
 
 msgid "O Tecelão de Cinza"
 msgstr "The Ash Weaver"

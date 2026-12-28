@@ -32,6 +32,8 @@ class Pe:
 	var a := -1
 	var b := -1
 	var c := -1
+	var pai := -1                 # o osso de onde a perna sai
+	var par := 0                  # em `pes`: o do outro lado
 	var bola := Vector3.ZERO      # no espaço do osso do pé: o ponto em volta do qual ele rola
 	var salto := Vector3.ZERO     # o calcanhar, idem
 	var eixo := Vector3.RIGHT     # a dobradiça do joelho na última pose, no espaço do esqueleto
@@ -47,6 +49,7 @@ class Pe:
 	var ideal := Vector3.ZERO     # onde o clipe quer a bola (só x e z) e para onde ele aponta o pé
 	var ideal_rumo := 0.0
 	var vel := Vector3.ZERO       # a que velocidade esse lugar anda
+	var corre := 0.0              # idem, só neste quadro (m/s)
 	var puxa := 0.0               # quanto ele foi trazido para perto do corpo (beira de barranco)
 	var aqui := Vector3.ZERO      # onde ela está
 	var rumo := 0.0
@@ -58,8 +61,11 @@ class Pe:
 	var dura := 0.5
 	var de := Vector3.ZERO
 	var de_rumo := 0.0
+	var ergue := 0.0              # a altura desse passo é pelo menos esta (m)
 	var torta := 0.0              # há quanto tempo está parado fora do lugar
 	var falta := 0.0              # quanto precisa de um passo (1 = já)
+	var raiz := Vector3.ZERO      # de onde a perna sai, com o corpo antes de descer, e o comprimento dela (m)
+	var toda := 1.0
 	var esticada := 0.0           # 1 = a perna toda reta
 	var do_clipe := 1.0           # quanto do jeito do pé vem do clipe; 0 = chato no chão
 	var rola := 0.0               # calcanhar levantado por conta própria (rad)
@@ -71,8 +77,13 @@ var pes: Array[Pe] = []
 var _apoio := Vector3.ZERO
 var _desce := 0.0
 var _escala := 1.0
-## Quanto o corpo está andando e virando (m/s no pé) e para onde ele olha.
+## Quanto o corpo está andando e virando (m/s no pé, que fica a `_raio` m do meio) e para onde ele olha.
 var _corre := 0.0
+var _raio := 1.4
+## Quanto o pé no ar segue mais de perto o chão embaixo dele quando corre (por m/s).
+var _cola := 0.0
+## A inclinação do corpo na ladeira (só quatro_patas.gd inclina).
+var _deita := Basis.IDENTITY
 var _assentado := false
 var _frente := Vector3.FORWARD
 var _onde_estava := Vector3.INF
@@ -84,14 +95,24 @@ static func prender_pes(esq: Skeleton3D, bola_d: Vector3, salto_d: Vector3) -> S
 	var m: SkeletonModifier3D = load("res://scripts/pes_vivos.gd").new()
 	m.name = "PesVivos"
 	m._corpo = esq.find_bone("quadril")
+	if m._corpo < 0 or not m._par(esq, ["perna_%s_a", "perna_%s_b", "pe_%s"], bola_d, salto_d):
+		m.free()
+		return null
+	esq.add_child(m)
+	return m
+
+
+## Mais um par de pés: `ossos` com %s no lugar do lado; `bola_d` e `salto_d` como em prender_pes. false se faltar osso.
+func _par(esq: Skeleton3D, ossos: Array, bola_d: Vector3, salto_d: Vector3) -> bool:
 	for l: String in ["d", "e"]:
 		var p := Pe.new()
-		p.a = esq.find_bone("perna_%s_a" % l)
-		p.b = esq.find_bone("perna_%s_b" % l)
-		p.c = esq.find_bone("pe_" + l)
-		if m._corpo < 0 or p.a < 0 or p.b < 0 or p.c < 0:
-			m.free()
-			return null
+		p.a = esq.find_bone(ossos[0] % l)
+		p.b = esq.find_bone(ossos[1] % l)
+		p.c = esq.find_bone(ossos[2] % l)
+		if p.a < 0 or p.b < 0 or p.c < 0:
+			return false
+		p.pai = esq.get_bone_parent(p.a)
+		p.par = pes.size() ^ 1
 		var espelho := Vector3(1.0 if l == "d" else -1.0, 1.0, 1.0)
 		var ra := esq.get_bone_global_rest(p.a)
 		var rb := esq.get_bone_global_rest(p.b)
@@ -103,9 +124,8 @@ static func prender_pes(esq: Skeleton3D, bola_d: Vector3, salto_d: Vector3) -> S
 		var n := (rb.origin - ra.origin).cross(rc.origin - rb.origin)
 		if n.length() > 1e-5:
 			p.eixo = n.normalized()
-		m.pes.append(p)
-	esq.add_child(m)
-	return m
+		pes.append(p)
+	return true
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -127,7 +147,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_medir_corpo(delta)
 	var corpo := esq.get_bone_global_pose(_corpo)
 	for p in pes:
-		_ler(esq, p, corpo, g, delta)
+		_ler(esq, p, g, delta)
 	_andar(delta)
 	_assentar(delta, g)
 	# o quadril: a pose do clipe, mais baixa e mais para cima da perna que segura
@@ -155,11 +175,11 @@ func _medir_corpo(delta: float) -> void:
 	if not _novo and delta > 0.0 and _onde_estava != Vector3.INF:
 		v = minf(Vector2(_pe.x - _onde_estava.x, _pe.z - _onde_estava.z).length() / delta, 6.0)
 	_onde_estava = _pe
-	_corre = lerpf(_corre, v + absf(_giro) * 1.4, 1.0 - exp(-10.0 * delta)) if not _novo else 0.0
+	_corre = lerpf(_corre, v + absf(_giro) * _raio, 1.0 - exp(-10.0 * delta)) if not _novo else 0.0
 
 
-func _ler(esq: Skeleton3D, p: Pe, corpo: Transform3D, g: Transform3D, delta: float) -> void:
-	p.pa = corpo * esq.get_bone_pose(p.a)
+func _ler(esq: Skeleton3D, p: Pe, g: Transform3D, delta: float) -> void:
+	p.pa = esq.get_bone_global_pose(p.pai) * esq.get_bone_pose(p.a)
 	p.pb = p.pa * esq.get_bone_pose(p.b)
 	p.pc = p.pb * esq.get_bone_pose(p.c)
 	var bola := p.pc * p.bola
@@ -169,7 +189,7 @@ func _ler(esq: Skeleton3D, p: Pe, corpo: Transform3D, g: Transform3D, delta: flo
 	p.cai = maxf(0.0, p.solto - solto) / maxf(delta, 0.001)
 	p.solto = solto
 	p.ideal_rumo = _yaw + atan2(bola.x - salto.x, bola.z - salto.z)
-	var onde := g * Vector3(bola.x, 0.0, bola.z)
+	var onde := g * (_deita * Vector3(bola.x, 0.0, bola.z))
 	onde.y = g.origin.y
 	if _segue:
 		var quer := 0.0
@@ -177,6 +197,7 @@ func _ler(esq: Skeleton3D, p: Pe, corpo: Transform3D, g: Transform3D, delta: flo
 			quer += 0.3
 		p.puxa = quer if _novo else lerpf(p.puxa, quer, 1.0 - exp(-8.0 * delta))
 		onde = onde.lerp(_pe, p.puxa)
+	p.corre = onde.distance_to(p.ideal) / maxf(delta, 0.001)
 	if _novo or delta <= 0.0 or onde.distance_squared_to(p.ideal) > 9.0:
 		p.vel = Vector3.ZERO
 	else:
@@ -204,16 +225,12 @@ func _andar(delta: float) -> void:
 			p.sobra = Vector3.ZERO
 			p.sobra_rumo = 0.0
 			p.chao = _piso(p.aqui) if _segue else _pe.y
+			_olhar_o_chao(p, 10.0)  # já nasce deitado na ladeira
 	_escolher_pe(delta)
-	for i in 2:
+	for i in pes.size():
 		var p := pes[i]
-		var outro := pes[1 - i]
-		if not p.no_clipe and p.solto > NO_AR and not outro.no_clipe and (outro.passo < 0.0 or outro.passo > 0.9):
-			# o clipe levanta este pé (se o outro está no passo dele, espera a vez)
-			p.no_clipe = true
-			p.passo = -1.0
-			p.sobra = Vector3(p.aqui.x - p.ideal.x, p.alto - p.sobe, p.aqui.z - p.ideal.z)
-			p.sobra_rumo = angle_difference(p.ideal_rumo, p.rumo)
+		if not p.no_clipe and p.solto > NO_AR and _pode_sair(p):
+			_levar(p)  # se o outro está no passo dele, espera a vez
 		var chato := false
 		if p.no_clipe:
 			var volta := exp(-7.0 * delta)
@@ -222,7 +239,7 @@ func _andar(delta: float) -> void:
 			p.aqui = p.ideal + Vector3(p.sobra.x, 0.0, p.sobra.z)
 			p.rumo = p.ideal_rumo + p.sobra_rumo
 			p.alto = maxf(0.0, p.sobe + p.sobra.y)
-			if p.solto < POUSOU:
+			if p.solto < POUSOU and _pode_pousar(p):
 				p.no_clipe = false
 				_pousou_pe(p, i)
 		elif p.passo >= 0.0:
@@ -236,6 +253,23 @@ func _andar(delta: float) -> void:
 			p.rumo = p.ideal_rumo + clampf(torto, -GIRA_PE * 1.6, GIRA_PE * 1.6)
 		p.do_clipe = move_toward(p.do_clipe, 0.0 if chato else 1.0, 6.0 * delta)
 		_olhar_o_chao(p, delta)
+
+
+func _pode_sair(p: Pe) -> bool:
+	var outro := pes[p.par]
+	return not outro.no_clipe and (outro.passo < 0.0 or outro.passo > 0.9)
+
+
+func _pode_pousar(_p: Pe) -> bool:
+	return true
+
+
+## O clipe levanta este pé, de onde ele está.
+func _levar(p: Pe) -> void:
+	p.no_clipe = true
+	p.passo = -1.0
+	p.sobra = Vector3(p.aqui.x - p.ideal.x, p.alto - p.sobe, p.aqui.z - p.ideal.z)
+	p.sobra_rumo = angle_difference(p.ideal_rumo, p.rumo)
 
 
 func _por(p: Pe) -> void:
@@ -255,7 +289,7 @@ func _dar_passo(p: Pe, i: int, delta: float) -> void:
 	p.rumo = lerp_angle(p.de_rumo, p.ideal_rumo + clampf(_giro * chega, -0.6, 0.6), s)
 	# sobe devagar e desce caindo: é uma pedra de toneladas
 	var alto := smoothstep(0.0, 0.45, k) if k < 0.45 else 1.0 - pow((k - 0.45) / 0.55, 2.0)
-	p.alto = alto * clampf(0.35 + 0.16 * p.de.distance_to(ate), 0.4, 1.0)
+	p.alto = alto * maxf(p.ergue, clampf(0.35 + 0.16 * p.de.distance_to(ate), 0.4, 1.0))
 	p.rola = p.de_rola * pow(1.0 - k, 4.0) + sin(TAU * k) * (0.3 if k < 0.5 else 0.12)
 	if p.passo >= 1.0:
 		p.passo = -1.0
@@ -269,33 +303,42 @@ func _tempo_do_passo() -> float:
 ## Quem dá o próximo passo: o pé mais longe do lugar dele, se o outro estiver no chão.
 func _escolher_pe(delta: float) -> void:
 	var vai: Pe = null
-	for i in 2:
-		var p := pes[i]
-		var outro := pes[1 - i]
-		p.falta = 0.0
-		if p.no_clipe or p.passo >= 0.0:
-			p.torta = 0.0
-			continue
-		var d := p.aqui.distance_to(p.ideal)
-		if d > 8.0:  # apareceu em outro lugar
-			_por(p)
-			continue
-		var gira := absf(angle_difference(p.rumo, p.ideal_rumo))
-		p.torta = p.torta + delta if (d > 0.25 or gira > 0.22) and p.vel.length_squared() < 0.3 and not golpe else 0.0
-		p.falta = maxf(d / FOLGA_GOLPE, gira / GIRA_GOLPE) if golpe else maxf(d / (FOLGA_PE + minf(p.vel.length() * FOLGA_VEL, 0.8)), gira / GIRA_PE)
-		if p.torta > 0.4 or d > 0.25 and p.esticada > (1.05 if golpe else 1.0):  # já parou tudo: endireita; perna no fim: solta
-			p.falta = maxf(p.falta, 1.01)
+	for p in pes:
+		var outro := pes[p.par]
+		_medir_falta(p, delta, FOLGA_GOLPE)
 		# no pisão o corpo cai em cima do pé que desce: o de trás, com a perna no fim, já vai saindo
 		var livre := not outro.no_clipe or golpe and outro.solto < outro.cai * 0.12 and p.esticada > 1.04
 		if p.falta > 1.0 and p.solto <= NO_AR and (vai == null or p.falta > vai.falta) and livre and (outro.passo < 0.0 or outro.passo > 0.9):
 			vai = p
 	if vai != null:
-		vai.passo = 0.0
-		vai.de = vai.aqui
-		vai.de_rumo = vai.rumo
-		vai.de_rola = vai.rola
-		vai.dura = _tempo_do_passo()
-		vai.torta = 0.0
+		_sair(vai)
+
+
+## Quanto o pé pousado precisa de um passo (`falta`: 1 = já). `folga`: até onde ele aguenta no meio de um golpe (m).
+func _medir_falta(p: Pe, delta: float, folga: float) -> void:
+	p.falta = 0.0
+	if p.no_clipe or p.passo >= 0.0:
+		p.torta = 0.0
+		return
+	var d := p.aqui.distance_to(p.ideal)
+	if d > 8.0:  # apareceu em outro lugar
+		_por(p)
+		return
+	var gira := absf(angle_difference(p.rumo, p.ideal_rumo))
+	p.torta = p.torta + delta if (d > 0.25 or gira > 0.22) and p.vel.length_squared() < 0.3 and not golpe else 0.0
+	p.falta = maxf(d / folga, gira / GIRA_GOLPE) if golpe else maxf(d / (FOLGA_PE + minf(p.vel.length() * FOLGA_VEL, 0.8)), gira / GIRA_PE)
+	if p.torta > 0.4 or d > 0.25 and p.esticada > (1.05 if golpe else 1.0):  # já parou tudo: endireita; perna no fim: solta
+		p.falta = maxf(p.falta, 1.01)
+
+
+func _sair(p: Pe) -> void:
+	p.passo = 0.0
+	p.de = p.aqui
+	p.de_rumo = p.rumo
+	p.de_rola = p.rola
+	p.ergue = 0.0
+	p.dura = _tempo_do_passo()
+	p.torta = 0.0
 
 
 func _pousou_pe(p: Pe, i: int) -> void:
@@ -312,7 +355,7 @@ func _olhar_o_chao(p: Pe, delta: float) -> void:
 		p.normal = p.normal.lerp(Vector3.UP, 1.0 - exp(-10.0 * delta)).normalized()
 		return
 	var h := clampf(_piso(p.aqui), _pe.y - FUNDO, _pe.y + ALTO)
-	p.chao = lerpf(p.chao, h, 1.0 - exp(-12.0 * delta)) if p.no_clipe or p.passo >= 0.0 else move_toward(p.chao, h, 6.0 * delta)
+	p.chao = lerpf(p.chao, h, 1.0 - exp(-(12.0 + _cola * p.corre) * delta)) if p.no_clipe or p.passo >= 0.0 else move_toward(p.chao, h, 6.0 * delta)
 	var r := p.bola.distance_to(p.salto) * _escala * 0.4
 	var x := clampf(_piso(p.aqui + Vector3(r, 0, 0)) - h, -r, r) - clampf(_piso(p.aqui - Vector3(r, 0, 0)) - h, -r, r)
 	var z := clampf(_piso(p.aqui + Vector3(0, 0, r)) - h, -r, r) - clampf(_piso(p.aqui - Vector3(0, 0, r)) - h, -r, r)
@@ -336,40 +379,46 @@ func _assentar(delta: float, g: Transform3D) -> void:
 	_sobe = lerpf(_sobe, baixo, 1.0 - exp(-4.0 * delta)) if _assentado else baixo
 	_assentado = true
 	var quer := Vector3.ZERO
-	for i in 2:
-		if pes[i].passo >= 0.0 and pes[i].passo < 0.85:
-			quer = pes[1 - i].aqui - g * ((pes[0].pa.origin + pes[1].pa.origin) * 0.5)
+	for p in pes:
+		if p.passo >= 0.0 and p.passo < 0.85:
+			quer = pes[p.par].aqui - g * ((pes[0].pa.origin + pes[1].pa.origin) * 0.5)
 			quer.y = 0.0
 			quer = (quer * APOIA).limit_length(APOIA_MAX)
 	_apoio = _apoio.lerp(quer, 1.0 - exp(-7.0 * delta))
 	var desl := _apoio + Vector3(0.0, _sobe, 0.0)
 	var falta := 0.0
 	for p in pes:
-		var raiz := g * p.pa.origin + desl
-		var toda := (p.pa.origin.distance_to(p.pb.origin) + p.pb.origin.distance_to(p.pc.origin)) * _escala
-		var alcance := maxf(toda * RETA, p.pa.origin.distance_to(p.pc.origin) * _escala)
-		var no_ar := p.no_clipe or p.passo >= 0.0
-		if p.passo < 0.0:
-			p.rola = move_toward(p.rola, 0.0, 2.5 * delta)
-		if not no_ar and raiz.distance_to(_tornozelo(p, _base(p))) > alcance:
-			# o calcanhar sobe o que for preciso, sem estalo
-			var de := p.rola
-			var ate := minf(ROLA, de + 6.5 * delta)
-			for volta in 5:
-				p.rola = (de + ate) * 0.5
-				if raiz.distance_to(_tornozelo(p, _base(p))) > alcance:
-					de = p.rola
-				else:
-					ate = p.rola
-			p.rola = ate
-		var t := _tornozelo(p, _base(p))
-		p.esticada = raiz.distance_to(t) / toda
-		var longe := Vector2(raiz.x - t.x, raiz.z - t.z).length_squared()
-		var f := clampf(raiz.y - t.y - sqrt(maxf(0.0, alcance * alcance - longe)), 0.0, DESCE)
-		falta = maxf(falta, f * clampf(1.0 - p.alto / 0.6, 0.0, 1.0) if no_ar else f)  # quem vem descendo já puxa o quadril
+		falta = maxf(falta, _quanto_desce(p, g * p.pa.origin + desl, delta))
 	_desce = clampf(falta, _desce - 1.5 * delta, _desce + 5.0 * delta)
 	desl.y -= _desce
 	postura = Transform3D(Basis.IDENTITY, g.basis.inverse() * desl * _peso)
+
+
+## Quanto o corpo precisa descer para o pé alcançar o chão dele, com a perna saindo de `raiz` (m). Antes disso, o calcanhar sobe.
+func _quanto_desce(p: Pe, raiz: Vector3, delta: float) -> float:
+	var toda := (p.pa.origin.distance_to(p.pb.origin) + p.pb.origin.distance_to(p.pc.origin)) * _escala
+	var alcance := maxf(toda * RETA, p.pa.origin.distance_to(p.pc.origin) * _escala)
+	var no_ar := p.no_clipe or p.passo >= 0.0
+	if p.passo < 0.0:
+		p.rola = move_toward(p.rola, 0.0, 2.5 * delta)
+	if not no_ar and raiz.distance_to(_tornozelo(p, _base(p))) > alcance:
+		# o calcanhar sobe o que for preciso, sem estalo
+		var de := p.rola
+		var ate := minf(ROLA, de + 6.5 * delta)
+		for volta in 5:
+			p.rola = (de + ate) * 0.5
+			if raiz.distance_to(_tornozelo(p, _base(p))) > alcance:
+				de = p.rola
+			else:
+				ate = p.rola
+		p.rola = ate
+	var t := _tornozelo(p, _base(p))
+	p.raiz = raiz
+	p.toda = toda
+	p.esticada = raiz.distance_to(t) / toda
+	var longe := Vector2(raiz.x - t.x, raiz.z - t.z).length_squared()
+	var f := clampf(raiz.y - t.y - sqrt(maxf(0.0, alcance * alcance - longe)), 0.0, DESCE)
+	return f * clampf(1.0 - p.alto / 0.6, 0.0, 1.0) if no_ar else f  # quem vem descendo já puxa o quadril
 
 
 ## O giro do pé no mundo: o do clipe, no rumo em que ele pisou, deitado no chão e com o calcanhar levantado.
