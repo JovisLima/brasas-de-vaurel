@@ -342,7 +342,7 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			MagiaProfana.explosao(main, pos, raio, esc)
 			var nos: Array = []
 			for e in main.get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, pos) < raio + 1.0:
+				if not e.is_colossus and Util.flat_dist(e.global_position, pos) < raio + 1.0:  # colosso não trava (Enemy.reagir)
 					nos.append(e.get("modelo"))
 			Fx.pausa_acerto(nos, 0.06 * esc + 0.02)
 			var eu = main.get("player")

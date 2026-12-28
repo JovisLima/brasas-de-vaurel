@@ -4434,6 +4434,9 @@ msgstr "Leave"
 msgid "A Voz do Poço"
 msgstr "The Voice of the Well"
 
+msgid "A Voz"
+msgstr "The Voice"
+
 msgid "O eco sussurra seu nome. Seus golpes ficam mais fortes até o amanhecer."
 msgstr "The echo whispers your name. Your strikes grow stronger until dawn."
 

@@ -81,6 +81,13 @@ const CLIPE_VEL := {"walk": 1.55, "run": 4.8}
 const CLIPE_CORRE := 3.1
 const CLIPE_ANDA := 2.8
 const CLIPE_RITMO := [0.6, 1.9]
+## Fase do clipe em que a ponta de cada pé passa debaixo do quadril: por ela o passo começa, ou muda de sentido, no ponto
+## em que as pernas já estão (_fase_do_passo).
+const CLIPE_MEIO := {"walk": {"Left": 0.55, "Right": 0.055}, "run": {"Left": 0.4, "Right": 0.92}}
+## Fase do clipe em que o pé direito pisa (o balanço do tronco e dos braços por código segue os pés do clipe).
+const CLIPE_PE_D := 0.79
+## Segundos em que o passo ainda segue o rumo depois que o corpo se solta: é o tempo de ele se virar para onde anda.
+const RUMO_SOBRA := 0.35
 ## Mistura (s) ao trocar de andar para correr ou parar. O ritmo só muda depois dela: mudar no meio corta a mistura.
 const CLIPE_MISTURA := 0.18
 ## Pedaços dos clipes de movimento: [clipe, início, fim, duração no jogo (s)].
@@ -125,9 +132,16 @@ var braco_escudo = null
 var guarda := ""
 ## O corpo está preso numa direção (mirando ou disparando) e as pernas andam para o lado ou de costas.
 var passo_livre := false
-## Para onde as pernas vão no espaço do modelo (x = lado, y = frente); (0, 1) no andar comum.
+## As pernas andam para trás: é o mesmo clipe tocado ao contrário (pernas_no_rumo.gd).
+var de_costas := false
+var _livre_t := 0.0
+## Para onde as pernas vão no espaço do modelo (x = lado, y = frente); (0, 1) no andar comum. Só no corpo por código.
 var _rumo := Vector2(0, 1)
-var _vel_plano := Vector3.ZERO
+var _vel_plano := Vector3.ZERO  # no mundo, suave como `vel`
+var _angulo := 0.0
+var _vel_crua := 0.0
+var _atraso := 0.0  # m que o corpo andou e as pernas ainda não
+var _parado_t := 0.0
 ## Tempo que falta da cambalhota (o corpo encolhe).
 var rolando := 0.0
 
@@ -191,6 +205,8 @@ var acao_t := 0.0
 var acao_n := 0
 var acao_ponto := Vector3.ZERO
 var suaviza = null  # passagem entre as ações (suaviza_corpo.gd)
+var no_rumo = null  # pernas para onde ele anda (pernas_no_rumo.gd)
+var pes = null  # pés firmes no chão (pes_no_chao.gd)
 
 const OSSOS := ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 	"LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
@@ -215,6 +231,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 		return null
 	sk.add_child(c)
 	if golpes_novos:
+		c.no_rumo = load("res://scripts/pernas_no_rumo.gd").prender(c, sk)
 		c.camada = load("res://scripts/camada_golpes.gd").prender(c, sk)
 	load("res://scripts/porte_arma.gd").prender(c, sk)
 	if c.camada != null:
@@ -222,7 +239,7 @@ static func montar(modelo_no: Node3D, quem: Node3D, punho_no: Node3D) -> Node:
 		c.acoes = load("res://scripts/camada_acoes.gd").prender(c, sk)
 		c.harpa = load("res://scripts/camada_harpa.gd").prender(c, sk)
 		c.suaviza = load("res://scripts/suaviza_corpo.gd").prender(c, sk)
-		load("res://scripts/pes_no_chao.gd").prender(c, sk)
+		c.pes = load("res://scripts/pes_no_chao.gd").prender(c, sk)
 		load("res://scripts/contato_escalada.gd").prender(c, sk)
 	return c
 
@@ -533,17 +550,21 @@ func _clipes(dt: float) -> void:
 			# e os pés presos na parede, é o contato_escalada.gd
 			ap.play("climbing_up_wall", 0.15, 0.05)
 			ap.seek(CLIPE_ESCALA_POSE)
-	elif not codigo and vel > 0.4:
-		alvo = 0.0
+	elif vel > 0.4 and (not codigo or _pernas_do_clipe()):
+		alvo = 1.0 if codigo else 0.0
 		var correndo := ap.current_animation == "run"
 		var nome := "run" if vel > (CLIPE_ANDA if correndo else CLIPE_CORRE) else "walk"
-		var vel_clipe := clampf(vel / float(CLIPE_VEL[nome]), CLIPE_RITMO[0], CLIPE_RITMO[1])
+		var vel_clipe := _ritmo_do_passo(nome)
 		_desde_troca += dt
 		if ap.current_animation != nome:
 			ap.play(nome, CLIPE_MISTURA, vel_clipe)
 			_desde_troca = 0.0
+			if rumo_livre():
+				ap.seek(_fase_do_passo(nome) * ap.current_animation_length)
 		elif _desde_troca > CLIPE_MISTURA and absf(ap.get_playing_speed() - vel_clipe) > 0.05:
 			ap.play(nome, -1, vel_clipe)
+		if rumo_livre():
+			_passo_pelo_chao(nome, dt)
 	elif not em_golpe() and _rola_clipe <= 0.0 and _mov_clipe <= 0.0 and ap.current_animation != "idle":
 		ap.play("idle", 0.2)
 	var acao: String = suaviza.acao_agora() if suaviza != null else ""
@@ -633,30 +654,95 @@ func _medir(dt: float) -> void:
 		return
 	var p := dono.global_position
 	if _pos_ant != Vector3.INF:
-		var d := Vector2(p.x - _pos_ant.x, p.z - _pos_ant.z).length() / dt
-		if d > 30.0:
-			d = 0.0  # teletransporte
-		else:
-			_vel_plano = Vector3(p.x - _pos_ant.x, 0, p.z - _pos_ant.z) / dt
-		vel = lerpf(vel, d, clampf(dt * 12.0, 0.0, 1.0))
+		var d := Vector3(p.x - _pos_ant.x, 0, p.z - _pos_ant.z) / dt
+		if d.length() > 30.0:
+			d = Vector3.ZERO  # teletransporte
+		# o rumo é medido na velocidade já suave: num monitor rápido há quadros em que a física não andou
+		_vel_plano = _vel_plano.lerp(d, clampf(dt * 12.0, 0.0, 1.0))
+		_vel_crua = d.length()
+		vel = lerpf(vel, _vel_crua, clampf(dt * 12.0, 0.0, 1.0))
+		_parado_t = _parado_t + dt if _vel_crua < 0.4 else 0.0
+		if _parado_t > 0.034 and rumo_livre():
+			vel = 0.0  # preso numa direção, parar é na hora: os pés assentam na guarda em vez de seguir andando no lugar
 	_pos_ant = p
+	_livre_t = RUMO_SOBRA if passo_livre else _livre_t - dt
+
+
+## As pernas seguem o rumo de verdade, e não a frente do corpo.
+func rumo_livre() -> bool:
+	return passo_livre or _livre_t > 0.0
+
+
+## Ângulo (rad) entre o rumo e a frente do corpo: + é para a esquerda, PI é de costas. Parado, vale o último.
+func rumo() -> float:
+	if _vel_plano.length() > 0.4:
+		var v := modelo.global_basis.orthonormalized().inverse() * _vel_plano
+		_angulo = atan2(v.x, v.z)
+	return _angulo
+
+
+## As pernas vêm do clipe de andar ou de correr (mesmo com o tronco e os braços por código, mirando).
+func no_passo() -> bool:
+	return clipes and vel > 0.4 and ap.current_animation in ["walk", "run"] and not (montado or morto or escalando or esquivando() or em_movimento())
+
+
+## Velocidade em que o clipe de andar ou correr toca para o pé acompanhar o chão (negativa andando de costas).
+func _ritmo_do_passo(nome: String) -> float:
+	return clampf(vel / float(CLIPE_VEL[nome]), CLIPE_RITMO[0], CLIPE_RITMO[1]) * (-1.0 if de_costas else 1.0)
+
+
+## Preso numa direção, o clipe segue o chão percorrido e não só o relógio: o jogador sai e para quase de uma vez, e no
+## ritmo da velocidade suave o pé que pisou ficava 25 cm para trás.
+func _passo_pelo_chao(nome: String, dt: float) -> void:
+	_atraso += (_vel_crua - absf(ap.get_playing_speed()) * float(CLIPE_VEL[nome])) * dt
+	var anda := _atraso * (1.0 - exp(-dt * 40.0))
+	_atraso -= anda
+	ap.seek(fposmod(ap.current_animation_position + anda / float(CLIPE_VEL[nome]) * (-1.0 if de_costas else 1.0), ap.current_animation_length))
+
+
+## O passo muda de sentido (pernas_no_rumo.gd): o clipe segue ao contrário, do ponto em que as pernas estão.
+func virar_passo(costas: bool) -> void:
+	if costas == de_costas:
+		return
+	de_costas = costas
+	if not no_passo():
+		return
+	var nome := ap.current_animation
+	ap.play(nome, CLIPE_MISTURA, _ritmo_do_passo(nome))
+	ap.seek(_fase_do_passo(nome) * ap.current_animation_length)
+	_desde_troca = 0.0
+
+
+## Em que fase do clipe as pernas já estão, pelo pé de apoio: ele continua onde está e o outro dá o passo.
+func _fase_do_passo(nome: String) -> float:
+	var para := _vel_plano.normalized()
+	var apoio: Array = pes.apoio(para) if pes != null else []
+	if apoio.is_empty():
+		return 0.0
+	var longe := ((apoio[1] as Vector3) - modelo.global_position).dot(para) * (-1.0 if de_costas else 1.0)
+	return fposmod(float(CLIPE_MEIO[nome][apoio[0]]) - clampf(longe, -0.36, 0.36) / (float(CLIPE_VEL[nome]) * ap.get_animation(nome).length), 1.0)
+
+
+## Mirando, o corpo por código faz só o tronco e os braços: as pernas são as do clipe, as mesmas de quem anda batendo.
+func _pernas_do_clipe() -> bool:
+	return clipes and mira and not montado and carga <= 0.0
 
 
 # ------------------------------------------------------------------ pose
 
 func _pose(dt: float) -> void:
 	var anda := vel if not montado else 0.0
-	var rumo := Vector2(0, 1)
-	if passo_livre and _vel_plano.length() > 0.4:
-		var no_corpo := modelo.global_basis.orthonormalized().inverse() * _vel_plano.normalized()
-		rumo = Vector2(no_corpo.x, no_corpo.z)
-	_rumo = _rumo.lerp(rumo, clampf(dt * 12.0, 0.0, 1.0))
-	_passo_mov = move_toward(_passo_mov, smoothstep(0.3, 2.0, anda), dt * 4.0)
+	var para := Vector2(0, 1).rotated(-rumo()) if rumo_livre() else Vector2(0, 1)
+	_rumo = _rumo.lerp(para, clampf(dt * 12.0, 0.0, 1.0))
+	_passo_mov = move_toward(_passo_mov, smoothstep(0.2, 1.0, anda), dt * 4.0)
 	# ritmo: o ciclo (dois passos) fica mais curto quanto mais rápido; a passada no chão tem ~0,62 m
 	var ciclo := clampf(0.98 - 0.075 * anda, 0.44, 0.98)
 	var passada := 0.62
 	var apoio := clampf(passada / maxf(anda * ciclo, 0.01), 0.24, 0.62)
-	if anda > 0.05:
+	var so_tronco := _pernas_do_clipe()
+	if so_tronco and no_passo():
+		_fase = fposmod(ap.current_animation_position / ap.current_animation_length - CLIPE_PE_D, 1.0)
+	elif anda > 0.05:
 		_fase = fmod(_fase + dt / ciclo, 1.0)
 	var corrida := smoothstep(2.0, 7.0, anda) * _passo_mov
 
@@ -690,7 +776,8 @@ func _pose(dt: float) -> void:
 	inclina = lerpf(inclina, deg_to_rad(80.0), _rolar_p)
 
 	var q_quadril := Basis(Vector3.UP, quadril_giro + golpe_giro * 0.35)
-	_por_base("Hips", q_quadril * _b("Hips"), _p("Hips") + Vector3(0, quadril_y, 0))
+	if not so_tronco:
+		_por_base("Hips", q_quadril * _b("Hips"), _p("Hips") + Vector3(0, quadril_y, 0))
 	# tronco: cada parte da coluna leva a sua fração do giro (contra o quadril e para o lado do golpe) e da inclinação
 	var tronco := [["Spine", 0.3], ["Spine1", 0.35], ["Spine2", 0.35]]
 	var acum := q_quadril
@@ -711,7 +798,7 @@ func _pose(dt: float) -> void:
 		_por_base(lado + "Shoulder", acum * _b(lado + "Shoulder"))
 
 	# ---- pernas
-	for lado in ["Left", "Right"]:
+	for lado in ["Left", "Right"] if not so_tronco else []:
 		var f: float = pe_l if lado == "Left" else pe_r
 		var s := 1.0 if lado == "Left" else -1.0
 		var base: Vector3 = _p(lado + "Foot")

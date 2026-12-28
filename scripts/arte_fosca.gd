@@ -259,6 +259,8 @@ static func perfil(caminho: String) -> Vector4:
 	if _tem(nome, _MIUDO):
 		cobertura = 0.25
 		base = 0.45
+	elif nome.contains("pedrinha"):
+		base = 0.45  # tem 20 cm: inteira no escuro do pé, virava um caroço de carvão
 	if nome.contains("arvore") or nome.contains("pinheiro") or nome.contains("carvalho") or nome.contains("salgueiro") \
 			or nome.contains("mangue") or nome.contains("macieira") or nome.contains("acacia") or nome.contains("zimbro"):
 		cobertura = 0.55
