@@ -171,8 +171,9 @@ func _passo(delta: float) -> void:
 			"cai":
 				for a in atores:
 					if a[2] != null:
-						a[2].morto = true
-					Modelos.tocar(a[4], "death", 0.05)
+						a[2].morrer()
+					else:
+						Modelos.tocar(a[4], "death", 0.05)
 			"levanta":
 				for a in atores:
 					if a[2] != null:

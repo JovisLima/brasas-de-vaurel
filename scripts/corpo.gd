@@ -107,6 +107,8 @@ const CLIPE_TOPO := ["Ladder_Climb_Finish", 1.5, 4.0, 1.0]
 const CLIPE_QUEDA := ["Climb_Attempt_and_Fall", 0.9, 1.35, 0.5]
 ## Quadro (s) de climbing_up_wall com o peito virado para a parede.
 const CLIPE_ESCALA_POSE := 0.7
+## Cair morto: de onde o clipe começa (s). Até 0,4 s ele está parado em pé.
+const CLIPE_MORTE := 0.44
 ## Levantar do chão (um aliado reergueu): a queda tocada de trás para a frente, em segundos.
 const LEVANTA_DUR := 1.0
 
@@ -634,6 +636,17 @@ func movimento(c: Array) -> void:
 	mov_n += 1
 	_levantando = false
 	ap.play_section(String(c[0]), float(c[1]), float(c[2]), 0.1 if suaviza == null else 0.0, (float(c[2]) - float(c[1])) / float(c[3]))
+
+
+## Morreu: os joelhos cedem na hora, a partir da pose em que ele estava.
+func morrer() -> void:
+	morto = true
+	if ap == null or not ap.has_animation("death"):
+		return
+	if clipes:
+		ap.play_section("death", CLIPE_MORTE, -1.0, 0.05 if suaviza == null else 0.0)
+	else:
+		ap.play("death", 0.05)
 
 
 ## Um aliado reergueu o jogador: sai do chão em vez de aparecer em pé.

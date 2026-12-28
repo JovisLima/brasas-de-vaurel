@@ -1390,9 +1390,15 @@ func set_montado(sim: bool) -> void:
 	visual.rotation.z = 0.0  # ou corcoveando
 	if _tw_sela != null:
 		_tw_sela.kill()
-	if corpo == null or not corpo.clipes or dead:
+	if corpo == null or not corpo.clipes:
 		alto_sela = alto
 		visual.position = Vector3(0, alto, 0)
+		return
+	if dead:
+		# morreu montado: escorrega da sela enquanto cai (a altura de quem está vivo é o _cambalhota que põe)
+		alto_sela = alto
+		_tw_sela = create_tween()
+		_tw_sela.tween_property(visual, "position", Vector3(0, alto, 0), SELA_DUR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		return
 	visual.position.y = alto_sela
 	_tw_sela = create_tween()
@@ -3122,9 +3128,9 @@ func cair_morto() -> void:
 	if corpo != null:
 		corpo.golpe = ""
 		corpo.parar_acao()
-	Modelos.tocar(modelo, "death", 0.05)
-	if corpo != null:
-		corpo.morto = true
+		corpo.morrer()
+	else:
+		Modelos.tocar(modelo, "death", 0.05)
 	_mostrar_armas(false)
 	_mostrar_escudo(false)
 	collision_layer = 0
