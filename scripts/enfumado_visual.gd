@@ -13,6 +13,8 @@ const Inimigos := preload("res://scripts/vfx_mundo/inimigos.gd")
 const ALTURA_ARQUIVO := 0.918
 ## Vem às dezenas no ataque: um quarto dos triângulos do arquivo, igual na câmera do jogo (ver TRIS em inimigo_tripo.gd).
 const TRIS := 4950
+## Tombo de quem morreu, em segundos (ver morrer).
+const QUEDA := 0.6
 
 static var _material: ShaderMaterial = null
 
@@ -27,6 +29,7 @@ var _golpe := 0.0
 var _na_tela := true  # fora da tela não balança (conferido 5 vezes por segundo)
 var _olhar_left := 0.0
 var _tw: Tween
+var _fumo: CPUParticles3D  # fumaça da base
 
 
 static func criar(parent: Node3D, alt: float, tinta: Color = Color.WHITE) -> Node3D:
@@ -90,6 +93,7 @@ func _fumaca() -> void:
 	var p := Inimigos.nevoa_do_corpo(Color(0.13, 0.115, 0.17), 0.22 * altura, 0.62 * altura, 10, 0.7)
 	p.position = Vector3(0, 0.12 * altura, 0)
 	add_child(p)
+	_fumo = p
 
 
 func _process(delta: float) -> void:
@@ -105,8 +109,28 @@ func _process(delta: float) -> void:
 	_corpo.position.y = altura * (0.07 + sin(_t * 2.2 + _fase) * 0.035)
 	_corpo.rotation.z = sin(_t * 1.3 + _fase) * 0.05
 	_corpo.rotation.x = -0.12 * _andar + sin(_t * 1.9 + _fase) * 0.03 - 0.1 * maxf(_golpe, 0.0)
+	_mover_malha(_golpe)
+
+
+## Leva para o shader a passada e o golpe (-1 recolhido, 1 garras cravadas) de agora.
+func _mover_malha(golpe: float) -> void:
+	_golpe = golpe
 	if malha != null:
 		malha.material_override.set_shader_parameter("mov", Vector3(_andar, _golpe, _fase))
+
+
+## Morte (Combate.cadaver): sem esqueleto para dobrar, ele cai inteiro de costas, os braços abertos descem até o chão e a
+## fumaça da base para de sair. Devolve quanto tempo dura.
+func morrer() -> float:
+	set_process(false)
+	_fumo.emitting = false
+	if _tw != null and _tw.is_valid():
+		_tw.kill()
+	_tw = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_property(_corpo, "rotation", Vector3(deg_to_rad(108.0), 0, 0), QUEDA)
+	_tw.tween_property(_corpo, "position:y", 0.42 * altura, QUEDA)  # gira nos pés: aqui as costas encostam no chão
+	_tw.tween_method(_mover_malha, _golpe, -0.45, QUEDA)
+	return QUEDA
 
 
 ## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.

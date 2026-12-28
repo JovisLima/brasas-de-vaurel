@@ -146,7 +146,7 @@ func _run() -> void:
 		var m = mi.material_override
 		if m is ShaderMaterial and m.shader.resource_path.ends_with("estrada.gdshader"):
 			grupos["pontes"].append(mi)
-		elif m is ShaderMaterial and m.shader.resource_path.contains("cobble"):
+		elif mi.name == "Calcamento":
 			grupos["praca_e_ruas"].append(mi)
 	for mi in main.find_child("Estradas", true, false).find_children("*", "MeshInstance3D", false, false):
 		grupos["estradas"].append(mi)

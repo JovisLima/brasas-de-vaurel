@@ -592,12 +592,12 @@ func _ready() -> void:
 	ivo.kind = "ivo"
 	add_child(ivo)
 	ivo.global_position = PlantaVila.IVO
-	ivo.rotation.y = -2.2
+	ivo.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.IVO)
 	nena = NpcScript.new()
 	nena.kind = "nena"
 	add_child(nena)
 	nena.global_position = PlantaVila.NENA
-	nena.rotation.y = -0.2  # de frente para o sino, com o curtume atrás
+	nena.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.NENA)  # com o curtume atrás (npc.gd)
 	set_oficina("ivo", 1)
 	set_oficina("nena", 1)
 	_carregou(0.345)
@@ -606,7 +606,7 @@ func _ready() -> void:
 	ilda.kind = "ilda"
 	add_child(ilda)
 	ilda.global_position = PlantaVila.ILDA
-	ilda.rotation.y = 1.26
+	ilda.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.ILDA)
 	voz = NpcScript.new()
 	voz.kind = "voz"
 	add_child(voz)
@@ -623,7 +623,7 @@ func _ready() -> void:
 	pipa.kind = "pipa"
 	add_child(pipa)
 	pipa.global_position = PlantaVila.PIPA
-	pipa.rotation.y = 0.4
+	pipa.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.PIPA)
 	quadro = NpcScript.new()
 	quadro.kind = "quadro"
 	add_child(quadro)
@@ -2162,7 +2162,7 @@ func _decorate() -> void:
 		var moita: String = miudos_vila[rng.randi() % miudos_vila.size()]
 		var tam_moita := rng.randf_range(2.5, 4.0)
 		# depois dos sorteios, para o cenário que vem a seguir continuar o mesmo
-		if PlantaVila.ocupado(pos, 0.6):
+		if PlantaVila.ocupado(pos, 0.6) or multidao.na_banca(pos, 0.6):
 			continue
 		_juntar(por_modelo, [moita, Color.WHITE], pos, tam_moita)
 	# enfeites de cada bioma, pela terra toda

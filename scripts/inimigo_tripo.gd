@@ -195,7 +195,8 @@ const VARIANTES := {
 	"sapinho": ["sapo_badalo", {"tinta": Color(0.5, 0.68, 0.4, 0.3), "ritmo": 4.5}],
 	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
-	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8, "marcha": Vector2(0.358, 0.966)}],
+	# sem a brasa das costas: ela marca o ponto fraco da Sentinela, que a armadura não tem, e era uma luz por inimigo
+	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8, "marcha": Vector2(0.358, 0.966), "brasa": null}],
 	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
 }
 
@@ -213,6 +214,37 @@ const TRIS := {
 	"fau_carneiro": 5400, "fau_potro": 8200, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14200,
 	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 	"bic_brasalisco": 24000, "bic_cogumelo": 9900,
+}
+
+## Morte: a que altura do chão o osso do tronco descansa com o corpo deitado de verdade (fração da altura do bicho). O clipe
+## "morrer" apoia o corpo no ponto mais baixo da malha, que podia ser o galho do chifre, o rabo, a asa ou a antena, e o tronco
+## ficava boiando (37 cm no cervo); _deitar() desce o corpo até aqui durante a queda, e o galho entra na terra. Por arquivo, ou
+## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
+const DEITADO := {
+	"ini_rastejante": 0.609, "ini_bruto_negro": 0.081, "vulto": 0.065, "asa": -0.075, "lodinho": 0.122, "fen_besouro_raiz": 0.154,
+	"fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.161, "fau_carneiro": 0.271, "fau_potro": 0.163, "fau_javali": 0.264,
+	"sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.169, "kit_javali_gelo": 0.183, "kit_ente_gelo": 0.060, "kit_cervo_gelo": 0.123,
+	"kit_javali_brasa": 0.215, "kit_ente_brasa": 0.074, "kit_cervo_brasa": 0.144, "kit_lobo_musgo": 0.242, "kit_javali_musgo": 0.203, "kit_cervo_musgo": 0.166,
+	"kit_caranguejo": 0.271, "kit_lagosta": 0.205, "kit_casco_coral": 0.283, "kit_peixe_homem": 0.117, "brumeiro": 0.005, "aranha_musgo": 0.356,
+	"planta_boca": 0.031, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.190, "kit_abutre": 0.133, "kit_golem_minerio": 0.151,
+	"kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.100, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+}
+
+## Quem o clipe não derruba: o Vulto terminava de pé e a Armadura Oca, ajoelhada (o clipe é o da Sentinela, que se desmancha no
+## fim); os sapos e o Lodinho não têm clipe; a névoa do Brumeiro não caía e a planta não murchava; na Aranha e no diabrete é
+## só um acerto para o chão não cortar perna. "gira" = tombo final em graus, para trás (x) e para o lado (y); "achata" =
+## largura e altura finais; "tempo" = de que segundo a que segundo ele cai; "para" = segundo em que o clipe congela (a armadura
+## cai dura). Mudou aqui, rode tools/medir_mortes.py.
+const TOMBO := {
+	"vulto": {"gira": Vector2(-51, 48), "achata": Vector2(1.1, 0.6), "tempo": Vector2(0.5, 1.2)},
+	"asa": {"gira": Vector2(10, 0)},
+	"armadura_oca": {"gira": Vector2(75, 12), "tempo": Vector2(0.3, 1.05), "para": 0.5},
+	"sapo_badalo": {"gira": Vector2(112, 16), "tempo": Vector2(0.0, 0.85)},
+	"sapinho": {"gira": Vector2(112, 16), "tempo": Vector2(0.0, 0.55)},
+	"lodinho": {"achata": Vector2(1.5, 0.25), "tempo": Vector2(0.0, 0.4)},
+	"brumeiro": {"gira": Vector2(-60, 0), "achata": Vector2(1.15, 0.55), "tempo": Vector2(0.6, 1.4)},
+	"planta_boca": {"gira": Vector2(-25, 0), "achata": Vector2(1.1, 0.45), "tempo": Vector2(0.5, 1.3)},
+	"aranha_musgo": {"gira": Vector2(0, 25)},
 }
 
 static var _materiais := {}
@@ -233,6 +265,7 @@ var _tranco := 0.0
 var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
+var _fumo: CPUParticles3D  # fumaça do Vulto e do Pavio
 var _furia := 0.0
 ## Ossos do lombo, onde o cavaleiro senta (ver assento).
 var _ossos_lombo: Array[int] = []
@@ -260,6 +293,14 @@ var _gesto_t := 5.0
 ## Velocidade de verdade no chão, medida quadro a quadro (ver _acertar_passada).
 var _vel_chao := 0.0
 var _pos_ant := Vector3.INF
+## Queda do corpo morto (ver morrer e _deitar): segundos desde a morte, quanto ela dura, as linhas de TOMBO e DEITADO dele
+## (INF = o clipe já deita certo), o esqueleto e o caminho dele até o corpo.
+var _morte_t := 0.0
+var _morte_dura := 0.0
+var _tombo := {}
+var _deitado := INF
+var _esq_morto: Skeleton3D
+var _ate_corpo := Transform3D.IDENTITY
 ## Fração do "atacar" em que o golpe acerta (GOLPE em tools/blender/anim_criaturas.py).
 const GOLPE_RIG := 0.55
 const MISTURA := 0.18
@@ -339,7 +380,7 @@ func _montar() -> void:
 		_fumaca()
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
-	if _d.has("brasa"):
+	if _d.get("brasa") != null:
 		# a brasa fica embaixo da torre, entre as patas: a luz dela acende o chão e as patas
 		# e mostra de longe onde bater pelas costas
 		_luz = OmniLight3D.new()
@@ -472,6 +513,7 @@ func _fumaca() -> void:
 			else Inimigos.nevoa_do_corpo(Color(0.22, 0.2, 0.19), 0.07 * altura, 0.26 * altura, 6, 0.65, 0.7)
 	p.position = Vector3(0, (0.12 if vulto else 0.95) * altura, 0)
 	add_child(p)
+	_fumo = p
 
 
 ## Quanto o pé avança num meio ciclo (em unidades do arquivo) e quantas vezes a fase do shader gira
@@ -532,15 +574,20 @@ func _conferir_vista(delta: float) -> bool:
 			_na_tela = ve
 			if not ve:
 				_fora_ms = Time.get_ticks_msec()
+			var passou := minf((Time.get_ticks_msec() - _fora_ms) / 1000.0, 5.0)
+			_morte_t += passou
 			if _ap != null:
 				_ap.active = ve
 				if ve:
-					_ap.advance(minf((Time.get_ticks_msec() - _fora_ms) / 1000.0, 5.0))
+					_ap.advance(passou)
 	return _na_tela
 
 
 func _process(delta: float) -> void:
 	if not _conferir_vista(delta):
+		return
+	if _acao_rig == "morrer":
+		_deitar(delta)
 		return
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
@@ -970,15 +1017,52 @@ func _vel_laco(nome: String) -> float:
 	return float(_d.get("vel_anim", 1.0)) if nome == "andar" else 1.0
 
 
-## Morte animada (Combate.cadaver): devolve quanto tempo dura, ou 0 se não tiver a animação.
+## Morte animada (Combate.cadaver): devolve quanto tempo dura, ou 0 se não tiver nem a animação nem o tombo dele.
 func morrer() -> float:
-	if _ap == null or not _ap.has_animation("morrer"):
+	var clipe := _ap != null and _ap.has_animation("morrer")
+	_tombo = TOMBO.get(kind, {})
+	if not clipe and _tombo.is_empty():
 		return 0.0
+	_deitado = float(DEITADO.get(kind, DEITADO.get(String(_d["arquivo"]), INF)))
+	_acao_rig = "morrer"
+	_morte_t = 0.0
+	_morte_dura = float((_tombo.get("tempo", Vector2.ZERO) as Vector2).y)
+	_fora_ms = Time.get_ticks_msec()  # morreu fora da tela: ao entrar nela, pula só o tempo da queda
+	if _fumo != null:
+		_fumo.emitting = false  # não é do corpo: ficava soltando fumaça no ar, em pé, depois de ele cair
+	if not clipe:
+		return _morte_dura
 	if _por_cima != null:
 		_por_cima.parar()
-	_acao_rig = "morrer"
+	if not _tombo.has("para"):
+		_morte_dura = maxf(_morte_dura, _ap.get_animation("morrer").length)
+	_esq_morto = malha.get_node_or_null(malha.skeleton) as Skeleton3D
+	if _esq_morto != null:
+		_ate_corpo = _corpo.global_transform.affine_inverse() * _esq_morto.global_transform
 	if _d.has("marcha"):
 		_ap.speed_scale = 1.0
 	_ap.play("morrer", MISTURA)
 	_ap.seek(0.0, true)
-	return _ap.get_animation("morrer").length
+	return _morte_dura
+
+
+## A queda, quadro a quadro: o tronco sai da altura que tem no clipe e termina encostado no chão (DEITADO), tombando ou
+## achatando quem precisa (TOMBO). O resto do bicho (galho, asa, antena) vai junto e pode entrar na terra.
+func _deitar(delta: float) -> void:
+	_morte_t += delta
+	var voa := altura * float(_d.get("voa", 0.07)) if int(_d["modo"]) == 3 else 0.0
+	_corpo.position = Vector3(0, voa, _tranco * altura)
+	if is_inf(_deitado):
+		return
+	if _tombo.has("para") and _morte_t >= float(_tombo["para"]) and _ap.is_playing():
+		_ap.seek(float(_tombo["para"]), true)
+		_ap.pause()
+	var tempo: Vector2 = _tombo.get("tempo", Vector2(0.45, 0.7) * _morte_dura)
+	var k := clampf((_morte_t - tempo.x) / (tempo.y - tempo.x), 0.0, 1.0)
+	k = k * k if _tombo.has("gira") else smoothstep(0.0, 1.0, k)  # quem tomba acelera até bater no chão
+	var meio := _ate_corpo * _esq_morto.get_bone_global_pose(_esq_morto.get_parentless_bones()[0]).origin if _esq_morto != null else Vector3(0, altura * 0.5, 0)
+	var gira: Vector2 = _tombo.get("gira", Vector2.ZERO)
+	var eixo := Vector3(gira.x, 0, gira.y)
+	var tam := Vector2.ONE.lerp(_tombo.get("achata", Vector2.ONE), k)
+	_corpo.basis = Basis.from_scale(Vector3(tam.x, tam.y, tam.x)) * (Basis(eixo.normalized(), deg_to_rad(eixo.length()) * k) if eixo != Vector3.ZERO else Basis.IDENTITY)
+	_corpo.position.y = lerpf(voa + meio.y, _deitado * altura, k) - (_corpo.basis * meio).y

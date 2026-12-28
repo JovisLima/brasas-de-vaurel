@@ -66,6 +66,7 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool, altura_chao: flo
 	var tempo := 1.4 if colosso else 0.45
 	# com esqueleto (tools/blender), a própria animação de morte derruba o bicho; depois ele afunda
 	var anim := 0.0
+	var fundo := 1.6 if not colosso else 5.0
 	# quem morre voando despenca até o chão enquanto a animação roda
 	var chao := minf(altura_chao, origem.y)
 	if origem.y - chao > 0.6 and not colosso:
@@ -76,17 +77,19 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool, altura_chao: flo
 	for c in visual.get_children():
 		if c.has_method("morrer"):
 			anim = c.morrer()
+			if not colosso:
+				fundo = maxf(fundo, float(c.altura) * 0.85)  # bicho grande deitado é mais alto que 1,6 m e ainda sumia aparecendo
 			break
 	if anim > 0.0:
 		var tw2 := pivo.create_tween()
 		tw2.tween_interval(anim + (0.6 if not colosso else 1.5))
-		tw2.tween_property(pivo, "position:y", chao - (1.6 if not colosso else 5.0), 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
+		tw2.tween_property(pivo, "position:y", chao - fundo, 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
 		tw2.tween_callback(pivo.queue_free)
 		return
 	var tw := pivo.create_tween()
 	tw.tween_property(pivo, "rotation:x", -1.35, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.35 if not colosso else 1.2)
-	tw.tween_property(pivo, "position:y", chao - (1.6 if not colosso else 5.0), 0.6 if not colosso else 1.6).set_ease(Tween.EASE_IN)
+	tw.tween_property(pivo, "position:y", chao - fundo, 0.6 if not colosso else 1.6).set_ease(Tween.EASE_IN)
 	tw.tween_callback(pivo.queue_free)
 
 

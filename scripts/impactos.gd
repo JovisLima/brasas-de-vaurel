@@ -10,6 +10,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxElementos = preload("res://scripts/vfx_elementos.gd")
 const GolpesElementais = preload("res://scripts/golpes_elementais.gd")
@@ -220,7 +221,7 @@ func _marca(pos: Vector3, tipo: String, raio: float, atraso: float) -> void:
 
 
 func _no_chao(pos: Vector3) -> Vector3:
-	return pos if main.masmorra.dentro(pos) else Vector3(pos.x, main.altura(pos), pos.z)
+	return pos if main.masmorra.dentro(pos) else Vector3(pos.x, Efeitos.altura_chao(main, pos), pos.z)
 
 
 ## Cristal de brasa que a estrela deixa no chão.

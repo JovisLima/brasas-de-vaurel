@@ -1,5 +1,5 @@
-## Movimento no mapa: fumaça e lava no vulcão, cachoeira descendo da chapada da vila, folhas no
-## vento no Bosque e no Charco, neve fina na Geleira, vaga-lumes de noite e bandos de pássaros.
+## Movimento no mapa: fumaça e lava no vulcão, folhas no vento no Bosque e no Charco, neve fina na Geleira,
+## vaga-lumes de noite e bandos de pássaros.
 ## Tudo é só enfeite (sem colisão), feito com partículas e malhas simples.
 extends Node3D
 

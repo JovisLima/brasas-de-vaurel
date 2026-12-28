@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://scripts/vfx/comum.gdshaderinc"
+#include "res://scripts/vfx/letras.gdshaderinc"
 
 uniform vec2 meio = vec2(5.0, 5.0);
 uniform float raio = 5.0;
@@ -31,27 +32,9 @@ void vertex() {
 	v_m = m;
 }
 
-float risco(vec2 p, vec2 a, vec2 b, float w) {
-	vec2 ab = b - a;
-	float k = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
-	return 1.0 - smoothstep(w * 0.55, w, length(p - a - ab * k));
-}
-
-// uma letra inventada: haste e dois ou três traços sorteados
+// uma letra inventada, com traço de 0,2
 float runa(vec2 p, float n) {
-	float w = 0.2;
-	float x = (acaso(n) - 0.5) * 0.5;
-	float r = risco(p, vec2(x, -0.72), vec2(x, 0.72), w);
-	float s = acaso(n + 3.1);
-	float lado = s > 0.5 ? 1.0 : -1.0;
-	r = max(r, risco(p, vec2(x, 0.68), vec2(x + 0.5 * lado, 0.15 + 0.4 * acaso(n + 1.7)), w));
-	if (acaso(n + 5.3) > 0.35) {
-		r = max(r, risco(p, vec2(x, -0.1), vec2(x - 0.5 * lado, -0.6 * acaso(n + 9.1)), w));
-	}
-	if (acaso(n + 7.7) > 0.55) {
-		r = max(r, risco(p, vec2(x - 0.4, -0.7), vec2(x + 0.4, -0.7), w));
-	}
-	return r;
+	return 1.0 - smoothstep(0.11, 0.2, ate_letra(p, n));
 }
 
 void fragment() {

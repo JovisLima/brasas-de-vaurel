@@ -10,6 +10,7 @@ var main
 var p
 var b
 var falhas: Array = []
+var _cursor := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -90,7 +91,20 @@ func botao(indice: int, aperta: bool) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = indice
 	ev.pressed = aperta
+	ev.position = _cursor
+	ev.global_position = _cursor
 	Input.parse_input_event(ev)
+
+
+## Leva o cursor a um ponto do mapa e faz de conta que o mouse está parado ali há tempos.
+func cursor_em(onde: Vector3) -> void:
+	_cursor = get_viewport().get_screen_transform() * main.camera.unproject_position(onde + Vector3(0, 1.0, 0))
+	var ev := InputEventMouseMotion.new()
+	ev.position = _cursor
+	ev.global_position = _cursor
+	Input.parse_input_event(ev)
+	await passos(2)
+	p._mouse_t = -99.0
 
 
 ## Um toque de verdade no botão do meio.
@@ -154,6 +168,8 @@ func _run() -> void:
 	com([])
 	var e1 = alvo(6.0)
 	var marcas: int = main.comunicacao.pings.size()
+	await passos(30)  # a câmera chega
+	await cursor_em(e1.global_position)
 	await clique_do_meio()
 	check(p.corpo != null and p.corpo.golpe == "acorde_c" and p.corpo.golpe_na_harpa, "o botão do meio toca o acorde C")
 	check(p.corpo.harpa.na_mao() and not p.corpo.punho.visible, "a harpa vem para a mão e a arma vai para as costas")
@@ -162,6 +178,13 @@ func _run() -> void:
 	var dano: float = float(Game.WEAPONS["lamina_sino"]["dano"]) * p.damage_mult()
 	quase(perdeu(e1), dano * b.NOTA_DANO, "a nota fere o inimigo da mira", 0.05)
 	check(main.comunicacao.pings.size() == marcas, "o botão do meio do Bardo não marca o mapa")
+	com([])
+	e1 = alvo(6.0, Vector3(1, 0, -0.4).normalized())
+	var na_frente = alvo(3.0)
+	await cursor_em(e1.global_position)
+	await clique_do_meio()
+	await espera(0.7)
+	check(perdeu(e1) > 0.0 and perdeu(na_frente) == 0.0, "a nota vai para o cursor, mesmo com ele de lado e o mouse parado")
 	com([])
 	e1 = alvo(6.0, Vector3(0, 0, -1))
 	b._nota()

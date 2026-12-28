@@ -183,13 +183,12 @@ func mostrar_queda(de = null) -> void:
 	Obra.cai(main, global_position, m[0], m[1], global_rotation.y, m[2], kind == "torre" and flame != null and flame.visible, onde)
 
 
-## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa.
+## Serraria (bancada, toras e tábuas) ou Pedreira (mó, pedras e picareta), com uma placa. A terra batida embaixo é de
+## vila_arte._calcamento.
 func _montar_produtora() -> void:
 	var pd: Dictionary = Game.PRODUTORAS[kind]
 	max_health = 260.0
 	prod_t = float(pd["intervalo"])
-	# chão de terra batida embaixo
-	Util.mesh(self, Util.cyl(2.6, 2.6, 0.03, 20), Color(0.45, 0.35, 0.25), Vector3(0, 0.02, 0))
 	if kind == "serraria":
 		base_color = Color(0.55, 0.4, 0.25)
 		# serraria do Tripo (vil_serraria.glb): bancada com serra, toras e tábuas
