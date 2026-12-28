@@ -375,8 +375,8 @@ const CHANCE_EVENTO_NOITE := 0.35
 
 const TREINO_VIGIAS := [
 	{"nome": "Recruta", "vida": 140.0, "dano": 14.0, "custo": {}},
-	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro."},
-	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto."},
+	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro. De dia vai até a ponte e volta, batendo no que achar."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, sai atrás dos cuspidores que sobrarem."},
 ]
 
 ## Bagagem: o que dá para levar para a partida (o anfitrião escolhe no lobby).

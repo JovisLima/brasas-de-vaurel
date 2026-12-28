@@ -79,6 +79,7 @@ const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const MultidaoScript = preload("res://scripts/multidao.gd")
 const AbrigoScript = preload("res://scripts/abrigo.gd")
+const PatrulhaScript = preload("res://scripts/patrulha.gd")
 const FogosVilaScript = preload("res://scripts/fogos_vila.gd")
 const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
@@ -346,6 +347,8 @@ var ambiente
 var moradores
 ## Ninguém da vila atravessa construção nem passa por dentro de outra pessoa (multidao.gd).
 var multidao
+## Portões que abrem de manhã e fecham à noite, e a ronda dos vigias do lado de fora (patrulha.gd).
+var patrulha
 ## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
 var vila_viva
 var natureza
@@ -816,6 +819,10 @@ func _ready() -> void:
 	encontros.main = self
 	add_child(encontros)
 	encontros.montar()
+	patrulha = PatrulhaScript.new()
+	patrulha.main = self
+	add_child(patrulha)
+	patrulha.montar()
 	fogos = FogosVilaScript.new()
 	fogos.main = self
 	add_child(fogos)
@@ -2894,14 +2901,7 @@ func _start_night() -> void:
 		spawn_queue = maxi(1, int(round(spawn_queue * ENFUMADOS_NOITE_COLOSSO)))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
-	# os vigias fecham os portões ao anoitecer (F abre de novo)
-	var fechados := 0
-	for g in get_tree().get_nodes_in_group("portoes"):
-		if g.aberto and not g.caido():
-			g.definir_aberto(false)
-			fechados += 1
-	if fechados > 0:
-		aviso_para_todos("Os vigias fecharam os portões para a noite. {interact} abre de novo.", false)
+	patrulha.anoitecer()  # os vigias fecham os portões (F abre de novo)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
 	_sortear_evento("noite")
@@ -5866,6 +5866,7 @@ const DICAS_PIPA := [
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
+	"Os portões abrem de manhã e os vigias os fecham quando anoitece. Vigia veterano patrulha até a ponte, e o Guarda do Sino ronda os muros por fora.",
 	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
@@ -6817,6 +6818,7 @@ func foto_rapida() -> Dictionary:
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(), "abr": abrigo.foto(),
 		"vigr": get_tree().get_nodes_in_group("vigias").map(func(v): return v.foto()),
+		"porta": get_tree().get_nodes_in_group("portoes").map(func(g): return g.aberto),
 		"drops": drops.foto(),
 		"guia": guiada.foto(),
 	}
@@ -6947,6 +6949,12 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	for i in mini(vigias.size(), vigr.size()):
 		vigias[i].aplicar_foto(vigr[i])
+	# abertos ou fechados: aqui, e não só na foto lenta, para o vigia não passar pelas folhas ainda fechadas
+	var porta: Array = f.get("porta", [])
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	for i in mini(portoes.size(), porta.size()):
+		if bool(porta[i]) != bool(portoes[i].aberto):
+			portoes[i].definir_aberto(bool(porta[i]))
 	drops.aplicar_rede(f.get("drops", []))
 	guiada.aplicar_rede(int(f.get("guia", -1)))
 	var col = inimigos_rede.get(int(f["col"]))

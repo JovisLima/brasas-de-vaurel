@@ -901,6 +901,9 @@ func _run() -> void:
 	# portões: os monstros só batem neles (e nas torres), nunca no muro; quando um cai, os mercadores lutam
 	var portoes := get_tree().get_nodes_in_group("portoes")
 	check(portoes.size() == 4 and portoes.all(func(g): return g.is_in_group("muralha")), "4 portões na muralha")
+	check(main.is_night or main.vila_sob_ataque() or portoes.any(func(g): return g.aberto or g.caido()), "de dia os portões se abrem sozinhos")
+	for g in portoes:
+		g.definir_aberto(false)  # daqui em diante, fechados
 	var fora = main._make_enemy("enfumado", Vector3(28.0, 0.3, 0.0))
 	fora.set_physics_process(false)
 	var alvo_fora = fora._pick_target()
