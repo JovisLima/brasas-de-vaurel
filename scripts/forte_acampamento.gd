@@ -219,7 +219,7 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	_peca(main, raiz, "acf_toras", Vector3(cos(-2.3), 0, sin(-2.3)) * (raio - 2.0), _giro_para_dentro(-2.3) + PI / 2.0)
 
 	# --- o totem da terra guarda a entrada, por dentro ---
-	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 2500)
+	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 0)
 	tot.position.y = _y(main, raiz, tot.position) - AFUNDA
 
 	# --- ruínas: monólitos erodidos e arcos caídos por dentro e por fora da muralha ---

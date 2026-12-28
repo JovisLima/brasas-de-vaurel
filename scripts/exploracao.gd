@@ -1101,10 +1101,10 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
 			Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.0), 0.0)
 			# o totem da terra guarda a entrada
-			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0)
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0, 0)
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 1.0
-				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0)
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0, 0)
 			_saque(raiz, rng, n_tam, raio - 3.0)
 		"circulo":
 			# pedras em pé em roda (as de cada terra), fogo roxo de névoa no meio
@@ -1194,8 +1194,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 0.6
 				var tp := Vector3(cos(a), 0, sin(a)) * 6.0
-				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0)
-			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI)
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0, 0)  # 0: malha cheia, a leve perde a entrada
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI, 0)
 			_saque(raiz, rng, n_tam, 4.0)
 			_estacas(raiz, rng, 2 + n_tam * 2, 8.0, 10.0)
 			if tam == "grande":
