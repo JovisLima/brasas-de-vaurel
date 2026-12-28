@@ -291,8 +291,11 @@ msgstr "one for the whole match"
 msgid "  ·  compartilhado com o grupo"
 msgstr "  ·  shared with the group"
 
-msgid "Clique: mover tudo  ·  Botão direito: mover 10  ·  F ou Esc fecham"
-msgstr "Click: move all  ·  Right button: move 10  ·  F or Esc close"
+msgid "Clique ou Enter: mover tudo  ·  Botão direito ou %s: mover 10  ·  %s ou Esc fecham"
+msgstr "Click or Enter: move all  ·  Right button or %s: move 10  ·  %s or Esc close"
+
+msgid "A: mover tudo  ·  %s: mover 10  ·  B fecha"
+msgstr "A: move all  ·  %s: move 10  ·  B closes"
 
 msgid "Arma"
 msgstr "Weapon"
@@ -4245,8 +4248,8 @@ msgstr "controller connected: %s"
 msgid "Controles e teclas"
 msgstr "Controls and keys"
 
-msgid "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa."
-msgstr "Choose an action and press the new key or mouse button (Esc cancels). If another action used that key, the two swap.\nController (%s): A combo · hold A heavy attack · L3 swaps weapon · X interacts · Y skill · Select 2nd skill · RT rolls · LT mounts · RB wall · LB tower · B trap · Start pause."
+msgid "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha (no Bardo, acorde) · analógico direito mira · direcional: ↓ Frasco de Brasa, ↑ marca no mapa, → especial e ← suprema da arma lendária · R3 efeitos em você · Start pausa."
+msgstr "Choose an action and press the new key or mouse button (Esc cancels). If another action used that key, the two swap.\nController (%s): A combo · hold A heavy attack · L3 swaps weapon · X interacts · Y skill · Select 2nd skill · RT rolls · LT mounts · RB wall · LB tower · B trap (Bard: chord) · right stick aims · D-pad: ↓ Ember Flask, ↑ mark on the map, → special and ← supreme of the legendary weapon · R3 effects on you · Start pause."
 
 msgid "Nova tecla"
 msgstr "New key"
@@ -4787,6 +4790,18 @@ msgstr "Arrows or mouse to choose  ·  Enter confirms"
 
 msgid "  ·  Esc ou F fecha"
 msgstr "  ·  Esc or F closes"
+
+msgid "  ·  Esc ou F volta"
+msgstr "  ·  Esc or F goes back"
+
+msgid "Direcional para escolher  ·  A confirma"
+msgstr "D-pad to choose  ·  A confirms"
+
+msgid "  ·  B fecha"
+msgstr "  ·  B closes"
+
+msgid "  ·  B volta"
+msgstr "  ·  B goes back"
 
 msgid "Falta: "
 msgstr "Missing: "
@@ -8097,8 +8112,11 @@ msgstr "Hair color"
 msgid "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
 msgstr "High: as the art intends. Medium: shorter shadows and lights. Low: for weaker PCs. If the game stutters, try Low with a 30 or 60 FPS limit."
 
-msgid "Setas ou mouse para escolher  ·  esquerda e direita ajustam  ·  Q e E (LB e RB) trocam de aba"
-msgstr "Arrows or mouse to choose  ·  left and right adjust  ·  Q and E (LB and RB) switch tabs"
+msgid "Setas ou mouse escolhem e ajustam  ·  Q e E trocam de aba  ·  Esc ou F volta"
+msgstr "Arrows or mouse choose and adjust  ·  Q and E switch tabs  ·  Esc or F goes back"
+
+msgid "Direcional escolhe e ajusta  ·  LB e RB trocam de aba  ·  B volta"
+msgstr "D-pad chooses and adjusts  ·  LB and RB switch tabs  ·  B goes back"
 
 msgid "Domando o %s"
 msgstr "Taming the %s"

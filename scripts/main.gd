@@ -5237,7 +5237,7 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
-	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa." % controle, ops, false)
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha (no Bardo, acorde) · analógico direito mira · direcional: ↓ Frasco de Brasa, ↑ marca no mapa, → especial e ← suprema da arma lendária · R3 efeitos em você · Start pausa." % controle, ops, false)
 	if foco > 0 and foco < menu.list.get_child_count():
 		menu.list.get_child(foco).call_deferred("grab_focus")
 

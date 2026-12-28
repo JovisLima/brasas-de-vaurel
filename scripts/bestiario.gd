@@ -286,6 +286,7 @@ func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
 		texto += "\n\nDica: derrote mais %d para descobrir." % (int(p[4]) - n)
 	var volta: Dictionary = main._opt("Voltar ao bestiário", true, abrir.bind(voltar))
 	volta["previa"] = {"criatura": _modelo(id)}
+	volta["volta"] = true
 	main.menu.open(p[1], texto, [volta], true)
 
 

@@ -28,6 +28,8 @@ var list: VBoxContainer
 var hint: Label
 var is_open := false
 var can_close := true
+## A opção "Voltar" da tela aberta ({} = ela não veio de outra): Esc, F, o B do controle e o X fazem o mesmo que ela.
+var _volta := {}
 var closed_frame := -10
 ## Coop: quando o anfitrião abre um menu para um convidado, o menu vai para a rede em vez da tela.
 var desvio: Callable
@@ -101,7 +103,7 @@ func _ready() -> void:
 	fechar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fechar.focus_mode = Control.FOCUS_NONE
 	fechar.tooltip_text = "Fechar (Esc)"
-	fechar.pressed.connect(func(): if can_close: close())
+	fechar.pressed.connect(sair)
 	fechar.visible = fechar.texture_normal != null
 	topo.add_child(fechar)
 	# filete de brasa sob o título, que se apaga nas pontas
@@ -195,7 +197,8 @@ func abas(lista: Array, atual: int) -> void:
 		b.pressed.connect(_ir_aba.bind(i))
 		faixa_abas.add_child(b)
 	faixa_abas.visible = true
-	hint.text = "Setas ou mouse para escolher  ·  esquerda e direita ajustam  ·  Q e E (LB e RB) trocam de aba"
+	hint.text = "Direcional escolhe e ajusta  ·  LB e RB trocam de aba  ·  B volta" if Game.usando_controle \
+		else "Setas ou mouse escolhem e ajustam  ·  Q e E trocam de aba  ·  Esc ou F volta"
 	_ajustar_altura()
 
 
@@ -370,7 +373,7 @@ func atualizar_previa(v: Dictionary) -> void:
 
 ## options: Array de Dictionary com "label" (String), "enabled" (bool) e "action" (Callable). Opcionais: "cor",
 ## "icone", "imagem" (Texture2D), "previa", "de_costas" e "em_uso" (ver `vitrine`); "mudar" com "barra", "chave" ou "escolha" (ver `_controle`);
-## "parado" (a opção só mostra a prévia: Enter não faz nada).
+## "parado" (a opção só mostra a prévia: Enter não faz nada); "volta" (a que leva para a tela anterior, se não se chama "Voltar").
 func open(title: String, text: String, options: Array, closable: bool = true) -> void:
 	if desvio.is_valid():
 		desvio.call(title, text, options, closable)
@@ -389,18 +392,22 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	info.text = text
 	info.visible = text != ""
 	can_close = closable
-	fechar.visible = closable and fechar.texture_normal != null
+	_volta = {}
+	for opt in options:
+		if opt.get("volta", String(opt["label"]) == "Voltar"):
+			_volta = opt
+	fechar.visible = tem_saida() and fechar.texture_normal != null
 	var cv := _conversa_de(title)
 	em_conversa = not cv.is_empty()
 	painel.visible = not em_conversa
 	dim.visible = not em_conversa
 	conversa.visible = false
 	list = conversa.lista if em_conversa else lista_menu
-	hint.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F fecha" if closable else "")
+	hint.text = dica() if tem_saida() or not options.is_empty() else ""
 	if em_conversa:
 		# as placas do mundo (nomes por cima das cabeças) atravessariam a tela de conversa
 		get_tree().call_group("placas", "set", "visible", false)
-		var primeiro: Button = conversa.abrir(cv, title, text, options, closable)
+		var primeiro: Button = conversa.abrir(cv, title, text, options)
 		visible = true
 		is_open = true
 		_entrar(ja_aberto)
@@ -494,14 +501,33 @@ func _on_pick(opt: Dictionary) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_open and _trocar_aba(event):
-		get_viewport().set_input_as_handled()
+	if not is_open or event is InputEventMouse:
 		return
-	if not is_open or not can_close:
+	# as teclas param na janela: no coop o jogo não pausa, e o mapa (M) e os controles (H) mudavam atrás dela
+	get_viewport().set_input_as_handled()
+	if _trocar_aba(event):
 		return
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact") or event.is_action_pressed("pause"):
+		sair()
+
+
+func tem_saida() -> bool:
+	return can_close or not _volta.is_empty()
+
+
+## Volta para a tela de onde esta veio ou, na primeira, fecha.
+func sair() -> void:
+	if not _volta.is_empty():
+		_on_pick(_volta)
+	elif can_close:
 		close()
-		get_viewport().set_input_as_handled()
+
+
+## A linha de ajuda de baixo: como escolher, confirmar e sair, no teclado ou no controle.
+func dica() -> String:
+	if Game.usando_controle:
+		return "Direcional para escolher  ·  A confirma" + ("  ·  B volta" if not _volta.is_empty() else ("  ·  B fecha" if can_close else ""))
+	return "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F volta" if not _volta.is_empty() else ("  ·  Esc ou F fecha" if can_close else ""))
 
 
 ## Evita que a mesma tecla que fechou o menu o abra de novo no mesmo instante.
@@ -522,6 +548,10 @@ func pedir_texto(title: String, text: String, padrao: String, ao_confirmar: Call
 	list.add_child(campo_texto)
 	list.move_child(campo_texto, 0)
 	campo_texto.text_changed.connect(func(t): campo_texto_valor = t)
+	campo_texto.gui_input.connect(func(ev: InputEvent):
+		if ev.is_action_pressed("ui_cancel"):  # sem isto o primeiro Esc só tirava o cursor do campo
+			campo_texto.accept_event()
+			sair())
 	campo_texto.text_submitted.connect(func(t):
 		campo_texto_valor = t
 		close()

@@ -181,7 +181,7 @@ func _montar_topo(corpo: VBoxContainer) -> void:
 	fechar.focus_mode = Control.FOCUS_NONE
 	fechar.tooltip_text = "Fechar (Esc)"
 	fechar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	fechar.pressed.connect(func(): if menu.can_close: menu.close())
+	fechar.pressed.connect(menu.sair)
 	linha_nome.add_child(fechar)
 	var balao := PanelContainer.new()
 	var est := Tema.caixa(Color(0.13, 0.105, 0.1, 0.92), Color(0.42, 0.26, 0.15, 0.8), 1, 10, Vector2(16, 10))
@@ -301,7 +301,7 @@ func _em(pai: Control, c: Control, r: Rect2) -> Control:
 
 
 ## cv = [kind do NPC, nome na placa]. Devolve o primeiro botão que dá para escolher.
-func abrir(cv: Array, title: String, text: String, options: Array, closable: bool) -> Button:
+func abrir(cv: Array, title: String, text: String, options: Array) -> Button:
 	for c in lista.get_children():
 		lista.remove_child(c)
 		c.queue_free()
@@ -321,8 +321,8 @@ func abrir(cv: Array, title: String, text: String, options: Array, closable: boo
 	fala.get_parent().visible = fr[0] != ""
 	regra.text = fr[1]
 	regra_caixa.visible = fr[1] != ""
-	fechar.visible = closable and fechar.texture_normal != null
-	dica.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F fecha" if closable else "")
+	fechar.visible = menu.tem_saida() and fechar.texture_normal != null
+	dica.text = menu.dica()
 	# sem ficha nem detalhe em nenhuma opção: só a lista, mais larga
 	compacta = true
 	for opt in options:
