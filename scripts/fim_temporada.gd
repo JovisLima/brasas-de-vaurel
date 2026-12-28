@@ -33,7 +33,7 @@ var _pacote: Dictionary = {}
 var _meu: Dictionary = {}
 var _voltar: Callable
 var _t := 0.0
-## Até quando (ms) o controle só pula a animação: a tela abre sozinha, e o A ainda é o golpe da luta que acabou.
+## Até quando (ms) tudo o que se aperta só pula a animação: a tela abre sozinha, e ainda pode ser um golpe da luta.
 var _calma_ate := 0
 var _fim_anim := 0.0
 var _dur_barra := 1.0
@@ -163,10 +163,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var apertou: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) \
 		or (event is InputEventJoypadButton and event.pressed)
-	if apertou and animando():
+	if apertou and (animando() or Time.get_ticks_msec() < _calma_ate):
 		pular()
-		get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadButton and Time.get_ticks_msec() < _calma_ate:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

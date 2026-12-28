@@ -224,8 +224,9 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			cinematica.avancar()
 		return
-	# no controle só o Start pula: quando o final começa, o A e o B ainda são os golpes da luta
-	if event.is_action_pressed("pause") or (not event is InputEventJoypadButton and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
+	# o final começa no último golpe da luta: no controle só o Start pula, e o Espaço (que também bate) espera um segundo
+	var golpe: bool = event is InputEventJoypadButton or (tipo == "final" and _i == 0 and _t < 1.0 and event.is_action("attack"))
+	if event.is_action_pressed("pause") or (not golpe and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
 		get_viewport().set_input_as_handled()
 		pular()
 
