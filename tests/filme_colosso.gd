@@ -149,7 +149,8 @@ func _por_jogador(f: float, d: float) -> void:
 	p.visual.rotation.y = Util.yaw_for(lugar - p.global_position)
 
 
-## Tira do palco as árvores e pedras soltas (no jogo ele vem pela estrada limpa); a mata em volta fica.
+## Tira do palco as árvores e pedras soltas (no jogo ele vem pela estrada limpa); a mata em volta fica. O que está longe demais
+## para aparecer também sai: cada material a mais na tela custa memória.
 func _limpar() -> void:
 	var no_palco := func(q: Vector3) -> bool:
 		var v := q - lugar
@@ -158,6 +159,8 @@ func _limpar() -> void:
 		return Vector2(f, d).length() < 13.0 or (f > -24.0 and f < 27.0 and absf(d) < 8.5)
 	for n in main.find_children("*", "GeometryInstance3D", true, false):
 		var cx: AABB = n.global_transform * n.get_aabb()
+		if Util.flat_dist(cx.get_center(), lugar) > 160.0 and cx.size.length() < 40.0:
+			n.visible = false
 		if not cx.grow(1.0).intersects(AABB(lugar - Vector3(28, 12, 28), Vector3(56, 40, 56))) or b.is_ancestor_of(n) or p.is_ancestor_of(n):
 			continue
 		if n is MultiMeshInstance3D and n.multimesh != null and n.multimesh.transform_format == MultiMesh.TRANSFORM_3D:
@@ -200,6 +203,7 @@ func preparar() -> void:
 	vp.msaa_3d = Viewport.MSAA_DISABLED  # como a Alta na placa dele; o mapa inteiro com MSAA não cabe na memória
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 	vp.mesh_lod_threshold = 2.0  # a Alta usa 0: aqui quem conta triângulo é o processador
+	RenderingServer.directional_shadow_atlas_set_size(4096, true)  # a de 8192 da Alta pede mais 200 MB
 	lugar.y = main.altura(lugar)
 	p.global_position = lugar + Vector3(0, 0.5, 0)
 	main.nevoa_tampa.visible = false
@@ -265,11 +269,11 @@ func _golpe(g: String) -> void:
 	var ate: float = b.luta._metros(b.luta.kit[g])
 	_por_jogador({"geada": 9.5, "blocos": 5.2}.get(g, 4.0) + ate, 1.2)
 	await espera(0.5)
-	var lado := -1.0 if g in ["tesoura", "geada"] else 1.0
+	var lado := -1.0 if noite else 1.0  # do lado de onde vem a luz: o sol da tarde ou a lua
 	var longe := 1.18 if g in ["torre", "blocos", "geada"] else 1.0
 	var dur: float = 0.4 + float(b.luta.kit[g]["bate"]) / 30.0 + 1.7
-	await tomada(g, dur, _anda([ate + 14.0 * longe, 10.5 * longe * lado, 5.4 * longe, ate - 1.0, 0.0, 3.8, 48.0],
-			[ate + 13.0 * longe, 8.5 * longe * lado, 4.6 * longe, ate - 0.5, 0.0, 3.8, 48.0], dur),
+	await tomada(g, dur, _anda([ate + 14.0 * longe, 10.5 * longe * lado, 5.4 * longe, ate - 1.0, 0.0, 4.2, 49.0],
+			[ate + 13.0 * longe, 8.5 * longe * lado, 4.6 * longe, ate - 0.5, 0.0, 4.2, 49.0], dur),
 		func() -> void:
 			await espera(0.4)
 			b.luta.comecar(g, p, ate > 0.0)
@@ -297,6 +301,6 @@ func _momento(c: String, dur: float) -> void:
 
 func _elemento(e: String) -> void:
 	await _por(0.0, false, e)
-	_por_jogador(8.0, 7.0)
+	_por_jogador(7.5, -5.0)
 	await espera(1.2)
-	await tomada("elemento_" + e, 2.2, _anda([18.5, -8.0, 4.2, 0.0, 0.0, 5.2, 42.0], [20.0, -1.5, 4.2, 0.0, 0.0, 5.2, 42.0], 2.2))
+	await tomada("elemento_" + e, 2.2, _anda([18.0, 9.0, 4.2, 0.0, 0.0, 5.2, 42.0], [20.0, 3.0, 4.2, 0.0, 0.0, 5.2, 42.0], 2.2))
