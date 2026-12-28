@@ -50,6 +50,9 @@ const BLOCO := 32.0
 ## No plano de cima a rocha aparece só até esta distância (m) da queda; dali para dentro fica ENTERRA m debaixo do chão.
 const BEIRA := 3.0
 const ENTERRA := 0.12
+## A que sai menos que RASA m só aparece até BEIRA_RASA m da queda: mais para dentro parecia uma telha caída no gramado.
+const RASA := 0.6
+const BEIRA_RASA := 1.0
 const GIRO_MAX := 0.12
 
 ## Por bioma: [tom dos lados, tom do alto, quanto tingir (0 = cor da textura: cinza com musgo)].
@@ -337,11 +340,12 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 func _enterrar(copia: Array, peca: String, alto: Vector3, sobe: Vector3, desnivel: float, giro_max: float) -> void:
 	var t: Transform3D = copia[0]
 	var tam := t.basis.get_scale()
-	if maxf(tam.x, tam.z) < BEIRA * 2.0:
+	var largo := maxf(tam.x, tam.z)
+	if largo < 2.0:
 		return
 	var relevo = main.relevo
 	var topo: float = relevo.altura(alto)
-	if t.origin.y + tam.y + maxf(tam.x, tam.z) * 0.1 < topo:
+	if t.origin.y + tam.y + largo * 0.1 < topo:
 		return  # camada de baixo: nem chega ao plano
 	var giro := 0.0
 	var fica := 1.0
@@ -353,31 +357,45 @@ func _enterrar(copia: Array, peca: String, alto: Vector3, sobe: Vector3, desnive
 			var b := Basis(Vector3.UP.cross(sobe), minf(giro, giro_max))
 			t = Transform3D(b, beira - b * beira) * t
 			fica = 1.0
-		for p in t * _alto_de(peca):
+		var raso := 0.0
+		var giro_raso := giro
+		var fica_raso := fica
+		for p in t * _alto_de(peca, 10 if largo > 8.0 else 5):
 			if p.y < topo - 1.5:
 				continue
 			var chao: float = relevo.altura(p)
 			var sai := p.y - chao + ENTERRA
 			# no chão de baixo e na própria encosta (a até BEIRA m da queda) a rocha é para aparecer
-			if sai <= 0.0 or chao < topo - desnivel * 0.5 or relevo.altura(p - sobe * BEIRA) < chao - BEIRA * INCLINACAO * 0.7:
+			if sai <= 0.0 or chao < topo - desnivel * 0.5 or relevo.altura(p - sobe * BEIRA_RASA) < chao - BEIRA_RASA * INCLINACAO * 0.7:
 				continue
-			giro = maxf(giro, sai / maxf((p - alto).dot(sobe), BEIRA))
-			fica = minf(fica, 1.0 - sai / maxf(p.y - t.origin.y, sai))
+			var g := sai / maxf((p - alto).dot(sobe), BEIRA)
+			var f := 1.0 - sai / maxf(p.y - t.origin.y, sai)
+			giro_raso = maxf(giro_raso, g)
+			fica_raso = minf(fica_raso, f)
+			if relevo.altura(p - sobe * BEIRA) < chao - BEIRA * INCLINACAO * 0.7:
+				raso = maxf(raso, sai)
+				continue
+			giro = maxf(giro, g)
+			fica = minf(fica, f)
+		if raso < RASA + ENTERRA:
+			giro = giro_raso
+			fica = fica_raso
 	t.basis.y *= maxf(fica, 0.2)
 	copia[0] = t
 
 
-## O alto da peça na caixa de 1 m: o ponto mais alto em cada quadradinho de uma grade de 10 × 10.
-static func _alto_de(peca: String) -> PackedVector3Array:
-	if not _altos.has(peca):
+## O alto da peça na caixa de 1 m: o ponto mais alto em cada quadradinho de uma grade de `n` × `n`.
+static func _alto_de(peca: String, n: int) -> PackedVector3Array:
+	var chave := "%s %d" % [peca, n]
+	if not _altos.has(chave):
 		var m: Array = _malha(peca)
 		var cel := {}
 		for v in (m[2] as Transform3D) * (m[0] as Mesh).get_faces():
-			var k := Vector2i(floori(v.x * 10.0), floori(v.z * 10.0))
+			var k := Vector2i(floori(v.x * n), floori(v.z * n))
 			if not cel.has(k) or v.y > cel[k].y:
 				cel[k] = v
-		_altos[peca] = PackedVector3Array(cel.values())
-	return _altos[peca]
+		_altos[chave] = PackedVector3Array(cel.values())
+	return _altos[chave]
 
 
 ## Tom de uma rocha: mais clara ou mais escura e puxando um pouco para o quente ou o frio.
