@@ -2,10 +2,12 @@
 # O defeito é peso de osso no lugar errado: a ponta fica presa em dois ossos que se afastam.
 # Uso:  python3 tools/pesos_criatura.py medir     assets/modelos/tripo/kit_*.glb
 #       python3 tools/pesos_criatura.py consertar assets/modelos/tripo/kit_corcel.glb   (regrava só os pesos, no próprio arquivo)
+#       python3 tools/pesos_criatura.py barriga assets/modelos/tripo/kit_javali_gelo.glb   (quatro patas: solta a barriga da coxa e conserta)
 # Rode de novo depois de refazer um .glb no Blender ou de soldar emenda: a exportação traz os pesos velhos de volta.
 # "extra" é quanto a pior aresta cresce além do tamanho dela parada, em % da altura do bicho (até uns 8% não se nota).
+# "frestas" são os pontos de emenda aberta que se afastam na animação. A barriga nem sempre ganha: confira na corrida antes de guardar.
 # Precisa de: numpy e scipy. Só lê e escreve o arquivo, sem Blender nem Godot.
-import sys, json, struct
+import sys, re, json, struct
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spl
@@ -51,6 +53,7 @@ class Criatura:
 		s.poses = [s.ossos(a, f/QUADROS) for a in s.j['animations'] for f in range(QUADROS)]
 		# beiras soltas quase encostadas contam como ligadas, senão a emenda abre
 		b = np.unique(e[q == 1]); x = cKDTree(s.P[b]).query_pairs(.008*s.alt, output_type='ndarray').reshape(-1, 2) if len(b) > 1 else np.zeros((0, 2), int)
+		s.beira = b[x]
 		lig = np.concatenate([e, b[x]]) if len(x) else e; l = np.maximum(np.linalg.norm(s.P[lig[:, 0]]-s.P[lig[:, 1]], axis=1), 1e-4*s.alt)
 		s.G = sp.coo_matrix((np.r_[l, l], (np.r_[lig[:, 0], lig[:, 1]], np.r_[lig[:, 1], lig[:, 0]])), (s.n, s.n)).tocsr()
 
@@ -101,6 +104,13 @@ class Criatura:
 		m, r = s.esticado(W); x = (m-s.l0)*r/s.alt*100
 		return int(r.sum()), float(x.max(initial=0)), float(x.sum())
 
+	def frestas(s, W=None):
+		"""pontos de beira encostados na pose de repouso que se afastam mais de 2% da altura em algum clipe"""
+		m = np.zeros(len(s.beira))
+		for M in s.poses:
+			p = s.pele(M, s.v, s.W if W is None else W); m = np.maximum(m, np.linalg.norm(p[s.beira[:, 0]]-p[s.beira[:, 1]], axis=1))
+		return int((m > .02*s.alt).sum())
+
 	def perto(s, sementes, raio): return dijkstra(s.G, directed=False, indices=np.where(sementes)[0], min_only=True) <= raio*s.alt
 
 	def limpa(s, W):
@@ -132,6 +142,27 @@ class Criatura:
 			em_volta = np.unique(dono[g.col[~ig & (lab[g.row] == c)]]); ruim[c] = len(em_volta) > 0 and not viz[de[c], em_volta].any()
 		return ruim[lab]
 
+	def soltar_barriga(s):
+		"""o que está preso na coxa mas longe do osso dela (barriga, placa do ombro) passa a seguir o tronco na mesma altura do corpo"""
+		nome = [s.nos[k].get('name', '') for k in s.juntas]; ix = {n: b for b, n in enumerate(nome)}
+		tronco = [b for b, n in enumerate(nome) if not re.match(r'pata|pe\d|orelha|galho|chifre|sela|asa', n)]
+		pos = [(np.r_[m, [[0, 0, 0, 1]]]@np.linalg.inv(i))[:3, 3] for m, i in zip(s.ossos(None, 0), s.ibm)]
+		def longe(a, b): t = np.clip((s.P-pos[a])@(pos[b]-pos[a])/((pos[b]-pos[a])@(pos[b]-pos[a])), 0, 1); return np.linalg.norm(s.P-pos[a]-t[:, None]*(pos[b]-pos[a]), axis=1), t
+		W = s.W.copy(); tirou = np.zeros(s.n)
+		for n, a in ix.items():
+			m = re.fullmatch(r'pata(\d_[de])_a', n)
+			b, c = (ix.get(f'pata{m[1]}_{k}') if m else None for k in 'bc')
+			if b is None or c is None: continue
+			d, t = longe(b, c); q = (s.W[:, b] > .6) & (t > .1) & (t < .9); grosso = 1.55*(np.percentile(d[q], 80) if q.sum() > 8 else .06*s.alt)
+			f = np.clip((longe(a, b)[0]/grosso-1.15)/.75, 0, 1); f = f*f*(3-2*f); x = W[:, a]*f; tirou += x; W[:, a] -= x
+			outro = np.clip(-np.sign(pos[a][0])*s.P[:, 0]/(.03*s.alt), 0, 1)          # a perna de um lado não puxa o outro
+			for k in (a, b): x = W[:, k]*outro; tirou += x; W[:, k] -= x
+		bom = np.where(s.W[:, tronco].sum(1) > .88)[0]; T = s.W[bom][:, tronco]; T /= T.sum(1, keepdims=True)
+		eixo = np.array([.15, .25, 1.]); d, j = cKDTree(s.P[bom]*eixo).query(s.P*eixo, k=24); w = 1/(d+.01*s.alt)**2
+		W[:, tronco] += np.einsum('ij,ijk->ik', w/w.sum(1, keepdims=True), T[j])*tirou[:, None]
+		s.W = s.limpa(W); mudou = tirou > .02
+		if mudou.any() and not mudou.all(): s.W = s.refazer(s.perto(mudou, .03) & s.perto(~mudou, .03))
+
 	def consertar(s):
 		nota = s.nota(); o = s.vazados()
 		if o.any():
@@ -159,13 +190,16 @@ class Criatura:
 
 
 if __name__ == '__main__':
-	if len(sys.argv) < 3 or sys.argv[1] not in ('medir', 'consertar'): sys.exit('uso: pesos_criatura.py medir|consertar arquivo.glb [...]')
+	if len(sys.argv) < 3 or sys.argv[1] not in ('medir', 'consertar', 'barriga'): sys.exit('uso: pesos_criatura.py medir|consertar|barriga arquivo.glb [...]')
 	for f in sys.argv[2:]:
 		nome = f.split('/')[-1]
 		try: c = Criatura(f)
 		except (ValueError, KeyError) as e: print(f'{nome:28s} pulado: {e}'); continue
-		a = c.nota(); fim = ''
+		a = c.nota(); g = c.frestas(); fim = ''
+		if sys.argv[1] == 'barriga':
+			c.soltar_barriga(); n = c.consertar()
+			fim = f' -> {n[0]:4d} arestas, {n[1]:4.1f}%, {c.frestas()} frestas ({c.gravar()} vértices)'
 		if sys.argv[1] == 'consertar' and a[0]:
 			n = c.consertar()
 			fim = f' -> {n[0]:4d} arestas, {n[1]:4.1f}% ({c.gravar()} vértices)' if n[2] < a[2]*.97 else ' (não melhora: deixado como estava)'
-		print(f'{nome:28s} {a[0]:4d} arestas esticadas, extra {a[1]:4.1f}% da altura{fim}', flush=True)
+		print(f'{nome:28s} {a[0]:4d} arestas esticadas, extra {a[1]:4.1f}% da altura, {g} frestas{fim}', flush=True)
