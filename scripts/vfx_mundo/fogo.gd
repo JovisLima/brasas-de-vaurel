@@ -2,7 +2,7 @@
 ## em cada terra. Não é usado no jogo; cada receita chama a mesma função que o jogo chama.
 extends RefCounted
 
-const MOSTRA := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_cor", "brasas_centelha", "incendio", "chamine",
+const MOSTRA := ["vila", "tocha", "fogueira", "fogueira_azul", "fogueira_roxa", "forja", "brasas", "brasas_cor", "incendio", "chamine",
 	"vapor", "pega", "apagando", "vagalumes", "pontos_vivos", "lanterna", "vulcao", "lava", "cinzas_voando", "neve", "folhas", "bau"]
 
 
@@ -56,11 +56,6 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			for i in 3:
 				var bc: CPUParticles3D = Fx.embers(no, Vector3(i * 1.3 - 1.0, 0.4, 0), 0.25, 8)
 				bc.color = [Color(0.45, 0.8, 1.0), Color(0.55, 1.0, 0.45), Color(0.8, 0.5, 1.0)][i]
-		"brasas_centelha":
-			var p: CPUParticles3D = Fx.embers(no, Vector3(0, 0.3, 0), 0.8, 14)
-			var lobby = load("res://scripts/palco_lobby.gd").new()
-			lobby.virar_centelhas(p, 0.13)
-			lobby.free()
 		"incendio":
 			var f = load("res://scripts/fogo_no_mapa.gd").new()
 			no.add_child(f)

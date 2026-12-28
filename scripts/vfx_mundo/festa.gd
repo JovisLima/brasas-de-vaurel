@@ -584,6 +584,18 @@ static func chegada(raiz: Node, pos: Vector3, cor: Color = Color(1.0, 0.74, 0.34
 	fagulhas(raiz, pos + CIMA * 0.3, cor, 14, {"vida": 1.0, "vel": 2.6, "sobe": -1.0, "leque": 60.0, "tam": 0.55, "atraso": 0.14})
 
 
+## Entrou na sala do lobby (`novo`) ou trocou de roupa: uma roda da cor da classe sobe do pedestal à cabeça e solta fagulhas.
+static func entra(quem: Node3D, cor: Color, novo: bool = true) -> void:
+	if not _pode(quem):
+		return
+	var o := quem.global_position
+	var p := pal(cor, "bronze")
+	K.linhas(quem, o, [_roda(0.56, 0.06)], p, {"largo": 0.035, "risca": 0.12, "segura": 0.3, "some": 0.35, "sobe": 1.8, "afina": 0.0})
+	if novo:
+		K.linhas(quem, o, [K.helice(0.6, 0.42, 1.9, 1.4), K.helice(0.6, 0.42, 1.9, 1.4, PI)], p, {"largo": 0.032, "risca": 0.55, "rabo": 0.4, "segura": 0.0, "some": 0.3, "afina": 0.4})
+	fagulhas(quem, o + CIMA * 0.3, cor, 16 if novo else 8, {"vida": 1.0, "vel": 1.6, "sobe": 1.2, "raio": 0.5, "leque": 25.0, "tam": 0.42, "aos_poucos": true})
+
+
 ## Resgatado: a névoa que o cercava é empurrada para fora e um sol se risca no chão debaixo dele.
 static func resgate(raiz: Node, pos: Vector3) -> void:
 	if not _pode(raiz):
@@ -813,7 +825,7 @@ static func fenda(raiz: Node, pos: Vector3, abre: bool = true, raio: float = 2.4
 
 const MOSTRA := ["nivel", "aprende", "treino", "bau", "artefato", "artefato_gelo", "artefato_cinzas", "encaixe", "pilar", "lume", "relicario", "lendaria", "facho", "missao",
 	"chegada", "resgate", "levado", "surge", "oferta", "pira", "cura", "caiu", "levanta", "rola", "tombo", "pisada", "carga", "pedras", "badalada", "desperta", "fenda", "poca_brasa",
-	"poca_lodo", "marca", "marca_perigo", "seta"]
+	"poca_lodo", "marca", "marca_perigo", "seta", "entra"]
 
 
 ## Mostra um efeito no palco (tests/palco_mundo.tscn). `raiz` pode ter um boneco em "player".
@@ -892,5 +904,7 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			marca(C.temporario(raiz, pos, "Marca", 5.0), Color(1.0, 0.66, 0.24), false, 5.0)
 		"marca_perigo":
 			marca(C.temporario(raiz, pos, "Marca", 5.0), Color(1.0, 0.27, 0.16), true, 5.0)
+		"entra":
+			entra(quem, Color(0.55, 0.8, 1.0))
 		"seta":
 			sinal(C.temporario(raiz, pos, "Seta", 4.0), 1.6, 1.3, Color(1.0, 0.5, 0.1))
