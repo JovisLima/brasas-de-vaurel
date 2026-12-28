@@ -17,7 +17,7 @@ import sys
 import numpy as np
 
 ORIGEM = "assets/modelos/tripo/vil_portao.glb"
-TAM = np.array([11.0, 5.575, 2.6])  # PORTAO_TAM em scripts/muralha.gd
+TAM = np.array([11.0, 5.594, 2.6])  # PORTAO_TAM em scripts/muralha.gd
 SEMENTE = 11
 # janelas da textura (u0, v0, u1, v1): pedra para o miolo dos cortes, tábua para as folhas quebradas
 PEDRA = (0.211, 0.083, 0.27, 0.161)

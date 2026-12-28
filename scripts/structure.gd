@@ -52,9 +52,9 @@ var _desde := Time.get_ticks_msec()  # quando nasceu ou mudou de nível
 var nivel_torre := 1
 ## Torre-brasa do Tripo por nível (vil_torre_n1..n3.glb): largura e altura em metros (fundo segue a largura).
 ## Nível 1 torre de madeira em quatro pernas, nível 2 pedra e madeira com telhado, nível 3 torre alta de pedra.
-const TORRE_TAM := [Vector3(2.3, 4.23, 2.3), Vector3(2.7, 4.95, 2.7), Vector3(2.4, 6.4, 2.4)]
+const TORRE_TAM := [Vector3(2.3, 4.22, 2.3), Vector3(2.7, 4.962, 2.7), Vector3(2.4, 6.4, 2.4)]
 ## Meio do leito de brasas de cada torre (m, a partir do pé): é dali que a chama viva sai.
-const TORRE_BRASAS := [Vector3(0, 4.14, 0), Vector3(0, 4.8, -0.12), Vector3(0, 5.0, -0.07)]
+const TORRE_BRASAS := [Vector3(0, 4.12, 0), Vector3(0, 4.8, -0.12), Vector3(0, 5.0, -0.07)]
 var modelo: Node3D
 ## Altura de onde a torre atira (o braseiro do modelo atual).
 var topo := 3.35

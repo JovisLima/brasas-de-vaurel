@@ -127,18 +127,19 @@ static func _textura_limpa(arquivo: String) -> Texture2D:
 ## `tam` é o tamanho final em metros (largura, altura, fundo); um eixo com 0 segue a escala da altura.
 ## `giro` gira em volta de Y (o Tripo entrega a frente do objeto virada para +Z).
 ## Guarda a altura final em meta "altura", para pôr chamas e luzes no topo.
-## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos); 0 usa o limite do
-## arquivo (TRIS), se houver.
+## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos): a lev_ da peça, se ela
+## está em Modelos.LEVES, ou o nível de detalhe da importação; 0 usa o limite do arquivo (TRIS), se houver.
 static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0, max_tris: int = 0) -> Node3D:
-	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
+	if max_tris <= 0:
+		max_tris = int(TRIS.get(arquivo, 0))
+	var fonte := Modelos.leve_de("tripo/" + arquivo) if max_tris > 0 else "tripo/" + arquivo
+	var n: Node3D = load(RAIZ + fonte + ".glb").instantiate()
 	parent.add_child(n)
 	var mi := _malha(n)
 	var caixa := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
 	if mi != null:
 		caixa = mi.get_aabb()
-		if max_tris <= 0:
-			max_tris = int(TRIS.get(arquivo, 0))
-		if max_tris > 0:
+		if max_tris > 0 and fonte.ends_with("/" + arquivo):
 			mi.mesh = Modelos.leve(mi.mesh, max_tris)
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:

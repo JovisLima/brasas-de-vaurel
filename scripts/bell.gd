@@ -252,6 +252,8 @@ func _montar_modelo() -> void:
 
 ## Por nível: quantos graus o bronze balança e a altura do eixo no modelo (no nível 2 ele fica apoiado nos pilares).
 const BALANCO := [[23.0, 4.0], [4.0, 2.15], [22.0, 4.1]]
+## O bronze não fica bem no meio do modelo: o z do eixo dele, por nível, medido em fatias de cada malha.
+const EIXO_Z := [-0.24, 0.0, -0.08]
 const VAIVEM_S := 2.2
 const BALANCO_S := 7.0
 ## Quando o badalo bate: na ponta do primeiro balanço, e outra vez, mais fraco, na ponta seguinte.
@@ -288,7 +290,7 @@ func _balancar() -> void:
 	_malha_inteira = body_mesh.mesh
 	body_mesh.mesh = _partes[n][0]
 	_eixo = Node3D.new()
-	_eixo.position = Vector3(0, BALANCO[n - 1][1], 0)
+	_eixo.position = Vector3(0, BALANCO[n - 1][1], EIXO_Z[n - 1])
 	suporte.add_child(_eixo)
 	var bronze := MeshInstance3D.new()
 	bronze.mesh = _partes[n][1]
@@ -349,10 +351,36 @@ static func _separar(malha: Mesh, no_suporte: Transform3D, n: int) -> Array:
 static func _e_bronze(n: int, p: Vector3) -> bool:
 	if n == 2:
 		return p.y > 2.16
-	var raio := Vector2(p.x, p.z).length()
+	var raio := Vector2(p.x, p.z - EIXO_Z[n - 1]).length()
 	if n == 3:
-		return p.y > 0.98 and p.y < 4.05 and raio < 1.12
-	return p.y > 1.0 and p.y < 3.92 and raio < (1.09 if p.y < 1.9 else (0.8 if p.y < 2.2 else 0.63))
+		return p.y > 0.98 and p.y < 4.03 and raio < (1.16 if p.y < 2.2 else (0.9 if p.y < 3.5 else 0.5))
+	return p.y > 1.0 and p.y < 3.92 and raio < (1.12 if p.y < 1.95 else (0.8 if p.y < 2.3 else (0.72 if p.y < 3.15 else 0.45)))
+
+
+## O sino de outra vila, caído e meio enterrado (Ruína do Sino Velho): só o bronze do modelo do nível 1, azinhavrado.
+static func caido(pai: Node3D) -> Node3D:
+	var inteiro := Tripo.objeto(pai, "vil_sino_n1", Vector3(0, ALTURA_NIVEL[0], 0))
+	var malha := Modelos.malha(inteiro)
+	var no_pai := pai.global_transform.affine_inverse() * malha.global_transform
+	if not _partes.has(1):
+		_partes[1] = _separar(malha.mesh, no_pai, 1)
+	var sino := Node3D.new()
+	pai.add_child(sino)
+	var bronze := MeshInstance3D.new()
+	var so_ele := SurfaceTool.new()
+	so_ele.create_from(_partes[1][1], 0)
+	so_ele.deindex()
+	so_ele.index()  # joga fora os vértices da armação, que esticavam a caixa da peça
+	bronze.mesh = so_ele.commit()
+	var mat := (malha.material_override if malha.material_override != null else malha.get_active_material(0)).duplicate() as StandardMaterial3D
+	mat.albedo_color *= Color(0.8, 0.95, 0.86)
+	bronze.material_override = mat
+	sino.add_child(bronze)
+	bronze.transform = Transform3D(Basis.IDENTITY, Vector3(0, -2.3, -EIXO_Z[0])) * no_pai  # o giro é em volta do meio do bronze
+	sino.position = Vector3(0, 0.62, 0)
+	sino.rotation = Vector3(0.0, 0.5, 1.82)  # deitado sobre a borda e a coroa, um palmo dentro da terra
+	inteiro.queue_free()
+	return sino
 
 
 ## Pisca claro ao levar dano (ou ao tocar) e volta ao brilho de sempre (com ou sem o reforjado).

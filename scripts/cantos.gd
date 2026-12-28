@@ -25,20 +25,20 @@ const RECEITAS := {
 		["nat_tronco_musgo", 0, 1, 0.3, 0.6, 1.5, 2.4, 700, 0.18],
 		["nat_tronco_cogumelos", 0, 1, 0.3, 0.65, 1.3, 2.0, 700, 0.15],
 		["nat_toco_musgo", 0, 1, 0.55, 0.85, 1.1, 1.9, 700, 0.1],
-		["nat_arbusto_samambaia", 3, 6, 0.6, 1.05, 0.8, 1.4, 300, 0.05],
+		["nat_arbusto_samambaia", 3, 6, 0.6, 1.05, 0.8, 1.4, 700, 0.05],
 		["nat_arbusto_samambaia_larga", 0, 2, 0.7, 1.0, 0.8, 1.2, 500, 0.08],
 		["nat_rocha_kit_musgosa", 0, 1, 0.6, 0.9, 0.7, 1.3, 500, 0.2]]},
 	"bosque": {"espaco": 34.0, "raio": [5.0, 8.0], "pecas": [
 		["nat_tronco_cogumelos", 0, 1, 0.1, 0.4, 1.0, 1.5, 700, 0.15],
 		["nat_toco_oco", 0, 1, 0.15, 0.5, 1.2, 1.7, 700, 0.12],
 		["nat_toco_musgo", 0, 1, 0.3, 0.7, 1.1, 1.8, 700, 0.1],
-		["nat_arbusto_samambaia", 3, 6, 0.5, 1.05, 0.7, 1.3, 500, 0.05],
+		["nat_arbusto_samambaia", 3, 6, 0.5, 1.05, 0.7, 1.3, 700, 0.05],
 		["nat_arbusto_samambaia_larga", 1, 2, 0.5, 1.0, 0.8, 1.2, 500, 0.08],
 		["nat_rocha_kit_bosque", 0, 2, 0.4, 0.9, 0.6, 1.2, 500, 0.2]]},
 	"campina": {"espaco": 38.0, "raio": [4.0, 6.5], "pecas": [
 		["nat_rocha_kit_chata", 1, 2, 0.0, 0.5, 0.6, 1.0, 500, 0.2],
 		["nat_rocha_kit_bosque", 0, 1, 0.2, 0.6, 0.7, 1.2, 500, 0.2],
-		["nat_arbusto_samambaia", 2, 4, 0.5, 1.0, 0.6, 1.0, 500, 0.05],
+		["nat_arbusto_samambaia", 2, 4, 0.5, 1.0, 0.6, 1.0, 700, 0.05],
 		["nat_flores", 3, 6, 0.6, 1.2, 0.5, 0.8, 300, 0.0],
 		["nat_tronco_seco", 0, 1, 0.2, 0.6, 0.8, 1.1, 700, 0.15]]},
 	"pedreira": {"espaco": 34.0, "raio": [5.0, 8.0], "pecas": [
@@ -54,7 +54,7 @@ const RECEITAS := {
 		["nat_tronco_seco", 0, 1, 0.3, 0.7, 0.8, 1.2, 700, 0.15]]},
 	"canion": {"espaco": 34.0, "raio": [5.0, 8.0], "pecas": [
 		["nat_rocha_kit_canion_a", 1, 2, 0.1, 0.6, 0.8, 1.5, 500, 0.18],
-		["nat_agave", 1, 3, 0.4, 1.0, 0.6, 1.0, 500, 0.05],
+		["nat_agave", 1, 3, 0.4, 1.0, 0.6, 1.0, 700, 0.05],
 		["nat_arbusto_canion", 1, 3, 0.5, 1.05, 0.6, 1.1, 500, 0.05],
 		["nat_capim_seco", 2, 4, 0.5, 1.1, 0.5, 0.8, 400, 0.04],
 		["cz_ossos", 0, 1, 0.1, 0.5, 1.0, 1.4, 600, 0.12],
@@ -70,7 +70,7 @@ const RECEITAS := {
 		["rec_bloco_gelo", 0, 2, 0.4, 0.8, 0.7, 1.4, 500, 0.15],
 		["nat_tronco_neve", 0, 1, 0.45, 0.8, 0.9, 1.4, 700, 0.15],
 		["nat_galhos_neve_a", 0, 2, 0.5, 1.0, 0.5, 0.8, 700, 0.12],
-		["nat_arbusto_neve", 1, 3, 0.6, 1.1, 0.6, 1.1, 500, 0.05]]},
+		["nat_arbusto_neve", 1, 3, 0.6, 1.1, 0.6, 1.1, 700, 0.05]]},
 }
 ## Peça que dá assunto a alguns cantos (kits do usuário): [modelo, chance, escala (min, max), triângulos,
 ## afunda (fração da escala), jeito]. "ponte" = passarela de duas ou três peças rente ao chão, atravessando o meio

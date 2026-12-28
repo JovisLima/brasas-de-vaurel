@@ -1014,7 +1014,7 @@ func _montar_ilhotas() -> void:
 				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
 				raiz.rotation.y = rng.randf() * TAU
 				# destroços do Tripo: casco partido, tábuas e caixas
-				Tripo.peca(raiz, "ilh_destrocos", 2.6, Vector3(-3.0, 0, -1.5), 0.7)
+				Tripo.peca(raiz, "ilh_destrocos", 2.6, Vector3(-3.0, 0, -1.5), 0.7, 5000)
 				_bau_da_ilhota(c + Vector3(1.5, 0, 0), LOOT_NAUFRAGO)
 			"ninho":
 				var raiz := Node3D.new()
@@ -1094,7 +1094,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 	match tipo:
 		"toca":
 			# buraco no chão entre pedras grandes, ossos espalhados, sem fogo
-			Util.buraco(raiz, 3.0, Color(0.1, 0.08, 0.06), Vector3(0, 0.04, 0))
+			Util.moldar(Util.buraco(raiz, 3.0, Color(0.1, 0.08, 0.06)), main.relevo.altura_malha, 0.04)
 			for i in 4 + n_tam * 2:
 				var a := TAU * i / float(4 + n_tam * 2) + rng.randf_range(-0.2, 0.2)
 				Tripo.objeto(raiz, "rec_rocha_a" if i % 2 == 0 else "rec_rocha_b", Vector3(0, rng.randf_range(1.2, 2.6), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, 6.5)
@@ -1112,7 +1112,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			# portão de paliçada aberto e torres de vigia dos dois lados, por dentro
 			Tripo.objeto(raiz, "acp_forte_portao", Vector3(raio * 1.05, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
 			for lado in [-1.0, 1.0]:
-				Tripo.peca(raiz, "acp_torre", 5.0 + n_tam * 0.5, Vector3(cos(0.95 * lado), 0, sin(0.95 * lado)) * (raio - 1.6), -PI / 2.0, 3000)
+				Tripo.peca(raiz, "acp_torre", 5.0 + n_tam * 0.5, Vector3(cos(0.95 * lado), 0, sin(0.95 * lado)) * (raio - 1.6), -PI / 2.0, 5000)
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
 			Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.0), 0.0)
 			# o totem da terra guarda a entrada
@@ -1273,7 +1273,7 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 	if forte:
 		Tripo.objeto(raiz, "cz_portao", Vector3(4.6 * k, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
 		for lado in [-1.0, 1.0]:
-			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6 * k, 0), -0.0, 3000).position += Vector3(cos(0.42 * lado), 0, sin(0.42 * lado)) * (raio + 0.8)
+			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6 * k, 0), -0.0, 4500).position += Vector3(cos(0.42 * lado), 0, sin(0.42 * lado)) * (raio + 0.8)
 	# obeliscos e pilares de braseiro marcando a roda
 	var n_marcos := 4 + n_tam * 2
 	for i in n_marcos:

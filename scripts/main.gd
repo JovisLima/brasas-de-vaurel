@@ -1712,7 +1712,7 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
 	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
 	# agora é uma mancha escura fosca que se desfaz no chão)
-	Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y + 0.03, 0))
+	Util.moldar(Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y, 0)), relevo.altura_malha)
 	for i in 3:
 		var veu := MeshInstance3D.new()
 		var q := PlaneMesh.new()
@@ -2008,8 +2008,7 @@ func _build_ruins(center: Vector3) -> void:
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
-	var bell_old := Util.mesh(ruins, Util.cyl(0.9, 1.8, 2.2), Color(0.35, 0.25, 0.18), Vector3(0, 0.9, 0))
-	bell_old.rotation.z = 1.2
+	BellScript.caido(ruins)
 	var col := CylinderShape3D.new()
 	col.radius = 1.6
 	col.height = 2.0
@@ -2414,24 +2413,22 @@ const TRIPO_ESC := {
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
-	"tripo/nat_margaridas": 700, "tripo/nat_campainhas": 900, "tripo/nat_botoes_ouro": 800, "tripo/nat_capim": 600, "tripo/nat_capim_palha": 600, "tripo/nat_samambaia": 600,
-	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/lg_arbusto": 400, "tripo/nat_pedrinha": 250,
-	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pinheirinho4": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
-	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
+	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_arbusto": 400,
+	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_coluna": 600,
+	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 1500, "tripo/nat_tronco": 300,
 	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
-	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
+	"tripo/nat_musgo": 500,
 	"tripo/nat_carvalho_bosque": 900, "tripo/nat_arvore_ambar": 900, "tripo/nat_arvore_campina": 900, "tripo/nat_macieira": 700,
 	"tripo/nat_zimbro_canion": 700, "tripo/nat_acacia_canion": 800, "tripo/nat_pinheiro_pedreira": 900, "tripo/nat_arvore_sal": 700,
 	"tripo/nat_salgueiro_charco": 900, "tripo/nat_mangue": 900, "tripo/nat_arvore_escura": 900, "tripo/nat_arvore_brasa": 900,
-	"tripo/nat_arvore_gelo": 800, "tripo/nat_arvore_vila": 700, "tripo/nat_cacto": 300, "tripo/nat_arbusto_sal": 300,
-	"tripo/rec_veio_ferro": 600, "tripo/rec_rocha_canion": 600, "tripo/rec_rocha_musgo": 600, "tripo/rec_obsidiana": 600,
-	"tripo/nat_pedra_lava": 300, "tripo/rec_bloco_gelo": 500, "tripo/pai_rocha_salinas": 900, "tripo/pai_mesa_canion": 900,
-	"tripo/nat_laje_sal": 200, "tripo/pr_drop_minerio": 200, "tripo/rec_cristal_eco": 600, "tripo/rec_sal_rosa": 600,
-	"tripo/rec_enxofre": 400, "tripo/nat_cristais_pequenos": 250,
+	"tripo/nat_arvore_gelo": 800, "tripo/nat_arvore_vila": 700, "tripo/nat_cacto": 300,
+	"tripo/rec_veio_ferro": 600, "tripo/rec_rocha_canion": 600, "tripo/rec_rocha_musgo": 600,
+	"tripo/rec_bloco_gelo": 500, "tripo/pai_rocha_salinas": 900, "tripo/pai_mesa_canion": 900,
+	"tripo/rec_enxofre": 400,
 	"tripo/nat_rocha_neve": 900, "tripo/nat_rocha_areia": 900, "tripo/nat_rocha_vulcanica": 900,
 	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200, "tripo/nat_arvore4b": 1200,
 	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200, "tripo/nat_arvore7b": 1200, "tripo/nat_arvore7c": 1200,
-	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
+	"tripo/nat_kr_areia": 600,
 	"tripo/nat_arvore_abeto": 1500, "tripo/nat_arvore_betula": 1500, "tripo/nat_arvore_retorcida": 1500,
 	"tripo/nat_arvore_brejo_cipreste": 1500, "tripo/nat_arvore_brejo_mangue": 1500, "tripo/nat_arvore_brejo_chorao": 1500, "tripo/nat_arvore_brejo_figueira": 1500,
 	"tripo/nat_arvore_brejo_alta": 1500, "tripo/nat_arvore_brejo_tronco": 1500, "tripo/nat_arvore_brejo_barbas": 1500, "tripo/nat_arvore_seca_josue": 1500,
@@ -2444,9 +2441,9 @@ const TRIPO_TRIS := {
 	"tripo/nat_rocha_kit_canion_a": 700, "tripo/nat_rocha_kit_lava_escura": 700, "tripo/nat_rocha_kit_basalto": 700, "tripo/nat_rocha_kit_lava_porosa": 700, "tripo/nat_rocha_kit_neve": 700,
 	"tripo/nat_rocha_kit_praia": 700, "tripo/nat_tronco_musgo": 450, "tripo/nat_tronco_cogumelos": 450, "tripo/nat_tronco_seco": 450, "tripo/nat_tronco_queimado": 450,
 	"tripo/nat_tronco_neve": 450, "tripo/nat_toco_musgo": 450, "tripo/nat_toco_oco": 450,
-	"tripo/nat_galhos_neve_a": 450, "tripo/nat_galhos_pinha_neve": 450, "tripo/nat_arbusto_samambaia": 450, "tripo/nat_arbusto_samambaia_larga": 450,
-	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 450, "tripo/nat_arbusto_bagas": 450,
-	"tripo/nat_agave": 450, "tripo/nat_capim_seco": 450, "tripo/nat_seixos_claros": 450, "tripo/nat_seixos_praia": 450, "tripo/nat_praia_conchas": 450,
+	"tripo/nat_galhos_neve_a": 450, "tripo/nat_galhos_pinha_neve": 700, "tripo/nat_arbusto_samambaia": 700, "tripo/nat_arbusto_samambaia_larga": 450,
+	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 700, "tripo/nat_arbusto_bagas": 700,
+	"tripo/nat_agave": 700, "tripo/nat_capim_seco": 450, "tripo/nat_praia_conchas": 450,
 	"tripo/nat_praia_estrela": 450, "tripo/nat_praia_tronco": 450,
 	"tripo/nat_arvore_seca_guarda": 1500, "tripo/nat_arvore_brejo_copada": 1500, "tripo/nat_arvore_mata_fina": 1500, "tripo/nat_capim_praia": 450, "tripo/est_caixa_corda": 700,
 }
@@ -5101,7 +5098,7 @@ func _open_pause() -> void:
 	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
 	if TesteDevScript.liberado() and not Rede.cliente():
 		options.append(_opt("Menu de teste (F1)", true, func(): teste_dev.abrir.call_deferred()))
-	options.append(_opt("Sair do jogo", true, get_tree().quit))
+	options.append(_opt("Sair do jogo", true, fechar_jogo))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
@@ -5588,7 +5585,19 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# fechar a janela salva antes de sair (o fechamento automático fica desligado no _ready)
 		_salvar_meio_se_der()
-		get_tree().quit()
+		fechar_jogo()
+
+
+var _fechando := false
+## Some da tela na hora e sai um instante depois, com tudo parado: fechada enquanto a placa de vídeo ainda montava o
+## shader de um efeito novo, a Godot podia travar com a janela aberta. Pedir de novo sai na hora.
+func fechar_jogo() -> void:
+	if not _fechando:
+		_fechando = true
+		get_tree().paused = true
+		get_window().mode = Window.MODE_MINIMIZED
+		await get_tree().create_timer(0.8, true, false, true).timeout
+	get_tree().quit()
 
 
 ## Renome: o nível da conta. Mostra o título, o que falta para o próximo e o que o renome libera.
