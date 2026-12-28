@@ -21,7 +21,6 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const Elementos = preload("res://scripts/elementos.gd")
-const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
@@ -743,14 +742,7 @@ func _chefe_caiu(e, id: String) -> void:
 	var arma_id: String = main.arma_do_chefe(String(d["chefe"]))
 	if arma_id != "":
 		Game.unlocks["arma:" + arma_id] = true
-		if main.oficinas["ivo"] >= 3:
-			var a = ArmaCaidaScript.new()
-			a.arma = arma_id
-			main.add_child(a)
-			a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-			txt += "\nDeixou cair uma arma lendária: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
-		else:
-			txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+		txt += "\n" + main.entregar_do_chefe(arma_id, e.global_position)
 	if d["chefe"] != "sentinela":
 		var mat: String = main._material_do_chefe(String(d["chefe"]))
 		if mat != "":

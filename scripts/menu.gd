@@ -19,12 +19,25 @@ const CONVERSAS := {
 	"Quim Roldana": ["quim", "Quim Roldana"],
 	"Tito Sola": ["tito", "Tito Sola"],
 	"Bia Erva-Doce": ["bia", "Bia Erva-Doce"],
+	"Combos entre classes": ["pipa", "Pipa Faísca"],
+	# quem anda pelas estradas (encontros.gd)
+	"Caio Estrada": ["ofc_andarilho", "Caio Estrada"],
+	"Mirta das Ervas": ["ofc_curandeira", "Mirta"],
+	"Zé da Viola": ["ofc_bardo", "Zé da Viola"],
+	"Jandir Rastro": ["ofc_cacador", "Jandir"],
+	"Teca Atalho": ["ofc_batedor", "Teca Atalho"],
+	# obras e lugares da vila: no medalhão vai a figura deles (o terceiro campo)
+	"Sino-Brasa": ["sino", "Sino-Brasa", "sino"],
+	"Muralha da vila": ["muralha", "Muralha", "arvore/vila_v9"],
+	"Fogueira da Vila": ["fogueira", "Fogueira", "arvore/vila_v5"],
+	"Pira de Oferenda": ["pira", "Pira", "brasa"],
+	"Quadro de Pedidos": ["pedidos", "Pedidos", "mapa"],
 }
 const Conversa = preload("res://scripts/conversa.gd")
 
 var title_label: Label
 var info: Label
-var list: VBoxContainer
+var list: Container
 var hint: Label
 var is_open := false
 var can_close := true
@@ -63,6 +76,8 @@ var centro: CenterContainer
 # tela de conversa (scripts/conversa.gd)
 var conversa
 var em_conversa := false
+## A conversa é com uma pessoa (e não com o Sino, a muralha, a fogueira...): vida_npc.gd faz gestos em quem fala.
+var com_gente := false
 
 
 func _ready() -> void:
@@ -412,6 +427,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	fechar.visible = tem_saida() and fechar.texture_normal != null
 	var cv := _conversa_de(title)
 	em_conversa = not cv.is_empty()
+	com_gente = cv.size() == 2
 	painel.visible = not em_conversa
 	dim.visible = not em_conversa
 	conversa.visible = false

@@ -26,7 +26,7 @@ const ESPECIES := {
 		"nome": "Cogumelo-Lanterna", "montaria": false,
 		"modelo": ["Mushroom", "Mushroom", 1.1, 2.2, Color(1.0, 1.0, 1.0)],
 		"custo": {"madeira": 4, "sal": 2},
-		"desc": "Companheiro que segue você, ilumina a noite e cura 2 de vida por segundo quando está por perto.",
+		"desc": "Companheiro que segue você, ilumina a noite e cura 0,5 de vida por segundo quando está por perto.",
 	},
 	"corcel": {
 		"nome": "Corcel-Raiz", "montaria": true,
@@ -56,7 +56,7 @@ const ESPECIES := {
 		"desc": "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos.",
 	},
 }
-const CURA_COGUMELO := 2.0
+const CURA_COGUMELO := 0.5
 ## Na água, boia com estes metros do corpo de molho.
 const CALADO := 0.35
 ## Fiapo: altura do voo em metros, andando e parado.

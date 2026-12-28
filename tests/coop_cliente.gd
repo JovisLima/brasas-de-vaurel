@@ -215,6 +215,8 @@ func _run() -> void:
 		await wait(0.3)
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
+	var quadros: Array = main.menu.list.get_children().filter(func(b): return String(b.get_meta("forma", "")) == "quadro")
+	check(quadros.size() > 10 and quadros.all(func(b): return b.get_meta("opt").has("ficha") and b.get_meta("opt").has("imagem")) and main.menu.conversa.ficha.visible, "a loja chega em vitrine, com a foto e a ficha de cada arma")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
 	check(await ate(func(): return p.weapon_id == "machado_pedra", 20.0), "arma nova aparece na mão do convidado")
 	main.menu.close()
@@ -424,6 +426,7 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.fase == 2 and e.visual.has_node("AuraFase2")), 20.0), "a fúria do Carapaçu chega ao convidado")
 	check(await ate(func(): return main.has_node("ColossoCaido"), 15.0), "o convidado vê o Carapaçu morrer do jeito dele")
 	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
+	check(await ate(func(): return "tenaz_carapacu" in [p.weapon_id, p.arma_b], 15.0), "a arma do chefe sorteada para o convidado aparece com ele")
 	check(await ate(func(): return main.colosso_da_vez() != null and main.colosso_da_vez().kind == "sentinela" and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Sentinela"), 15.0), "na Arena, a barra de vida da Sentinela aparece no convidado")
 	check(await ate(func():
 		var s = main.colosso_da_vez()

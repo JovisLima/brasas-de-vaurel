@@ -153,20 +153,34 @@ func _telas() -> void:
 		if main.get(npc) != null:
 			main._talk(main.get(npc))
 			await _quadros(3)
-			_varre("conversa " + npc)
+			await _varre_conversa("conversa " + npc)
 			if npc == "ivo":
 				await _foto("conversa_ivo")
 			main.menu.close()
 			await _quadros(2)
 	main._open_forge(p, "arma")
 	await _quadros(3)
-	_varre("forja arma")
+	await _varre_conversa("forja arma")
 	await _foto("forja")
 	main.menu.close()
 	main._open_forge(p, "armadura")
 	await _quadros(3)
-	_varre("forja armadura")
+	await _varre_conversa("forja armadura")
 	main.menu.close()
+	# os outros que vendem, melhoram ou pedem alguma coisa
+	main.caravana.ofertas = main.caravana.RAROS.slice(0, 3)
+	main.missoes.atual = {"tipo": "entregar", "quem": "Ivo Malho", "alvo": "madeira", "qtd": 32, "prog": 0, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
+	main.pira.ativas = [["vigor", 2]]
+	for tela in [["Tobias", main._open_caravan], ["Fia", main.resgates._falar.bind("fia")], ["Quim", main.resgates._falar.bind("quim")],
+			["Tito", main.resgates._falar.bind("tito")], ["Bia", main.resgates._falar.bind("bia")], ["Voz", main._talk_voz], ["combos", main._combos_pipa],
+			["vigias", main._open_vigias], ["Sino", main._open_bell], ["muralha", main._open_muralha], ["Fogueira", main.pesca.abrir_cozinha.bind(p)],
+			["Pira", main.pira.abrir], ["Pedidos", main.missoes.abrir.bind(p)]]:
+		tela[1].call()
+		await _quadros(3)
+		await _varre_conversa(tela[0])
+		main.menu.close()
+	main.pira.ativas = []
+	main.missoes.atual = {}
 	main.begin_season()
 	await _quadros(20)
 	_varre("dia 1")
@@ -368,6 +382,16 @@ func _varre(onde: String) -> void:
 		for linha in String(t).split("\n"):
 			if _parece_pt(linha):
 				sobras[linha] = onde
+
+
+## A tela dos NPCs mostra a ficha de um item por vez: passa por todos.
+func _varre_conversa(onde: String) -> void:
+	_varre(onde)
+	for b in main.menu.list.get_children():
+		if b is Button and b.is_visible_in_tree():
+			b.grab_focus()
+			await _quadros(2)
+			_varre(onde)
 
 
 func _parece_pt(s: String) -> bool:

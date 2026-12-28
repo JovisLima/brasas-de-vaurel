@@ -1,7 +1,8 @@
 ## Vida solta pelo mapa: lebres, esquilos, raposas, capivaras, pinguins, focas, lagartos, bandos de aves que
 ## levantam voo quando alguém chega, famílias de patos nos lagos, tubarões, golfinhos, baleia e cardumes no
-## mar, bandos cruzando o céu e vaga-lumes. Tudo enfeite: não têm vida, não entram na luta e não vão na rede
-## (cada computador anima os seus).
+## mar, bandos cruzando o céu e vaga-lumes. Tudo enfeite: não largam nada e não vão na rede (cada computador
+## anima os seus). Os do chão podem ser caçados (golpear, atingir): o golpe da arma deste jogador os derruba e dá
+## só um pouco de XP a ele; os outros do coop seguem vendo o bicho deles.
 ## Leve de propósito: só existem os grupos a menos de LARGA metros do jogador, cada espécie é uma MultiMesh
 ## (uma chamada de desenho) e as cinco texturas são divididas por todas. Os grupos saem da célula do mapa e
 ## da semente, então voltar ao mesmo lugar mostra os mesmos bichos.
@@ -107,6 +108,15 @@ const VAGALUMES := 70
 const VAGA_RAIO := 26.0
 const SUSTO := 7.5
 const VOLTA := 24.0
+## Caça: a partir deste tamanho (m) o bicho aguenta dois golpes e vale mais XP; quanto tempo fica caído e em quanto
+## tempo (s) outro grupo nasce no lugar de um que perdeu alguém.
+const GRANDE := 1.2
+const XP_CACA := Vector2i(1, 2)
+const CAIDO := 3.0
+const RENASCE := 240.0
+## Ave levantando voo ainda é alcançada até esta altura do chão (m): pela arma na mão e pelo tiro.
+const ALTO_GOLPE := 1.8
+const ALTO_TIRO := 4.0
 
 var main
 var _semente := 0
@@ -308,6 +318,8 @@ func _perto(pos: Vector3) -> Array:
 func _povoar(eu: Vector3) -> void:
 	for k in grupos.keys():
 		if Util.flat_dist(grupos[k]["pos"], eu) > LARGA:
+			if grupos[k].get("cacado", false):
+				_vazias[k] = _t + RENASCE
 			grupos.erase(k)
 	var n := int(ceil(ALCANCE / CELULA))
 	var c0 := Vector2i(floori(eu.x / CELULA), floori(eu.z / CELULA))
@@ -326,7 +338,7 @@ func _povoar(eu: Vector3) -> void:
 	for k in _margens:
 		var m: Array = _margens[k]
 		var d := Util.flat_dist(m[0], eu)
-		if not grupos.has(k) and d < ALCANCE and (_t < 2.0 or not _nasceria_a_vista(m[0], eu)):
+		if not grupos.has(k) and float(_vazias.get(k, -1.0)) <= _t and d < ALCANCE and (_t < 2.0 or not _nasceria_a_vista(m[0], eu)):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash("%d:%s" % [_semente, k])
 			grupos[k] = _grupo(m[1], m[0], maxi(1, int(round(int(m[2]) * _fracao))), rng, "", 2.2)
@@ -425,6 +437,9 @@ func _mexer(g: Dictionary, b: Dictionary, delta: float) -> void:
 	var jeito: String = d["jeito"]
 	var estado: String = b["estado"]
 	b["t"] = float(b["t"]) - delta
+	if estado == "morto":
+		_caido(g, b, d, delta)
+		return
 	if jeito == "ave" and estado in ["voa", "fora", "pousa"]:
 		_voar(g, b, d, delta)
 		return
@@ -558,7 +573,7 @@ func _assustar(g: Dictionary, b: Dictionary, jeito: String, de: Vector3) -> void
 		bando.y = 0.0
 		bando = bando.normalized() if bando.length() > 0.1 else dir
 		for o in g["aves"]:
-			if o["estado"] in ["voa", "fora", "pousa"]:
+			if o["estado"] in ["voa", "fora", "pousa", "morto"]:
 				continue
 			o["estado"] = "voa"
 			o["t"] = 0.0
@@ -574,6 +589,84 @@ func _assustar(g: Dictionary, b: Dictionary, jeito: String, de: Vector3) -> void
 	b["t"] = randf_range(0.5, 1.1) if jeito == "toca" else randf_range(1.2, 2.2)
 	if jeito == "calmo":
 		b["t"] = 1.0
+
+
+# ---------------------------------------------------------------- caça
+
+## Golpe de arma na mão de `quem` (o jogador deste computador). `acerta(para, raio)`: a forma do golpe, a partir dele.
+func golpear(quem: Node3D, acerta: Callable) -> void:
+	var de := quem.global_position
+	atingir(func(q: Vector3, raio: float) -> bool: return acerta.call((q - de) * Vector3(1, 0, 1), raio), de)
+
+
+## Fere todo bicho do chão em que `pega(pos, raio)` vale. `de`: de onde veio, para ele cair para o outro lado.
+func atingir(pega: Callable, de: Vector3, tiro: bool = false) -> void:
+	if main.state != "playing" or main.preparo:
+		return
+	for g in grupos.values():
+		if absf((g["pos"] as Vector3).y - de.y) > 25.0 or Util.flat_dist(g["pos"], de) > LARGA:
+			continue
+		var d: Dictionary = ESPECIES[g["tipo"]]
+		for b in g["aves"]:
+			if b["estado"] in ["morto", "fora", "pousa"] or float(b["some"]) > 0.6:
+				continue
+			var pos: Vector3 = b["pos"]
+			var alto: float = pos.y - main.altura(pos)
+			if alto > (ALTO_TIRO if tiro else ALTO_GOLPE):
+				continue
+			if pega.call(pos, maxf(float(d["tam"]) * float(b["tam"]) * 0.4, 0.3)) and _descansou(b):
+				_ferir(g, b, d, de)
+
+
+## O mesmo golpe, ou a mesma flecha de um quadro para o outro, não conta duas vezes no mesmo bicho.
+func _descansou(b: Dictionary) -> bool:
+	if _t < float(b.get("ferido", -1.0)):
+		return false
+	b["ferido"] = _t + 0.25
+	return true
+
+
+func _ferir(g: Dictionary, b: Dictionary, d: Dictionary, de: Vector3) -> void:
+	var grande := float(d["tam"]) >= GRANDE
+	var pos: Vector3 = b["pos"]
+	b["golpes"] = int(b.get("golpes", 0)) + 1
+	Fx.play_em("impacto", pos, -8.0)
+	if d["jeito"] == "ave":
+		Bichos.penas(main, pos + Vector3(0, 0.4, 0), 5, Color(0.62, 0.58, 0.52), 0.7)
+	else:
+		Bichos.terra(main, pos, 0.5 if not grande else 0.9, (pos - de).normalized() * Vector3(1, 0, 1))
+	var morre: bool = int(b["golpes"]) >= (2 if grande else 1)
+	if morre:
+		b["estado"] = "morto"
+		b["t"] = CAIDO
+		b["cai"] = 0.0
+		b["queda"] = maxf(pos.y - main.altura(pos), 0.0)
+		b["vel"] = 0.0
+		g["cacado"] = true
+		var xp := XP_CACA.y if grande else XP_CACA.x
+		main.progressao.xp_local(xp)
+		Fx.float_text(pos + Vector3(0, 0.9, 0), "+%d XP" % xp, Color(0.55, 0.95, 1.0))
+	# o resto do grupo (e quem sobreviveu ao golpe) foge
+	for o in g["aves"]:
+		if not o["estado"] in ["morto", "foge", "toca", "voa", "fora", "pousa"]:
+			_assustar(g, o, d["jeito"], de)
+
+
+## Tomba de lado, fica no chão um instante e some na terra.
+func _caido(g: Dictionary, b: Dictionary, d: Dictionary, delta: float) -> void:
+	if float(b["some"]) >= 1.0:
+		return
+	var tam: float = b["tam"]
+	b["cai"] = minf(float(b["cai"]) + delta * 4.0, 1.0)
+	b["queda"] = maxf(float(b["queda"]) - delta * 7.0, 0.0)
+	if float(b["t"]) <= 0.0:
+		b["some"] = minf(float(b["some"]) + delta * 1.5, 1.0)
+	var k := smoothstep(0.0, 1.0, float(b["cai"]))
+	var pos: Vector3 = b["pos"]
+	# deitado, o corpo se apoia no flanco e não no meio dele
+	pos.y = main.altura(pos) + float(b["queda"]) + float(d["tam"]) * tam * (0.13 * k - 0.45 * float(b["some"]))
+	var base := _giro_no_chao(float(b["rumo"]), main.relevo.normal(pos), 0.85) * Basis(Vector3.BACK, PI * 0.5 * k * signf(float(b["giro"]) + 0.001))
+	_por(g["tipo"], pos, base, tam, Color(0, 0, b["ciclo"], 0), d.get("tinta", Color(1, 1, 1, 0)))
 
 
 # ---------------------------------------------------------------- voo
@@ -593,6 +686,7 @@ func _voar(g: Dictionary, b: Dictionary, d: Dictionary, delta: float) -> void:
 			var dir: Vector3 = (b["dir"] as Vector3).rotated(Vector3.UP, curva * 0.7 + t * 0.16 * signf(curva))
 			var p := de + dir * (2.6 * t + 1.0 * t * t)
 			p.y = de.y + 0.15 + float(b["alto"]) * (1.0 - exp(-t * 0.7)) + 0.5 * t
+			b["pos"] = p
 			if t > 6.0:
 				b["estado"] = "fora"
 				b["t"] = randf_range(14.0, 22.0)

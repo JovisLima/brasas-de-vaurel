@@ -282,6 +282,16 @@ func _run() -> void:
 		c._respawn()
 		await wait(0.5)  # a volta dele chega primeiro ao convidado: senão ela desfaz a ida para a Arena
 	c.health = c.max_health
+	# a arma do chefe vai para quem está perto dele: aqui só o convidado
+	var forja0: int = main.oficinas["ivo"]
+	main.oficinas["ivo"] = 3
+	var onde_eu: Vector3 = main.player.global_position
+	main.player.global_position = c.global_position + Vector3(0, 0, 60.0)
+	var linha: String = main.entregar_do_chefe("tenaz_carapacu", c.global_position)
+	main.player.global_position = onde_eu
+	main.oficinas["ivo"] = forja0
+	main.aviso_para_todos(linha, false)
+	check(await ate(func(): return "tenaz_carapacu" in [c.weapon_id, c.arma_b], 5.0) and linha.begins_with(c.nome_lobby), "a arma do chefe vai para o convidado que está perto (%s; caído: %s)" % [linha, c.dead])
 	var fora_da_arena: Vector3 = c.global_position
 	for i_a in 3:
 		Game.unlocks["encaixe:sino:%d" % i_a] = true

@@ -422,11 +422,13 @@ func _conversar(who, k: int) -> void:
 	var fala := String(falas[(int(v["fala"]) + (1 if Game.unlocks.has(chave) else 0)) % falas.size()])
 	var opcoes: Array = []
 	if not Game.unlocks.has(chave):
-		opcoes.append(main._opt("Aceitar a lembrança: %s" % Game.cost_str(d[2]), true, func():
+		var aceitar := func():
 			if Game.unlocks.has(chave):
 				return
 			Game.unlocks[chave] = true
-			_dar(who, d[2])))
+			_dar(who, d[2])
+		opcoes.append(main._cartao("Aceitar a lembrança: %s" % Game.cost_str(d[2]), true, aceitar, main.icone_de(d[2]), {"nome": "Uma lembrança", "verbo": "Aceitar", "estado": "de graça", "recebe": d[2],
+			"ficha": {"titulo": "Uma lembrança", "tipo": "Presente de %s, só uma vez por dia" % d[1]}}))
 	opcoes.append(main._opt("Boa viagem.", true, Callable()))
 	main.menu.open(String(d[1]), "\"%s\"" % fala, opcoes)
 
