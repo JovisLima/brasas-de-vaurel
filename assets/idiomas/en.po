@@ -3121,14 +3121,14 @@ msgstr "Ember tower"
 msgid "Torre de pedra"
 msgstr "Stone tower"
 
-msgid "+50% de dano, +70% de vida e alcance maior."
-msgstr "+50% damage, +70% health and longer range."
+msgid "+50% de dano, +70% de vida, alcance maior e lugar para 80 tiros."
+msgstr "+50% damage, +70% health, longer range and room for 80 shots."
 
 msgid "Torre brasa-viva"
 msgstr "Living ember tower"
 
-msgid "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
-msgstr "Double damage, much more health, even longer range and longer burning. Sulfur comes from the ash rain and the Ash Fields."
+msgid "Dano dobrado, vida bem maior, alcance ainda maior, lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
+msgstr "Double damage, much more health, even longer range, room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
 
 msgid "Bancada simples"
 msgstr "Simple workbench"
@@ -4556,8 +4556,8 @@ msgstr "The wall is now %s."
 msgid "Muralha consertada."
 msgstr "Wall repaired."
 
-msgid "Torre-brasa erguida ao lado do portão."
-msgstr "Ember tower raised next to the gate."
+msgid "Torre-brasa de pé, com %d tiros. O Ivo fabrica mais munição."
+msgstr "Ember tower up, with %d shots. Ivo makes more ammo."
 
 msgid "Preparação\nEscolha o que levar no Baú da Partida. Depois toque o Sino-Brasa (F) para começar."
 msgstr "Preparation\nChoose what to take from the Match Chest. Then ring the Emberbell (F) to begin."
@@ -8237,8 +8237,8 @@ msgstr "%s: next scene  ·  %s: skip"
 msgid "%s caído  ·  F: consertar a muralha"
 msgstr "%s down  ·  F: repair the wall"
 
-msgid "F: consertar a torre (%s)"
-msgstr "F: repair the tower (%s)"
+msgid "F: munição da torre"
+msgstr "F: tower ammo"
 
 msgid "Torre consertada."
 msgstr "Tower repaired."
@@ -8714,8 +8714,8 @@ msgstr "Pick up twigs and pebbles from the ground (%s) for the Wooden Axe: %s."
 msgid "Golpeie árvores e pedras, dentro ou fora da muralha: %s."
 msgstr "Strike trees and rocks, inside or outside the wall: %s."
 
-msgid "Vá até um portão e aperte %s para erguer um muro (%s) ou %s para uma torre-brasa (%s)."
-msgstr "Go to a gate and press %s to raise a wall (%s) or %s for an ember tower (%s)."
+msgid "Vá até um portão e aperte %s para erguer um muro (%s) ou %s para uma torre-brasa (%s). A torre gasta munição, que o Ivo fabrica."
+msgstr "Go to a gate and press %s to raise a wall (%s) or %s for an ember tower (%s). The tower uses ammo, which Ivo makes."
 
 msgid "A névoa sobe quando o dia acabar. Até lá, junte mais material ou faça uma armadura com a Nena."
 msgstr "The mist rises when the day ends. Until then, gather more material or have Nena make you some armor."
@@ -9908,3 +9908,222 @@ msgstr "To tame"
 
 msgid "Montarias"
 msgstr "Mounts"
+
+msgid "Munição comum"
+msgstr "Common ammo"
+
+msgid "munições comuns"
+msgstr "common ammo"
+
+msgid "Munição de fogo"
+msgstr "Fire ammo"
+
+msgid "munições de fogo"
+msgstr "fire ammo"
+
+msgid "Munição de gelo"
+msgstr "Ice ammo"
+
+msgid "munições de gelo"
+msgstr "ice ammo"
+
+msgid "Munição de água"
+msgstr "Water ammo"
+
+msgid "munições de água"
+msgstr "water ammo"
+
+msgid "Munição de raio"
+msgstr "Lightning ammo"
+
+msgid "munições de raio"
+msgstr "lightning ammo"
+
+msgid "Munição de terra"
+msgstr "Earth ammo"
+
+msgid "munições de terra"
+msgstr "earth ammo"
+
+msgid "Munição de sombra"
+msgstr "Shadow ammo"
+
+msgid "munições de sombra"
+msgstr "shadow ammo"
+
+msgid "Munição"
+msgstr "Ammo"
+
+msgid "Munição das torres"
+msgstr "Tower ammo"
+
+msgid "sem munição, a torre não atira"
+msgstr "without ammo, the tower does not fire"
+
+msgid "Madeira e pedra, de qualquer lugar."
+msgstr "Wood and stone, from anywhere."
+
+msgid "O enxofre sai do Campo de Cinzas e cai na chuva de cinzas."
+msgstr "Sulfur comes from the Ash Fields and falls with the ash rain."
+
+msgid "O gelo brota nas nevascas e às vezes cai dos Enfumados da Geleira."
+msgstr "Ice grows in blizzards and sometimes drops from the Smokeborn of the Glacier."
+
+msgid "A seiva de lodo sai do Charco do Lodo."
+msgstr "Mud sap comes from the Mud Marsh."
+
+msgid "O âmbar sai das árvores do Bosque."
+msgstr "Amber comes from the trees of the Grove."
+
+msgid "O minério de ferro sai das pedras da Pedreira."
+msgstr "Iron ore comes from the rocks of the Quarry."
+
+msgid "A obsidiana sai das pedras do Campo de Cinzas."
+msgstr "Obsidian comes from the rocks of the Ash Fields."
+
+msgid "Tiro"
+msgstr "Shot"
+
+msgid "Componente"
+msgstr "Component"
+
+msgid "Dano por tiro"
+msgstr "Damage per shot"
+
+msgid "Cabem na torre"
+msgstr "Tower holds"
+
+msgid "Bate igual em qualquer alvo e deixa queimando por um instante."
+msgstr "Hits every target the same and leaves it burning for a moment."
+
+msgid "Queima pelo dobro do tempo."
+msgstr "Burns for twice as long."
+
+msgid "Não depende do braseiro: na chuva continua com o dano inteiro."
+msgstr "Does not depend on the brazier: keeps full damage in the rain."
+
+msgid "É a fraqueza do colosso desta noite."
+msgstr "It is the weakness of tonight's colossus."
+
+msgid "%s  ·  %d tiros  ·  %s"
+msgstr "%s  ·  %d shots  ·  %s"
+
+msgid "Fabricar %d"
+msgstr "Make %d"
+
+msgid "tem %d"
+msgstr "have %d"
+
+msgid "O Ivo pôs %d tiros no Baú da Vila: %s."
+msgstr "Ivo put %d shots in the Village Chest: %s."
+
+msgid "Carregar: %s  ·  %d tiros"
+msgstr "Load: %s  ·  %d shots"
+
+msgid "Completar com %d"
+msgstr "Top up with %d"
+
+msgid "Carregar %d"
+msgstr "Load %d"
+
+msgid "na torre: %d"
+msgstr "in the tower: %d"
+
+msgid "Os %d tiros que estão na torre voltam para o Baú da Vila."
+msgstr "The %d shots in the tower go back to the Village Chest."
+
+msgid "Você não tem esta munição. O Ivo fabrica na forja: %s."
+msgstr "You have none of this ammo. Ivo makes it at the forge: %s."
+
+msgid "A torre está cheia."
+msgstr "The tower is full."
+
+msgid "A torre caiu."
+msgstr "The tower has fallen."
+
+msgid "Consertar a torre"
+msgstr "Repair the tower"
+
+msgid "A vida da torre volta inteira."
+msgstr "The tower returns to full health."
+
+msgid "vida em %d%%"
+msgstr "health at %d%%"
+
+msgid "sem munição: ela não atira."
+msgstr "no ammo: it does not fire."
+
+msgid "%d de %d tiros"
+msgstr "%d of %d shots"
+
+msgid "Falta munição. O Ivo fabrica na forja."
+msgstr "Not enough ammo. Ivo makes it at the forge."
+
+msgid "Torre carregada: %d de %d tiros  ·  %s."
+msgstr "Tower loaded: %d of %d shots  ·  %s."
+
+msgid "F: carregar a torre"
+msgstr "F: load the tower"
+
+msgid "sem munição, ela não atira"
+msgstr "without ammo, it does not fire"
+
+msgid "Precisa de conserto  (%d%%)"
+msgstr "Needs repair  (%d%%)"
+
+msgid "Abasteça as torres"
+msgstr "Supply the towers"
+
+msgid "Uma torre está sem munição e não atira. O Ivo fabrica na forja. Depois chegue perto da torre e aperte %s."
+msgstr "One tower is out of ammo and does not fire. Ivo makes it at the forge. Then walk up to the tower and press %s."
+
+msgid "%d torres estão sem munição e não atiram. O Ivo fabrica na forja. Depois chegue perto da torre e aperte %s."
+msgstr "%d towers are out of ammo and do not fire. Ivo makes it at the forge. Then walk up to a tower and press %s."
+
+msgid "A noite vem aí e uma torre está sem munição. O Ivo fabrica na forja."
+msgstr "Night is coming and one tower is out of ammo. Ivo makes it at the forge."
+
+msgid "A noite vem aí e %d torres estão sem munição. O Ivo fabrica na forja."
+msgstr "Night is coming and %d towers are out of ammo. Ivo makes it at the forge."
+
+msgid "A noite vem aí e uma torre está com pouca munição. O Ivo fabrica na forja."
+msgstr "Night is coming and one tower is low on ammo. Ivo makes it at the forge."
+
+msgid "A noite vem aí e %d torres estão com pouca munição. O Ivo fabrica na forja."
+msgstr "Night is coming and %d towers are low on ammo. Ivo makes it at the forge."
+
+msgid "Sem munição!"
+msgstr "Out of ammo!"
+
+msgid "Uma torre ficou sem munição e parou de atirar. %s perto dela para carregar."
+msgstr "A tower ran out of ammo and stopped firing. Press %s next to it to load."
+
+msgid "Agora as torres gastam munição. As suas voltaram cheias; o Ivo fabrica mais na forja."
+msgstr "Towers now use ammo. Yours came back full; Ivo makes more at the forge."
+
+msgid "Torre sem munição"
+msgstr "Tower out of ammo"
+
+msgid "Munições comuns"
+msgstr "Common ammo"
+
+msgid "Munições de fogo"
+msgstr "Fire ammo"
+
+msgid "Munições de gelo"
+msgstr "Ice ammo"
+
+msgid "Munições de água"
+msgstr "Water ammo"
+
+msgid "Munições de raio"
+msgstr "Lightning ammo"
+
+msgid "Munições de terra"
+msgstr "Earth ammo"
+
+msgid "Munições de sombra"
+msgstr "Shadow ammo"
+
+msgid "Conserto"
+msgstr "Repair"

@@ -130,6 +130,10 @@ func _run() -> void:
 	Game.add("brasa", 2)
 	check(main.try_build("torre", Vector3(-29, 0, 8), Vector3.FORWARD), "anfitrião ergue uma torre")
 	main.set_torres(2)
+	# munição: a de raio está na torre; o convidado põe a de gelo, que o anfitrião deixou no baú
+	var tor_c = get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre")[0]
+	tor_c.definir_municao("raio", 7)
+	Game.add("mun_gelo", 12)
 	# mochila do convidado: o que ele colhe fica com ele e chega na tela dele
 	Game.coletar(c, "sal", 5)
 	for id_mc in Rede.convidados():

@@ -1,7 +1,7 @@
 ## Fotos das telas dos NPCs em vitrine (scripts/conversa.gd) sem montar o mapa: a cena do lobby abre as mesmas telas em
 ## menos de um minuto. Confere também o que o mouse, o teclado e a reabertura fazem.
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
-##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena moradores obras lugares montarias jeito] [texto=150] [idioma=en]
+##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena moradores obras torre lugares montarias jeito] [texto=150] [idioma=en]
 ## Em inglês, escreve em <pasta>/textos.txt cada texto das telas com a tradução dele, e diz os que ficaram em português.
 ## Não grava nada na conta do jogador.
 extends Node
@@ -137,6 +137,8 @@ func _run() -> void:
 	cena.menu.close()
 	cena.tela.visible = false  # a barra do lobby fica por cima dos menus
 	var p := Fregues.new()
+	cena.municao = load("res://scripts/municao.gd").new()
+	cena.municao.main = cena
 	for k in {"madeira": 33, "pedra": 25, "sal": 12, "brasa": 6, "ferro": 5, "la": 4, "couro": 2}:
 		Game.stock[k] = {"madeira": 33, "pedra": 25, "sal": 12, "brasa": 6, "ferro": 5, "la": 4, "couro": 2}[k]
 	Game.unlocks["arma:cajado_aprendiz"] = true
@@ -149,6 +151,8 @@ func _run() -> void:
 		await _moradores()
 	if quer("obras"):
 		await _obras()
+	if quer("torre"):
+		await _torre()
 	if quer("lugares"):
 		await _lugares(p)
 	if quer("montarias"):
@@ -189,6 +193,8 @@ func _conferir_idioma() -> void:
 func _ivo(p) -> void:
 	cena._open_forge(p, "arma")
 	await foto("ivo_01_comeco")
+	await focar("Munição de gelo")
+	await foto("ivo_09_municao")
 	await focar("Machado de Pedra")
 	await foto("ivo_02_machado_pedra")
 	await focar("Lâmina do Primeiro Sino")
@@ -340,6 +346,32 @@ func _obras() -> void:
 	cena.muralha_nivel = 3
 	cena._open_muralha()
 	await tela("obras_05_muralha_no_maximo", "Serraria")
+
+
+## A tela da torre (municao.gd): uma torre sem mapa, fora da árvore.
+func _torre() -> void:
+	estoque(12)
+	cena.avisos_obras = load("res://scripts/avisos_obras.gd").new()
+	var s = load("res://scripts/structure.gd").new()
+	s.kind = "torre"
+	s.add_to_group("structures")
+	s.max_health = 255.0
+	s.health = 255.0
+	s.definir_municao("comum", 0)
+	cena.municao.abrir(s)
+	await tela("torre_01_sem_nada", "Munição de fogo")
+	Game.stock["mun_comum"] = 45
+	Game.stock["mun_gelo"] = 20
+	Game.stock["mun_raio"] = 60
+	s.set("nivel_torre", 2)
+	s.definir_municao("comum", 23)
+	cena.municao.abrir(s)
+	await tela("torre_02_escolher", "Munição de gelo")
+	s.health = 120.0
+	s.definir_municao("raio", 80)
+	cena.municao.abrir(s)
+	await tela("torre_03_ferida", "Consertar")
+	s.free()
 
 
 func _lugares(p) -> void:

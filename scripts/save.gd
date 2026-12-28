@@ -210,6 +210,8 @@ func save_season(main, meio: bool = false) -> void:
 		if main.masmorra.dentro(s.global_position):
 			continue  # torre de bolso posta na Fenda ou numa Arena: ao continuar ela apareceria no mapa
 		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre), "bonus": s.bonus_dono, "bolso": s.de_bolso})
+		if s.kind == "torre":
+			structures[-1].merge({"municao": s.mun_tipo, "tiros": s.municao})
 	for t in main.get_tree().get_nodes_in_group("traps"):
 		if main.masmorra.dentro(t.global_position):
 			continue

@@ -559,9 +559,10 @@ static func pisca(raiz: Node, de: Vector3, ate: Vector3) -> void:
 
 # ---------------------------------------------------------------- quem defende a vila
 
-## A torre atira: clarão na boca, o risco e a bola de fogo (ou a pedra, com a brasa fria), e o que ela faz onde bate. O voo
+## A torre atira: clarão na boca, o risco e a bola de fogo (ou a pedra, com a brasa fria), e o que ela faz onde bate. `el`: o
+## elemento da munição ("" = comum, que sai acesa do braseiro como a de fogo, só que menor). O voo
 ## leva 0,18 s, como sempre; `ao_chegar`: o dano, só no anfitrião.
-static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_chegar := Callable()) -> void:
+static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, el: String = "", ao_chegar := Callable()) -> void:
 	var no := Node3D.new()
 	no.name = "TiroTorre"
 	raiz.add_child(no)
@@ -569,7 +570,9 @@ static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_che
 	var vai := ate - de
 	var dir := vai.normalized() if vai.length() > 0.05 else Vector3.FORWARD
 	no.look_at_from_position(de, de + dir, CIMA if absf(dir.y) < 0.98 else Vector3.RIGHT)
-	var pal := Elementos.paleta("fogo")
+	var cor := "fogo" if el == "" else el
+	var pal := Elementos.paleta(cor)
+	var tam := 1.0 if el == "" else 1.3
 	var ve := vale(raiz, de.lerp(ate, 0.5), vai.length() * 0.5 + 2.0)
 	if ve and fria:
 		M.solta(no, "pedregulho", 0.24, pal, {"materia": "pedra"})
@@ -578,13 +581,13 @@ static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_che
 		B.nuvem(raiz, de, pal["fumaca"], 3, 0.9, 0.22, 0.6, 0.8, 0.6)
 	elif ve:
 		var cauda := minf(2.6, vai.length() * 0.6)
-		var d := VfxTiro.dardo(no, "fogo", 0.23, cauda, {"bola": 0.55, "ritmo": 1.4, "brilho": 1.15})
+		var d := VfxTiro.dardo(no, cor, 0.23 * tam, cauda, {"bola": 0.55, "ritmo": 1.4, "brilho": 1.15})
 		var mat := d.material_override as ShaderMaterial
 		no.create_tween().tween_method(func(k: float) -> void: mat.set_shader_parameter("cauda", minf(cauda, vai.length() * k)), 0.02, 1.0, 0.18)
-		K.estocada(raiz, de, ate, 0.075, pal, {"folhas": 2, "tempo": 0.17, "segura": 0.0, "some": 0.2, "brilho": 0.75})
+		K.estocada(raiz, de, ate, 0.075 * tam, pal, {"folhas": 2, "tempo": 0.17, "segura": 0.0, "some": 0.2, "brilho": 0.75})
 		if _cabe("torre", 6):
-			_estrela(raiz, de + dir * 0.35, 1.0, pal, 0.14)
-			_leque(raiz, de, dir, 0.45, 0.95, pal, {"pontas": "chama", "boca": 0.4, "curva": 1.1, "dura": 0.26, "corpo": 0.9})
+			_estrela(raiz, de + dir * 0.35, tam, pal, 0.14)
+			_leque(raiz, de, dir, 0.45, 0.95 * tam, pal, {"pontas": PONTAS_TIRO.get(cor, "chama"), "boca": 0.4, "curva": 1.1, "dura": 0.26, "corpo": 0.9})
 			M.faiscas(raiz, de + dir * 0.3, 0.3, pal, {"qtd": 8, "dir": dir * 1.2, "alto": 0.4, "vida": 0.35})
 	var tw := no.create_tween()
 	tw.tween_property(no, "global_position", ate, 0.18)
@@ -592,11 +595,18 @@ static func tiro_torre(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_che
 		tw.tween_callback(ao_chegar)
 	tw.tween_callback(func() -> void:
 		if ve and vale(raiz, ate):
-			_bate_tiro(raiz, ate, dir, fria)
+			_bate_tiro(raiz, ate, dir, fria, el)
 		no.queue_free())
 
 
-static func _bate_tiro(raiz: Node, onde: Vector3, dir: Vector3, fria: bool) -> void:
+## Ponta das pétalas do tiro, por elemento.
+const PONTAS_TIRO := {"gelo": "agulha", "raio": "agulha", "agua": "onda", "terra": "lasca"}
+
+static func _bate_tiro(raiz: Node, onde: Vector3, dir: Vector3, fria: bool, el: String = "") -> void:
+	if not el in ["", "fogo"]:
+		VfxTiro.toque(raiz, el, onde - dir * 0.3, dir)
+		_leque(raiz, onde - dir * 0.3, CIMA * 0.55 - dir, 1.1, 0.8, Elementos.paleta(el), {"pontas": PONTAS_TIRO.get(el, "chama"), "boca": 0.35, "dura": 0.36, "corpo": 0.9})
+		return
 	var pal := Elementos.paleta("fogo")
 	var o := onde - dir * 0.3
 	if fria:
@@ -994,7 +1004,7 @@ static func _rampa_nevoa(cor: Color, a: float) -> Gradient:
 # ---------------------------------------------------------------- mostruário (tests/palco_mundo.tscn)
 
 const MOSTRA := ["nasce", "nasce_gelo", "nasce_chefe", "morre", "morre_fogo", "morre_gelo", "morre_lodo", "morre_pedra", "morre_agua", "morre_sombra", "animal",
-	"prepara", "garra", "punho", "acertou", "pancada", "cuspe_fogo", "cuspe_gelo", "cuspe_lodo", "pisca", "tonto", "torre", "torre_fria", "torre_apaga",
+	"prepara", "garra", "punho", "acertou", "pancada", "cuspe_fogo", "cuspe_gelo", "cuspe_lodo", "pisca", "tonto", "torre", "torre_fria", "torre_fogo", "torre_gelo", "torre_agua", "torre_raio", "torre_terra", "torre_sombra", "torre_apaga",
 	"flecha_sai", "flecha_bate", "amigo", "armadilha", "armadilha_mestre", "laco", "estrela", "estrela_bate", "poco", "colosso", "corpo_enfumado", "corpo_vulto", "corpo_chefe"]
 
 
@@ -1032,8 +1042,9 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			cuspe(raiz, pos + Vector3(-4.0, 1.1, 0.5), pos + Vector3(0.6, 0.3, 0.0), cor)
 		"pisca":
 			pisca(raiz, pos + Vector3(-2.2, 0, 0.4), pos + Vector3(2.0, 0, -0.2))
-		"torre", "torre_fria":
-			tiro_torre(raiz, pos + Vector3(-5.0, 4.0, -1.0), peito, nome == "torre_fria")
+		"torre", "torre_fria", "torre_fogo", "torre_gelo", "torre_agua", "torre_raio", "torre_terra", "torre_sombra":
+			var el := nome.trim_prefix("torre").trim_prefix("_")
+			tiro_torre(raiz, pos + Vector3(-5.0, 4.0, -1.0), peito, el == "fria", el if Elementos.existe(el) else "")
 		"torre_apaga":
 			torre_apaga(raiz, pos + CIMA * 1.6)
 		"flecha_sai":

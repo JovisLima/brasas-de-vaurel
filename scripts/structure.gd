@@ -8,6 +8,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const MuralhaScript = preload("res://scripts/muralha.gd")
 const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
+const Municao = preload("res://scripts/municao.gd")
 
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
@@ -36,7 +37,10 @@ var charges := 4
 var buff_left := 0.0
 ## Ordem do Pavio Apagado: torre apagada não atira.
 var extinguished_left := 0.0
-## A chuva apagou o braseiro (fogos_vila.gd): atira, mas sem fogo. O dano cai a DANO_FRIO e não queima.
+## Munição na torre (municao.gd): um tipo por vez, um tiro por disparo. Sem munição ela não atira. -1 = ainda não posta.
+var mun_tipo := "comum"
+var municao := -1
+## A chuva apagou o braseiro (fogos_vila.gd): a munição comum e a de fogo saem a DANO_FRIO e não queimam.
 var brasa_fria := false
 const DANO_FRIO := 0.6
 var flame: Node3D
@@ -119,6 +123,9 @@ func _ready() -> void:
 		shape.height = 3.0
 		Util.collider(self, shape, Vector3(0, 1.5, 0))
 		hit_radius = 0.8
+		if municao < 0:
+			municao = mun_max() if de_bolso else Municao.INICIAL
+		_acender_municao()
 	health = max_health
 	aplicar_nivel()
 	scale = Vector3(0.2, 0.2, 0.2)
@@ -224,6 +231,27 @@ func set_nivel_torre(n: int) -> void:
 		return
 	nivel_torre = clampi(n, 1, Game.TORRES.size())
 	aplicar_nivel()
+
+
+## Quantos tiros cabem nesta torre.
+func mun_max() -> int:
+	return int(Game.TORRES[nivel() - 1]["municao"])
+
+
+## Tipo e tiros que passam a estar na torre (main.municao.carregar, o salvamento e, no convidado, a foto lenta).
+func definir_municao(tipo: String, n: int) -> void:
+	var trocou := tipo != mun_tipo
+	mun_tipo = tipo if tipo in Municao.TIPOS else "comum"
+	municao = clampi(n, 0, mun_max())
+	if trocou:
+		_acender_municao()
+
+
+## O braseiro ilumina na cor do elemento que está na torre.
+func _acender_municao() -> void:
+	if flame_light != null:
+		var el := Municao.elemento(mun_tipo)
+		flame_light.light_color = Color(1.0, 0.55, 0.2) if el in ["", "fogo"] else Color(1.0, 0.55, 0.2).lerp(Municao.Elementos.cor(el), 0.75)
 
 
 func aplicar_nivel() -> void:
@@ -444,7 +472,7 @@ func _physics_process(delta: float) -> void:
 			mostrar_apagada(false)
 		return
 	fire_cd -= delta
-	if fire_cd > 0.0:
+	if fire_cd > 0.0 or municao <= 0:
 		return
 	var alvos: Array = []
 	var longe := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
@@ -460,32 +488,41 @@ func _physics_process(delta: float) -> void:
 		return
 	fire_cd = TOWER_INTERVAL
 	alvos.sort_custom(func(a, b): return a[0] < b[0])
-	for i in mini(2 if bonus("engenhocas") > 0.0 else 1, alvos.size()):
+	for i in mini(mini(2 if bonus("engenhocas") > 0.0 else 1, municao), alvos.size()):
 		_shoot(alvos[i][1])
 
 
 func _shoot(target: Node3D) -> void:
 	var de := global_position + Vector3(0, topo, 0)
 	var ate := target.global_position + Vector3(0, 1.0, 0)
-	desenhar_tiro(main, de, ate, brasa_fria, _bolt_hit.bind(target))
+	var fria := brasa_fria and Municao.usa_fogo(mun_tipo)
+	desenhar_tiro(main, de, ate, fria, mun_tipo, _bolt_hit.bind(target, mun_tipo, fria))
 	if Rede.host():
-		Rede.a_todos(&"efeito", ["tiro_torre", de, [ate, brasa_fria]])
+		Rede.a_todos(&"efeito", ["tiro_torre", de, [ate, fria, mun_tipo]])
+	municao -= 1
+	if municao <= 0 and main != null:
+		main.municao.acabou(self)
 
 
-## A bola de fogo da torre (convidado: só ela, sem dano). Some por conta própria: a torre pode cair no meio do voo.
-static func desenhar_tiro(raiz: Node, de: Vector3, ate: Vector3, fria: bool, ao_chegar := Callable()) -> void:
-	Inimigos.tiro_torre(raiz, de, ate, fria, ao_chegar)
+## O tiro da torre (convidado: só ele, sem dano). Some por conta própria: a torre pode cair no meio do voo.
+static func desenhar_tiro(raiz: Node, de: Vector3, ate: Vector3, fria: bool, tipo: String, ao_chegar := Callable()) -> void:
+	Inimigos.tiro_torre(raiz, de, ate, fria, Municao.elemento(tipo), ao_chegar)
 
 
-func _bolt_hit(target) -> void:
+## Dano de um tiro desta torre, antes da chuva e do elemento do alvo.
+func dano_do_tiro() -> float:
+	var tn: Dictionary = Game.TORRES[nivel() - 1]
+	return TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
+
+
+func _bolt_hit(target, tipo: String, fria: bool) -> void:
 	if is_instance_valid(target):
-		var tn: Dictionary = Game.TORRES[nivel() - 1]
-		var dmg: float = TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
-		if brasa_fria:
+		var dmg := dano_do_tiro() * Municao.bonus_no_alvo(tipo, String(target.elemento))
+		if fria:
 			dmg *= DANO_FRIO
-		else:
-			target.burn(float(tn["queima"]))
-		target.take_hit(dmg, self, "" if brasa_fria else "fogo")
+		elif Municao.usa_fogo(tipo):
+			target.burn(float(Game.TORRES[nivel() - 1]["queima"]) * (Municao.QUEIMA_FOGO if tipo == "fogo" else 1.0))
+		target.take_hit(dmg, self, "" if fria else Municao.elemento(tipo))
 
 
 func extinguish(seconds: float) -> void:

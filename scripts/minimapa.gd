@@ -27,7 +27,7 @@ const LADO_INTEIRO := 10.0
 const ICONES := {
 	"sino": "Sino-Brasa", "portao": "Portão", "torre": "Torre-brasa", "forja": "Oficina do Ivo", "curtume": "Curtume da Nena",
 	"serraria": "Serraria", "pedreira": "Pedreira", "bau": "Baú", "quadro": "Quadro de pedidos", "cozinha": "Fogueira da cozinha",
-	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto",
+	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto", "municao": "Torre sem munição",
 	"acampamento": "Acampamento inimigo", "ninho": "Ninho", "segredo": "Pedra de segredo", "pilar_apagado": "Pilar apagado",
 	"pilar": "Pilar aceso", "peca": "Peça de artefato", "portal": "Portal do Guardião", "ruina": "Ruína", "fenda": "Fenda na Névoa",
 	"marco": "Marco", "balsa": "Balsa", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
@@ -198,6 +198,8 @@ func _desenhar_vila() -> void:
 		if not is_instance_valid(a["no"]):
 			continue
 		var tipos: Array = []
+		if a.get("municao", false):
+			tipos.append(["municao", Color.WHITE if a["tem"] else Color(0.65, 0.63, 0.63, 0.9)])
 		if a["melhoria"]:
 			tipos.append(["melhoria", Color.WHITE])
 		if a["conserto"]:
@@ -211,7 +213,7 @@ func _desenhar_vila() -> void:
 		var q := _p_livre(a["no"].global_position)
 		if q.distance_to(c) > TAMANHO / 2.0 - 6.0:
 			continue
-		for i in tipos.size():
+		for i in mini(2, tipos.size()):
 			_selo(tipos[i], q + Vector2(lado * (0.42 - 0.84 * i), -lado * 0.42), lado)
 	if not resumo.is_empty():
 		var qs := _p_livre(Vector3.ZERO)
