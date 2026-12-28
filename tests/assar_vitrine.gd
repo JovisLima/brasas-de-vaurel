@@ -1,20 +1,23 @@
 ## Fotografa o que se vende e o que se melhora para os quadros da vitrine dos NPCs (scripts/conversa.gd): cada arma, cada
 ## peitoral e cada nível dos vigias, do Sino e da muralha, sozinhos, sem aro e com fundo transparente, do próprio modelo do
-## jogo. Grava assets/interface/vitrine/arma_<id>.png, armadura_<id>.png, vigia_<n>.png, sino_<n>.png e muro_<n>.png.
+## jogo. Grava assets/interface/vitrine/arma_<id>.png, armadura_<id>.png, vigia_<n>.png, sino_<n>.png, muro_<n>.png e montaria_<espécie>.png.
 ## Precisa de tela:
 ## xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/assar_vitrine.tscn -- <pasta> [gravar] [id...]
-## Sem "gravar" só deixa as fotos em <pasta>, para conferir. Sem ids, faz todas (as obras: vigia_1, sino_2, muro_3...).
+## Sem "gravar" só deixa as fotos em <pasta>, para conferir. Sem ids, faz todas (as obras: vigia_1, sino_2, muro_3...; as montarias: montaria_corcel...).
 ## Arma ou armadura nova: rodar com o id dela (enquanto não tiver foto, a vitrine usa o ícone).
 extends Node
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const BichoScript = preload("res://scripts/bicho.gd")
+const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const DESTINO := "res://assets/interface/vitrine/%s.png"
 const LADO := 224
 ## Para onde fica virado cada um (graus): o vigia, de modo que a lança não passe na frente do rosto.
 const GIRO_VIGIA := 155.0
 const GIRO_OBRA := {"sino": -20.0, "muro": 150.0}
+const GIRO_MONTARIA := 145.0
 const FOTO := 640
 ## Por arma, só o que foge do padrão: [giro na folha, giro em volta dela mesma, inclinação para a câmera, quanto engrossa].
 const PADRAO := [-45.0, 0.0, 12.0, 1.0]
@@ -50,6 +53,9 @@ func _ready() -> void:
 		for n in [1, 2, 3]:
 			if so.is_empty() or "%s_%d" % [obra, n] in so:
 				await _foto("%s_%d" % [obra, n], str(n), obra, pasta, gravar)
+	for esp in BichoScript.ESPECIES:
+		if BichoScript.ESPECIES[esp]["montaria"] and (so.is_empty() or "montaria_" + esp in so):
+			await _foto("montaria_" + esp, esp, "montaria", pasta, gravar)
 	get_tree().quit()
 
 
@@ -98,12 +104,18 @@ func _foto(nome: String, id: String, o_que: String, pasta: String, gravar: bool)
 	elif o_que == "vigia":
 		Previa3D.vigia(peca, int(id))
 		folha.basis = Basis(Vector3.RIGHT, deg_to_rad(6.0)) * Basis(Vector3.UP, deg_to_rad(GIRO_VIGIA))
+	elif o_que == "montaria":
+		InimigoTripo.criar(peca, id, 1.0, 0.3)
+		folha.basis = Basis(Vector3.RIGHT, deg_to_rad(8.0)) * Basis(Vector3.UP, deg_to_rad(GIRO_MONTARIA))
 	else:
 		Previa3D.obra(peca, "vil_%s_n%s" % [o_que, id])
 		folha.basis = Basis(Vector3.RIGHT, deg_to_rad(10.0)) * Basis(Vector3.UP, deg_to_rad(GIRO_OBRA[o_que]))
 	for solto in peca.find_children("*", "CPUParticles3D", true, false) + peca.find_children("*", "OmniLight3D", true, false):
 		solto.free()  # fagulhas soltas estragam o corte rente
-	var cx := _caixa(peca, Transform3D.IDENTITY) if o_que != "vigia" else AABB(Vector3(-1.2, 0.0, -1.2), Vector3(2.4, 2.4, 2.4))
+	var cx := _caixa(peca, Transform3D.IDENTITY)
+	if o_que in ["vigia", "montaria"]:  # a caixa da malha com esqueleto não vale: um cubo folgado, que o corte rente acerta
+		var alto := 2.4 if o_que == "vigia" else 1.5 * float(peca.get_child(0).altura)
+		cx = AABB(Vector3(-alto / 2.0, 0.0, -alto / 2.0), Vector3.ONE * alto)
 	var s := 2.0 / maxf(cx.size.x, maxf(cx.size.y, cx.size.z))
 	folha.scale = Vector3.ONE * s
 	folha.position = -(folha.basis * cx.get_center())

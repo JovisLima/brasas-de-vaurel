@@ -1024,6 +1024,8 @@ func apply_settings() -> void:
 func reset() -> void:
 	stock = START_STOCK.duplicate()
 	mochilas = {}
+	alforjes = {}
+	alforje_espacos = {}
 	fragments = 0
 	unlocks = {}
 	stock_changed.emit()
@@ -1039,12 +1041,29 @@ func add(kind: String, amount: int) -> void:
 ## Cada jogador carrega uma mochila com MOCHILA_ESPACOS quadradinhos, um por material, até MOCHILA_PILHA
 ## de cada. O que ele colhe vai para a mochila; o Baú da Vila (o `stock`) é um só para a partida inteira
 ## (no coop, de todos). Para construir, forjar ou melhorar, gasta primeiro da mochila e o que faltar sai do baú.
-## Quem manda é o anfitrião (ou o jogo solo); o convidado recebe as mochilas pela foto rápida.
+## A montaria é uma extensão da mochila: o alforje dela tem quadradinhos próprios, conforme o bicho (bicho.ESPECIES
+## "bolsa"), e o que vai nele não pesa no jogador. Quem diz quantos espaços valem agora é montarias.gd.
+## Quem manda é o anfitrião (ou o jogo solo); o convidado recebe as mochilas e os alforjes pela foto rápida.
 
 ## Mochila de cada jogador: id do jogador na rede (1 no solo e no anfitrião) -> {material: quantidade}.
 var mochilas := {}
 const MOCHILA_ESPACOS := 16
 const MOCHILA_PILHA := 60
+## Alforje da montaria de cada jogador (mesmo formato das mochilas) e quantos quadradinhos ele tem agora (0 = sem
+## montaria, ou nível baixo demais para usá-la). O que já estava dentro continua valendo mesmo sem espaço.
+var alforjes := {}
+var alforje_espacos := {}
+## Peso (kg) de uma unidade de cada material na mochila; o que não está aqui pesa PESO_COMUM.
+const PESO := {"madeira": 1.0, "pedra": 1.5, "ferro": 2.0, "obsidiana": 1.5, "cristal_sal": 1.0, "cristal_eco": 1.0, "gelo": 1.0,
+	"la": 0.3, "junco": 0.3, "ambar": 0.3}
+const PESO_COMUM := 0.5
+## Até PESO_LEVE o jogador anda normal; daí até PESO_MAXIMO fica cada vez mais lento, e acima disso não piora mais.
+const PESO_LEVE := 100.0
+const PESO_MAXIMO := 260.0
+## Com o peso máximo: quanto da velocidade ele perde, quanto o rolamento demora a mais e quanto a recarga dele cresce.
+const PESO_LENTO := 0.35
+const PESO_ROLA_DUR := 0.5
+const PESO_ROLA_CD := 1.0
 ## Quadradinhos do Baú da Vila (um por material, sem limite de quantidade).
 const BAU_ESPACOS := 40
 ## A cena do jogo (main.gd), para saber quem está agindo e largar no chão o que não cabe.
@@ -1072,37 +1091,145 @@ func mochila(quem = null) -> Dictionary:
 	return mochilas[id]
 
 
-## Quantos quadradinhos da mochila estão ocupados.
-func espacos_usados(quem = null) -> int:
+func alforje(quem = null) -> Dictionary:
+	var id := chave(quem)
+	if not alforjes.has(id):
+		alforjes[id] = {}
+	return alforjes[id]
+
+
+func espacos_alforje(quem = null) -> int:
+	return int(alforje_espacos.get(chave(quem), 0))
+
+
+## Quantos quadradinhos de uma bolsa estão ocupados.
+static func ocupados(bolsa: Dictionary) -> int:
 	var n := 0
-	var m := mochila(quem)
-	for k in m:
-		if int(m[k]) > 0:
+	for k in bolsa:
+		if int(bolsa[k]) > 0:
 			n += 1
 	return n
 
 
-## Quanto ainda cabe de `kind` na mochila de `quem`.
-func cabe(quem, kind: String) -> int:
-	var m := mochila(quem)
-	var tem := int(m.get(kind, 0))
-	if tem <= 0 and espacos_usados(quem) >= MOCHILA_ESPACOS:
+func espacos_usados(quem = null) -> int:
+	return ocupados(mochila(quem))
+
+
+## Tudo o que `quem` leva: mochila e alforje somados.
+func carregado(quem = null) -> Dictionary:
+	var r := mochila(quem).duplicate()
+	var a := alforje(quem)
+	for k in a:
+		r[k] = int(r.get(k, 0)) + int(a[k])
+	return r
+
+
+static func _vaga(bolsa: Dictionary, espacos: int, kind: String) -> int:
+	var tem := int(bolsa.get(kind, 0))
+	if tem <= 0 and ocupados(bolsa) >= espacos:
 		return 0
 	return maxi(0, MOCHILA_PILHA - tem)
 
 
-## `quem` colheu `amount` de `kind`: vai para a mochila. O que não couber cai no chão aos pés dele
-## (ou vai para o baú, se não houver chão). Devolve quanto entrou na mochila.
+func cabe_na_mochila(quem, kind: String) -> int:
+	return _vaga(mochila(quem), MOCHILA_ESPACOS, kind)
+
+
+func cabe_no_alforje(quem, kind: String) -> int:
+	var espacos := espacos_alforje(quem)
+	return _vaga(alforje(quem), espacos, kind) if espacos > 0 else 0
+
+
+## Quanto ainda cabe de `kind` com `quem` (na mochila e na montaria).
+func cabe(quem, kind: String) -> int:
+	return cabe_na_mochila(quem, kind) + cabe_no_alforje(quem, kind)
+
+
+## Põe até `n` de `kind` nas bolsas de `quem`; devolve quanto entrou. Vai para a mochila enquanto ela está leve; depois
+## para a montaria, que não sente o peso; e só então o resto pesa na mochila.
+func _por_nas_bolsas(quem, kind: String, n: int) -> int:
+	var m := mochila(quem)
+	var a := alforje(quem)
+	var cabe_a := cabe_no_alforje(quem, kind)
+	var na_m := mini(n, cabe_na_mochila(quem, kind))
+	if cabe_a > 0:
+		na_m = mini(na_m, maxi(0, floori((PESO_LEVE - peso(quem)) / peso_de(kind))))
+	var no_a := mini(n - na_m, cabe_a)
+	if na_m > 0:
+		m[kind] = int(m.get(kind, 0)) + na_m
+	if no_a > 0:
+		a[kind] = int(a.get(kind, 0)) + no_a
+	var resto := mini(n - na_m - no_a, cabe_na_mochila(quem, kind))
+	if resto > 0:
+		m[kind] = int(m.get(kind, 0)) + resto
+	return na_m + no_a + maxi(0, resto)
+
+
+static func _tirar(bolsa: Dictionary, kind: String, n: int) -> int:
+	n = mini(n, int(bolsa.get(kind, 0)))
+	if n <= 0:
+		return 0
+	bolsa[kind] = int(bolsa[kind]) - n
+	if int(bolsa[kind]) <= 0:
+		bolsa.erase(kind)
+	return n
+
+
+static func peso_de(kind: String) -> float:
+	return float(PESO.get(kind, PESO_COMUM))
+
+
+## Quilos na mochila de `quem` (o alforje quem carrega é a montaria).
+func peso(quem = null) -> float:
+	var t := 0.0
+	var m := mochila(quem)
+	for k in m:
+		t += peso_de(k) * int(m[k])
+	return t
+
+
+## 0 = leve, 1 = o mais pesado que faz diferença.
+func fator_peso(quem = null) -> float:
+	return clampf((peso(quem) - PESO_LEVE) / (PESO_MAXIMO - PESO_LEVE), 0.0, 1.0)
+
+
+## Passa entre a mochila e o alforje ("montaria" ou "mochila" = para onde vai; `amount` < 0 = o quanto couber).
+func passar(quem, para: String, kind: String, amount: int = -1) -> int:
+	var de := mochila(quem) if para == "montaria" else alforje(quem)
+	var ate := alforje(quem) if para == "montaria" else mochila(quem)
+	var n := mini(int(de.get(kind, 0)), cabe_no_alforje(quem, kind) if para == "montaria" else cabe_na_mochila(quem, kind))
+	if amount >= 0:
+		n = mini(n, amount)
+	if n <= 0:
+		return 0
+	_tirar(de, kind, n)
+	ate[kind] = int(ate.get(kind, 0)) + n
+	stock_changed.emit()
+	return n
+
+
+## A montaria foi embora ou deu lugar a outra com `espacos` quadradinhos: tira e devolve o que não cabe mais.
+func tirar_sobra_do_alforje(quem, espacos: int) -> Dictionary:
+	var a := alforje(quem)
+	var sobra := {}
+	for k in a.keys().slice(espacos):
+		sobra[k] = int(a[k])
+		a.erase(k)
+	if not sobra.is_empty():
+		stock_changed.emit()
+	return sobra
+
+
+## `quem` colheu `amount` de `kind`: vai para a mochila ou para a montaria. O que não couber cai no chão aos pés dele
+## (ou vai para o baú, se não houver chão). Devolve quanto ele levou.
 func coletar(quem, kind: String, amount: int) -> int:
 	if amount <= 0:
 		return 0
 	if quem == null or not is_instance_valid(quem) or not quem.is_in_group("players"):
 		add(kind, amount)
 		return 0
-	var entra := mini(amount, cabe(quem, kind))
+	var entra := _por_nas_bolsas(quem, kind, amount)
 	if entra > 0:
-		var m := mochila(quem)
-		m[kind] = int(m.get(kind, 0)) + entra
 		if kind == "sal" and main_ref != null and is_instance_valid(main_ref) and main_ref.get("progressao") != null:
 			main_ref.progressao.feito(quem, "sal", entra)
 	var sobra := amount - entra
@@ -1119,11 +1246,11 @@ func coletar(quem, kind: String, amount: int) -> int:
 	return entra
 
 
-## Mochila + baú.
+## Mochila + montaria + baú.
 func total(kind: String, quem = null) -> int:
 	if quem == null:
 		quem = _quem_agora()
-	return int(mochila(quem).get(kind, 0)) + int(stock.get(kind, 0))
+	return int(mochila(quem).get(kind, 0)) + int(alforje(quem).get(kind, 0)) + int(stock.get(kind, 0))
 
 
 func can_pay(cost: Dictionary, quem = null) -> bool:
@@ -1135,52 +1262,47 @@ func can_pay(cost: Dictionary, quem = null) -> bool:
 	return true
 
 
-## Gasta primeiro da mochila de quem está agindo; o que faltar sai do Baú da Vila.
+## Gasta primeiro da mochila de quem está agindo, depois da montaria dele; o que faltar sai do Baú da Vila.
 func pay_cost(cost: Dictionary, quem = null) -> bool:
 	if quem == null:
 		quem = _quem_agora()
 	if not can_pay(cost, quem):
 		return false
-	var m := mochila(quem)
 	for k in cost:
 		var falta := int(cost[k])
-		var da_mochila := mini(falta, int(m.get(k, 0)))
-		if da_mochila > 0:
-			m[k] = int(m[k]) - da_mochila
-			if int(m[k]) <= 0:
-				m.erase(k)
-			falta -= da_mochila
+		for bolsa in [mochila(quem), alforje(quem)]:
+			falta -= _tirar(bolsa, k, falta)
 		if falta > 0:
 			stock[k] = int(stock.get(k, 0)) - falta
 	stock_changed.emit()
 	return true
 
 
-## Mochila → baú (`amount` < 0 = tudo daquele material).
-func guardar(quem, kind: String, amount: int = -1) -> int:
-	var m := mochila(quem)
+## Mochila (ou montaria, com `da_montaria`) → baú (`amount` < 0 = tudo daquele material).
+func guardar(quem, kind: String, amount: int = -1, da_montaria := false) -> int:
+	var m := alforje(quem) if da_montaria else mochila(quem)
 	var n := int(m.get(kind, 0)) if amount < 0 else mini(amount, int(m.get(kind, 0)))
 	if n <= 0:
 		return 0
 	if int(stock.get(kind, 0)) <= 0 and espacos_bau() >= BAU_ESPACOS:
 		return 0
-	m[kind] = int(m[kind]) - n
-	if int(m[kind]) <= 0:
-		m.erase(kind)
+	_tirar(m, kind, n)
 	stock[kind] = int(stock.get(kind, 0)) + n
 	stock_changed.emit()
 	return n
 
 
-## Guarda a mochila inteira no baú. Devolve quantos itens foram guardados.
+## Guarda no baú a mochila inteira e o que a montaria carrega. Devolve quantos itens foram guardados.
 func guardar_tudo(quem) -> int:
 	var n := 0
 	for k in mochila(quem).keys():
 		n += guardar(quem, k)
+	for k in alforje(quem).keys():
+		n += guardar(quem, k, -1, true)
 	return n
 
 
-## Baú → mochila (`amount` < 0 = o quanto couber).
+## Baú → mochila e montaria (`amount` < 0 = o quanto couber).
 func retirar(quem, kind: String, amount: int = -1) -> int:
 	var tem := int(stock.get(kind, 0))
 	var n := mini(tem, cabe(quem, kind))
@@ -1189,8 +1311,7 @@ func retirar(quem, kind: String, amount: int = -1) -> int:
 	if n <= 0:
 		return 0
 	stock[kind] = tem - n
-	var m := mochila(quem)
-	m[kind] = int(m.get(kind, 0)) + n
+	_por_nas_bolsas(quem, kind, n)
 	stock_changed.emit()
 	return n
 

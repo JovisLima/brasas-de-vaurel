@@ -26,7 +26,7 @@ static func jogar(main, b, segura: bool = true, limite: float = 240.0) -> bool:
 	# o último aperto não pode virar outra coisa
 	while main.doma.ativa():
 		await main.get_tree().process_frame
-	return is_instance_valid(b) and main.player.montado
+	return is_instance_valid(b) and b.dono == main.player.peer_id
 
 
 static func _acao(nome: String, sim: bool) -> void:

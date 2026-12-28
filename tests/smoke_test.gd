@@ -1401,6 +1401,10 @@ func _run() -> void:
 	var sal_doma: int = Game.total("sal")
 	check(not await PilotoDoma.jogar(main, bra, false) and bra.selvagem() and not p.montado and bra.domando == 0, "sem se equilibrar, o Brasalisco derruba")
 	check(is_zero_approx(bra.visual.rotation.z) and is_zero_approx(p.visual.rotation.z), "bicho e cavaleiro ficam retos depois da queda")
+	# o nível vem do XP da partida: aqui ele volta ao começo, para a sela ainda estar fechada
+	var progresso: Dictionary = main.progressao._dados(p.oficio)
+	var xp_real := int(progresso.get("xp", 0))
+	progresso["xp"] = 0
 	var domou := false
 	for tentativa in 4:
 		p.global_position = bra.global_position + Vector3(1.2, 0.5, 0)
@@ -1410,10 +1414,15 @@ func _run() -> void:
 			break
 	check(domou and bra.dono == 1 and main.montarias.de(1, true) == bra, "equilibrar e acalmar doma o Brasalisco")
 	check(Game.total("sal") == sal_doma, "tentar de novo não gasta outro petisco")
-	check(main.montarias.para_salvar() == ["brasalisco"], "a montaria vai no salvamento da temporada")
-	check(p.montado and bra.montado, "quem doma já sai montado")
+	check(main.montarias.da_conta().has("brasalisco") and main.montarias.ativa_da_conta() == "brasalisco" and main.montarias.para_salvar().is_empty(), "a montaria domada fica na conta, e não na temporada")
+	check(not p.montado and not bra.montado and Game.espacos_alforje(p) == 0, "abaixo do nível, quem doma ainda não monta nem usa a bolsa")
 	main.montarias.alternar(p)
-	await wait(0.5)
+	check(not p.montado, "F não monta abaixo do nível")
+	p.nivel = main.montarias.nivel_de("brasalisco")
+	main.montarias._cuidar(0.0)
+	check(Game.espacos_alforje(p) == main.montarias.espacos_de("brasalisco"), "no nível certo a bolsa do Brasalisco se abre")
+	_bolsa_e_peso(p)
+	main.montarias.livres[1] = ["brasalisco"]
 	main.montarias.alternar(p)
 	check(p.montado and bra.montado and p.visual.position.y < 0.2, "F monta no Brasalisco, subindo do chão")
 	check(await _na_sela(p) and p.visual.position.y > 0.2, "o cavaleiro chega na sela do Brasalisco")
@@ -1438,6 +1447,8 @@ func _run() -> void:
 	check(not p.montado and not bra.montado, "cair derruba da montaria")
 	p.dead = false
 	p._respawn()
+	await _estabulo(p)
+	progresso["xp"] = xp_real
 	p.global_position = Vector3(0, 1, 6)
 
 	# masmorras na névoa
@@ -1954,13 +1965,13 @@ func _run() -> void:
 	main.menu.close()
 	var antes_esc := Game.total("escama")
 	var aviso_mat: String = main._material_do_chefe("carapacu")
-	check(Game.total("escama") == antes_esc + 2 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
+	check(Game.total("escama") == antes_esc + 6 and aviso_mat.contains("escama de geada"), "Carapaçu deixa escamas de geada (%s)" % aviso_mat.strip_edges())
 	Game.add("madeira", 20)
 	Game.add("sal", 10)
 	Game.add("pele_neve", 3)
 	main._forjar_traje(p, "traje_geada")
 	main.menu.close()
-	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and Game.total("escama") == antes_esc, "Ivo forja o Traje de Geada e ele já vem vestido")
+	check(p.traje == "traje_geada" and p.trajes == ["traje_geada"] and Game.total("escama") == antes_esc + 4, "Ivo forja o Traje de Geada e ele já vem vestido")
 	p.health = p.max_health
 	main._clima_t = 0.0
 	main._sofrer_clima(0.1)
@@ -3904,11 +3915,66 @@ func _na_sela(p) -> bool:
 	return false
 
 
+## A bolsa da montaria recebe o que pesaria na mochila; mochila pesada deixa lento, e o rolamento mais demorado.
+func _bolsa_e_peso(p) -> void:
+	var guardada: Dictionary = Game.mochila(p).duplicate()
+	var bau: Dictionary = Game.stock.duplicate()
+	var m: Dictionary = Game.mochila(p)
+	var a: Dictionary = Game.alforje(p)
+	m.clear()
+	a.clear()
+	m["pedra"] = 60
+	check(is_equal_approx(Game.peso(p), 90.0) and Game.fator_peso(p) == 0.0, "até o limite, a mochila não atrapalha")
+	Game.coletar(p, "ferro", 20)
+	check(int(m.get("ferro", 0)) == 5 and int(a.get("ferro", 0)) == 15 and Game.fator_peso(p) == 0.0, "o que pesaria vai para a montaria")
+	check(Game.total("ferro") == int(bau.get("ferro", 0)) + 20 and Game.pay_cost({"ferro": 18}) and int(a.get("ferro", 0)) == 2, "construir gasta também o que a montaria leva")
+	check(Game.passar(p, "mochila", "ferro") == 2 and Game.passar(p, "montaria", "pedra", 10) == 10 and int(a["pedra"]) == 10, "passar entre a mochila e a montaria")
+	a.clear()
+	for k in ["madeira", "pedra", "ferro", "obsidiana"]:
+		m[k] = 60
+	check(Game.fator_peso(p) == 1.0, "mochila lotada de material pesado chega ao limite")
+	p.dash_cd = 0.0
+	p.rolar(Vector3.FORWARD)
+	check(is_equal_approx(p.dash_left, p.ROLL_TIME * 1.5) and p.dash_cd > p.ROLL_CD * 0.6 * 1.9 and p.esquiva_left <= p.ROLL_TIME + 0.051, "com peso o rolamento demora mais, sem proteger por mais tempo")
+	p.dash_left = 0.0
+	p.dash_cd = 0.0
+	for k in ["la", "couro", "junco", "ambar", "gelo", "enxofre", "cinza"]:
+		a[k] = 3
+	check(Game.espacos_alforje(p) == 6 and Game.tirar_sobra_do_alforje(p, 6).size() == 1 and Game.guardar_tudo(p) > 0 and m.is_empty() and a.is_empty(), "guardar tudo esvazia a mochila e a montaria")
+	Game.stock = bau
+	m.merge(guardada, true)
+	Game.stock_changed.emit()
+
+
+## Estábulo: a montaria vai e volta, e a de um salvamento antigo entra na conta sem o dono perder nada.
+func _estabulo(p) -> void:
+	main.montarias.trocar(p, "")
+	check(main.montarias.de(1, true) == null and main.montarias.ativa_da_conta() == "" and main.montarias.da_conta().has("brasalisco"), "a montaria vai para o estábulo e continua na conta")
+	main.montarias.alternar(p)
+	check(main.menu.is_open and main.menu.title_label.text == "Suas montarias", "sem montaria por perto, a tecla abre o estábulo")
+	var nas_caixas: Array = main.menu.list.get_children().filter(func(x): return x is Button).map(func(x): return String(x.get_meta("rotulo", "")))
+	check(nas_caixas.any(func(x): return x.begins_with("Brasalisco")) and nas_caixas.any(func(x): return x.begins_with("Draco")), "o estábulo mostra as da conta e as que faltam domar")
+	main.menu.close()
+	main.montarias.livres.clear()
+	p.nivel = 1
+	main.montarias.carregar_salvos(["tartaruga"], p)
+	var casco = main.montarias.de(1, true)
+	check(casco != null and casco.especie == "tartaruga" and main.montarias.da_conta() == ["brasalisco", "tartaruga"], "a montaria de um salvamento antigo entra na conta")
+	check(main.montarias.pode_usar(p, "tartaruga") and Game.espacos_alforje(p) == 12, "e segue liberada naquela temporada")
+	main.montarias.trocar(p, "brasalisco")
+	check(main.montarias.de(1, true).especie == "brasalisco" and Game.espacos_alforje(p) == 0, "trocar de montaria vale na hora, e a bolsa segue o nível da nova")
+	main.montarias.trocar(p, "")
+	main.montarias.livres.clear()
+	Save.account["montarias"] = []
+	await wait(0.1)
+
+
 ## Montarias e companheiros dos kits: cada montaria com a sua sela e velocidade, o casco do Cascudo
 ## segura dano, a Casquinha desenterra coisas e o Fiapo deixa os monstros lentos.
 func _montarias_dos_kits(p, bichos: Array) -> void:
 	var onde: Vector3 = p.global_position
 	var vida: float = p.health
+	main.montarias.livres[1] = ["corcel", "tartaruga", "draco"]
 	for esp in ["corcel", "tartaruga", "draco"]:
 		var b = bichos.filter(func(x): return x.especie == esp)[0]
 		var info: Dictionary = b.ESPECIES[esp]

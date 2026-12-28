@@ -120,6 +120,10 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 			main.bestiario.registrar(String(args[0]))
 		"mascote":
 			main.mascotes.ganhar(String(args[0]))
+		"montaria":
+			main.montarias.ganhar(String(args[0]))
+		"montaria_ativa":
+			main.montarias.ativar(String(args[0]))
 		"fx_arma":
 			main.PlayerScript.HabArma.visual(main, Array(args[0]))
 		"diario":
