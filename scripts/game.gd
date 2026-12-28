@@ -377,8 +377,8 @@ const CHANCE_EVENTO_NOITE := 0.35
 
 const TREINO_VIGIAS := [
 	{"nome": "Recruta", "vida": 140.0, "dano": 14.0, "custo": {}},
-	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro."},
-	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto."},
+	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro. De dia vai até a ponte e volta, batendo no que achar."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, sai atrás dos cuspidores que sobrarem."},
 ]
 
 ## Bagagem: o que dá para levar para a partida (o anfitrião escolhe no lobby).
@@ -541,6 +541,7 @@ const JOY_COMBOS := [
 	["ajuda", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_BACK], ["modo_foto", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_START],
 	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
+	["ver_melhorias", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], ["ver_eventos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
 	["zoom_mais", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X], ["zoom_menos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y],
 ]
 ## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
@@ -652,8 +653,9 @@ func _ready() -> void:
 	esc.physical_keycode = KEY_ESCAPE
 	InputMap.action_add_event("pause", esc)
 	# só no controle: com o mouse, basta passar por cima dos ícones
-	if not InputMap.has_action("efeitos"):
-		InputMap.add_action("efeitos")
+	for acao in ["efeitos", "ver_melhorias", "ver_eventos"]:
+		if not InputMap.has_action(acao):
+			InputMap.add_action(acao)
 	for row in JOY_BUTTONS:
 		if not JOY_TOQUES.has(row[1]):
 			InputMap.action_add_event(row[0], _botao_joy(row[1]))

@@ -14,6 +14,8 @@ const Tema = preload("res://scripts/tema.gd")
 const Movimento = preload("res://scripts/movimento.gd")
 const Ganhos = preload("res://scripts/ganhos.gd")
 const FaixaEfeitos = preload("res://scripts/faixa_efeitos.gd")
+const JanelaIcones = preload("res://scripts/janela_icones.gd")
+const Detalhe = preload("res://scripts/detalhe_hud.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Bardo = preload("res://scripts/bardo.gd")
@@ -83,7 +85,6 @@ var estamina_barra: ProgressBar
 var sino_barra: ProgressBar
 var frag_box: HBoxContainer
 var mostrador: Mostrador
-var chips: HFlowContainer
 var stock_box: GridContainer
 var stock_itens := {}
 var area_label: Label
@@ -142,6 +143,9 @@ var slot_comida: Slot
 var slot_arvore: Slot
 ## Ícones de buffs e debuffs.
 var faixa_efeitos: FaixaEfeitos
+## O que já dá para melhorar ou habilitar (embaixo do objetivo) e o que está acontecendo (embaixo do relógio).
+var janela_melhorias: JanelaIcones
+var janela_eventos: JanelaIcones
 ## Ofício e arma em texto (dica ao passar o mouse e testes).
 var oficio_label: Label
 var skill_label: Label
@@ -166,7 +170,6 @@ var _mensagem_espera := false
 ## Primeira temporada: espaços que ainda não servem para nada ficam escondidos (mostrar_aos_poucos).
 var aos_poucos := false
 var _ja_vistos := {}
-var _chips_txt := ""
 ## Cartões de item ganho (scripts/ganhos.gd).
 var ganhos
 
@@ -245,8 +248,13 @@ func _caber() -> void:
 	help_dica.offset_bottom = -12.0 if baixo.size.x > LARGURA_BAIXO + 260.0 else -134.0
 	_legenda_de = ""
 	_por_mapa()
-	# os cartões de item ganho ficam entre o bloco do dia e a linha dos avisos
-	var alto := maxf((FIM_DO_DIA + 8.0) * cima.scale.y, tela.y / 2.0 - 190.0)
+	_por_ganhos()
+
+
+## Os cartões de item ganho ficam entre o canto da direita (dia e eventos) e a linha dos avisos.
+func _por_ganhos() -> void:
+	var tela := raiz.get_viewport_rect().size
+	var alto := maxf((_fim_da_direita() + 8.0) * cima.scale.y, tela.y / 2.0 - 190.0)
 	ganhos.coluna.offset_top = alto - tela.y / 2.0
 	ganhos.coluna.pivot_offset.x = ganhos.LARGURA
 	ganhos.coluna.scale = Vector2.ONE * minf(1.0, (tela.y - ALTO_AVISOS * baixo.scale.y - alto) / ganhos.ALTURA)
@@ -352,7 +360,7 @@ func _montar_mapa() -> void:
 	_legenda.add_theme_constant_override("v_separation", 2)
 	_legenda.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_legenda_box.add_child(_legenda)
-	# objetivo da vez e etiquetas
+	# objetivo da vez e, embaixo dele, as melhorias
 	var coluna := VBoxContainer.new()
 	coluna.position = Vector2(0, 196)
 	coluna.add_theme_constant_override("separation", 6)
@@ -387,12 +395,21 @@ func _montar_mapa() -> void:
 	objetivo_padrao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	objetivo_padrao.custom_minimum_size = Vector2(330, 0)
 	objetivo_box.visible = false
-	chips = HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 6)
-	chips.custom_minimum_size = Vector2(400, 0)
-	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(chips)
+	janela_melhorias = _janela(coluna, "Melhorias", "ver_melhorias", false)
+	janela_melhorias.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+## Janelinha de ícones. O quadro dos detalhes fica solto na tela, por cima do resto.
+func _janela(pai: Control, nome: String, acao: String, na_direita: bool) -> JanelaIcones:
+	var j := JanelaIcones.new()
+	j.nome = nome
+	j.acao = acao
+	j.na_direita = na_direita
+	j.add_theme_stylebox_override("panel", faixa(Vector2(10, 6)))
+	j.caixa = Detalhe.new()
+	cima.add_child(j.caixa)
+	pai.add_child(j)
+	return j
 
 
 ## M: o mapa do mundo inteiro cresce por cima do estoque e do objetivo, com a legenda dos ícones embaixo.
@@ -426,7 +443,7 @@ func _por_mapa() -> void:
 				break
 		if not embaixo:
 			vezes = minf(MAPA_AMPLIADO, (linha_avisos - canto.y) / MAPA_LADO)
-			_legenda_box.position = Vector2(cima.size.x - 14.0 - leg.x, FIM_DO_DIA + 8.0)
+			_legenda_box.position = Vector2(cima.size.x - 14.0 - leg.x, _fim_da_direita() + 8.0)
 			if _legenda_box.position.y + leg.y > linha_avisos:
 				_vao_avisos.y = _legenda_box.position.x / escala - 12.0
 		_legenda_box.reset_size()
@@ -537,6 +554,27 @@ func _montar_dia() -> void:
 	mostrador.position = Vector2(300, 0)
 	mostrador.size = Vector2(124, 124)
 	bloco.add_child(mostrador)
+	janela_eventos = _janela(cima, "Eventos", "ver_eventos", true)
+	janela_eventos.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	janela_eventos.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	janela_eventos.offset_right = -14.0
+	janela_eventos.offset_top = FIM_DO_DIA
+	janela_eventos.resized.connect(_por_a_direita)
+	janela_eventos.visibility_changed.connect(_por_a_direita)
+
+
+## Onde acaba o que há no canto da direita: o dia e, se houver, a janela de eventos.
+func _fim_da_direita() -> float:
+	return FIM_DO_DIA + (janela_eventos.size.y if janela_eventos.visible else 0.0)
+
+
+## A janela de eventos cresceu, encolheu ou sumiu: o que fica embaixo dela acompanha.
+func _por_a_direita() -> void:
+	if ganhos == null or not is_inside_tree():
+		return
+	_por_ganhos()
+	if minimapa.inteiro():
+		_por_mapa()
 
 
 ## Topo, no meio: retrato, fase, nome e vida do colosso (só aparece quando há um).
@@ -826,6 +864,7 @@ func _empilhar_avisos() -> void:
 	_mensagem_espera = message_box.visible and help.visible and help.get_global_rect().intersects(message_box.get_global_rect())
 	if _mensagem_espera:
 		message_box.visible = false
+	janela_eventos.modulate.a = 0.0 if help.visible and help.get_global_rect().intersects(janela_eventos.get_global_rect()) else 1.0
 	_coluna.visible = not minimapa.inteiro() and not (help.visible and help.get_global_rect().intersects(_coluna.get_global_rect()))
 
 
@@ -842,8 +881,13 @@ func _por_a_mensagem() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("efeitos"):
-		faixa_efeitos.proximo()
+	if visible and Game.usando_controle:
+		for par in [["efeitos", faixa_efeitos], ["ver_melhorias", janela_melhorias], ["ver_eventos", janela_eventos]]:
+			if event.is_action_pressed(par[0]):
+				for outra in [faixa_efeitos, janela_melhorias, janela_eventos]:
+					if outra != par[1]:
+						outra.largar()
+				par[1].proximo()
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
 		atualizar_ajuda()
@@ -895,10 +939,10 @@ func _pulsar(n: Control) -> void:
 
 
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
-## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
+## vida, vida_max, sino, sino_max, sino_nivel, frag, skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
 ## arma, arma_icone, armadura_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
-## efeitos (de efeitos_ativos.gd),
+## efeitos (de efeitos_ativos.gd), melhorias (de melhorias_prontas.gd), eventos (de eventos_ativos.gd),
 ## armadura, traje, refeicao ([nome, segundos]), refeicao_icone, pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
@@ -919,20 +963,9 @@ func set_estado(d: Dictionary) -> void:
 		var f: Panel = frag_box.get_child(i)
 		var cheio := i < int(d["frag"])
 		f.add_theme_stylebox_override("panel", Tema.caixa(Tema.BRASA if cheio else Color(0, 0, 0, 0.4), Tema.BRASA_CLARA if cheio else Color(Tema.BORDA, 0.8), 1, 2, Vector2.ZERO))
-	var chips_txt := str(d["chips"])
-	if chips_txt != _chips_txt:
-		_chips_txt = chips_txt
-		for c in chips.get_children():
-			c.queue_free()
-		for ch in d["chips"]:
-			var p := PanelContainer.new()
-			p.add_theme_stylebox_override("panel", Tema.chip(ch[1]))
-			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var l := _label(15, p, 3)
-			l.text = String(ch[0])
-			l.add_theme_color_override("font_color", Color(ch[1]).lightened(0.35))
-			chips.add_child(p)
 	faixa_efeitos.atualizar(d.get("efeitos", []))
+	janela_melhorias.atualizar(d.get("melhorias", []))
+	janela_eventos.atualizar(d.get("eventos", []))
 	# você
 	var of_id := String(d.get("oficio_id", ""))
 	nome_label.text = String(d.get("nome", ""))
@@ -1074,6 +1107,7 @@ func atualizar_ajuda() -> void:
 		help.text += "\n" + Bardo.explica()
 	if Game.usando_controle:
 		help.text += "\n%s: ver o que está ajudando ou atrapalhando você\nAnalógico direito: mirar" % t.call("efeitos")
+		help.text += "\n%s: ver o que já dá para melhorar\n%s: ver os eventos de agora" % [t.call("ver_melhorias"), t.call("ver_eventos")]
 		help.text += "\n%s e %s: aproximar e afastar a câmera" % [t.call("zoom_mais"), t.call("zoom_menos")]
 	else:
 		help.text += "\nRoda do mouse: aproximar e afastar a câmera"

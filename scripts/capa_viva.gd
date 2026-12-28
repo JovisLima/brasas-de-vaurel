@@ -130,6 +130,7 @@ var _gpu: Dictionary = {}
 var _dt := 0.0
 var _quer := false
 var _comecou := false
+var _calculada := false  # as texturas já têm uma pose dela
 var _antes := Transform3D.IDENTITY
 var _vel := Vector3.ZERO
 var _giro := Vector3.ZERO
@@ -518,7 +519,9 @@ func _passo() -> void:
 	_dt = 0.0
 	if dt <= 0.0 or not is_inside_tree() or _gpu.is_empty():
 		return
-	if not _a_vista():
+	# fora da vista o pano não anda; mas a primeira conta sai sempre, senão as posições ficam com o lixo que estava na
+	# memória da placa e a capa de quem está longe aparece rasgada pelo mapa inteiro
+	if not _a_vista() and _calculada:
 		_comecou = false
 		return
 	var apertam := PackedInt64Array([_escudo.get_instance_id() if is_instance_valid(_escudo) and _escudo.visible else 0,
@@ -595,6 +598,7 @@ func _passo() -> void:
 	_peito_antes = peito
 	_caps_antes = caps
 	_comecou = true
+	_calculada = true
 
 
 static func _v4(v: Vector3, w: float) -> Vector4:
