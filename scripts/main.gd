@@ -30,6 +30,7 @@ const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
 const QuedaSinoScript = preload("res://scripts/queda_sino.gd")
 const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
+const PistasScript = preload("res://scripts/pistas.gd")
 const RastrosScript = preload("res://scripts/rastros.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const DropsScript = preload("res://scripts/drops.gd")
@@ -314,6 +315,8 @@ var mascotes
 var diario
 ## Sino do anoitecer e música que sobe com o colosso (ver paisagem_sonora.gd).
 var paisagem_sonora
+## O sino do fundo da névoa, a conversa do barqueiro e o pedaço de bronze do Tobias (ver pistas.gd).
+var pistas
 ## Pegadas e marcas no chão (ver rastros.gd).
 var rastros
 ## Nível do personagem, XP e árvore de habilidades (ver progressao.gd).
@@ -700,6 +703,9 @@ func _ready() -> void:
 	paisagem_sonora = PaisagemSonoraScript.new()
 	paisagem_sonora.main = self
 	add_child(paisagem_sonora)
+	pistas = PistasScript.new()
+	pistas.main = self
+	add_child(pistas)
 	rastros = RastrosScript.new()
 	rastros.main = self
 	add_child(rastros)
@@ -6259,6 +6265,7 @@ func _open_caravan(greet: bool = true) -> void:
 	var options: Array = []
 	for i in caravana.ofertas.size():
 		options.append(_opcao_rara(ator(), i))
+	options.append(pistas.opcao())
 	for t in Dialogos.TRADES:
 		var o_t := opcao_troca("Troca com o Tobias", t[0], t[1], _trade.bind(t[0], t[1]))
 		o_t["grupo"] = "Trocas"
