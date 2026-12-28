@@ -291,12 +291,16 @@ func _moradores() -> void:
 	var c = load("res://scripts/caravana.gd").new()
 	c.main = cena
 	cena.caravana = c
+	cena.pistas = load("res://scripts/pistas.gd").new()
+	cena.pistas.main = cena
 	cena.bell = Sino.new()
 	c.ofertas = [c.RAROS[4], {"tipo": "receita", "id": "racha_nevoa", "custo": {"brasa": 10, "sal": 4}}, {"tipo": "receita", "id": "couraca_brasa", "custo": {"brasa": 14, "sal": 6}}]
 	cena._open_caravan()
 	await tela("moradores_01_tobias", "Receita: Machado")
 	cena._open_caravan()
 	await tela("moradores_02_tobias_troca", "Trocar 8 pedra")
+	cena._open_caravan()
+	await tela("moradores_02_tobias_bronze", "Pedaço de bronze")
 	cena.contract_done = true
 	c.ofertas = [c.RAROS[3]]
 	cena._open_caravan()

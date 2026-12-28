@@ -680,6 +680,8 @@ func _falar(who, id: String) -> void:
 	var aviso := _aviso(who, id) if lado == 0 else ""
 	if aviso != "":
 		texto += "\n\"%s\"" % aviso
+	else:
+		texto += "\n\"%s\"" % main.pistas.do_barqueiro()
 	var gente := a_bordo(id)
 	if main.jogadores_na_partida() > 1:
 		texto += "\nA bordo: %s." % (", ".join(gente.map(func(p): return _nome_de(p))) if not gente.is_empty() else "ninguém ainda")
@@ -747,6 +749,8 @@ func _partir(id: String, vazia := false) -> void:
 	c["fez"] = false
 	c["luta"] = 0.0
 	c["acaso"] = "" if vazia else _sortear(id)
+	if not vazia:
+		main.pistas.prosa += 1
 	if int(c["chamada"]) != int(c["lado"]):
 		c["chamada"] = -1
 	_tirar_bau(id)

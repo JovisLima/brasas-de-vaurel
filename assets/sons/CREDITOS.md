@@ -143,3 +143,9 @@ Gerados para o jogo no ElevenLabs (efeitos sonoros v3, conta do autor do jogo, 2
 | colosso_passo_1 a 3 | passo de colosso: nota grave feita na conta + terra de eco_rocha |
 
 **Antes de vender o jogo:** os termos de efeitos sonoros do ElevenLabs (elevenlabs.io/sound-effects-terms) só liberam uso comercial nos planos que o permitem; confirmar o plano da conta.
+
+## Sino do fundo da névoa (pistas.gd)
+
+| Arquivo | Uso |
+|---|---|
+| sino_fundo | o sino que se ouve de noite, vindo do mar: feito na conta por `tools/pistas_dlc.py`, sem gravação (livre para uso comercial) |

@@ -41,8 +41,8 @@ static func _obras(l: Array, main) -> void:
 		var no = a["no"]
 		if not a["melhoria"] or not is_instance_valid(no):
 			continue
-		# a lista dos avisos se refaz de tempo em tempo: o que acabou de chegar ao nível máximo ainda está nela
-		if not no.is_in_group("muralha") and not no.is_in_group("lotes") and (main.info_melhoria(no).get("prox", {}) as Dictionary).is_empty():
+		# a lista de avisos é de há pouco: a obra que acabou de chegar ao último nível não tem próximo
+		if not no.is_in_group("lotes") and not no.is_in_group("muralha") and main.info_melhoria(no).get("prox", {}).is_empty():
 			continue
 		if no.is_in_group("portoes"):
 			grupos["portao"].append(no)
