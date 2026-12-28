@@ -98,7 +98,8 @@ void fragment() {
 	float aceso = fino * 0.45 + risco * 0.55;
 	vec3 luz = mix(cor_luz, cor_miolo, smoothstep(0.35, 0.8, aceso)) * pe * (0.4 + 0.5 * aceso);
 	luz += cor_luz * linha * beira * some * 0.4 * (0.4 + 0.6 * a);
-	ALBEDO = cor * a;
-	EMISSION = luz * brilho + cor * a * 0.06;
-	ALPHA = clamp(a + (pe * 0.3 + linha * 0.25) * beira * some, 0.0, 0.97);
+	float lente = longe_da_lente(VERTEX);
+	ALBEDO = cor * a * lente;
+	EMISSION = (luz * brilho + cor * a * 0.06) * lente;
+	ALPHA = clamp(a + (pe * 0.3 + linha * 0.25) * beira * some, 0.0, 0.97) * lente;
 }

@@ -51,7 +51,7 @@ void fragment() {
 	vec3 cor = mix(cor_borda, cor_luz, smoothstep(0.04, 0.5, luz));
 	float quente = smoothstep(0.8, 1.5, luz) * 0.7;
 	cor = mix(cor, cor_miolo, quente);
-	float a = clamp(corpo * (0.3 + 0.8 * nuvem) + luz * 0.72, 0.0, 1.0) * vida;
+	float a = clamp(corpo * (0.3 + 0.8 * nuvem) + luz * 0.72, 0.0, 1.0) * vida * longe_da_lente(VERTEX);
 	ALBEDO = cor * a * (1.0 + brilho * (0.25 * luz + 0.7 * quente));
 	ALPHA = a * 0.92;
 }
