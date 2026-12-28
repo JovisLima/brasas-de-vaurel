@@ -14,6 +14,7 @@ const Qualidade = preload("res://scripts/qualidade.gd")
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes/base.gd")
+const Malhas = preload("res://scripts/vfx_malhas.gd")
 const SHADER := preload("res://scripts/pegada.gdshader")
 const RELEVO := preload("res://assets/efeitos/fx_pegadas.png")
 
@@ -183,8 +184,10 @@ func _aplicar_nivel() -> void:
 	_poeiras.clear()
 	_prox_p = 0
 	for i in int(_n["emissores"]):
-		_torroes.append(_emissor(false))
-		_poeiras.append(_emissor(true))
+		_torroes.append(emissor(false, float(_n["particulas"])))
+		_poeiras.append(emissor(true, float(_n["particulas"])))
+		add_child(_torroes[-1])
+		add_child(_poeiras[-1])
 
 
 func _vazia(i: int) -> void:
@@ -523,8 +526,9 @@ func _marca_grande(pos: Vector3, frente: Vector3, lado: int, desenho: int, tipo:
 
 # ---------------------------------------------------------------- o que sobe do chão
 
-## Emissor que fica pronto e é disparado de novo a cada passo (sem criar nó por passo).
-func _emissor(poeira: bool) -> CPUParticles3D:
+## Emissor que fica pronto e é disparado de novo a cada passo (sem criar nó por passo): o pó é o tufo que recebe a luz da
+## cena (vfx/po_solto.gdshader) e os torrões são pedrinhas de verdade. `quanto`: parte das partículas (qualidade).
+static func emissor(poeira: bool, quanto: float = 1.0) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.emitting = false
@@ -534,76 +538,74 @@ func _emissor(poeira: bool) -> CPUParticles3D:
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.angle_min = -180.0
 	p.angle_max = 180.0
-	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.metallic_specular = 0.0
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var q := QuadMesh.new()
 	var some := Gradient.new()
 	var cresce := Curve.new()
 	cresce.max_value = 2.0
 	if poeira:
-		p.amount = maxi(1, int(round(5 * float(_n["particulas"]))))
+		p.amount = maxi(1, int(round(5 * quanto)))
 		p.lifetime = 0.9
+		p.lifetime_randomness = 0.3
 		p.gravity = Vector3(0, -0.35, 0)
 		p.damping_min = 1.2
 		p.damping_max = 2.0
-		m.albedo_texture = load("res://assets/efeitos/fx_fumaca.png")
-		q.size = Vector2(0.6, 0.6)
-		some.set_color(0, Color(1, 1, 1, 0.9))
-		cresce.add_point(Vector2(0, 0.5))
-		cresce.add_point(Vector2(1, 1.7))
+		p.anim_speed_min = 1.0
+		p.anim_speed_max = 1.0
+		p.mesh = Malhas.tufo(0.85)
+		some.set_color(0, Color(1, 1, 1, 0.95))
+		cresce.add_point(Vector2(0, 0.45))
+		cresce.add_point(Vector2(1, 1.5))
 	else:
-		p.amount = maxi(2, int(round(14 * float(_n["particulas"]))))
+		p.amount = maxi(2, int(round(12 * quanto)))
 		p.lifetime = 0.55
 		p.gravity = Vector3(0, -9.0, 0)
-		m.albedo_texture = _torrao()
-		q.size = Vector2(0.07, 0.07)
+		p.mesh = _torrao()
+		p.particle_flag_rotate_y = true
+		p.angular_velocity_min = -400.0
+		p.angular_velocity_max = 400.0
 		some.set_color(0, Color.WHITE)
-		some.add_point(0.7, Color.WHITE)
+		some.add_point(0.8, Color.WHITE)
 		cresce.add_point(Vector2(0, 1.0))
-		cresce.add_point(Vector2(1, 0.6))
-	some.set_color(some.get_point_count() - 1, Color(1, 1, 1, 0))
+		cresce.add_point(Vector2(0.75, 0.9))
+		cresce.add_point(Vector2(1, 0.0))
+	some.set_color(some.get_point_count() - 1, Color(1, 1, 1, 0.0 if poeira else 1.0))
 	p.color_ramp = some
 	p.scale_amount_curve = cresce
-	q.material = m
-	p.mesh = q
-	add_child(p)
 	return p
 
 
-static var _torrao_tex: GradientTexture2D
-static func _torrao() -> Texture2D:
-	if _torrao_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color.WHITE)
-		g.add_point(0.6, Color.WHITE)
-		g.set_color(2, Color(1, 1, 1, 0))
-		_torrao_tex = GradientTexture2D.new()
-		_torrao_tex.gradient = g
-		_torrao_tex.fill = GradientTexture2D.FILL_RADIAL
-		_torrao_tex.fill_from = Vector2(0.5, 0.5)
-		_torrao_tex.fill_to = Vector2(0.5, 0.0)
-		_torrao_tex.width = 32
-		_torrao_tex.height = 32
-	return _torrao_tex
+## Torrão de terra ou de neve: caco torto de oito faces, fosco, da cor do chão.
+static var _malha_torrao: ArrayMesh
+static func _torrao() -> Mesh:
+	if _malha_torrao == null:
+		var alto := Vector3(0.008, 0.03, -0.006)
+		var baixo := Vector3(-0.007, -0.026, 0.008)
+		var roda := [Vector3(0.042, 0.006, 0.012), Vector3(-0.004, -0.007, 0.038), Vector3(-0.036, 0.009, -0.007), Vector3(0.01, -0.004, -0.043)]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 4:
+			for f in [[alto, roda[(k + 1) % 4], roda[k]], [baixo, roda[k], roda[(k + 1) % 4]]]:
+				st.set_normal((f[2] - f[0]).cross(f[1] - f[0]).normalized())
+				for v in f:
+					st.add_vertex(v)
+		_malha_torrao = st.commit()
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_malha_torrao.surface_set_material(0, m)
+	return _malha_torrao
 
 
-func _levantar(pos: Vector3, frente: Vector3, tipo: int, s: float, forca: float) -> void:
-	if _torroes.is_empty():
-		return
-	_prox_p = (_prox_p + 1) % _torroes.size()
-	var y := float(_plano(pos)[0])
-	for par in [[_torroes[_prox_p], CORES[tipo][0], 3.2, 45.0], [_poeiras[_prox_p], CORES[tipo][1], 1.0, 60.0]]:
+## Solta os dois emissores num passo em `pos` (o chão). `s`: tamanho de quem pisa (1 = gente); `forca` 0 a 1.
+static func dispara(torroes: CPUParticles3D, po: CPUParticles3D, tipo: int, pos: Vector3, frente: Vector3, s: float, forca: float) -> void:
+	for par in [[torroes, CORES[tipo][0], 3.2, 45.0], [po, CORES[tipo][1], 1.0, 60.0]]:
 		var p: CPUParticles3D = par[0]
 		var cor: Color = par[1]
 		if cor.a <= 0.0:
 			continue
 		var k := sqrt(s)
-		p.global_position = Vector3(pos.x, y + 0.06 * s, pos.z)
+		p.global_position = pos + Vector3(0, 0.06 * s, 0)
 		# o pé empurra o chão para trás e para cima
 		p.direction = (Vector3.UP * 1.1 - frente * (0.9 if s <= 1.0 else 0.0)).normalized()
 		p.spread = float(par[3]) if s <= 1.0 else 85.0
@@ -614,3 +616,10 @@ func _levantar(pos: Vector3, frente: Vector3, tipo: int, s: float, forca: float)
 		p.scale_amount_max = 1.3 * (1.0 if s <= 1.0 else s)
 		p.color = Color(cor, cor.a * lerpf(0.5, 1.0, forca))
 		p.restart()
+
+
+func _levantar(pos: Vector3, frente: Vector3, tipo: int, s: float, forca: float) -> void:
+	if _torroes.is_empty():
+		return
+	_prox_p = (_prox_p + 1) % _torroes.size()
+	dispara(_torroes[_prox_p], _poeiras[_prox_p], tipo, Vector3(pos.x, float(_plano(pos)[0]), pos.z), frente, s, forca)

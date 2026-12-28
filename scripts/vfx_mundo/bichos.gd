@@ -29,7 +29,8 @@ const CORES := {"brasalisco": Color(1.0, 0.45, 0.1), "corcel": Color(0.55, 0.85,
 const OURO := Color(1.0, 0.72, 0.28)
 
 const MOSTRA := ["terra", "cava", "folhas", "penas", "montaria", "montaria_vai", "nevoa_leva", "acalma", "tranco", "domou", "fiapo", "mascote",
-	"rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra", "chamine_ruina"]
+	"rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra", "chamine_ruina", "passo_neve", "passo_sal", "passo_cinza", "passo_terra",
+	"passo_colosso"]
 
 static var _cache := {}
 
@@ -410,6 +411,18 @@ static func mostra(raiz: Node, nome: String, pos: Vector3) -> void:
 			fiapo(raiz, pos)
 		"mascote":
 			mascote(raiz, pos + Vector3(0, 1.2, 0), Color(0.55, 0.4, 1.0))
+		"passo_neve", "passo_sal", "passo_cinza", "passo_terra", "passo_colosso":
+			var R = load("res://scripts/rastros.gd")
+			var chao := {"neve": 0, "sal": 1, "cinza": 3, "terra": 5, "colosso": 3}
+			var no := C.temporario(raiz, pos, "Passos", 2.6)
+			var par := [R.emissor(false), R.emissor(true)]
+			for p in par:
+				no.add_child(p)
+			var tw := no.create_tween()
+			for i in (1 if nome == "passo_colosso" else 3):
+				tw.tween_callback(func(): R.dispara(par[0], par[1], chao[nome.trim_prefix("passo_")], pos + Vector3(0.6 * i - 0.6, 0, 0), Vector3(1, 0, 0),
+						5.0 if nome == "passo_colosso" else 1.0, 1.0))
+				tw.tween_interval(0.42)
 		"rastro_geada", "rastro_fio", "rastro_luzes", "rastro_brasas", "rastro_sombra":
 			var tipo := nome.trim_prefix("rastro_")
 			var dono: String = {"geada": "carapacu", "fio": "tecelao", "luzes": "arauto", "brasas": "eco", "sombra": "silencio"}[tipo]
