@@ -11,7 +11,9 @@ const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "cin
 	"la": "lã de carneiro", "ambar": "âmbar",
 	"couro": "couro", "cristal_eco": "cristal de eco", "ferro": "minério de ferro", "obsidiana": "obsidiana",
 	"enxofre": "enxofre", "cristal_sal": "cristal de sal", "pele_neve": "pele de neve", "junco": "junco",
-	"seiva_lodo": "seiva de lodo", "carne": "carne de caça"}
+	"seiva_lodo": "seiva de lodo", "carne": "carne de caça",
+	"mun_comum": "munições comuns", "mun_fogo": "munições de fogo", "mun_gelo": "munições de gelo", "mun_agua": "munições de água",
+	"mun_raio": "munições de raio", "mun_terra": "munições de terra", "mun_sombra": "munições de sombra"}
 ## O que muda de nome conforme o bicho que largou ("carne de lobo"): só no aviso de quem pega, na mochila é uma coisa só.
 const DO_BICHO := {"carne": "carne", "couro": "couro", "pele_neve": "pele"}
 ## Materiais que só existem num bioma (para as armaduras e trajes). "fonte" é o recurso que, colhido
@@ -363,7 +365,7 @@ const COMBO_BRASA := 1
 const EVENTOS := {
 	"colheita": {"nome": "Colheita Farta", "fase": "dia", "desc": "Árvores e pedras rendem o dobro hoje."},
 	"vento": {"nome": "Vento de Cauda", "fase": "dia", "desc": "Todos andam 20% mais rápido hoje."},
-	"caravana": {"nome": "Caravana Fora de Hora", "fase": "dia", "desc": "Tobias Quatro-Pés chegou hoje, com contrato novo."},
+	"caravana": {"nome": "Caravana Fora de Hora", "fase": "dia", "desc": "Tobias Quatro-Pés vem hoje, com contrato novo."},
 	"mare": {"nome": "Maré de Névoa", "fase": "noite", "desc": "Metade a mais de Enfumados, mas cada um deixa +1 brasa."},
 	"lua_cinza": {"nome": "Lua de Cinza", "fase": "noite", "desc": "Enfumados com +30% de vida, mas a noite é 25% mais curta."},
 	"calmaria": {"nome": "Calmaria", "fase": "noite", "desc": "A névoa está mansa: metade dos Enfumados esta noite."},
@@ -454,11 +456,11 @@ const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
 
 ## Torres-brasa: cada torre sobe sozinha (V perto dela). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
 const TORRES := [
-	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0},
-	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0,
-		"desc": "+50% de dano, +70% de vida e alcance maior."},
-	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0,
-		"desc": "Dano dobrado, vida bem maior, alcance ainda maior e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
+	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0, "municao": 60},
+	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0, "municao": 80,
+		"desc": "+50% de dano, +70% de vida, alcance maior e lugar para 80 tiros."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0, "municao": 100,
+		"desc": "Dano dobrado, vida bem maior, alcance ainda maior, lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [
@@ -541,6 +543,7 @@ const JOY_COMBOS := [
 	["ajuda", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_BACK], ["modo_foto", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_START],
 	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
+	["ver_melhorias", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], ["ver_eventos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
 	["zoom_mais", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X], ["zoom_menos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y],
 ]
 ## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
@@ -627,6 +630,10 @@ const CENA_PARTIDA := "res://scenes/main.tscn"
 var partida := {}
 ## Recado para mostrar assim que o lobby abrir (a sala fechou, a partida foi salva...).
 var recado_lobby := ""
+## O fim da temporada que o lobby abre assim que montar ({} = nenhum). Ver queda_sino.gd e diario.mostrar_no_lobby.
+var fim_no_lobby := {}
+## A próxima tela de carregar é só o clarão do Sino-Brasa, que some para mostrar o que vier.
+var clarao := false
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
 var desafio_semana := ""
 
@@ -648,8 +655,9 @@ func _ready() -> void:
 	esc.physical_keycode = KEY_ESCAPE
 	InputMap.action_add_event("pause", esc)
 	# só no controle: com o mouse, basta passar por cima dos ícones
-	if not InputMap.has_action("efeitos"):
-		InputMap.add_action("efeitos")
+	for acao in ["efeitos", "ver_melhorias", "ver_eventos"]:
+		if not InputMap.has_action(acao):
+			InputMap.add_action(acao)
 	for row in JOY_BUTTONS:
 		if not JOY_TOQUES.has(row[1]):
 			InputMap.action_add_event(row[0], _botao_joy(row[1]))

@@ -242,10 +242,11 @@ def tampar(o, uv_ponto):
     bm.to_mesh(o.data); bm.free(); o.data.update()
 
 
-def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=None):
+def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=None, marca=None):
     """Assa peças soltas numa malha leve e exporta. grupos: [([objetos em alta], [triângulos de cada um]), ...]; cada grupo é
     assado longe dos outros, para a junta de uma peça não sair pintada com a vizinha. Só a sombra de fresta vê todos juntos.
-    acesa(cor): 0 a 1, o que não leva sombra (brasa, olhos)."""
+    acesa(cor): 0 a 1, o que não leva sombra (brasa, olhos). marca: um número por grupo (menor que 64), que sai na segunda UV para
+    quem for pôr o esqueleto saber de que peça é cada ponto."""
     faixas, leves, total = [], [], 0
     for altas, tris in grupos:
         for o, n in zip(altas, tris):
@@ -274,6 +275,11 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
     passo("%d triângulos, %d ilhas na textura" % (len(baixa.data.polygons), desdobrar(baixa)))
     baixa.data.shade_smooth()
     g = np.empty(len(baixa.data.vertices), np.int32); baixa.data.attributes["grupo"].data.foreach_get("value", g)
+    if marca:
+        v = np.empty(len(baixa.data.loops), np.int32); baixa.data.loops.foreach_get("vertex_index", v)
+        u = np.full((len(v), 2), .5); u[:, 0] = (np.asarray(marca)[g[v]] + .5) / 64
+        baixa.data.uv_layers.new(name="marca").data.foreach_set("uv", u.ravel())
+        baixa.data.uv_layers.active_index = 0
     baixa.data.attributes.remove(baixa.data.attributes["grupo"])
     junto = coords(baixa)
 

@@ -1,22 +1,27 @@
 ## Avisos em cima das construções da vila: a seta mostra que já há material para melhorar; o martelo, que a obra
-## está estragada (aceso = dá para consertar agora, apagado = falta material). O minimapa usa a mesma lista.
+## está estragada (aceso = dá para consertar agora, apagado = falta material); o caixote, que a torre está sem munição ou
+## quase (aceso = há munição guardada para pôr nela). O minimapa usa a mesma lista.
 ## Só visual: cada PC calcula com o estoque e os níveis que já recebe da rede.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
-const ICONES := {"melhoria": preload("res://assets/interface/mapa/melhoria.png"), "conserto": preload("res://assets/interface/mapa/conserto.png")}
+const ICONES := {"melhoria": preload("res://assets/interface/mapa/melhoria.png"), "conserto": preload("res://assets/interface/mapa/conserto.png"),
+	"municao": preload("res://assets/interface/mapa/municao.png")}
 ## De quanto em quanto tempo a lista é refeita (segundos).
 const INTERVALO := 0.4
 ## Abaixo desta fração da vida o portão, o muro ou a torre pede conserto.
 const FERIDO := 0.9
 ## Trechos de muro estragados mais pertos que isto um do outro dividem o mesmo martelo.
 const JUNTAR := 7.0
+## Trecho a mais de uns 40° de todos os portões (cosseno do ângulo): está no meio, entre dois deles.
+const MEIO_DO_VAO := 0.77
 const LADO := 1.1
 const LONGE := 60.0
 const APAGADO := Color(0.62, 0.6, 0.6, 0.85)
 
 var main
-## [{"no": Node3D, "melhoria": bool, "conserto": bool, "pode": bool (há material para o conserto), "alto": float}]
+## [{"no": Node3D, "melhoria": bool, "conserto": bool, "pode": bool (há material para o conserto), "alto": float,
+##   "municao": bool, "tem": bool (há munição guardada)}] (as duas últimas, só nas torres)
 var lista: Array = []
 var _tempo := 0.0
 var _t := 0.0
@@ -46,6 +51,10 @@ func atualizar() -> void:
 	for s in get_tree().get_nodes_in_group("structures"):
 		if s.kind == "torre":
 			_por(s, float(s.topo) + 1.6, main.torre_ferida(s), Game.can_pay(main.custo_conserto_torre(s)))
+			if main.municao.pede(s):
+				if lista.is_empty() or lista[-1]["no"] != s:
+					lista.append({"no": s, "melhoria": false, "conserto": false, "pode": false, "alto": float(s.topo) + 1.6})
+				lista[-1].merge({"municao": true, "tem": main.municao.ha_para(s)})
 		elif Game.PRODUTORAS.has(s.kind):
 			_por(s, 6.4)
 	# terreno da Serraria ou da Pedreira parada: seta quando já há material para ativar
@@ -78,6 +87,7 @@ func _por(no, alto: float, ruim: bool = false, pode: bool = false) -> void:
 
 ## Muralha: um martelo por pedaço estragado e uma seta só (ela sobe inteira), no trecho entre portões mais perto.
 func _muros(pode: bool) -> void:
+	var portoes := get_tree().get_nodes_in_group("portoes")
 	var postos: Array = []
 	var inteiro = null
 	var perto := INF
@@ -89,9 +99,9 @@ func _muros(pode: bool) -> void:
 				postos.append(m)
 				lista.append({"no": m, "melhoria": false, "conserto": true, "pode": pode, "alto": 3.8})
 			continue
-		# só os trechos do meio de cada quarto da volta, para a seta não correr atrás do jogador
+		# só os trechos do meio do caminho entre dois portões, para a seta não correr atrás do jogador
 		var d: Vector3 = m.global_position.normalized()
-		if absf(absf(d.x) - absf(d.z)) > 0.12:
+		if portoes.any(func(g): return d.dot(g.dir) > MEIO_DO_VAO):
 			continue
 		var dist := Util.flat_dist(m.global_position, main.player.global_position)
 		if dist < perto:
@@ -109,11 +119,10 @@ func _mostrar() -> void:
 		for a in lista:
 			if not is_instance_valid(a["no"]) or Util.flat_dist(a["no"].global_position, main.player.global_position) > LONGE:
 				continue
-			var dois: bool = a["melhoria"] and a["conserto"]
-			for tipo in ["melhoria", "conserto"]:
-				if a[tipo]:
-					_placa(n, a, tipo, 0.0 if not dois else (-0.5 if tipo == "melhoria" else 0.5))
-					n += 1
+			var tipos := ["municao", "melhoria", "conserto"].filter(func(t) -> bool: return a.get(t, false))
+			for i in tipos.size():
+				_placa(n, a, tipos[i], i - (tipos.size() - 1) * 0.5)
+				n += 1
 	for i in range(n, _placas.size()):
 		_placas[i].visible = false
 
@@ -133,7 +142,7 @@ func _placa(i: int, a: Dictionary, tipo: String, lado: float) -> void:
 	p.texture = tex
 	p.pixel_size = LADO / tex.get_height()
 	p.offset = Vector2(lado * tex.get_width(), 0)
-	var aceso: bool = tipo == "melhoria" or a["pode"]
+	var aceso: bool = tipo == "melhoria" or (a["tem"] if tipo == "municao" else a["pode"])
 	p.modulate = Color.WHITE if aceso else APAGADO
 	# aceso flutua; apagado fica parado
 	p.global_position = a["no"].global_position + Vector3(0, a["alto"] + (0.18 * sin(_t * 3.0) if aceso else 0.0), 0)

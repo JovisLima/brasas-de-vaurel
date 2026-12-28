@@ -216,7 +216,7 @@ const CORPOS := {
 		"carne": {"terra": {"a": Color(0.11, 0.075, 0.045), "b": Color(0.5, 0.37, 0.24)}, "sombra": {"a": Color(0.028, 0.022, 0.044), "b": Color(0.27, 0.22, 0.37)}}},
 	"tecelao": {"arranjo": "carapacu", "claro": 0.26, "tam": 0.56, "volta": 0.3, "teto": 0.9, "nitido": 1.0, "olho_brando": 1.0},
 	"mae_lodo": {"claro": 0.085, "tam": 1.0, "volta": 0.32},
-	"eco": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
+	"eco": {"claro": 0.3, "tam": 0.8, "volta": 0.36, "teto": 0.97, "nitido": 1.0, "olho_brando": 0.8},
 	"sentinela": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
 	"arauto": {"claro": 0.13, "tam": 0.85, "volta": 0.27},
 }

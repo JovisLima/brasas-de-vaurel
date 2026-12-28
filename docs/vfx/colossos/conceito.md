@@ -30,6 +30,11 @@ corpo), **alvos** (um por jogador). "Anda" = por cima da passada; "planta" = cor
 
 Ideia: tudo o que ele faz acontece duas vezes. O segundo é o fantasma do primeiro, menor e mais longe.
 
+Corpo (28/12/2026): golem de rocha no estilo dos mascotes novos, feito de 19 pedras inteiras seguras por brasa nas juntas, com um
+pedaço da Garganta dos Ecos nas costas: a fenda acesa (ponto fraco), dois paredões, o arco por cima, agulhas de pedra e pinheiros.
+Cada pedra é rígida e segue um osso só; os pés ficam cravados onde pisam (`scripts/pes_vivos.gd`). O que se solta do corpo é da
+cor da rocha dele; o que sai do chão, da cor do chão.
+
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
 | `soco` | roda 2,5 m + roda 1,8 m adiante | anda; punho sobe atrás do ombro e desce no chão | lajes do chão saltam; 0,7 s depois o eco: a mesma pancada em pó pálido, mais à frente |
@@ -139,7 +144,7 @@ corpo vira a matéria de que ele é feito.
 
 | Colosso | Fúria | O que escapa do corpo depois | Morte | Momento que não é golpe |
 |---|---|---|---|---|
-| Eco-de-Pedra | três batidas no peito, e a serra responde: o chão se ergue em rodas | lascas quentes caem dele e o chão racha onde pisa | volta a ser pedregulho, da cabeça para o chão | `engasga`: o rugido volta para dentro e estoura nas costas |
+| Eco-de-Pedra | três batidas no peito, e a serra responde: o chão se ergue em rodas | lascas quentes caem dele e o chão racha onde pisa | a brasa apaga, as pedras desabam uma a uma e o eco do último rugido parte o monte em cascalho | `engasga`: o rugido volta para dentro e estoura nas costas |
 | Sentinela | abre o próprio peito e o templo se ergue em volta | o sino do peito aberto não para de zumbir | a última badalada, e a estátua vira ruína | |
 | Carapaçu | as pedras voltam para a torre e o inverno sai dela | a torre despeja frio, que escorre pelo casco e gela o chão | o próprio inverno o congela, e ele estilhaça | `concha`: a torre larga as ameias e o frio desce até o chão |
 | Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das garras queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |

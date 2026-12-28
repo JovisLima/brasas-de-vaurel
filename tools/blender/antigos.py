@@ -12,7 +12,7 @@ _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
            "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
-           "mortes_colossos.py"):
+           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -175,7 +175,6 @@ CRIATURAS["ini_vulto"]["anim"] = anim_no_ar(anim_vulto, [Mola(["fumaca_c", "fuma
 # peso, curvado, balanço dos braços, andar (quadros, no chão, meio passo, altura do pé). Os golpes são os
 # de anim_criaturas.py, no mesmo tempo (o jogo conta com ele), agora com os pés presos.
 GIGANTES = {
-    "col_eco": (anim_eco, 1.0, 0.12, 0.16, (62, 0.64, 0.17, 0.04)),
     "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.1, (46, 0.62, 0.17, 0.04)),
     "col_arauto": (anim_arauto, 0.6, 0.0, 0.14, (48, 0.62, 0.17, 0.04)),
     "col_mae_lodo": (anim_mae_lodo, 1.0, 0.12, 0.22, (46, 0.64, 0.12, 0.035)),
@@ -297,7 +296,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
 
 CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao_novo, 3, (44, 0.66, 0.085, 0.055), [], socos_tecelao())
-ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao", "col_silencio"]
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_carapacu", "col_tecelao", "col_silencio"]
 
 
 def soltar_esqueleto(m):
@@ -319,10 +318,12 @@ def endireitar(m, graus):
 def construir_antigo(nome, origem, destino, voxel=0.01):
     m = importar(os.path.join(origem, nome + ".glb"))
     ja_feito = "correr" in {a.name.split("_")[0] for a in bpy.data.actions}  # saiu daqui: já está direito
+    if nome == "col_eco":
+        anotar_ossos(m)
     soltar_esqueleto(m)
     if nome in ENDIREITAR and not ja_feito:
         endireitar(m, ENDIREITAR[nome])
-    if nome.startswith("col_") or nome.startswith("che_"):
+    if nome.startswith(("col_", "che_")) and nome != "col_eco":  # o Eco já sai inteiro da oficina
         fechar_furos(m)
     g = Grafo(m, voxel=voxel)
     arm = CRIATURAS[nome]["rig"](m, g)

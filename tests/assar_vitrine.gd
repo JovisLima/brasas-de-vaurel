@@ -1,6 +1,6 @@
 ## Fotografa o que se vende e o que se melhora para os quadros da vitrine dos NPCs (scripts/conversa.gd): cada arma, cada
-## peitoral e cada nível dos vigias, do Sino e da muralha, sozinhos, sem aro e com fundo transparente, do próprio modelo do
-## jogo. Grava assets/interface/vitrine/arma_<id>.png, armadura_<id>.png, vigia_<n>.png, sino_<n>.png, muro_<n>.png e montaria_<espécie>.png.
+## peitoral e cada nível dos vigias, do Sino, da muralha e da torre, sozinhos, sem aro e com fundo transparente, do próprio modelo do
+## jogo. Grava assets/interface/vitrine/arma_<id>.png, armadura_<id>.png, vigia_<n>.png, sino_<n>.png, muro_<n>.png, torre_<n>.png e montaria_<espécie>.png.
 ## Precisa de tela:
 ## xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/assar_vitrine.tscn -- <pasta> [gravar] [id...]
 ## Sem "gravar" só deixa as fotos em <pasta>, para conferir. Sem ids, faz todas (as obras: vigia_1, sino_2, muro_3...; as montarias: montaria_corcel...).
@@ -16,7 +16,7 @@ const DESTINO := "res://assets/interface/vitrine/%s.png"
 const LADO := 224
 ## Para onde fica virado cada um (graus): o vigia, de modo que a lança não passe na frente do rosto.
 const GIRO_VIGIA := 155.0
-const GIRO_OBRA := {"sino": -20.0, "muro": 150.0}
+const GIRO_OBRA := {"sino": -20.0, "muro": 150.0, "torre": 150.0}
 const GIRO_MONTARIA := 145.0
 const FOTO := 640
 ## Por arma, só o que foge do padrão: [giro na folha, giro em volta dela mesma, inclinação para a câmera, quanto engrossa].
@@ -49,7 +49,7 @@ func _ready() -> void:
 	for id in Game.ARMORS:
 		if id != "nenhuma" and (so.is_empty() or id in so):
 			await _foto("armadura_" + id, id, "armadura", pasta, gravar)
-	for obra in ["vigia", "sino", "muro"]:
+	for obra in ["vigia", "sino", "muro", "torre"]:
 		for n in [1, 2, 3]:
 			if so.is_empty() or "%s_%d" % [obra, n] in so:
 				await _foto("%s_%d" % [obra, n], str(n), obra, pasta, gravar)
