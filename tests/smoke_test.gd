@@ -3396,6 +3396,17 @@ func _run() -> void:
 	main.menu.close()
 	main._on_bell_destroyed()
 	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and main.ProgressaoScript.xp_de(p.oficio) > mem_sf, "fim do Sem Fim guarda o recorde e dá XP")
+	# acabada a temporada, a pausa traz a tela do fim (é nela que se joga de novo ou se vai ao lobby), e o Enter é dela
+	await wait(0.2)
+	Input.parse_input_event(ev_pular)
+	await wait(0.2)
+	check(tela_fim.aberta and tela_fim.botoes.get_children().any(func(b): return b.text == "Voltar ao lobby"), "com a temporada acabada, Esc traz a tela do fim")
+	Input.action_press("restart")
+	await wait(0.2)
+	Input.action_release("restart")
+	check(is_inside_tree() and main.is_inside_tree() and tela_fim.aberta and Game.partida.is_empty(), "Enter na tela do fim não começa outra partida por trás dela")
+	check(main._objetivo_da_vez()[0] == "Fim da temporada" and main.hud.objetivo_titulo.text == "Fim da temporada", "o painel diz que a temporada acabou")
+	tela_fim.fechar()
 
 	# menu de teste do desenvolvedor (F1)
 	main.state = "playing"

@@ -4031,14 +4031,14 @@ msgstr "comes from %s"
 msgid "Fim da temporada"
 msgstr "End of the season"
 
-msgid "O Sino-Brasa se apagou. Aperte %s para começar outra."
-msgstr "The Emberbell went out. Press %s to start another."
+msgid "O Sino-Brasa se apagou. Aperte %s para jogar de novo ou voltar ao lobby."
+msgstr "The Emberbell went out. Press %s to play again or go back to the lobby."
 
-msgid "Espere o anfitrião começar outra partida."
-msgstr "Wait for the host to start another match."
+msgid "Espere o anfitrião começar outra partida, ou aperte %s para voltar ao lobby."
+msgstr "Wait for the host to start another match, or press %s to go back to the lobby."
 
-msgid "O Silêncio foi calado. Aperte %s para jogar de novo."
-msgstr "The Silence has been silenced. Press %s to play again."
+msgid "O Silêncio foi calado. Aperte %s para jogar de novo ou voltar ao lobby."
+msgstr "The Silence has been silenced. Press %s to play again or go back to the lobby."
 
 msgid "Prepare a partida"
 msgstr "Prepare the match"

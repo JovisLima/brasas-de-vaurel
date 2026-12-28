@@ -2849,10 +2849,11 @@ func _process(delta: float) -> void:
 	if Rede.cliente():
 		_process_convidado(delta)
 		return
-	if Input.is_action_just_pressed("restart") and not menu.is_open and not menu.just_closed() and state != "playing":
-		_restart()
-		return
 	if state != "playing":
+		if Input.is_action_just_pressed("restart") and _sem_telas():
+			_restart()
+		else:
+			_hud_da_vez(delta)  # o painel ainda anda: a volta de quem caiu e o aviso do fim
 		return
 	_adormecer_guardas(delta)
 	if preparo:
@@ -4955,11 +4956,11 @@ func _efeitos_do_jogador() -> Array:
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
 func _objetivo_da_vez() -> Array:
 	if state in ["lost", "won"] and Rede.cliente():
-		return ["Fim da temporada" if state == "lost" else "Vitória!", "Espere o anfitrião começar outra partida."]
+		return ["Fim da temporada" if state == "lost" else "Vitória!", "Espere o anfitrião começar outra partida, ou aperte {pause} para voltar ao lobby."]
 	if state == "lost":
-		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
+		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
 	if state == "won":
-		return ["Vitória!", "O Silêncio foi calado. Aperte %s para jogar de novo." % Game.tecla("restart")]
+		return ["Vitória!", "O Silêncio foi calado. Aperte {pause} para jogar de novo ou voltar ao lobby."]
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
 	var arena: String = exploracao.terra_da_arena(player.global_position) if exploracao != null else ""
@@ -5111,13 +5112,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		casas.cancelar()
 		return
-	if event.is_action_pressed("bestiario") and not menu.is_open and not menu.just_closed() and hud.visible and casas.posicionando == "":
+	if event.is_action_pressed("bestiario") and _sem_telas() and hud.visible and casas.posicionando == "":
 		get_viewport().set_input_as_handled()
 		bestiario.abrir()
 		return
-	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing" and not preparo:
+	if event.is_action_pressed("pause") and _sem_telas() and not preparo and not camera_cena:
 		get_viewport().set_input_as_handled()
-		_open_pause()
+		if state == "playing":
+			_open_pause()
+		else:
+			diario.reabrir()
+
+
+## Nenhuma tela aberta, nem fechada agora mesmo pela tecla que ainda está sendo lida.
+func _sem_telas() -> bool:
+	return not menu.is_open and not menu.just_closed() and not inventario.aberto and not diario.tela.na_frente()
 
 
 ## Para onde voltam as telas da conta (loja, conquistas, opções...). Na partida, para o jogo; no lobby, para ele.
@@ -5788,6 +5797,7 @@ func abrir_bau_vila(who) -> void:
 
 
 func fechar_telas() -> void:
+	Game.capturando = ""  # a espera da tecla nova (Opções) fecha junto: senão o clique seguinte virava a tecla
 	inventario.fechar()
 	menu.close()
 

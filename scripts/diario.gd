@@ -21,6 +21,8 @@ var main
 var ultimo: Dictionary = {}
 ## Tela do fim da temporada.
 var tela
+## A tela deste fim já apareceu (daí em diante é a pausa que a traz de volta)?
+var mostrou := false
 
 
 func _ready() -> void:
@@ -75,6 +77,7 @@ func receber(pacote: Dictionary) -> void:
 	ultimo["meu_peer"] = Rede.meu_id()  # fora da sala o número muda: guarda qual linha é a deste jogador
 	Save.account["ultimo_diario"] = ultimo
 	Save.save_account()
+	mostrou = false
 	if Rede.cliente():
 		# o anfitrião conta a temporada na conta dele (main.gd); aqui, na do convidado, sem apagar a partida solo dele
 		var venceu := bool(pacote.get("venceu", false))
@@ -92,13 +95,23 @@ func receber(pacote: Dictionary) -> void:
 
 
 func _abrir_no_fim() -> void:
-	if main.state == "playing":
+	if main.state == "playing" or mostrou:
 		return
 	# espera a cena final, a votação ou outro menu terminar
 	if main.menu.is_open or (main.cenas != null and main.cenas.ativo):
 		get_tree().create_timer(1.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
 		return
+	mostrou = true
+	main.fechar_telas()  # no coop o inventário podia estar aberto, na frente desta tela
 	abrir()
+
+
+## Pausa com a temporada acabada: é nesta tela que se joga de novo ou se volta ao lobby.
+func reabrir() -> void:
+	if mostrou:
+		tela.reabrir()
+	elif not ultimo.is_empty():
+		_abrir_no_fim()
 
 
 func tem_ultimo() -> bool:

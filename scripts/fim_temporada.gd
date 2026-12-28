@@ -59,6 +59,7 @@ var grupo_caixa: VBoxContainer
 var grupo: GridContainer
 var botoes: HBoxContainer
 var dica: Label
+var _fechou := -10  # quadro em que fechou
 ## O miolo da tela rola quando não cabe; o título e os botões ficam sempre à vista (encaixe.gd).
 var rolagem: ScrollContainer
 var encaixe: Encaixe
@@ -148,6 +149,12 @@ func _focar() -> void:
 func fechar() -> void:
 	aberta = false
 	raiz.visible = false
+	_fechou = Engine.get_process_frames()
+
+
+## Aberta, ou fechada agora mesmo: a tecla que a fechou não vale também para o jogo atrás dela (o Enter recomeça a partida).
+func na_frente() -> bool:
+	return aberta or Engine.get_process_frames() - _fechou <= 2
 
 
 func pular() -> void:
@@ -194,10 +201,10 @@ func _ao_lobby() -> void:
 func _diario_completo() -> void:
 	raiz.visible = false
 	aberta = false
-	main.menu.open("Diário da Temporada", DiarioScript.texto(_pacote), [main._opt("Voltar", true, _reabrir)], false)
+	main.menu.open("Diário da Temporada", DiarioScript.texto(_pacote), [main._opt("Voltar", true, reabrir)], false)
 
 
-func _reabrir() -> void:
+func reabrir() -> void:
 	aberta = true
 	raiz.visible = true
 	_t = _fim_anim
@@ -283,6 +290,7 @@ func _preencher() -> void:
 		i += 1
 	_fim_anim = t0 + i * ENTRE_ITENS + 0.3
 
+	dica.text = Game.com_teclas("{qualquer} para pular")  # agora, e não ao montar: o jogador pode ter pegado o controle depois
 	# botões
 	_limpar(botoes)
 	if _voltar.is_valid():
@@ -590,7 +598,7 @@ func _montar() -> void:
 	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
 	botoes.add_theme_constant_override("separation", 16)
 	vb.add_child(botoes)
-	dica = _rotulo(Game.com_teclas("{qualquer} para pular"), 13, Tema.TEXTO_APAGADO)
+	dica = _rotulo("", 13, Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(dica)
 	encaixe = Encaixe.new(self, raiz, painel, rolagem)
