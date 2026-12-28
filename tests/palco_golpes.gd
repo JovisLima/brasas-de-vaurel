@@ -21,6 +21,7 @@ const HabArma = preload("res://scripts/hab_arma.gd")
 const Harpa = preload("res://scripts/camada_harpa.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const TiroCena = preload("res://scripts/tiro.gd")
+const Util = preload("res://scripts/util.gd")
 
 ## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
 ## "frente", "alvo", "longe" e "alvos" viram a direção, o primeiro inimigo, o último e a lista deles.
@@ -319,6 +320,8 @@ func _novo(arma: String) -> void:
 		Equipamento.capa(p.modelo, capa)
 	if p.corpo.harpa != null:
 		p.corpo.harpa.vestir(classe == "bardo")
+	# como no jogo (player._realcar_modelo): golpe que acende a silhueta em cima dele mesmo aparece aqui
+	Util.silhueta(p.modelo, Color(Game.OFICIOS["fundidor"]["cor"], 0.42), [punho, p.corpo.punho_esq])
 	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))
 	_enquadrar()
 

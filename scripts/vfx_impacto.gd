@@ -56,7 +56,8 @@ static func golpe(raiz: Node, alvo_pos: Vector3, de: Vector3, chao_pos: Vector3,
 			M.poeira(raiz, chao_pos, 0.7 * escala, pal, {"qtd": 7 if forte else 4, "alfa": 0.45, "sobe": 0.4})
 	if duro:
 		M.estilhacos(raiz, perto, 0.3 * escala, pal, M._com(CASCO, {"qtd": 7 if forte else 4, "tam": 0.09 * escala, "vel": 3.4, "dir": dir * -0.5, "vida": 0.9}))
-	if forte and t in ["maca", "martelo", "montante", "ancora"]:
+	# o montante e a âncora não: o golpe forte deles já marca o chão do seu jeito (scripts/armas/), e a rachadura solta sobrava ao lado
+	if forte and t in ["maca", "martelo"]:
 		var agora := Time.get_ticks_msec()
 		if agora - _ultima_marca >= MARCA_MS:
 			_ultima_marca = agora
