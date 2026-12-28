@@ -3344,11 +3344,7 @@ func _on_enemy_died(e) -> void:
 	var arma_id := arma_do_chefe(e.kind)
 	if arma_id != "":
 		Game.unlocks["arma:" + arma_id] = true
-		_soltar_arma(arma_id, e.global_position)
-		if oficinas["ivo"] >= 3:
-			drop = "\nDeixou cair uma arma lendária: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
-		else:
-			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+		drop = "\n" + entregar_do_chefe(arma_id, e.global_position)
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
 	aviso_para_todos("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], true, 7.0)
 	votacao.abrir.call_deferred()
@@ -3485,7 +3481,74 @@ func arma_do_chefe(kind: String) -> String:
 	return ""
 
 
-## A arma do colosso fica girando no chão, num facho de luz, até alguém pegar.
+## Até onde (m) do chefe que caiu alguém entra no sorteio da arma dele.
+const PERTO_DO_CHEFE := 45.0
+
+
+## Anfitrião ou solo: a arma do chefe vai na hora para um dos jogadores perto dele, por sorteio. Devolve a linha do
+## aviso que conta a todos quem ficou com ela. Antes da forja nível 3 ela é uma relíquia, que só o Ivo forja.
+func entregar_do_chefe(id: String, onde: Vector3) -> String:
+	var nome: String = Game.WEAPONS[id]["nome"]
+	var quem = _sortear_dono(id, onde)
+	if quem == null:
+		return "Deixou %s: está guardada com o Ivo." % nome
+	var dono := _nome_do_jogador(quem)
+	if int(oficinas["ivo"]) < 3:
+		_avisar_dono(quem, "A relíquia ficou com você: %s." % nome)
+		return "%s ficou com a relíquia: %s. O Ivo forja a lendária na forja nível 3." % [dono, nome]
+	if not quem.cabe_arma(id):
+		_avisar_dono(quem, "Você ganhou %s. Suas armas são tão boas quanto ela: o Ivo guarda para você." % nome)
+		return "%s ficou com a arma lendária: %s. Está guardada com o Ivo." % [dono, nome]
+	_avisar_dono(quem, "Você ganhou %s! {trocar_arma} troca de arma." % nome)
+	# no fim do quadro: o golpe que derrubou o chefe ainda está usando a arma da mão
+	_receber_do_chefe.call_deferred(quem, id)
+	return "%s ficou com a arma lendária: %s!" % [dono, nome]
+
+
+func _receber_do_chefe(quem, id: String) -> void:
+	if not is_instance_valid(quem) or not quem.is_inside_tree():
+		return
+	for antiga in [quem.weapon_id, quem.arma_b]:
+		if not antiga in ["", "maos"]:
+			Game.unlocks["arma:" + antiga] = true  # a que sair da mão ou do cinto o Ivo devolve de graça
+	quem.receber_arma(id)
+	Fx.play("forja")
+	Festa.lendaria(self, quem.global_position, Equipamento.COR_RARIDADE["lendario"])
+
+
+## Um jogador de pé perto do chefe; sem ninguém perto, qualquer um. Quem já tem a arma só entra se todos tiverem.
+func _sortear_dono(id: String, onde: Vector3):
+	var todos: Array = get_tree().get_nodes_in_group("players")
+	var lista: Array = todos
+	for filtro in [func(p): return not p.dead, func(p): return p.global_position.distance_to(onde) <= PERTO_DO_CHEFE,
+			func(p): return p.weapon_id != id and p.arma_b != id]:
+		var sobra: Array = lista.filter(filtro)
+		if not sobra.is_empty():
+			lista = sobra
+	return lista[rng.randi() % lista.size()] if not lista.is_empty() else null
+
+
+## "Você" sozinho; no coop, o nome que os outros veem.
+func _nome_do_jogador(p) -> String:
+	if Rede.solo():
+		return "Você"
+	return p.nome_lobby if p.nome_lobby != "" else lobby.NOME_PADRAO
+
+
+## Só para quem ganhou (sozinho o aviso de todos já basta).
+func _avisar_dono(p, texto: String) -> void:
+	if Rede.solo():
+		return
+	if p == player:
+		var d: Callable = hud.desvio
+		hud.desvio = Callable()
+		hud.toast(texto)
+		hud.desvio = d
+	elif Rede.host():
+		Rede.aviso.rpc_id(p.peer_id, texto, false, 0.0)
+
+
+## Uma arma girando no chão, num facho de luz, até alguém pegar.
 func _soltar_arma(id: String, onde: Vector3) -> Node3D:
 	# puxa para dentro da terra se o colosso caiu na beira ou num lago
 	var pl = plateau_at(onde)

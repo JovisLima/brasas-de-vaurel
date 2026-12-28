@@ -206,6 +206,13 @@ var hit_radius := 0.6
 var attack_interval := 1.1
 var windup_time := 0.25
 var aggro_range := 8.0
+## De quem é a carne ou o couro que ele larga (drops.gd): "+1 carne de lobo".
+const NOME_DO_BICHO := {"carneiro": "carneiro", "potro": "potro", "lhama": "lhama", "urso_cinza": "urso",
+	"lobo": "lobo", "lobo_gelo": "lobo", "lobo_brasa": "lobo", "lobo_musgo": "lobo",
+	"javali": "javali", "javali_gelo": "javali", "javali_brasa": "javali", "javali_musgo": "javali",
+	"cervo_gelo": "cervo", "cervo_brasa": "cervo", "cervo_musgo": "cervo",
+	"lagosta": "lagosta", "lagarto_gola": "lagarto", "ieti": "ieti", "tigre_gelo": "tigre", "jacare_lodo": "jacaré"}
+
 var ember_drop := 1
 ## Brasa antes do corte da brasa dos comuns (main.BRASA_COMUNS): o orbe de XP segue o valor cheio.
 var xp_brasa := -1
@@ -1607,7 +1614,7 @@ func _die() -> void:
 		# animais: o material também fica no chão até alguém pegar (sem orbe extra)
 		for k in drop:
 			if no_chao and not is_colossus:
-				main.drops.largar(k, int(drop[k]), global_position)
+				main.drops.largar(k, int(drop[k]), global_position, String(NOME_DO_BICHO.get(kind, "")))
 			else:
 				Game.add(k, int(drop[k]))
 		if not no_chao:
