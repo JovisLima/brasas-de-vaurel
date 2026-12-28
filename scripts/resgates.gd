@@ -293,10 +293,13 @@ func _aplicar_visual() -> void:
 			n.placa.text = "Socorro!  %s  (F)" % PESSOAS[id]["nome"]
 			n.placa.modulate = Color(1.0, 0.75, 0.55)
 		elif em_casa:
-			n.global_position = PESSOAS[id]["pos"]
-			n.rotation.y = PlantaVila.giro_de_quem_atende(PESSOAS[id]["pos"])
+			# só quem acabou de chegar vai para a banca: os outros podem estar em casa por causa da chuva, ou lutando
+			if not n.get_meta("na_vila", false):
+				n.global_position = PESSOAS[id]["pos"]
+				n.rotation.y = PlantaVila.giro_de_quem_atende(PESSOAS[id]["pos"])
 			n.placa.text = "%s, %s  (F)" % [PESSOAS[id]["nome"], PESSOAS[id]["papel"]]
 			n.placa.modulate = Color.WHITE
+		n.set_meta("na_vila", em_casa)
 
 
 func foto() -> Array:
