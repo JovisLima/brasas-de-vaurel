@@ -47,6 +47,7 @@ var _abertas := PackedInt32Array()  # células LIVRE de _chao: as únicas que um
 var _ocupa := PackedByteArray()  # com os obstáculos
 var _nova := PackedByteArray()
 var _fila: Array = []
+var _alturas := {}
 var _astar := AStarGrid2D.new()
 
 
@@ -102,7 +103,7 @@ func passar(quantas: int = POR_QUADRO) -> void:
 		return
 	for i in mini(quantas, _fila.size()):
 		var f: Array = _fila.pop_back()
-		_riscar(f[0], f[1])
+		_riscar(f[0], f[1], f[2], f[3])
 	if not _fila.is_empty():
 		return
 	for i in _abertas:
@@ -118,7 +119,7 @@ func passar(quantas: int = POR_QUADRO) -> void:
 	versao += 1
 
 
-## [contorno visto de cima, é rocha?] de cada forma que segura uma pessoa de pé aqui fora.
+## [contorno visto de cima, é rocha?, de que altura, até que altura] de cada forma que segura uma pessoa de pé aqui fora.
 func _formas() -> Array:
 	var r: Array = []
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -188,18 +189,16 @@ func _contorno(pontos: PackedVector3Array, pedra: bool) -> Array:
 		alto = maxf(alto, p.y)
 	if meio.length() < main.MURO_RAIO - 3.0 or meio.length() > ATE + 3.0:
 		return []
-	var chao: float = main.relevo.altura_malha(Vector3(meio.x, 0, meio.y))
-	if alto < chao + BAIXO or baixo > chao + ALTO:
-		return []
 	var c := Geometry2D.convex_hull(plano)
 	if c.size() < 4:
 		return []
 	c.remove_at(c.size() - 1)  # o último repete o primeiro
-	return [[c, pedra]]
+	return [[c, pedra, baixo, alto]]
 
 
-## Marca as células em que uma pessoa encostaria neste contorno.
-func _riscar(c: PackedVector2Array, pedra: bool) -> void:
+## Marca as células em que uma pessoa encostaria neste contorno. A altura se compara com o chão de cada célula: o penedo
+## que sustenta a estrada por baixo não barra quem anda em cima dela.
+func _riscar(c: PackedVector2Array, pedra: bool, baixo: float, alto: float) -> void:
 	var caixa := Rect2(c[0], Vector2.ZERO)
 	for p in c:
 		caixa = caixa.expand(p)
@@ -212,7 +211,18 @@ func _riscar(c: PackedVector2Array, pedra: bool) -> void:
 			if _nova[i] == FECHADO or (pedra and _nova[i] == ROCHA):
 				continue
 			if _dist(c, _meio(x, z)) < FOLGA:
+				var chao := _altura(i)
+				if alto < chao + BAIXO or baixo > chao + ALTO:
+					continue
 				_nova[i] = ROCHA if pedra else FECHADO
+
+
+## A altura do chão no meio da célula `i`, lida do relevo uma vez só.
+func _altura(i: int) -> float:
+	if not _alturas.has(i):
+		var p := _meio(i % _n, i / _n)
+		_alturas[i] = main.relevo.altura_malha(Vector3(p.x, 0, p.y))
+	return _alturas[i]
 
 
 static func _dist(c: PackedVector2Array, p: Vector2) -> float:
