@@ -1,6 +1,6 @@
 ## Âncora da Maré Funda (água, lendária): âncora de bronze usada como martelo, com corrente. O que é só dela é o PESO: a
-## âncora sai atrasada, passa do ponto e leva quem segura junto; a água dela é funda (azul-esverdeada escura, espuma só na
-## crista) e se levanta em paredes que rodam, colunas que desabam e ondas que correm para DENTRO.
+## âncora sai atrasada, passa do ponto e leva quem segura junto. A água dela é funda e pesada (massa azul-esverdeada escura,
+## translúcida, com renda de espuma só na crista e na beira), deixa o chão molhado e corre sempre para DENTRO: a arma puxa.
 ## O que cada função recebe está em fichas.gd.
 extends RefCounted
 
@@ -11,12 +11,20 @@ const C = preload("res://scripts/vfx_camadas.gd")
 const E = preload("res://scripts/vfx_elementos.gd")
 
 const CIMA := Vector3.UP
+## Espuma: verde-água clara, para não virar algodão no sol.
+const ESPUMA := Color(0.62, 0.81, 0.79)
 ## Água do fundo: mais verde e mais escura que a das outras armas de água.
-const FUNDA := {"nucleo": Color(0.78, 0.97, 0.94), "energia": Color(0.04, 0.44, 0.47), "borda": Color(0.006, 0.11, 0.14), "fumaca": Color(0.5, 0.68, 0.7),
+const FUNDA := {"nucleo": ESPUMA, "energia": Color(0.03, 0.36, 0.385), "borda": Color(0.004, 0.08, 0.105), "fumaca": Color(0.5, 0.68, 0.7),
 	"acento": Color(0.32, 0.86, 0.78), "queimado": Color(0.01, 0.06, 0.09), "materia": "agua",
-	"materia_a": Color(0.01, 0.08, 0.11), "materia_b": Color(0.05, 0.34, 0.4), "materia_c": Color(0.62, 0.86, 0.86)}
-const VISUAL := {"pal": FUNDA, "materia": "agua", "corte": {"pontas": "onda", "dentes": 1.7, "grosso": 1.15, "fundo": 0.6, "corpo": 1.1, "brilho": 0.6,
-	"cai": 0.75, "some": 0.42, "riscos": Vector2(0.8, 0.12), "lambe": 0.45}}
+	"materia_a": Color(0.08, 0.34, 0.37), "materia_b": Color(0.3, 0.6, 0.6), "materia_c": Color(0.8, 0.94, 0.92)}
+const VISUAL := {"pal": FUNDA, "materia": "agua", "chao": {"brilho": 0.0, "tinge": 0.0, "escurece": 0.0, "dura": 0.05},
+	"corte": {"pontas": "onda", "dentes": 1.4, "grosso": 0.95, "fundo": 0.55, "corpo": 0.85, "brilho": 0.22, "cai": 0.6, "some": 0.3,
+	"riscos": Vector2(0.55, 0.08), "lambe": 0.4}}
+## O corte fica no caminho da âncora; quem mostra o alcance é a água.
+const CORTES := {
+	"ancora_dir": {"segura": 0.04, "raio": 0.0, "dentro": 0.56, "some": 0.26},
+	"ancora_giro": {"segura": 0.04, "raio": 0.0, "dentro": 0.56, "some": 0.26},
+	"ancora_queda": {"segura": 0.03, "raio": 0.0, "dentro": 0.68, "abre": 0.14, "some": 0.22, "cresce": 0.1, "cai": 0.2}}
 ## A âncora crava de cima para baixo: não corta o ar.
 const SEM_CORTE := ["ancora_cravo", "ancora_cravo_forte"]
 
@@ -27,85 +35,94 @@ static func movimentos(mov: Callable, g: Dictionary) -> void:
 	# guarda: a âncora apoiada no ombro direito, as unhas para trás, as duas mãos na haste
 	var ge := _com(g["gm"], {"m": [-40.0, -26.0, 0.4], "a": [-156.0, 56.0], "cabo": -0.2, "tg": -20.0})
 	# arremesso de quadril: o corpo gira primeiro, a âncora vem baixa e atrasada, passa do ponto e puxa para a ponta dos pés
-	mov.call("ancora_dir", {"acerto": 0.27, "prox": 0.55, "volta": 0.7, "dur": 1.05, "rastro": [0.19, 0.36]}, [
-		[0.0, ge],
+	# (a volta é por cima do ombro direito, sem passar pelo rosto: em 0,55 a mesma direção é escrita de outro jeito)
+	mov.call("ancora_dir", {"acerto": 0.27, "prox": 0.55, "volta": 0.74, "dur": 1.15, "rastro": [0.17, 0.305]}, [
+		[0.0, _com(ge, {"a": [-95.0, -5.0], "r": 0.0})],
 		[0.14, {"q": [-0.09, -0.2, -0.08], "qg": -40.0, "tg": -72.0, "ti": 14.0, "tl": -11.0, "cg": 14.0, "m": [-122.0, -32.0, 0.48], "a": [-178.0, -6.0], "pe": [0.06, 0.14, 0.05, 0.0], "pd": [-0.1, -0.2, 0.0, -50.0]}],
 		[0.21, {"q": [-0.01, -0.22, 0.02], "qg": 4.0, "tg": -28.0, "ti": 22.0, "tl": -4.0, "m": [-80.0, -44.0, 0.55], "a": [-134.0, -8.0]}],
-		[0.27, {"q": [0.05, -0.22, 0.1], "qg": 30.0, "tg": 22.0, "ti": 22.0, "tl": 5.0, "cg": 0.0, "m": [-6.0, -40.0, 0.62], "a": [-18.0, -11.0], "pe": [0.09, 0.28, 0.0, 12.0], "pd": [-0.1, -0.22, 0.06, -16.0]}],
-		[0.34, {"q": [0.09, -0.03, 0.12], "qg": 46.0, "tg": 58.0, "ti": 0.0, "tl": 10.0, "m": [38.0, -4.0, 0.6], "a": [58.0, 18.0], "pd": [-0.08, -0.14, 0.14, 8.0]}],
+		[0.27, {"q": [0.05, -0.22, 0.1], "qg": 30.0, "tg": 22.0, "ti": 22.0, "tl": 5.0, "cg": 0.0, "m": [4.0, -33.0, 0.61], "a": [-23.0, -14.0], "pe": [0.09, 0.28, 0.0, 12.0], "pd": [-0.1, -0.22, 0.06, -16.0]}],
+		[0.34, {"q": [0.09, -0.03, 0.12], "qg": 46.0, "tg": 58.0, "ti": 0.0, "tl": 10.0, "m": [58.0, -9.0, 0.66], "a": [35.0, 26.0], "pd": [-0.08, -0.14, 0.14, 8.0]}],
 		[0.44, {"q": [0.14, 0.08, 0.12], "qg": 54.0, "tg": 82.0, "ti": -14.0, "tl": 20.0, "cg": 4.0, "m": [64.0, 30.0, 0.58], "a": [108.0, 52.0], "pe": [0.09, 0.27, 0.12, 22.0], "pd": [-0.04, -0.06, 0.19, 16.0]}],
-		[0.55, {"q": [0.1, 0.0, 0.08], "tg": 84.0, "ti": -8.0, "m": [68.0, 26.0, 0.54], "a": [126.0, 54.0], "pe": [0.09, 0.26, 0.04, 22.0]}],
-		[0.78, {"q": [0.04, -0.03, 0.03], "qg": 16.0, "tg": 18.0, "ti": 0.0, "m": [6.0, -6.0, 0.7], "a": [4.0, 72.0]}],
-		[1.05, ge]])
+		[0.55, {"q": [0.1, 0.0, 0.08], "tg": 84.0, "ti": -8.0, "m": [68.0, 26.0, 0.54], "a": [126.0, 54.0], "r": 0.0, "pe": [0.09, 0.26, 0.04, 22.0]}],
+		[0.5501, {"a": [-54.0, 126.0]}],
+		[0.72, {"q": [0.06, -0.02, 0.05], "qg": 30.0, "tg": 40.0, "ti": -2.0, "m": [26.0, 34.0, 0.6], "a": [-45.0, 93.0], "r": 71.0}],
+		[0.9, {"q": [0.0, -0.05, 0.02], "qg": 2.0, "tg": -6.0, "ti": 3.0, "m": [-60.0, -8.0, 0.48], "a": [17.0, 100.0], "r": 135.0}],
+		[1.15, ge]])
 	# o embalo não para: ela cai do alto da esquerda, o corpo foge dela numa volta inteira e ela vem rasando atrás
-	mov.call("ancora_giro", {"acerto": 0.31, "prox": 0.6, "volta": 0.75, "dur": 1.1, "rastro": [0.13, 0.47]}, [
-		[0.0, _com(ge, {"q": [0.1, 0.0, 0.08], "qg": 50.0, "tg": 82.0, "ti": -8.0, "tl": 12.0, "m": [66.0, 26.0, 0.54], "a": [126.0, 54.0], "pe": [0.09, 0.22, 0.02, 22.0], "pd": [-0.05, -0.1, 0.1, 10.0], "giro": 0.0})],
+	mov.call("ancora_giro", {"acerto": 0.34, "prox": 0.6, "volta": 0.8, "dur": 1.2, "rastro": [0.14, 0.36]}, [
+		[0.0, _com(ge, {"q": [0.1, 0.0, 0.08], "qg": 50.0, "tg": 82.0, "ti": -8.0, "tl": 12.0, "m": [66.0, 26.0, 0.54], "a": [126.0, 54.0], "r": 0.0, "pe": [0.09, 0.22, 0.02, 22.0], "pd": [-0.05, -0.1, 0.1, 10.0], "giro": 0.0})],
 		[0.1, {"q": [0.05, -0.16, -0.02], "qg": 40.0, "tg": 66.0, "ti": 10.0, "tl": 0.0, "m": [62.0, -14.0, 0.52], "a": [112.0, 8.0], "giro": 56.0, "pe": [0.06, 0.1, 0.0, 30.0], "pd": [-0.06, 0.04, 0.12, 0.0]}],
-		[0.2, {"q": [0.0, -0.24, -0.07], "qg": 6.0, "tg": 16.0, "ti": 4.0, "tl": 0.0, "m": [8.0, -34.0, 0.6], "a": [46.0, -14.0], "giro": 160.0, "pe": [0.1, -0.02, 0.07, 10.0], "pd": [-0.1, 0.06, 0.0, -14.0]}],
-		[0.31, {"q": [-0.02, -0.26, -0.1], "qg": -8.0, "tg": -6.0, "ti": -4.0, "cg": 6.0, "m": [-24.0, -30.0, 0.7], "a": [20.0, -17.0], "giro": 274.0, "pe": [0.12, 0.12, 0.0, 6.0], "pd": [-0.12, -0.14, 0.08, -26.0]}],
-		[0.41, {"q": [0.03, -0.22, -0.02], "qg": 8.0, "tg": 24.0, "ti": 8.0, "m": [6.0, -28.0, 0.68], "a": [38.0, -12.0], "giro": 348.0, "pe": [0.12, 0.2, 0.0, 10.0], "pd": [-0.12, -0.2, 0.0, -30.0]}],
-		[0.49, {"q": [0.08, -0.18, 0.05], "qg": 24.0, "tg": 52.0, "ti": 12.0, "tl": 8.0, "cg": -6.0, "m": [44.0, -22.0, 0.6], "a": [62.0, 0.0], "giro": 360.0, "pd": [-0.1, -0.22, 0.1, -10.0]}],
-		[0.6, {"tg": 58.0, "m": [50.0, -14.0, 0.56], "a": [76.0, 10.0]}],
-		[0.83, {"q": [0.03, -0.08, 0.02], "qg": 10.0, "tg": 18.0, "ti": 2.0, "m": [8.0, -2.0, 0.66], "a": [10.0, 84.0]}],
-		[1.1, _com(ge, {"giro": 360.0})]])
+		[0.19, {"q": [0.0, -0.24, -0.07], "qg": 6.0, "tg": 16.0, "ti": 4.0, "tl": 0.0, "m": [8.0, -34.0, 0.6], "a": [46.0, -14.0], "giro": 160.0, "pe": [0.1, -0.02, 0.07, 10.0], "pd": [-0.1, 0.06, 0.0, -14.0]}],
+		[0.28, {"q": [-0.02, -0.26, -0.1], "qg": -8.0, "tg": -6.0, "ti": -4.0, "cg": 6.0, "m": [-24.0, -30.0, 0.7], "a": [20.0, -17.0], "giro": 274.0, "pe": [0.12, 0.12, 0.0, 6.0], "pd": [-0.12, -0.14, 0.08, -26.0]}],
+		[0.365, {"q": [0.03, -0.22, -0.02], "qg": 8.0, "tg": 24.0, "ti": 8.0, "m": [6.0, -28.0, 0.68], "a": [38.0, -12.0], "giro": 348.0, "pe": [0.12, 0.2, 0.0, 10.0], "pd": [-0.12, -0.2, 0.0, -30.0]}],
+		[0.45, {"q": [0.08, -0.18, 0.05], "qg": 24.0, "tg": 52.0, "ti": 12.0, "tl": 8.0, "cg": -6.0, "m": [42.0, -21.0, 0.62], "a": [72.0, 0.0], "giro": 360.0, "pd": [-0.1, -0.22, 0.1, -10.0]}],
+		[0.6, {"tg": 58.0, "m": [48.0, -14.0, 0.59], "a": [84.0, 10.0], "r": 0.0}],
+		[0.6001, {"a": [-96.0, 170.0]}],
+		[0.79, {"q": [0.05, -0.08, 0.03], "qg": 22.0, "tg": 36.0, "ti": 3.0, "tl": 2.0, "m": [36.0, 27.0, 0.66], "a": [-52.0, 128.0], "r": -79.0}],
+		[0.97, {"q": [0.01, -0.06, 0.01], "qg": 2.0, "tg": -6.0, "ti": 3.0, "tl": 0.0, "cg": 0.0, "m": [-36.0, 8.0, 0.51], "a": [18.0, 108.0], "r": -124.0}],
+		[1.2, _com(ge, {"giro": 360.0})]])
 	# o embalo sobe por trás e por cima; ela cai de unhas na frente e o corpo vai atrás, com o pé de trás no ar
 	mov.call("ancora_queda", {"acerto": 0.4, "prox": 0.7, "volta": 0.84, "dur": 1.25, "crava": 0.1, "rastro": [0.366, 0.42]}, [
-		[0.0, _com(ge, {"q": [0.08, -0.16, 0.05], "qg": 24.0, "tg": 56.0, "ti": 12.0, "tl": 8.0, "m": [50.0, -14.0, 0.56], "a": [-104.0, 170.0], "pe": [0.12, 0.2, 0.0, 10.0], "pd": [-0.1, -0.2, 0.06, -10.0]})],
+		[0.0, _com(ge, {"q": [0.08, -0.16, 0.05], "qg": 24.0, "tg": 56.0, "ti": 12.0, "tl": 8.0, "m": [48.0, -14.0, 0.59], "a": [-96.0, 170.0], "r": -192.0, "pe": [0.12, 0.2, 0.0, 10.0], "pd": [-0.1, -0.2, 0.06, -10.0]})],
 		[0.13, {"q": [0.07, -0.08, 0.0], "qg": 26.0, "tg": 44.0, "ti": -4.0, "tl": 12.0, "m": [62.0, 26.0, 0.52], "a": [-64.0, 124.0], "pe": [0.12, 0.16, 0.0, 14.0], "pd": [-0.1, -0.16, 0.04, -20.0], "salto": 0.0}],
 		[0.26, {"q": [0.0, 0.07, -0.09], "qi": -6.0, "qg": -4.0, "tg": -2.0, "ti": -30.0, "tl": 0.0, "ci": -10.0, "m": [-6.0, 82.0, 0.55], "a": [-8.0, 196.0], "salto": 0.05, "pe": [0.1, 0.2, 0.2, 6.0], "pd": [-0.1, -0.2, 0.08, -26.0]}],
-		[0.34, {"q": [0.0, 0.02, 0.05], "ti": -6.0, "m": [-5.0, 68.0, 0.6], "a": [-3.0, 152.0], "salto": 0.06}],
-		[0.4, {"q": [0.0, -0.32, 0.2], "qi": 24.0, "qg": 3.0, "tg": 5.0, "ti": 54.0, "ci": 12.0, "m": [-3.0, -26.0, 0.66], "a": [0.0, -17.0], "salto": 0.0, "pe": [0.12, 0.4, 0.0, 8.0], "pd": [-0.11, -0.4, 0.26, -8.0]}],
-		[0.46, {"q": [0.0, -0.38, 0.24], "ti": 62.0, "m": [-2.0, -45.0, 0.64], "a": [0.0, -25.0], "pd": [-0.11, -0.36, 0.3, -6.0]}],
+		[0.34, {"q": [0.0, 0.02, 0.05], "ti": -6.0, "m": [-5.0, 68.0, 0.6], "a": [-3.0, 152.0], "r": 0.0, "salto": 0.06}],
+		[0.4, {"q": [0.0, -0.32, 0.2], "qi": 24.0, "qg": 3.0, "tg": 5.0, "ti": 54.0, "ci": 12.0, "m": [-11.0, -26.0, 0.66], "a": [6.0, -17.0], "salto": 0.0, "pe": [0.12, 0.4, 0.0, 8.0], "pd": [-0.11, -0.4, 0.26, -8.0]}],
+		[0.46, {"q": [0.0, -0.38, 0.24], "ti": 62.0, "m": [-18.0, -45.0, 0.64], "a": [10.0, -25.0], "pd": [-0.11, -0.36, 0.3, -6.0]}],
 		[0.58, {"q": [0.0, -0.4, 0.2], "ti": 58.0, "ci": 0.0, "pd": [-0.13, -0.3, 0.06, -14.0]}],
-		[0.68, {"q": [0.0, -0.38, 0.17], "ti": 55.0, "m": [-2.0, -46.0, 0.62], "a": [0.0, -24.0]}],
-		[0.9, {"q": [0.0, -0.22, 0.08], "ti": 26.0, "m": [-10.0, -22.0, 0.62], "a": [-24.0, 46.0]}],
+		[0.68, {"q": [0.0, -0.38, 0.17], "ti": 55.0, "m": [-18.0, -46.0, 0.62], "a": [10.0, -24.0]}],
+		[0.9, {"q": [0.0, -0.22, 0.08], "ti": 26.0, "m": [-16.0, -22.0, 0.62], "a": [-24.0, 46.0]}],
 		[1.25, ge]])
 	for forte in [false, true]:
-		# pesado: a âncora sobe inteira, de braços esticados e o corpo arqueado para trás; solta e ela crava de pé no chão
-		mov.call("ancora_cravo" + ("_forte" if forte else ""), {"acerto": 0.52, "segura": 0.34, "prox": 1.02, "volta": 1.18, "dur": 1.6, "anda": 0.0, "crava": 0.28}, [
+		# pesado: a âncora sobe inteira, de braços esticados e o corpo arqueado para trás; solta e ela crava no chão. Fica presa ali
+		# (a haste tomba para o ombro direito: o rosto fica livre e as duas mãos alcançam o cabo) até o corpo recuar e arrancá-la
+		mov.call("ancora_cravo" + ("_forte" if forte else ""), {"acerto": 0.52, "segura": 0.34, "prox": 1.02, "volta": 1.24, "dur": 1.72, "anda": 0.0, "crava": 0.28}, [
 			[0.0, _com(ge, {"a": [24.0, 124.0]})],
-			[0.13, {"q": [0.0, -0.3, -0.02], "qi": 6.0, "qg": -8.0, "tg": -14.0, "ti": 24.0, "ci": 4.0, "m": [-26.0, -30.0, 0.42], "a": [10.0, 146.0], "salto": 0.0, "pe": [0.1, 0.14, 0.0, 10.0], "pd": [-0.12, -0.16, 0.0, -30.0]}],
+			[0.13, {"q": [0.0, -0.3, -0.02], "qi": 6.0, "qg": -8.0, "tg": -14.0, "ti": 24.0, "ci": 4.0, "m": [-34.0, -24.0, 0.56], "a": [32.0, 151.0], "salto": 0.0, "pe": [0.1, 0.14, 0.0, 10.0], "pd": [-0.12, -0.16, 0.0, -30.0]}],
 			[0.34, {"q": [0.0, 0.08, -0.13], "qi": -10.0, "qg": -2.0, "tg": -3.0, "ti": -34.0, "ci": -16.0, "m": [-6.0, 84.0, 0.68], "a": [-2.0, 136.0], "pe": [0.12, 0.2, 0.07, 10.0], "pd": [-0.14, -0.2, 0.1, -26.0]}],
 			[0.43, {"q": [0.0, 0.06, -0.02], "qi": -4.0, "ti": -14.0, "ci": 4.0, "m": [-5.0, 72.0, 0.68], "a": [-1.0, 122.0], "salto": 0.42 if forte else 0.06, "pe": [0.12, 0.2, 0.18, 8.0], "pd": [-0.14, -0.2, 0.22, -16.0]}],
-			[0.52, {"q": [0.0, -0.4, 0.14], "qi": 16.0, "qg": 2.0, "tg": 2.0, "ti": 40.0, "ci": 20.0, "m": [-3.0, -12.0, 0.74], "a": [0.0, -70.0], "salto": 0.0, "pe": [0.2, 0.3, 0.0, 20.0], "pd": [-0.22, -0.22, 0.06, -28.0]}],
-			[0.58, {"q": [0.0, -0.48, 0.15], "ti": 48.0, "ci": 10.0, "m": [-3.0, -19.0, 0.74], "a": [0.0, -74.0], "pd": [-0.22, -0.22, 0.0, -28.0]}],
-			[0.76, {"q": [0.0, -0.42, 0.13], "ti": 40.0, "ci": -6.0, "m": [-3.0, -20.0, 0.73]}],
-			[0.98, {"q": [0.0, -0.4, 0.12], "ti": 38.0, "ci": -10.0}],
-			[1.27, {"q": [0.0, -0.14, 0.04], "qi": 4.0, "ti": 8.0, "ci": 0.0, "m": [-12.0, -6.0, 0.66], "a": [-20.0, 78.0]}],
-			[1.6, ge]])
-	# Arrastão: uma volta da âncora por cima da cabeça, na corrente, e o arremesso; ela vai e volta sozinha (ver Arremesso),
-	# e quem segura a corrente espera esticado e puxa com o corpo inteiro para trás
+			[0.52, {"q": [0.0, -0.38, 0.15], "qi": 16.0, "qg": 2.0, "tg": 18.0, "ti": 44.0, "ci": 20.0, "m": [-20.4, -28.4, 0.7], "a": [19.4, -58.4], "cabo": -0.16, "salto": 0.0, "pe": [0.2, 0.3, 0.0, 20.0], "pd": [-0.22, -0.22, 0.06, -28.0]}],
+			[0.58, {"q": [0.0, -0.46, 0.15], "qg": 4.0, "tg": 1.0, "ti": 50.0, "ci": 10.0, "m": [-21.5, -20.4, 0.84], "a": [20.6, -58.5], "cabo": -0.13, "pd": [-0.22, -0.22, 0.0, -28.0]}],
+			[0.76, {"q": [0.0, -0.4, 0.12], "qi": 14.0, "qg": 2.0, "tg": 5.0, "ti": 45.0, "ci": -6.0, "m": [-24.7, -31.2, 0.81], "a": [14.4, -53.8], "cabo": -0.13}],
+			[0.94, {"q": [-0.02, -0.36, 0.04], "qi": 10.0, "qg": -4.0, "tg": -4.0, "ti": 42.0, "ci": -10.0, "m": [-18.8, -31.0, 0.72], "a": [16.2, -53.5], "r": 0.0, "cabo": -0.18}],
+			[1.09, {"q": [-0.04, -0.24, -0.03], "qi": 0.0, "qg": -8.0, "tg": -14.0, "ti": 18.0, "ci": -4.0, "m": [-38.0, -16.0, 0.64], "a": [2.0, 9.0], "r": 6.0, "cabo": -0.2}],
+			[1.24, {"q": [-0.01, -0.12, 0.0], "qi": 2.0, "qg": -6.0, "ti": 4.0, "ci": 0.0, "m": [-15.0, -13.0, 0.58], "a": [-37.0, 68.0], "r": -10.0}],
+			[1.72, ge]])
+	# Arrastão: a âncora vai para trás da cabeça por cima do ombro esquerdo, dá a volta por trás e pela direita e sai no arremesso;
+	# ela vai e volta sozinha (ver Arremesso), e quem segura espera esticado e puxa a corrente com as duas mãos e o corpo inteiro
 	mov.call("arrastao", {"acerto": 0.56, "prox": 1.44, "volta": 1.7, "dur": 2.05, "anda": 0.0}, [
 		[0.0, ge],
-		[0.14, {"q": [-0.05, -0.1, -0.03], "qg": -14.0, "tg": -30.0, "ti": 4.0, "tl": -8.0, "ci": -6.0, "m": [-52.0, 40.0, 0.6], "a": [-90.0, 30.0], "pe": [0.08, 0.14, 0.0, 6.0], "pd": [-0.1, -0.18, 0.0, -36.0]}],
-		[0.26, {"q": [0.05, -0.08, 0.02], "qg": 8.0, "tg": 10.0, "ti": -8.0, "tl": 9.0, "m": [-22.0, 72.0, 0.56], "a": [40.0, 16.0]}],
-		[0.38, {"q": [0.02, -0.12, -0.1], "qg": -18.0, "tg": -34.0, "ti": -16.0, "tl": -4.0, "m": [-40.0, 64.0, 0.56], "a": [176.0, 14.0], "pe": [0.08, 0.2, 0.1, 4.0]}],
-		[0.48, {"q": [-0.02, -0.16, 0.0], "qg": -8.0, "tg": -26.0, "ti": 0.0, "m": [-46.0, 34.0, 0.62], "a": [282.0, 12.0], "pe": [0.08, 0.34, 0.06, 2.0]}],
-		[0.56, {"q": [0.04, -0.26, 0.18], "qi": 8.0, "qg": 22.0, "tg": 34.0, "ti": 26.0, "tl": 4.0, "ci": 0.0, "m": [-4.0, 2.0, 0.7], "a": [360.0, 2.0], "pe": [0.1, 0.46, 0.0, 4.0], "pd": [-0.1, -0.34, 0.12, -14.0]}],
-		[0.66, {"q": [0.04, -0.3, 0.2], "tg": 40.0, "ti": 30.0, "m": [-2.0, -4.0, 0.68]}],
-		[0.94, {"q": [0.03, -0.26, 0.14], "tg": 20.0, "ti": 20.0, "tl": 0.0, "m": [-6.0, -8.0, 0.6], "a": [360.0, -4.0]}],
-		[1.08, {"q": [0.0, -0.34, -0.18], "qi": -10.0, "qg": -16.0, "tg": -30.0, "ti": -22.0, "tl": -6.0, "ci": 6.0, "m": [-34.0, -18.0, 0.36], "a": [360.0, -6.0], "pe": [0.12, 0.42, 0.0, 6.0], "pd": [-0.14, -0.36, 0.0, -44.0]}],
-		[1.34, {"q": [-0.03, -0.38, -0.24], "qi": -12.0, "tg": -44.0, "ti": -28.0, "m": [-52.0, -22.0, 0.34], "a": [360.0, -4.0]}],
-		[1.43, {"q": [-0.05, -0.28, -0.2], "qi": -4.0, "tg": -56.0, "ti": -14.0, "m": [-52.0, 2.0, 0.62], "a": [346.0, 4.0]}],
-		[1.5, {"q": [-0.05, -0.2, -0.14], "tg": -58.0, "ti": -4.0, "m": [-50.0, 0.0, 0.62], "a": [330.0, 26.0]}],
-		[1.76, {"q": [-0.03, -0.08, -0.05], "tg": -30.0, "ti": -2.0, "m": [-34.0, 0.0, 0.64], "a": [300.0, 80.0]}],
-		[2.05, _com(ge, {"a": [204.0, 56.0]})]])
-	# Maré Funda: crava a âncora e segura firme de cabeça baixa enquanto o mar roda; no fim arranca e a onda quebra
+		[0.13, {"q": [0.03, -0.12, -0.02], "qg": -4.0, "tg": 0.0, "ti": 6.0, "tl": 6.0, "ci": -2.0, "m": [1.93, 43.5, 0.59], "a": [-189.9, 43.4], "r": 9.2, "pe": [0.08, 0.14, 0.0, 6.0], "pd": [-0.1, -0.18, 0.0, -36.0]}],
+		[0.25, {"q": [0.06, -0.05, 0.0], "qg": 10.0, "tg": 18.0, "ti": -8.0, "tl": 11.0, "ci": -4.0, "m": [-3.5, 70.3, 0.59], "a": [-237.6, 14.1], "r": -2.22}],
+		[0.36, {"q": [0.01, -0.13, -0.1], "qg": -16.0, "tg": -32.0, "ti": -14.0, "tl": -4.0, "m": [-51.7, 66.4, 0.56], "a": [-158.0, 14.7], "r": 3.6, "pe": [0.08, 0.2, 0.1, 4.0]}],
+		[0.47, {"q": [-0.02, -0.18, 0.0], "qg": -8.0, "tg": -28.0, "ti": 0.0, "tl": 0.0, "m": [-37.9, 34.2, 0.59], "a": [-80.6, 2.3], "r": 7.5, "pe": [0.08, 0.34, 0.06, 2.0]}],
+		[0.56, {"q": [0.04, -0.26, 0.18], "qi": 8.0, "qg": 22.0, "tg": 34.0, "ti": 26.0, "tl": 4.0, "ci": 0.0, "m": [5.8, 8.0, 0.74], "a": [-15.8, 8.2], "r": -23.6, "pe": [0.1, 0.46, 0.0, 4.0], "pd": [-0.1, -0.34, 0.12, -14.0]}],
+		[0.66, {"q": [0.04, -0.3, 0.2], "tg": 40.0, "ti": 30.0, "m": [-5.5, -7.7, 0.53], "a": [4.8, -3.2], "r": -12.0, "cabo": 0.19}],
+		[0.94, {"q": [0.03, -0.26, 0.14], "tg": 20.0, "ti": 20.0, "tl": 0.0, "m": [-13.6, -24.5, 0.45], "a": [4.4, -2.6], "r": 2.8, "cabo": 0.24}],
+		[1.08, {"q": [0.0, -0.34, -0.18], "qi": -10.0, "qg": -16.0, "tg": -30.0, "ti": -22.0, "tl": -6.0, "ci": 6.0, "m": [-48.2, -9.1, 0.45], "a": [4.7, -1.9], "r": -4.4, "cabo": 0.21, "pe": [0.12, 0.42, 0.0, 6.0], "pd": [-0.14, -0.36, 0.0, -44.0]}],
+		[1.34, {"q": [-0.03, -0.38, -0.24], "qi": -12.0, "tg": -44.0, "ti": -28.0, "m": [-49.4, -25.9, 0.34], "a": [4.0, -7.1], "r": 0.5, "cabo": 0.19}],
+		[1.43, {"q": [-0.05, -0.28, -0.2], "qi": -4.0, "tg": -46.0, "ti": -14.0, "m": [-54.5, -19.7, 0.56], "a": [-22.4, 9.2], "r": -7.8, "cabo": -0.18}],
+		[1.52, {"q": [-0.04, -0.2, -0.12], "qi": 0.0, "tg": -46.0, "ti": -4.0, "m": [-50.1, -1.4, 0.64], "a": [-31.5, 31.1], "r": 13.2, "cabo": -0.18}],
+		[1.78, {"q": [-0.02, -0.08, -0.04], "tg": -28.0, "ti": 0.0, "ci": 2.0, "m": [-36.0, -17.0, 0.62], "a": [-72.5, 87.2], "r": -14.8, "cabo": -0.18}],
+		[2.05, ge]])
+	# Maré Funda: crava a âncora e segura firme enquanto o mar roda, agachado, com a haste em pé ao lado direito e as duas mãos
+	# nela (o corpo cede para um lado e para o outro, a âncora não); no fim arranca e a onda quebra
 	mov.call("mare_funda", {"acerto": 0.62, "prox": 1.9, "volta": 3.32, "dur": 3.9, "anda": 0.01, "crava": 0.3, "rastro": [0.44, 0.66]}, [
 		[0.0, _com(ge, {"a": [24.0, 124.0]})],
-		[0.18, {"q": [0.0, -0.34, -0.02], "qi": 8.0, "qg": -6.0, "tg": -12.0, "ti": 30.0, "ci": 8.0, "m": [-26.0, -40.0, 0.44], "a": [8.0, 150.0], "salto": 0.0, "pe": [0.12, 0.1, 0.0, 14.0], "pd": [-0.14, -0.12, 0.0, -28.0]}],
+		[0.18, {"q": [0.0, -0.34, -0.02], "qi": 8.0, "qg": -6.0, "tg": -14.0, "ti": 26.0, "ci": 4.0, "m": [-34.0, -24.0, 0.56], "a": [32.0, 151.0], "salto": 0.0, "pe": [0.12, 0.1, 0.0, 14.0], "pd": [-0.14, -0.12, 0.0, -28.0]}],
 		[0.42, {"q": [0.0, 0.1, -0.06], "qi": -10.0, "tg": -2.0, "ti": -30.0, "ci": -14.0, "m": [-6.0, 78.0, 0.68], "a": [-2.0, 134.0], "salto": 0.5, "pe": [0.08, -0.06, 0.3, 8.0], "pd": [-0.1, -0.2, 0.36, -14.0]}],
-		[0.53, {"ti": -10.0, "qi": 0.0, "m": [-5.0, 66.0, 0.68], "a": [-1.0, 112.0], "salto": 0.4}],
-		[0.62, {"q": [0.0, -0.44, 0.06], "qi": 14.0, "ti": 36.0, "ci": 22.0, "m": [-3.0, -3.0, 0.7], "a": [0.0, -86.0], "salto": 0.0, "pe": [0.26, 0.22, 0.0, 28.0], "pd": [-0.28, -0.2, 0.0, -34.0]}],
-		[0.7, {"q": [0.0, -0.52, 0.02], "ti": 40.0, "ci": 24.0, "m": [-3.0, -12.0, 0.72], "a": [0.0, -90.0]}],
-		[1.0, {"q": [0.02, -0.46, 0.04], "ti": 34.0, "tl": 2.0, "ci": 14.0, "tg": 3.0}],
-		[1.6, {"q": [-0.03, -0.48, 0.05], "ti": 37.0, "tl": -4.0, "ci": 20.0, "tg": -4.0}],
-		[2.2, {"q": [0.03, -0.46, 0.03], "ti": 33.0, "tl": 4.0, "ci": 12.0, "tg": 4.0}],
-		[2.8, {"q": [0.0, -0.54, 0.05], "qi": 16.0, "ti": 44.0, "tl": 0.0, "ci": 20.0, "tg": 0.0, "m": [-3.0, -12.0, 0.72], "a": [0.0, -90.0]}],
-		[2.98, {"q": [0.0, -0.56, 0.02], "ti": 46.0, "m": [-3.0, -14.0, 0.7], "a": [0.0, -86.0], "salto": 0.0}],
-		[3.05, {"q": [0.0, -0.2, -0.06], "ti": 4.0, "ci": 0.0, "m": [-28.0, -2.0, 0.7], "a": [24.0, -10.0]}],
-		[3.12, {"q": [0.0, 0.04, -0.06], "qi": -8.0, "ti": -22.0, "ci": -14.0, "m": [-22.0, 22.0, 0.7], "a": [14.0, 58.0], "salto": 0.06, "pe": [0.2, 0.14, 0.04, 20.0], "pd": [-0.22, -0.16, 0.06, -28.0]}],
-		[3.32, {"q": [0.0, 0.02, -0.06], "ti": -18.0, "m": [-8.0, 44.0, 0.62], "a": [-4.0, 100.0], "salto": 0.0}],
+		[0.53, {"qi": 0.0, "ti": -10.0, "m": [-5.0, 66.0, 0.68], "a": [-1.0, 112.0], "salto": 0.4}],
+		[0.62, {"q": [0.02, -0.38, 0.05], "qi": 10.0, "qg": 1.0, "tg": 2.71, "ti": 7.1, "tl": 0.0, "ci": 16.0, "m": [-50.6, -25.8, 0.76], "a": [17.2, -62.1], "cabo": -0.25, "salto": 0.0, "pe": [0.26, 0.24, 0.0, 28.0], "pd": [-0.28, -0.22, 0.0, -34.0]}],
+		[0.7, {"q": [0.02, -0.5, 0.03], "qi": 10.0, "qg": 1.0, "tg": 13.2, "ti": 3.4, "tl": 0.0, "ci": 16.0, "m": [-52.1, -16.2, 0.78], "a": [15.4, -58.4], "cabo": -0.22}],
+		[1.0, {"q": [0.05, -0.44, 0.0], "qi": 8.0, "qg": 1.0, "tg": 19.0, "ti": 2.28, "tl": 4.0, "ci": 6.0, "m": [-52.2, -19.3, 0.78], "a": [13.9, -58.1], "cabo": -0.28}],
+		[1.6, {"q": [-0.04, -0.47, 0.03], "qi": 8.0, "qg": 1.0, "tg": 11.3, "ti": 8.0, "tl": -4.0, "ci": 12.0, "m": [-47.1, -17.1, 0.78], "a": [20.6, -60.7], "cabo": -0.23}],
+		[2.2, {"q": [0.05, -0.43, 0.0], "qi": 8.0, "qg": 1.0, "tg": 16.1, "ti": -0.17, "tl": 5.0, "ci": 4.0, "m": [-54.7, -20.2, 0.78], "a": [14.1, -58.1], "cabo": -0.23}],
+		[2.8, {"q": [0.0, -0.53, 0.02], "qi": 10.0, "qg": 1.0, "tg": 4.5, "ti": 4.7, "tl": 0.0, "ci": 16.0, "m": [-48.6, -11.8, 0.78], "a": [17.2, -60.6], "cabo": -0.2}],
+		[2.96, {"q": [0.0, -0.46, -0.08], "qi": 2.0, "qg": 1.0, "tg": 7.7, "ti": 0.66, "tl": 0.0, "ci": 0.0, "m": [-46.4, -14.2, 0.78], "a": [15.7, -57.4], "cabo": -0.26}],
+		[3.05, {"q": [0.0, -0.26, -0.1], "qi": -2.0, "tg": 2.0, "ti": -8.0, "ci": -4.0, "m": [-27.4, -14.5, 0.61], "a": [19.4, -1.04], "cabo": -0.2}],
+		[3.14, {"q": [0.0, 0.02, -0.07], "qi": -8.0, "tg": -4.0, "ti": -22.0, "ci": -14.0, "m": [-28.9, 28.8, 0.62], "a": [18.0, 53.0], "salto": 0.05, "pe": [0.2, 0.14, 0.04, 20.0], "pd": [-0.22, -0.16, 0.06, -28.0]}],
+		[3.34, {"q": [0.0, 0.0, -0.06], "ti": -16.0, "m": [-3.6, 41.3, 0.73], "a": [6.5, 98.5], "salto": 0.0}],
+		[3.62, {"q": [0.0, -0.05, -0.02], "qi": 0.0, "tg": -14.0, "ti": -1.0, "ci": 0.0, "m": [-35.1, 26.7, 0.57], "a": [-35.7, 86.8], "r": 9.7}],
 		[3.9, ge]])
 
 
@@ -115,225 +132,117 @@ static func golpe(g) -> void:
 	match g.nome:
 		"ancora_dir":
 			# a água vem no rastro dela: parede que nasce baixa na direita e termina alta na esquerda
-			_parede(g.raiz, g.pe, g.frente, -0.9, 1.35, g.alcance * 0.58, g.alcance * 0.84, Vector2(0.25, 1.15), g.pal, {"tempo": 0.24, "some": 0.36, "abre": 1.12, "gira": 0.45})
-			_pingos(g.raiz, g.pe + g.frente * g.alcance * 0.55 + g.lado * 1.1 + CIMA * 1.0, g.pal, 9, g.lado * 0.8 + g.frente * 0.4)
+			_parede(g.raiz, g.pe, g.frente, -1.6, 1.45, g.alcance * 0.76, g.alcance * 0.98, Vector2(0.5, 1.2), g.pal,
+					{"tempo": 0.2, "some": 0.34, "abre": 0.84, "gira": 0.4, "ponta": 0.24})
+			_pingos(g.raiz, g.pe + g.frente * g.alcance * 0.5 + g.lado * 1.2 + CIMA * 0.9, g.pal, 10, g.lado * 0.8 + g.frente * 0.3)
 		"ancora_giro":
-			# o anel rente ao chão, aberto em caracol porque ela roda enquanto ele sai
-			_parede(g.raiz, g.pe, g.frente, -PI * 0.2, PI * 1.9, 1.25, 1.9, Vector2(0.55, 0.75), g.pal, {"tempo": 0.3, "some": 0.34, "abre": g.alcance / 1.9, "gira": 1.5})
-			K.aro(g.raiz, Transform3D(Basis.IDENTITY, g.pe + CIMA * 0.1), 0.9, g.alcance, g.pal, {"pontas": "onda", "fundo": 0.5, "largura": 0.9, "some": 0.4, "corpo": 1.0, "brilho": 0.4})
-			_pingos(g.raiz, g.pe + CIMA * 0.4, g.pal, 12, Vector3.ZERO, g.alcance * 0.75)
+			# nasce no alcance do golpe e fecha em caracol para os pés: é a volta da âncora que a arrasta
+			_parede(g.raiz, g.pe, g.frente, -PI * 0.55, PI * 1.35, g.alcance * 0.8, g.alcance, Vector2(0.5, 1.0), g.pal,
+					{"tempo": 0.24, "some": 0.34, "abre": 0.6, "gira": 1.7, "ponta": 0.3})
+			_molha(g.raiz, g.pe, g.alcance, 0.22, g.pal, {"nasce": 0.16, "some": 0.42})
+			_pingos(g.raiz, g.pe + CIMA * 0.4, g.pal, 12, Vector3.ZERO, g.alcance * 0.7)
 		"ancora_queda":
 			var o: Vector3 = g.cai(0.05)
-			_coroa(g.raiz, o, 1.0, 1.5, g.pal)
-			_molha(g.raiz, o, 1.6, 0.8, g.pal)
+			_coroa(g.raiz, o, 1.0, 1.35, g.pal, {"tempo": 0.17})
+			_molha(g.raiz, o, 1.7, 0.6, g.pal, {"nasce": 0.1})
 			_pingos(g.raiz, o, g.pal, 14, g.frente * 0.3, 0.7, {"chao": o.y, "vel": 5.2})
 			_quebra(g.raiz, o, 0.95, g.pal)
 		_:
 			_cravo(g)
 
 
-## A assinatura: a coluna sobe de onde a âncora cravou, para no alto e desaba num anel que corre até o fim do golpe.
+## A assinatura: a âncora crava e o mar vem. O anel nasce na beira do golpe na hora do dano, corre para a âncora e, quando
+## fecha nela, sobe num pico e desaba.
 static func _cravo(g) -> void:
 	var forte: bool = g.forte()
 	var o: Vector3 = g.cai(0.05)
 	var raiz: Node = g.raiz
 	var pal: Dictionary = g.pal
-	var alto := 4.6 if forte else 3.3
-	var cai := 0.34 if forte else 0.28
-	_coluna(raiz, o, 0.62 if forte else 0.5, alto, pal, {"tempo": cai})
-	_coroa(raiz, o + g.frente * 0.15, 0.85 if forte else 0.65, 1.0, pal, {"tempo": 0.2, "some": 0.3})
-	_quebra(raiz, o, 1.5 if forte else 1.15, pal)
-	_pingos(raiz, o, pal, 16 if forte else 12, Vector3.ZERO, 0.6, {"chao": o.y, "vel": 7.5 if forte else 6.0, "alto": 1.3, "vida": 1.1})
-	# o anel sai em volta de quem segura, que é onde o golpe fere
-	var meio: Vector3 = g.no_chao(g.pe.lerp(o, 0.45))
 	var ate: float = g.alcance
-	_roda(raiz, meio, 0.7, ate - 0.2, 0.42 if forte else 0.36, 1.05 if forte else 0.7, pal, {"atraso": cai})
-	_molha(raiz, meio, ate * 0.95, 1.0, pal, {"atraso": cai, "nasce": 0.4})
-	if forte:
-		# a roda larga esguichos por onde passa
-		for i in 6:
-			var d: Vector3 = g.frente.rotated(CIMA, TAU * (i + 0.5) / 6.0)
-			_coluna(raiz, g.no_chao(meio + d * ate * 0.74), 0.26, 1.9 if i % 2 == 0 else 1.5, pal, {"tempo": 0.2, "some": 0.34, "atraso": cai + 0.17 + 0.015 * i})
+	var fecha := 0.26 if forte else 0.22
+	_coroa(raiz, o, 0.6 if forte else 0.5, 0.9, pal, {"tempo": 0.12, "some": 0.24})
+	_quebra(raiz, o, 1.5 if forte else 1.15, pal)
+	_molha(raiz, g.pe, ate, 0.62 if forte else 0.5, pal, {"nasce": fecha, "some": 0.6})
+	# o centro anda dos pés de quem segura, que é onde o golpe fere, até a âncora
+	var anel := _anel(raiz, g.pe, ate * 0.98, 0.7, fecha, 1.15 if forte else 0.8, pal, {"some": 0.1})
+	if anel != null:
+		anel.create_tween().tween_property(anel, "global_position", o, fecha + 0.06).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_pico(raiz, o, 0.95 if forte else 0.75, 3.3 if forte else 2.3, pal, {"tempo": 0.2 if forte else 0.17, "some": 0.32 if forte else 0.28, "atraso": fecha - 0.05})
+	_pingos(raiz, o, pal, 18 if forte else 12, Vector3.ZERO, 0.6, {"chao": o.y, "vel": 7.5 if forte else 6.0, "alto": 1.3, "vida": 1.0, "atraso": fecha})
 
 
 # ---------------------------------------------------------------- peças da água funda
 
 ## Parede de água em arco ou caracol, em volta de `pos`: vai do ângulo `de` ao `ate` (rad a partir de `rumo`; + = esquerda),
-## com o pé de `r0` a `r1` m do centro e a altura de `alto.x` a `alto.y`. op: as de `_agua`.
+## com o pé de `r0` a `r1` m do centro e a altura de `alto.x` a `alto.y`. op: as de `_onda` e "ponta" (quanto do caminho cada
+## ponta leva para subir, 0 a 0,5; 0,3).
 static func _parede(raiz: Node, pos: Vector3, rumo: Vector3, de: float, ate: float, r0: float, r1: float, alto: Vector2, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	var maior := maxf(alto.x, alto.y)
-	return _agua(raiz, _caracol(de, ate, r0, r1, alto / maior), pos, maior, maxf(r0, r1), pal,
-			_com({"giro": atan2(rumo.x, rumo.z), "metros": absf(ate - de) * (r0 + r1) * 0.5}, op))
+	var ponta := float(op.get("ponta", 0.3))
+	var a := alto / maior
+	var malha := _malha_onda("%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f" % [de, ate, r0, r1, a.x, a.y, ponta], clampi(int(absf(ate - de) * 14.0), 14, 96), func(k: float) -> Array:
+		var g := lerpf(de, ate, k)
+		return [Vector3(sin(g), 0, cos(g)) * lerpf(r0, r1, k), lerpf(a.x, a.y, k) * smoothstep(0.0, ponta, k) * smoothstep(1.0, 1.0 - ponta, k)])
+	return _onda(raiz, malha, pos, maior, maxf(r0, r1), pal, _com({"giro": atan2(rumo.x, rumo.z), "metros": absf(ate - de) * (r0 + r1) * 0.5}, op))
+
+
+## Onda em roda que corre de `de` a `ate` m. op: as de `_onda`.
+static func _anel(raiz: Node, pos: Vector3, de: float, ate: float, tempo: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	var malha := _malha_onda("anel", 96, func(k: float) -> Array: return [Vector3(sin(k * TAU), 0, cos(k * TAU)), 1.0])
+	return _onda(raiz, malha, pos, alto, 1.0, pal, _com({"nasce": de, "abre": ate, "tempo": tempo, "metros": _volta(maxf(de, ate)), "inteira": true}, op))
+
+
+## Metros de uma volta de raio `r`, no passo que faz o desenho fechar sem emenda.
+static func _volta(r: float) -> float:
+	return 4.0 * maxf(1.0, roundf(r * TAU / 4.0))
 
 
 ## Respingo em coroa: o que cai na água levanta uma folha rasgada em roda, que tomba para fora. op: as de `_folha`.
 static func _coroa(raiz: Node, pos: Vector3, raio: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> void:
-	_folha(raiz, pos, raio, alto, pal, _com({"cintura": 0.92, "boca": 1.25, "labio": alto * 0.42, "rasga": 0.62, "fios": 3.0}, op))
+	_folha(raiz, pos, raio, alto, pal, _com({"pe": 1.25, "cintura": 0.95, "boca": 1.3, "labio": alto * 0.4, "rasga": 0.5, "torce": 0.5}, op))
 
 
-## Coluna de água que sobe do chão, abre no alto e desaba para fora: o tronco grosso e, por dentro, um jato mais alto.
-static func _coluna(raiz: Node, pos: Vector3, raio: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> void:
-	_folha(raiz, pos, raio, alto * 0.8, pal, _com({"cintura": 0.72, "boca": 1.2, "labio": raio * 1.5, "rasga": 0.42, "fios": 2.0}, op))
-	_folha(raiz, pos, raio * 0.62, alto, pal, _com({"cintura": 0.8, "boca": 0.75, "labio": raio * 0.8, "rasga": 0.5, "fios": 2.0}, op))
+## O pico: a água que correu em roda e fechou não tem para onde ir; sobe num jato, abre um chapéu e desaba nela mesma.
+static func _pico(raiz: Node, pos: Vector3, raio: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> void:
+	_folha(raiz, pos, raio, alto, pal, _com({"pico": 1.0, "pe": 1.15, "cintura": 0.46, "boca": 1.15, "rasga": 0.4, "torce": 1.4, "sobe": 0.15, "espuma": 1.45, "corpo": 0.92}, op))
 
 
-## Onda em roda que corre de `de` a `ate` m, com a crista se rasgando em respingos.
-static func _roda(raiz: Node, pos: Vector3, de: float, ate: float, tempo: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> void:
-	K.mare(raiz, pos, de, ate, tempo, alto, pal, _com({"some": 0.34, "espuma": 0.8}, op))
-	var r := maxf(de, ate)
-	_folha(raiz, pos, r, alto * 1.35, pal, _com({"corre": Vector2(de, ate) / r, "pe": 0.97, "cintura": 1.0, "boca": 1.0, "labio": alto * (0.7 if ate > de else -0.7), "rasga": 0.95,
-			"fios": roundf(maxf(3.0, r * 1.6)), "tempo": tempo, "some": 0.34, "sobe": tempo * 0.4}, op))
+## Material de uma das três águas desta arma (scripts/vfx/agua_funda_*.gdshader): "onda", "pe" ou "chao". op: "corpo" (cobertura, 1).
+static func _mat_agua(qual: String, raiz: Node, pos: Vector3, pal: Dictionary, op: Dictionary) -> ShaderMaterial:
+	var m := M._mat("agua_funda_" + qual, pal, {})
+	m.set_shader_parameter("corpo", float(op.get("corpo", 1.0)))
+	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("dia", lerpf(0.55, 1.0, M.claridade()))
+	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
+	return m
 
 
-## Folha de água torneada: sobe num arranco, se rasga em fios de cima para baixo e desaba tombando para fora. op: "tempo" (s de pé,
-## 0,28), "some" (0,36), "sobe" (0,13), "pe", "cintura" e "boca" (vezes o raio embaixo, no meio e no alto; 1,45, 0,75 e 1,2),
-## "labio" (m que a beira tomba), "rasga" (0–1: quanto dela já nasce em fios), "fios" (repetições do desenho na volta), "corre"
-## (Vector2: vezes o raio no começo e no fim), "atraso".
-static func _folha(raiz: Node, pos: Vector3, raio: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
-	if not C.ok(raiz):
-		return null
-	if _agua_em_pe == null:
-		_agua_em_pe = Shader.new()
-		_agua_em_pe.code = AGUA_EM_PE
-	var m := M._mat("vaga", pal, op)
-	m.shader = _agua_em_pe
-	m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
-	for c in [["cor_luz", "energia"], ["cor_miolo", "nucleo"], ["cor_borda", "borda"]]:
-		m.set_shader_parameter(c[0], pal[c[1]])
-	m.set_shader_parameter("raio", raio)
-	m.set_shader_parameter("alto", alto)
-	if op.has("corre"):
-		m.set_shader_parameter("corre", op["corre"])
-	for k in ["tempo", "some", "sobe", "pe", "cintura", "boca", "labio", "rasga", "fios"]:
+## Põe no material os números de `op` que ele tem com o mesmo nome.
+static func _passa(m: ShaderMaterial, op: Dictionary, nomes: Array) -> void:
+	for k in nomes:
 		if op.has(k):
 			m.set_shader_parameter(k, float(op[k]))
-	m.set_shader_parameter("semente", randf())
-	m.set_shader_parameter("dia", lerpf(0.9, 1.0, M.claridade()))
-	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
-	var mi := M._peca(raiz, "AguaEmPe", M._roda(80, 16), m, pos, 0.0)
-	var r := raio * 2.0 + alto + float(op.get("labio", 0.4)) * 2.0
-	mi.custom_aabb = AABB(Vector3(-r, -3.0, -r), Vector3(r * 2.0, alto * 1.6 + 6.0, r * 2.0))
-	mi.sorting_offset = 0.5
-	M._relogio(mi, m, float(op.get("tempo", 0.28)) + float(op.get("some", 0.36)) + 0.03, op)
-	return mi
 
 
-static var _agua_em_pe: Shader = null
-## Água em pé: a folha é lisa e funda no pé e se abre em fios brancos onde rasga. UV.x volta, UV.y pé → beira.
-const AGUA_EM_PE := """shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-#include "res://scripts/vfx/comum.gdshaderinc"
-
-uniform float raio = 0.6;
-uniform float alto = 3.0;
-uniform float pe = 1.45;
-uniform float cintura = 0.75;
-uniform float boca = 1.2;
-uniform float labio = 0.8;
-uniform float rasga = 0.5;
-uniform float fios = 2.0;
-uniform float sobe = 0.13;
-uniform float tempo = 0.28;
-uniform float some = 0.36;
-uniform float semente = 0.0;
-uniform float dia = 1.0;
-uniform vec2 corre = vec2(1.0);  // a roda que anda: vezes o raio no começo e no fim
-uniform vec3 cor_miolo : source_color = vec3(0.8, 1.0, 1.0);
-uniform vec3 cor_luz : source_color = vec3(0.05, 0.4, 0.5);
-uniform vec3 cor_borda : source_color = vec3(0.01, 0.1, 0.15);
-
-varying float v_cai;
-varying float v_gomo;
-
-vec3 lugar(float u, float v) {
-	// cada gomo tem a sua altura e a sua hora
-	float g = textureLod(ruidos, vec2(u * 1.0 + semente, semente * 3.0), 4.0).b * 0.55 + textureLod(ruidos, vec2(u * 3.0 + semente * 2.0, 0.4), 3.5).b * 0.45;
-	g = clamp((g - 0.5) * 2.6 + 0.5, 0.0, 1.0);
-	float ti = max(0.0, t - 0.035 * (1.0 - g));
-	float s = sai(ti / sobe);
-	float q = clamp((ti - tempo) / some, 0.0, 1.0);
-	float h = alto * mix(0.62, 1.12, g) * s;
-	float y = h * (1.0 - pow(1.0 - v, 1.35)) * (1.0 - 0.45 * q * q) - h * 0.75 * v * v * q * q;
-	float anda = clamp(t / tempo, 0.0, 1.0);
-	float r = raio * mix(corre.x, corre.y, 1.0 - (1.0 - anda) * (1.0 - anda)) * (mix(pe, cintura, smoothstep(0.0, 0.32, v)) + (boca - cintura) * v * v);
-	r += labio * pow(v, 2.6) * (0.35 + 0.5 * g) * (s * 0.55 + 1.7 * q);
-	r *= mix(0.6, 1.0, s) + 0.25 * q;
-	float a = u * 6.28318;
-	return vec3(sin(a) * r, max(y, 0.02), cos(a) * r);
-}
-
-void vertex() {
-	vec3 p = lugar(UV.x, UV.y);
-	vec3 du = lugar(UV.x + 0.012, UV.y) - lugar(UV.x - 0.012, UV.y);
-	vec3 dv = lugar(UV.x, min(UV.y + 0.05, 1.0)) - lugar(UV.x, max(UV.y - 0.05, 0.0));
-	NORMAL = normalize(cross(du, dv) + vec3(0.0, 1e-4, 0.0));
-	vec3 no = MODEL_MATRIX[3].xyz;
-	p.y += chao_em((MODEL_MATRIX * vec4(p, 1.0)).xz, no.y) - no.y;
-	VERTEX = p;
-	v_cai = clamp((t - tempo) / some, 0.0, 1.0);
-}
-
-void fragment() {
-	float v = UV.y;
-	float escorre = v * 0.55 - t * mix(1.5, 0.5, v_cai);
-	float fino = texture(ruidos, vec2(UV.x * fios * 2.0 + semente, escorre * 0.7)).r;
-	float largo = texture(ruidos, vec2(UV.x * fios + semente * 2.0, escorre * 0.5)).g;
-	float bolo = texture(ruidos, vec2(UV.x * fios + semente * 5.0, escorre * 1.1)).b;
-	float miudo = texture(ruidos, vec2(UV.x * fios * 3.0 + semente, v * alto * 0.7 - t * 1.6)).b;
-	float renda = texture(ruidos, vec2(UV.x * fios * 6.0 + semente * 4.0, v * alto * 1.3 - t * 1.9)).b;
-	// no pé ela é inteira e riscada; no alto se quebra em pingos
-	float alta = smoothstep(0.35, 0.9, v + v_cai * 0.4);
-	float massa = largo * mix(0.38, 0.22, alta) + bolo * 0.32 + fino * mix(0.2, 0.08, alta) + miudo * mix(0.1, 0.38, alta);
-	massa = clamp((massa - 0.5) * 1.7 + 0.5, 0.0, 1.0);
-	// a folha se rasga do alto para o pé; no fim, inteira
-	float corte = smoothstep(1.0 - rasga * 1.15, 1.04, v) * 0.86 + v_cai * mix(0.55, 1.05, v);
-	float falta = massa - corte;
-	float vivo = smoothstep(-0.03, 0.05, falta);
-	// luz do alto à esquerda, com o relevo dos fios
-	vec3 n = normalize(NORMAL);
-	n = dot(n, VIEW) < 0.0 ? -n : n;
-	vec3 nm = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz + vec3(largo - 0.5, 0.0, bolo - 0.5) * 1.2);
-	float luz = clamp(dot(nm, normalize(vec3(-0.5, 0.75, -0.25))) * 0.5 + 0.42, 0.0, 1.0);
-	float raso = 1.0 - abs(dot(n, VIEW));
-	vec3 cor = mix(cor_borda, cor_luz, clamp(luz * 0.75 + (fino - 0.5) * 0.7 + (largo - 0.5) * 0.5 + 0.12, 0.0, 1.0));
-	cor = mix(cor, mix(cor_luz, cor_miolo, 0.35), smoothstep(0.62, 0.9, luz * 0.7 + fino * 0.45) * 0.6);
-	cor = mix(cor, mix(cor_luz, cor_miolo, 0.3), pow(raso, 3.0) * 0.5);
-	// espuma: na beira de cada rasgo e solta no alto
-	float beira = 1.0 - smoothstep(0.0, mix(0.14, 0.26, alta), falta);
-	float espuma = beira * smoothstep(0.2, 0.7, v + v_cai * 0.35) * smoothstep(0.32, 0.62, renda + 0.08);
-	espuma = max(espuma, smoothstep(0.6, 0.78, bolo * 0.4 + renda * 0.6) * smoothstep(0.3, 0.85, v) * 0.75);
-	espuma = max(espuma, (1.0 - smoothstep(0.0, 0.1, v)) * smoothstep(0.42, 0.66, renda) * 0.7);
-	cor = mix(cor, mix(mix(cor_luz, cor_miolo, 0.45), cor_miolo, smoothstep(0.35, 0.7, renda)) * mix(0.72, 1.0, luz), espuma);
-	float a = vivo * mix(0.9, 1.0, espuma) * smoothstep(0.0, 0.05, v + 0.02);
-	ALBEDO = cor * a * dia;
-	ALPHA = a;
-}
-"""
-
-
-## Uma malha de água (`_caracol`) com o desenho da onda de vfx_cortes.vaga: sobe, espuma na crista e desaba em
-## rasgos. op: "tempo" (s de pé, 0,3), "some" (0,3), "nasce" e "abre" (quantas vezes o raio da malha no começo e no fim; 1 e 1),
-## "gira" (rad que ela roda enquanto dura), "giro", "metros" (ao longo dela), "espuma", "corpo", "atraso".
-static func _agua(raiz: Node, malha: Mesh, pos: Vector3, alto: float, raio: float, pal: Dictionary, op: Dictionary) -> Node3D:
+## Uma malha de `_malha_onda` em movimento: sobe num arranco, tomba para o lado em que corre e desaba em rasgos. op: "tempo" (s
+## correndo, 0,3), "some" (0,3), "nasce" e "abre" (vezes o raio da malha no começo e no fim; 1 e 1), "gira" (rad que ela roda
+## enquanto dura), "giro", "metros" (ao longo dela), "inteira" (volta fechada: sem pontas), "espuma" (1), "falha" (0–1: quanto a
+## altura varia no caminho), "largo" (1: mais, a onda vira marola larga), "corpo", "ordem", "atraso".
+static func _onda(raiz: Node, malha: Mesh, pos: Vector3, alto: float, raio: float, pal: Dictionary, op: Dictionary) -> Node3D:
 	if not C.ok(raiz):
 		return null
 	var tempo := float(op.get("tempo", 0.3))
 	var some := float(op.get("some", 0.3))
-	var m := M._mat("vaga", pal, op)
+	var m := _mat_agua("onda", raiz, pos, pal, op)
+	_passa(m, op, ["tempo", "some", "metros", "espuma", "falha", "largo"])
 	m.set_shader_parameter("altura", alto)
-	m.set_shader_parameter("tempo", tempo)
-	m.set_shader_parameter("some", some)
-	for k in ["metros", "espuma", "corpo"]:
-		if op.has(k):
-			m.set_shader_parameter(k, float(op[k]))
-	m.set_shader_parameter("semente", randf())
+	m.set_shader_parameter("pontas", 0.0 if bool(op.get("inteira", false)) else 1.0)
 	var nasce := float(op.get("nasce", 1.0))
 	var abre := float(op.get("abre", 1.0))
 	m.set_shader_parameter("roda", Vector2(nasce, abre))
-	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	var giro := float(op.get("giro", 0.0))
 	var mi := M._peca(raiz, "AguaFunda", malha, m, pos, giro)
-	var r := raio * maxf(nasce, abre) + alto * 2.0
+	var r := raio * maxf(nasce, abre) + alto * 2.0 * float(op.get("largo", 1.0))
 	mi.custom_aabb = AABB(Vector3(-r, -4.0, -r), Vector3(r * 2.0, 8.0 + alto * 1.4, r * 2.0))
 	mi.sorting_offset = float(op.get("ordem", 0.4))
 	if op.has("gira"):
@@ -344,38 +253,117 @@ static func _agua(raiz: Node, malha: Mesh, pos: Vector3, alto: float, raio: floa
 	return mi
 
 
+## Água torneada em pé: sobe num arranco, se rasga em línguas de cima para baixo e desaba tombando para fora. op: "tempo" (s
+## de pé, 0,24), "some" (0,36), "sobe" (0,12), "pe", "cintura" e "boca" (vezes o raio embaixo, no meio e no alto), "labio" (m que
+## a beira tomba), "rasga" (0–1: quanto as línguas entram nela), "torce" (rad, do pé ao alto), "pico"
+## (1: fecha em cima, e "cintura" é a grossura do jato), "espuma" (1), "atraso".
+static func _folha(raiz: Node, pos: Vector3, raio: float, alto: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var m := _mat_agua("pe", raiz, pos, pal, op)
+	_passa(m, op, ["tempo", "some", "sobe", "pe", "cintura", "boca", "labio", "rasga", "torce", "pico", "espuma"])
+	m.set_shader_parameter("raio", raio)
+	m.set_shader_parameter("alto", alto)
+	m.set_shader_parameter("metros", _volta(raio))
+	var mi := M._peca(raiz, "AguaEmPe", M._roda(80, 16), m, pos, randf() * TAU)
+	var r := raio * 2.0 + alto + float(op.get("labio", 0.4)) * 2.0
+	mi.custom_aabb = AABB(Vector3(-r, -3.0, -r), Vector3(r * 2.0, alto * 1.6 + 6.0, r * 2.0))
+	mi.sorting_offset = 0.5
+	M._relogio(mi, m, float(op.get("tempo", 0.24)) + float(op.get("some", 0.36)) + 0.03, op)
+	return mi
+
+
+## Chão molhado: escurece o que está embaixo, com renda só na beira. A água chega da beira para o meio e, no fim, recolhe para o
+## meio. Fica por baixo dos avisos dos inimigos. op: "nasce" (s, 0,2), "some" (0,5), "voltas" (por s: vira redemoinho),
+## "bracos" (par), "torce", "atraso", "corpo".
+static func _molha(raiz: Node, pos: Vector3, raio: float, vida: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var meio := Vector2.ONE * (raio * 1.1 + (0.2 if not op.has("voltas") else 1.3))
+	var m := _mat_agua("chao", raiz, pos, pal, op)
+	m.set_shader_parameter("meio", meio)
+	m.set_shader_parameter("raio", raio)
+	return _deita(raiz, pos, meio, 0.0, raio, vida, m, op)
+
+
+## O mesmo, numa faixa de `de` a `ate`: recolhe de `ate` para `de`.
+static func _molha_faixa(raiz: Node, de: Vector3, ate: Vector3, largo: float, vida: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
+	if not C.ok(raiz):
+		return null
+	var d := Vector2(ate.x - de.x, ate.z - de.z)
+	var meio := Vector2(d.length() * 0.5 + 0.4, largo * 1.15 + 0.2)
+	var pos := de.lerp(ate, 0.5)
+	var m := _mat_agua("chao", raiz, pos, pal, op)
+	m.set_shader_parameter("meio", meio)
+	m.set_shader_parameter("raio", largo)
+	m.set_shader_parameter("faixa", d.length())
+	return _deita(raiz, pos, meio, -atan2(d.y, d.x), d.length() * 0.5, vida, m, op)
+
+
+static func _deita(raiz: Node, pos: Vector3, meio: Vector2, giro: float, longe: float, vida: float, m: ShaderMaterial, op: Dictionary) -> Node3D:
+	var some := float(op.get("some", 0.5))
+	_passa(m, op, ["nasce", "some", "voltas", "bracos", "torce"])
+	m.set_shader_parameter("vida", vida)
+	var mi := M._peca(raiz, "ChaoMolhado", M._grade(meio), m, pos, giro)
+	mi.custom_aabb = AABB(Vector3(-meio.x, -4.0, -meio.y), Vector3(meio.x * 2.0, 8.0, meio.y * 2.0))
+	# o aviso tem -4; o centro desta peça pode estar `longe` à frente dele
+	mi.sorting_offset = -4.4 - longe * 0.65
+	M._relogio(mi, m, vida + some, op)
+	return mi
+
+
+## O chão que a âncora quebra é o do lugar, molhado.
+static func _quebra(raiz: Node, pos: Vector3, raio: float, pal: Dictionary) -> void:
+	var chao := M.cor_chao(raiz, pos).darkened(0.35).lerp(pal["borda"], 0.22)
+	M.lajes(raiz, pos, raio, _com(pal, {"materia": "pedra", "materia_a": chao.darkened(0.5), "materia_b": chao}), {"cor_chao": chao, "cor_c": chao.lightened(0.22), "brilho": 0.0, "vida": 1.1})
+
+
+static func _pingos(raiz: Node, pos: Vector3, pal: Dictionary, qtd: int, rumo: Vector3, raio: float = 0.4, op: Dictionary = {}) -> void:
+	M.estilhacos(raiz, pos, raio, pal, _com({"forma": "gota", "qtd": qtd, "tam": 0.075, "vel": 4.4, "dir": rumo, "vida": 0.8, "chao": pos.y - 1.0}, op))
+
+
 static var _malhas := {}
-## Corte da onda, do pé de trás ao pé da frente: [lugar no desenho (0,55 = crista), altura, avanço em alturas].
-const CORTE := [[0.0, 0.0, -1.5], [0.17, 0.2, -0.95], [0.34, 0.62, -0.42], [0.46, 0.93, -0.05], [0.55, 1.0, 0.2], [0.64, 0.86, 0.46], [0.72, 0.6, 0.42], [0.85, 0.25, 0.22], [1.0, 0.0, 0.2]]
+## Corte da onda, do pé de trás ao pé da frente: [lugar no desenho (0,54 = crista), altura, avanço em alturas].
+const CORTE := [[0.0, 0.0, -1.3], [0.15, 0.17, -0.85], [0.3, 0.52, -0.44], [0.43, 0.87, -0.1], [0.54, 1.0, 0.16], [0.63, 0.93, 0.38], [0.72, 0.68, 0.43], [0.85, 0.3, 0.29], [1.0, 0.0, 0.27]]
+static var _corte_liso: Array = []
 
 
-## O corte da onda corrido num arco de raio que muda, com a altura que muda no caminho.
-static func _caracol(de: float, ate: float, r0: float, r1: float, alto: Vector2) -> Mesh:
-	var chave := "%.2f|%.2f|%.2f|%.2f|%.2f|%.2f" % [de, ate, r0, r1, alto.x, alto.y]
-	if not _malhas.has(chave):
-		var n := clampi(int(absf(ate - de) * 14.0), 14, 96)
-		_malhas[chave] = _varre(n, CORTE.size(), func(i: int, c: int) -> Array:
-			var k := float(i) / n
-			var a := lerpf(de, ate, k)
-			var h := lerpf(alto.x, alto.y, k) * smoothstep(0.0, 0.16, k) * smoothstep(1.0, 0.84, k)
-			var r := lerpf(r0, r1, k)
-			return [Vector3(sin(a), 0, cos(a)) * r, CORTE[c][0], CORTE[c][1] * h, CORTE[c][2] / r * h])
-	return _malhas[chave]
+## CORTE com o dobro dos pontos, em curva, e a direção para fora da água em cada um: [lugar, altura, avanço, avanço e altura da normal].
+static func _perfil() -> Array:
+	if _corte_liso.is_empty():
+		var p: Array = []
+		for i in CORTE.size() - 1:
+			for q in 2:
+				var a := Vector3(CORTE[maxi(0, i - 1)][0], CORTE[maxi(0, i - 1)][1], CORTE[maxi(0, i - 1)][2])
+				var b := Vector3(CORTE[i][0], CORTE[i][1], CORTE[i][2])
+				var c := Vector3(CORTE[i + 1][0], CORTE[i + 1][1], CORTE[i + 1][2])
+				var d: Array = CORTE[mini(CORTE.size() - 1, i + 2)]
+				p.append(b.cubic_interpolate(c, a, Vector3(d[0], d[1], d[2]), q * 0.5) if q > 0 else b)
+		p.append(Vector3(CORTE[-1][0], CORTE[-1][1], CORTE[-1][2]))
+		for i in p.size():
+			var t: Vector3 = p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]
+			_corte_liso.append([p[i].x, p[i].y, p[i].z, Vector2(-t.y, t.z).normalized()])
+	return _corte_liso
 
 
-## Malha de `n` gomos × `q` pontos do corte; `ponto(i, c)` devolve [lugar, V do desenho, altura, avanço], os canais que o
-## vaga.gdshader lê.
-static func _varre(n: int, q: int, ponto: Callable) -> Mesh:
+## O corte da onda corrido num caminho: `onde(k)`, k de 0 a 1, devolve [lugar no chão, altura ali (0 a 1)].
+static func _malha_onda(chave: String, n: int, onde: Callable) -> Mesh:
+	if _malhas.has(chave):
+		return _malhas[chave]
 	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var ix := PackedInt32Array()
+	var corte := _perfil()
+	var q := corte.size()
 	for i in n + 1:
-		for c in q:
-			var p: Array = ponto.call(i, c)
-			v.append(p[0])
-			uv.append(Vector2(float(i) / n, p[1]))
-			uv2.append(Vector2(p[2], p[3]))
+		var o: Array = onde.call(float(i) / n)
+		for p in corte:
+			v.append(o[0])
+			nr.append(Vector3(p[3].x, p[3].y, 0.0))
+			uv.append(Vector2(float(i) / n, p[0]))
+			uv2.append(Vector2(p[1], p[2]) * float(o[1]))
 	for i in n:
 		for c in q - 1:
 			var a := i * q + c
@@ -383,37 +371,14 @@ static func _varre(n: int, q: int, ponto: Callable) -> Mesh:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_malhas[chave] = m
 	return m
-
-
-## Chão molhado que fica um instante e seca.
-static func _molha(raiz: Node, pos: Vector3, raio: float, vida: float, pal: Dictionary, op: Dictionary = {}) -> void:
-	var no := E.poca(raiz, pos, raio, "agua", _com({"nasce": 0.14, "vida": vida, "some": 0.7, "forca": 0.8}, op))
-	_tinge(no, pal)
-	if no is GeometryInstance3D and op.has("ordem"):
-		(no as GeometryInstance3D).sorting_offset = op["ordem"]
-
-
-## O chão que a âncora quebra é o do lugar, molhado.
-static func _quebra(raiz: Node, pos: Vector3, raio: float, pal: Dictionary) -> void:
-	var chao := M.cor_chao(raiz, pos)
-	M.lajes(raiz, pos, raio, _com(pal, {"materia": "pedra", "materia_a": chao.darkened(0.88), "materia_b": chao.darkened(0.5).lerp(pal["borda"], 0.4)}), {"brilho": 0.0, "vida": 1.1})
-
-
-## As peças do vfx_elementos vêm no azul da água comum: aqui ficam na cor do fundo.
-static func _tinge(no: Node, pal: Dictionary) -> void:
-	if no != null:
-		for c in [["cor_luz", "energia"], ["cor_borda", "borda"], ["cor_miolo", "nucleo"]]:
-			M.param(no, c[0], pal[c[1]])
-
-
-static func _pingos(raiz: Node, pos: Vector3, pal: Dictionary, qtd: int, rumo: Vector3, raio: float = 0.4, op: Dictionary = {}) -> void:
-	M.estilhacos(raiz, pos, raio, pal, _com({"forma": "gota", "qtd": qtd, "tam": 0.11, "vel": 4.4, "dir": rumo, "vida": 0.9, "chao": pos.y - 1.0}, op))
 
 
 # ---------------------------------------------------------------- Arrastão
@@ -430,8 +395,8 @@ static func _arrastao(e) -> void:
 	a.dur = maxf(e.dur, a.vai + 0.2)
 	a.p = _dono(e.main, e.pos)
 	e.main.add_child(a)
-	# a faixa que ela fere fica molhada enquanto ela passa
-	_tinge(E.faixa(e.main, a.de + a.rumo * 0.8, a.no_chao(a.de + a.rumo * a.alcance), 1.15, "agua", {"nasce": a.vai, "vida": a.dur, "some": 0.7, "forca": 0.8}), e.pal)
+	# a faixa que ela fere fica molhada enquanto ela passa, e a água recolhe para quem puxa
+	_molha_faixa(e.main, a.de + a.rumo * 0.8, a.no_chao(a.de + a.rumo * a.alcance), 1.2, a.dur, e.pal, {"nasce": a.vai, "some": 0.6})
 
 
 ## Quem usou a habilidade: o jogador com esta arma mais perto de onde ela saiu.
@@ -504,7 +469,7 @@ class Arremesso extends Node3D:
 			p.corpo.mostrar_armas(true, true)
 
 	func no_chao(v: Vector3) -> Vector3:
-		return Vector3(v.x, float(_terreno.altura(v)) if _terreno != null else de.y, v.z)
+		return Vector3(v.x, _eu.E.Efeitos.altura_chao(_terreno, v) if _terreno != null else de.y, v.z)
 
 	func _mao() -> Vector3:
 		if p != null and is_instance_valid(p) and p.is_inside_tree() and p.corpo != null and p.corpo.punho != null:
@@ -515,6 +480,7 @@ class Arremesso extends Node3D:
 		_t += delta
 		if _t >= dur:
 			_eu._pingos(main, _mao(), pal, 7, -rumo * 0.5, 0.3)
+			Fx.play_em("metal", _mao(), -13.0, 0.08, 0.85)
 			queue_free()
 			set_process(false)
 			return
@@ -541,7 +507,7 @@ class Arremesso extends Node3D:
 		else:
 			if not _bateu:
 				_bateu = true
-				_eu._crava(main, fim, rumo, pal, dur - vai, de)
+				_eu._crava(main, fim, rumo, pal)
 				_proa = _eu._proa(main, fim, -rumo, PROA * 0.6, 1.0, 0.7, dur - vai, pal)
 			# crava, a corrente estica, e volta aos trancos com as unhas riscando o chão
 			var k := clampf((_t - vai - 0.09) / maxf(0.05, dur - vai - 0.09), 0.0, 1.0)
@@ -626,90 +592,65 @@ static func _elo() -> Mesh:
 
 ## Onda de proa: a âncora empurra a água em U, alta na frente e abrindo para trás. Quem a cria leva o nó junto.
 static func _proa(raiz: Node, pos: Vector3, rumo: Vector3, longe: float, largo: float, alto: float, tempo: float, pal: Dictionary) -> Node3D:
-	var chave := "proa|%.2f|%.2f|%.2f" % [longe, largo, alto]
-	if not _malhas.has(chave):
-		var n := 56
-		_malhas[chave] = _varre(n, CORTE.size(), func(i: int, c: int) -> Array:
-			var k := 2.0 * i / n - 1.0
-			var s := absf(k)
-			# o centro da malha fica no meio do U: assim a frente tomba para a frente e os lados para fora
-			var lugar := Vector3(signf(k) * largo * pow(s, 0.62), 0, longe * (0.42 - pow(s, 1.7)))
-			var h := lerpf(0.72, 1.0, smoothstep(0.0, 0.2, s)) * smoothstep(1.0, 0.3, s)
-			return [lugar, CORTE[c][0], CORTE[c][1] * h, CORTE[c][2] * h / maxf(0.5, lugar.length())])
-	return _agua(raiz, _malhas[chave], pos, alto, longe, pal, {"giro": atan2(rumo.x, rumo.z), "metros": longe * 2.1, "nasce": 0.3, "abre": 1.0, "tempo": tempo, "some": 0.34})
+	var malha := _malha_onda("proa|%.2f|%.2f" % [longe, largo], 56, func(k: float) -> Array:
+		var s := absf(k * 2.0 - 1.0)
+		# o centro da malha fica no meio do U: assim a frente tomba para a frente e os lados para fora
+		return [Vector3(signf(k - 0.5) * largo * pow(s, 0.62), 0, longe * (0.42 - pow(s, 1.7))), lerpf(0.72, 1.0, smoothstep(0.0, 0.2, s)) * smoothstep(1.0, 0.3, s)])
+	return _onda(raiz, malha, pos, alto, longe, pal, {"giro": atan2(rumo.x, rumo.z), "metros": longe * 2.1, "nasce": 0.3, "abre": 1.0, "tempo": tempo, "some": 0.3})
 
 
-## Fim do arremesso: a âncora crava, a água estoura, e o rastro volta puxando para quem segura a corrente.
-static func _crava(raiz: Node, fim: Vector3, rumo: Vector3, pal: Dictionary, volta: float, de: Vector3) -> void:
-	_coroa(raiz, fim, 1.0, 1.8, pal)
+## Fim do arremesso: a âncora crava e a água estoura.
+static func _crava(raiz: Node, fim: Vector3, rumo: Vector3, pal: Dictionary) -> void:
+	_coroa(raiz, fim, 1.0, 1.6, pal)
 	_pingos(raiz, fim, pal, 16, rumo * 0.3, 0.8, {"chao": fim.y, "vel": 5.8})
 	_quebra(raiz, fim, 1.1, pal)
-	var lado := CIMA.cross(rumo)
-	var fios: Array = []
-	for i in 5:
-		var l := (i - 2) / 2.0 + randf_range(-0.2, 0.2)
-		var sai := randf() * 0.3
-		var chega := randf_range(0.8, 1.0)
-		var fio: Array = []
-		for j in 13:
-			var k := lerpf(sai, chega, j / 12.0)
-			fio.append(fim.lerp(de + rumo * 1.1, k) - fim + lado * (l * lerpf(1.35, 0.25, k * k) + 0.14 * sin(k * 13.0 + i * 2.1)) + CIMA * (0.12 + 0.1 * sin(k * 9.0 + i)))
-		fios.append(fio)
-	K.linhas(raiz, fim, fios, _com(pal, {"nucleo": pal["energia"].lerp(pal["nucleo"], 0.45)}), {"largo": 0.075, "risca": volta, "segura": 0.0, "some": 0.2, "rabo": 0.5, "atraso": 0.06, "ondula": 0.2, "intervalo": 0.045, "brilho": 0.4})
+	Fx.play_em("metal", fim, -7.0, 0.08, 0.62)
 
 
 # ---------------------------------------------------------------- Maré Funda
 
-## O mar abre embaixo da âncora: o chão vira redemoinho, braços de água correm em caracol para o meio, um atrás do outro, e no
-## fim o vagalhão fecha de uma vez (quem o quebra é _mare_quebra).
+## O mar vem todo para debaixo da âncora: na abertura uma onda alta fecha da beira para o meio e o chão vira redemoinho; depois,
+## braços baixos de água correm em caracol, um par de cada vez, e no fim o vagalhão fecha (quem o quebra é _mare_quebra).
 static func _mare_funda(e) -> void:
 	var main: Node = e.main
 	var pos: Vector3 = e.pos
 	var pal: Dictionary = e.pal
 	var r: float = e.raio
 	var dur := maxf(1.0, e.dur)
-	# mais claro no fundo e menos aceso em cima: água funda, sem faixa chapada nem buraco preto
-	var fundo := _com(pal, {"energia": Color(0.03, 0.34, 0.38), "borda": Color(0.012, 0.21, 0.25), "nucleo": pal["energia"].lerp(pal["nucleo"], 0.45)})
-	K.redemoinho(main, pos, r, fundo, {"abre": 0.35, "segura": dur - 0.35, "some": 0.45, "voltas": 0.7, "bracos": 4.0, "torce": 1.5, "corpo": 0.9})
-	# no olho, água parada em vez de breu: é onde ele está de pé
-	_molha(main, pos, r * 0.36, dur + 0.12, pal, {"nasce": 0.35, "some": 0.4, "forca": 1.0, "ordem": -1.3})
-	_coroa(main, pos, 1.7, 1.2, pal, {"tempo": 0.22})
-	var n := 5
+	_molha(main, pos, r, dur, pal, {"nasce": 0.32, "some": 0.36, "voltas": 0.36})
+	_anel(main, pos, r, 2.4, 0.46, 1.5, pal, {"some": 0.3, "falha": 0.6})
+	_coroa(main, pos, 1.3, 1.5, pal, {"tempo": 0.2})
+	var n := 4
 	for i in n:
-		var quando := 0.05 + (dur - 0.95) * i / (n - 1)
+		var quando := 0.45 + (dur - 1.4) * i / (n - 1)
 		for j in 2:
 			var a := TAU * (0.31 * i + 0.5 * j)
-			_parede(main, pos, Vector3(sin(a), 0, cos(a)), 0.0, 2.3, 0.62, 1.0, Vector2(0.55, 1.0), pal,
-					{"tempo": 0.62, "some": 0.36, "nasce": r * 0.98, "abre": r * 0.42, "gira": 2.6, "atraso": quando + 0.1 * j, "metros": r * 1.9})
-	K.gotas(main, pos, r * 0.85, 2.6, pal, {"qtd": 44, "dura": dur, "queda": 0.55, "comprida": 0.4, "largo": 0.045, "sobe": true})
+			_parede(main, pos, Vector3(sin(a), 0, cos(a)), 0.0, 2.1, 0.7, 1.0, Vector2(0.28, 0.5), pal,
+					{"tempo": 0.6, "some": 0.36, "nasce": r * 0.96, "abre": r * 0.4, "gira": 2.4, "atraso": quando + 0.1 * j, "metros": r * 1.8, "ponta": 0.36, "largo": 2.4, "espuma": 1.25, "corpo": 0.7})
+	K.gotas(main, pos, r * 0.85, 2.6, pal, {"qtd": 36, "dura": dur, "queda": 0.55, "comprida": 0.4, "largo": 0.045, "sobe": true})
 	# o vagalhão que fecha chega ao meio na hora em que a onda quebra
-	K.mare(main, pos, r * 1.02, 2.3, 0.4, 2.1, pal, {"atraso": maxf(0.1, dur - 0.38), "some": 0.16})
+	_anel(main, pos, r * 1.02, 2.0, 0.4, 2.2, pal, {"atraso": maxf(0.1, dur - 0.4), "some": 0.14})
 
 
-## A onda quebra: tudo o que fechou no meio sobe em coroa em volta de quem segurou a âncora e desaba até a beira.
+## A onda quebra: tudo o que fechou no meio sobe em volta de quem segurou a âncora e estoura até a beira, onde o golpe acaba; a água
+## que sobra no chão volta para o meio.
 static func _mare_quebra(e) -> void:
 	var main: Node = e.main
 	var pos: Vector3 = e.pos
 	var pal: Dictionary = e.pal
 	var r: float = e.raio
-	_coroa(main, pos, 2.3, 3.4, pal, {"tempo": 0.24, "some": 0.46, "fios": 6.0})
-	_coroa(main, pos, 1.6, 2.4, pal, {"tempo": 0.2, "some": 0.4, "atraso": 0.05, "fios": 4.0})
-	K.mare(main, pos, 2.2, r, 0.5, 1.3, pal, {"atraso": 0.14, "some": 0.4})
-	_molha(main, pos, r * 0.95, 1.3, pal, {"nasce": 0.3})
-	_pingos(main, pos, pal, 34, Vector3.ZERO, 2.6, {"chao": pos.y, "vel": 9.0, "tam": 0.17, "vida": 1.3})
-	M.poeira(main, pos, r * 0.55, pal, {"qtd": 18, "cor": ESPUMA, "alfa": 0.4, "tam": 1.3, "anda": 3.2, "sobe": 1.0, "atraso": 0.16})
-
-
-## Espuma: verde-água clara, para não virar algodão no sol.
-const ESPUMA := Color(0.6, 0.78, 0.78)
+	_coroa(main, pos, 2.1, 3.3, pal, {"tempo": 0.22, "some": 0.46})
+	_coroa(main, pos, 1.35, 4.2, pal, {"tempo": 0.2, "some": 0.4, "boca": 1.1, "rasga": 0.75})
+	_anel(main, pos, 2.4, r, 0.3, 1.5, pal, {"some": 0.36, "falha": 0.55})
+	_molha(main, pos, r, 0.75, pal, {"nasce": 0.12, "some": 0.8})
+	_pingos(main, pos, pal, 34, Vector3.ZERO, 2.6, {"chao": pos.y, "vel": 9.0, "tam": 0.13, "vida": 1.2})
 
 
 # ---------------------------------------------------------------- passiva
 
 ## Peso da Maré: um anel baixo de água que corre de fora para dentro até os pés de quem bateu.
 static func _peso_mare(e) -> void:
-	K.mare(e.main, e.pos, e.raio, 0.9, 0.34, 0.62, e.pal, {"some": 0.22})
-	K.aro(e.main, Transform3D(Basis.IDENTITY, e.pos + CIMA * 0.08), e.raio * 1.02, 1.0, e.pal, {"pontas": "onda", "fundo": 0.6, "largura": 1.3, "some": 0.42, "corpo": 0.9, "brilho": 0.4})
+	_anel(e.main, e.pos, e.raio, 0.8, 0.32, 0.65, e.pal, {"some": 0.2, "largo": 1.3})
 
 
 static func _com(a: Dictionary, b: Dictionary) -> Dictionary:

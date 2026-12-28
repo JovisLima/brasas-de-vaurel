@@ -8,6 +8,7 @@ const G = preload("res://scripts/vfx_golpes.gd")
 const M = preload("res://scripts/vfx_malhas.gd")
 const K = preload("res://scripts/vfx_cortes.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const FIAPO = preload("res://scripts/vfx/nevoa_fiapo.gdshader")
 
 const CIMA := Vector3.UP
 ## A névoa é cinza-arroxeada e escura; o fio é branco frio, e é a única coisa que brilha.
@@ -163,7 +164,7 @@ static func _guilhotina(g) -> void:
 		# "atraso" negativo: na hora do acerto a primeira já está quase no chão
 		l.append({"pos": g.adiante(lerpf(1.95, g.alcance - 0.05, k)), "olha": (-g.frente).rotated(CIMA, lado * 0.62), "tam": tam, "atraso": -0.03 + 0.014 * i, "vem": 1.4, "entra": 0.05,
 				"arrasta": -g.frente * lerpf(0.35, 1.0, k), "tomba": 0.34 * lado})
-	Laminas.soltar(g.raiz, l, _tinta(Laminas.TINTA, g.pal), {"puxa_em": 0.23, "puxa_dura": 0.18, "some_em": 0.36, "some": 0.26})
+	Laminas.soltar(g.raiz, l, _tinta("nevoa_lamina", g.pal), {"puxa_em": 0.23, "puxa_dura": 0.18, "some_em": 0.36, "some": 0.26})
 	_nevoa(g.raiz, g.pe, g.frente, g.alcance, g.pal, {"meia": 1.0, "puxa": 0.5, "puxa_em": 0.2, "puxa_dura": 0.22, "segura": 0.2, "some": 0.35, "veu": Vector2(0.5, 0.5), "denso": 0.7})
 	var raiz: Node = g.raiz
 	var pal: Dictionary = g.pal
@@ -183,7 +184,7 @@ static func _eclipse(g) -> void:
 	for i in n:
 		var d: Vector3 = g.frente.rotated(CIMA, TAU * (i + 0.5) / n)
 		l.append({"pos": g.no_chao(g.pe + d * r * 0.8), "olha": -d, "tam": 1.55, "atraso": 0.006 * i - 0.01, "entra": 0.08, "nasce": true})
-	Laminas.soltar(g.raiz, l, _tinta(Laminas.TINTA, g.pal), {"meio": g.pe, "fecha": 0.5, "volta": 0.9, "puxa_em": 0.18, "puxa_dura": 0.3, "some_em": 0.36, "some": 0.24})
+	Laminas.soltar(g.raiz, l, _tinta("nevoa_lamina", g.pal), {"meio": g.pe, "fecha": 0.5, "volta": 0.9, "puxa_em": 0.18, "puxa_dura": 0.3, "some_em": 0.36, "some": 0.24})
 	M.poeira(g.raiz, g.pe, r * 0.8, g.pal, {"qtd": 12, "de": r * 0.9, "anda": -r * 0.55, "cor": NEVOA, "alfa": 0.5, "tam": 1.1, "sobe": 0.3, "dura": 0.5, "calor": 0.3, "atraso": 0.16})
 	M.impacto(g.raiz, g.cai(0.05), 1.0, g.pal, {"clarao": false, "petalas": false, "peso": 0.6, "lajes": false, "cratera": false, "faiscas": false, "poeira": {"cor": NEVOA, "alfa": 0.5}})
 
@@ -246,138 +247,21 @@ static func _quem_esta_em(raiz: Node, onde: Vector3) -> Node3D:
 	return melhor
 
 
-static func _shader(codigo: String) -> Shader:
-	if not _shaders.has(codigo):
-		var s := Shader.new()
-		s.code = codigo
-		_shaders[codigo] = s
-	return _shaders[codigo]
-
-
-## Material de um shader deste arquivo com as cores da arma. `op`: os outros parâmetros, pelo nome.
-static func _tinta(codigo: String, pal: Dictionary, op: Dictionary = {}) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = _shader(codigo)
-	m.set_shader_parameter("t", 0.0)
-	m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
+## Material de um dos shaders desta arma (scripts/vfx/nevoa_*.gdshader). `op`: os parâmetros dele, pelo nome.
+static func _tinta(nome: String, pal: Dictionary, op: Dictionary = {}) -> ShaderMaterial:
+	var m := M._mat(nome, pal, {})
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("cor_fio", FIO)
-	m.set_shader_parameter("cor_luz", pal["energia"])
-	m.set_shader_parameter("cor_borda", pal["borda"])
 	for k in op:
 		m.set_shader_parameter(k, op[k])
 	return m
 
 
-static var _shaders := {}
-const COMUM := """shader_type spatial;
-#include "res://scripts/vfx/comum.gdshaderinc"
-uniform float semente = 0.0;
-uniform vec3 cor_fio : source_color = vec3(1.0);
-uniform vec3 cor_luz : source_color = vec3(0.4, 0.2, 0.8);
-uniform vec3 cor_borda : source_color = vec3(0.07, 0.03, 0.13);
-
-// Em Compatibility a mistura é em sRGB, e o mesmo alfa sai quase preto.
-float cobre(float a) {
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	return 1.0 - pow(1.0 - a, 0.6);
-#else
-	return a;
-#endif
-}
-"""
-
-## Névoa rente ao chão, do tamanho exato da área que fere: um véu que escurece sem tapar e, na beira dele, um banco de
-## fumaça que roda. O desenho todo encolhe para os pés de quem puxa.
-const NEVOEIRO := COMUM + """render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform float raio = 4.0;         // m: raio da roda, ou comprimento da faixa
-uniform float meia = 0.0;         // m: meia largura da faixa para a frente (0 = roda)
-uniform float arco = 4.0;         // roda: só até este ângulo da frente (rad)
-uniform float vazio = 0.0;        // m sem névoa em volta dos pés
-uniform vec3 varre = vec3(0.0);   // nasce com a lâmina: onde ela está (rad), quanto falta varrer (rad), s por rad
-uniform float puxa = 0.6;         // fração do caminho que ela volta para os pés
-uniform float puxa_em = 0.18;
-uniform float puxa_dura = 0.34;
-uniform float volta = 0.0;        // rad que ela roda, para o lado em que a foice gira
-uniform float fecha = 0.0;        // s para a escuridão ir da beira até o meio
-uniform float abre = 0.04;
-uniform float segura = 0.18;
-uniform float some = 0.38;
-uniform vec2 veu = vec2(0.6, 0.5);  // opacidade do véu na beira e no meio
-uniform float denso = 0.7;        // opacidade da fumaça
-uniform float fio = 0.0;          // luz fria na beira da frente
-varying vec2 v_p;
-
-void vertex() {
-	vec3 no = MODEL_MATRIX[3].xyz;
-	v_p = meia > 0.0 ? vec2(VERTEX.x * (meia + 0.5), (VERTEX.z * 0.5 + 0.5) * (raio + 0.5)) : VERTEX.xz * (raio + 0.5);
-	vec2 m = (MODEL_MATRIX * vec4(v_p.x, 0.0, v_p.y, 1.0)).xz;
-	VERTEX = vec3(v_p.x, chao_em(m, no.y) - no.y + 0.07, v_p.y);
-}
-
-float nuvem(vec2 q) {
-	return texture(ruidos, q * 0.15 + vec2(1.0, 2.0) * semente).b * 0.62 + texture(ruidos, q * 0.435 + vec2(-semente, t * 0.12)).b * 0.38;
-}
-
-void fragment() {
-	float r = length(v_p);
-	float ang = atan(v_p.x, v_p.y);
-	float atras = mod(ang - varre.x, 6.28318);
-	bool falta = atras < varre.y;
-	float idade = t - (falta ? atras * varre.z : 0.0);
-	float k = smoothstep(0.0, 1.0, (t - puxa_em) / puxa_dura);
-	float s = 1.0 - puxa * k;
-	float d;     // m até a beira, para dentro
-	float pes;   // m até quem puxa
-	float fios;
-	vec2 q;      // de onde este pedaço de névoa veio
-	if (meia > 0.0) {
-		q = vec2(v_p.x / (1.0 - 0.45 * puxa * k), v_p.y / s);
-		d = min(min(raio - q.y, meia - abs(q.x)), (q.y - 0.35) * 0.9);
-		pes = q.y;
-		q.y += t * 0.8;
-		fios = texture(ruidos, vec2(q.x * 0.2 + q.y * 0.04 + semente, q.y * 0.12 + semente * 3.0)).g;
-	} else {
-		pes = r / s;
-		float a = ang - volta * (1.2 * t + k) - 0.9 * (1.0 - pes / raio);
-		q = vec2(sin(a), cos(a)) * pes;
-		d = min(raio - pes, (arco - abs(ang)) * pes);
-		a /= 6.28318;
-		fios = em_volta(vec2(pes * 0.15 + a + semente, a * 2.0 + semente * 2.0), pes, fwidth(pes), vec2(2.0, 0.15)).g;
-	}
-	float n = nuvem(q);
-	float luz = clamp(0.5 + (n - nuvem(q + vec2(0.2, 0.25))) * 2.0, 0.0, 1.0);
-	float fumo = mix(n, fios, meia > 0.0 ? 0.35 : 0.5);
-	float beira = smoothstep(0.0, 1.0, d + 0.62 + (fumo - 0.62) * 1.3) * smoothstep(-0.5, 0.05, d) * smoothstep(vazio - 0.01, vazio + 1.0, pes);
-	if (varre.y > 0.0 && !falta) {
-		beira *= smoothstep(0.0, 0.7, atras - varre.y);
-	}
-	if (fecha > 0.0) {
-		float f = raio * (1.0 - t / fecha);
-		beira *= smoothstep(f - 1.2, f, r);
-	}
-	float banco = meia > 0.0 ? 1.0 : 1.0 - smoothstep(0.2, 2.1, d);
-	float corte = mix(-0.45, 1.0, clamp((idade - segura) / some, 0.0, 1.0));
-	float a = beira * smoothstep(corte - 0.05, corte + 0.45, fumo * 0.7 + banco * 0.3) * smoothstep(0.0, abre, idade);
-	float escuro = mix(veu.y, veu.x, banco) * a;
-	float fumaca = denso * mix(0.2, 1.0, banco) * smoothstep(0.28, 0.7, fumo + 0.08 * banco) * a;
-	vec3 cor = mix(cor_borda, cor_luz, 0.05 + 0.7 * luz * smoothstep(0.3, 0.75, fumo));
-	ALBEDO = cor_borda * escuro * (1.0 - fumaca) + cor * fumaca;
-	ALPHA = cobre(1.0 - (1.0 - escuro) * (1.0 - fumaca));
-	if (fio > 0.0) {
-		float lado = pow(max(cos(ang), 0.0), 1.5);
-		float f = d - 0.05 + (n - 0.5) * 0.05;
-		float risca = exp(-pow(f / max(0.035 * lado, fwidth(r) * 0.8), 2.0)) + 0.1 * exp(-abs(f) / 0.15);
-		ALBEDO += cor_fio * fio * lado * risca * exp(-max(idade - 0.05, 0.0) / 0.05) * smoothstep(0.0, 0.02, idade);
-	}
-}"""
-
-
-## `rumo`: a frente do golpe. `op`: os parâmetros do shader acima.
+## Névoa rente ao chão, do tamanho exato da área que fere. `rumo`: a frente do golpe. `op`: os parâmetros de nevoa_chao.gdshader.
 static func _nevoa(raiz: Node, pos: Vector3, rumo: Vector3, raio: float, pal: Dictionary, op: Dictionary) -> void:
 	if not C.ok(raiz):
 		return
-	var m := _tinta(NEVOEIRO, pal, op)
+	var m := _tinta("nevoa_chao", pal, op)
 	m.set_shader_parameter("raio", raio)
 	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	var mi := M._peca(raiz, "Nevoa", M._grade(Vector2(raio, raio)), m, pos, atan2(rumo.x, rumo.z))
@@ -389,40 +273,6 @@ static func _nevoa(raiz: Node, pos: Vector3, rumo: Vector3, raio: float, pal: Di
 
 
 ## Véu de névoa pendurado no corte: cada pedaço nasce quando a lâmina passa, cai e entra para os pés de quem ceifou.
-## UV.x caminho · UV.y do corte (0) à barra (1) · UV2: segundo em que nasce, metros de caminho.
-const VEU := COMUM + """render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform float vida = 0.5;
-varying float v_idade;
-varying float v_m;
-
-void vertex() {
-	vec3 no = MODEL_MATRIX[3].xyz;
-	v_idade = t - UV2.x;
-	v_m = UV2.y;
-	float solta = 0.78 + 0.22 * sin(v_m * 1.1 + semente * 20.0) * sin(v_m * 2.3 + semente * 9.0);
-	float cai = sai(v_idade / (vida * 0.75)) * solta * UV.y;
-	VERTEX.xz *= 1.0 - 0.45 * cai - 0.09 * sai(v_idade / vida);
-	vec2 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	VERTEX.y = mix(VERTEX.y, chao_em(m, no.y) - no.y + 0.05, 0.97 * pow(cai, 1.25));
-}
-
-void fragment() {
-	float idade = clamp(v_idade / vida, 0.0, 1.0);
-	vec2 q = vec2(v_m * 0.13 - semente, UV.y * 0.32 - t * 0.5 + semente);
-	float n = texture(ruidos, q).b;
-	float fios = texture(ruidos, vec2(v_m * 0.16 + semente, UV.y * 0.3 - t * 0.55 + semente * 2.0)).g;
-	float fumo = mix(n, fios, 0.25);
-	float luz = clamp(0.5 + (n - texture(ruidos, q + vec2(0.03, 0.05)).b) * 2.0, 0.0, 1.0);
-	float corte = mix(-0.33, 1.12, pow(idade, 1.3));
-	float a = smoothstep(corte, corte + 0.5, fumo * 0.7 + 0.45 * (1.0 - UV.y));
-	a *= smoothstep(0.0, 0.14, UV.x) * (1.0 - smoothstep(0.82, 1.0, UV.x)) * smoothstep(0.0, 0.04, v_idade);
-	a *= smoothstep(0.0, 0.1, UV.y) * (1.0 - smoothstep(0.45, 1.0, UV.y + (n - 0.5) * 0.8));
-	a *= 0.85;
-	ALBEDO = mix(cor_borda, cor_luz, (0.08 + 0.6 * luz * smoothstep(0.3, 0.75, fumo)) * (1.0 - 0.5 * UV.y)) * a;
-	ALPHA = cobre(a);
-}"""
-
-
 static func _veu(g) -> void:
 	if not C.ok(g.raiz):
 		return
@@ -454,7 +304,7 @@ static func _veu(g) -> void:
 	a[Mesh.ARRAY_INDEX] = ix
 	var malha := ArrayMesh.new()
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var m := _tinta(VEU, g.pal)
+	var m := _tinta("nevoa_veu", g.pal)
 	m.set_shader_parameter("segue", 1.0 if M._segue(g.raiz, g.pe) else 0.0)
 	var mi := M._peca(g.raiz, "Veu", malha, m, g.pe, 0.0)
 	var r: float = g.alcance
@@ -462,50 +312,14 @@ static func _veu(g) -> void:
 	M._relogio(mi, m, 0.5 + 0.12, {})
 
 
-## Fiapo de névoa que corre por um caminho: cabeça em ponta, com um fio de luz dentro, e um rabo que ondula e se desmancha.
-const FIAPO := COMUM + """render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform float largo = 0.18;   // m, metade da largura
-uniform float risca = 0.6;    // s até o fim do rabo chegar
-uniform float rabo = 0.75;    // fração do caminho
-uniform float some = 0.14;
-varying float v_idade;
-varying vec2 v_s;             // metros de caminho, sorteio
-
-void vertex() {
-	v_idade = t - UV2.y;
-	v_s = vec2(UV2.x, semente + UV2.y * 7.0);
-	float atras = clamp((v_idade / risca * (1.0 + rabo) - UV.x) / rabo, 0.0, 1.0);
-	vec3 p = VERTEX + (textureLod(ruidos, vec2(v_s.x * 0.09, t * 0.35) + v_s.y, 3.0).rgb - 0.5) * 0.5 * atras;
-	vec3 m = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
-	vec3 lado = cross(mat3(MODEL_MATRIX) * NORMAL, CAMERA_POSITION_WORLD - m);
-	m += lado / max(length(lado), 1e-4) * (UV.y * 2.0 - 1.0) * largo;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(m, 1.0);
-}
-
-void fragment() {
-	float atras = (v_idade / risca * (1.0 + rabo) - UV.x) / rabo;  // 0 na cabeça, 1 no fim do rabo
-	float x = abs(UV.y * 2.0 - 1.0);
-	vec2 q = vec2(v_s.x * 0.32 - t * 0.7, UV.y * 0.22) + v_s.y;
-	float n = texture(ruidos, q).b;
-	float fumo = n * 0.55 + texture(ruidos, vec2(UV.y * 0.55, v_s.x * 0.2 - t * 0.9) + v_s.y).g * 0.45;
-	float luz = clamp(0.5 + (n - texture(ruidos, q + vec2(0.04, 0.05)).b) * 2.5, 0.0, 1.0);
-	float larg = smoothstep(0.0, 0.4, atras) * (1.0 - 0.75 * smoothstep(0.3, 1.05, atras)) * smoothstep(0.0, 0.1, UV.x);
-	float vivo = step(0.0, atras) * (1.0 - clamp((v_idade - risca) / some, 0.0, 1.0));
-	float corte = mix(-0.4, 1.0, pow(clamp(atras, 0.0, 1.0), 1.4));
-	float a = smoothstep(0.0, 0.55, larg - x + (fumo - 0.5) * smoothstep(0.0, 0.25, atras)) * smoothstep(corte, corte + 0.45, fumo) * vivo * 0.85;
-	float fio = exp(-pow(x / 0.13, 2.0)) * smoothstep(0.0, 0.08, atras) * exp(-max(atras, 0.0) / 0.3) * 0.5 * vivo;
-	ALBEDO = mix(cor_borda, cor_luz, 0.12 + 0.65 * luz * smoothstep(0.3, 0.75, fumo)) * a + cor_fio * fio;
-	ALPHA = cobre(min(a + fio * 0.3, 1.0));
-}"""
-
-
-## A malha e o relógio são os de vfx_cortes.linhas (e as opções também); só o desenho é o de cima.
+## Fiapos de névoa que correm por caminhos: cabeça em ponta, com um fio de luz dentro, e um rabo que ondula e se desmancha.
+## A malha, o relógio e as opções são os de vfx_cortes.linhas; só o desenho é outro.
 static func _fiapos(raiz: Node, pos: Vector3, lista: Array, pal: Dictionary, op: Dictionary) -> void:
 	var no := K.linhas(raiz, pos, lista, pal, op) as MeshInstance3D
 	if no == null:
 		return
 	var m := no.material_override as ShaderMaterial
-	m.shader = _shader(FIAPO)
+	m.shader = FIAPO
 	m.set_shader_parameter("cor_fio", FIO)
 
 
@@ -515,30 +329,6 @@ static func _fiapos(raiz: Node, pos: Vector3, lista: Array, pal: Dictionary, op:
 ## op: "puxa_em", "puxa_dura", "some_em", "some" (s); com "meio" elas rodam "volta" rad em volta dele e chegam a "fecha"
 ## (fração) da distância.
 class Laminas extends Node3D:
-	const TINTA := COMUM + """render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
-varying vec3 v_face;
-varying float v_gume;  // m até o gume
-varying vec3 v_i;      // sorteio, quanto já sumiu, quanto falta cair
-
-void vertex() {
-	v_face = (VIEW_MATRIX * MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	v_gume = UV.y * UV2.x * length(MODEL_MATRIX[0].xyz);
-	v_i = INSTANCE_CUSTOM.xyz;
-}
-
-void fragment() {
-	float risco = texture(ruidos, vec2(UV.y * 0.9 + v_i.x, UV.x * 0.55 - t * 0.5 + v_i.x * 2.0)).r;
-	float n = texture(ruidos, vec2(UV.x * 0.55 + v_i.x, UV.y * 0.35 - t * 0.45 + v_i.x * 3.0)).b;
-	// o gume é lâmina; para o dorso e para o talão ela vira fumaça
-	float a = mix(0.35, 0.95, 1.0 - smoothstep(0.35, 1.05, UV.y + (n - 0.5) * 0.8)) * smoothstep(0.0, 0.16, UV.x + (n - 0.5) * 0.12);
-	float corte = v_i.y * 1.25 - 0.3;
-	a *= smoothstep(corte, corte + 0.35, n * 0.55 + risco * 0.15 + (1.0 - UV.y) * 0.3 + 0.05) * (1.0 - smoothstep(0.8, 1.0, v_i.y)) * (1.0 - 0.8 * v_i.z);
-	float luz = 0.5 + 0.5 * dot(normalize(v_face), vec3(-0.45, 0.75, 0.48));
-	float claro = 0.06 + 0.5 * luz * luz * (0.45 + 0.9 * risco) * (1.0 - 0.55 * UV.y) + 0.3 * exp(-v_gume / 0.07) * (1.0 - v_i.y);
-	float fio = exp(-pow(v_gume / max(0.018, fwidth(v_gume)), 2.0)) * smoothstep(0.0, 0.1, UV.x) * pow(1.0 - v_i.y, 1.5) * (0.55 + 0.45 * risco);
-	ALBEDO = mix(cor_borda, cor_luz, min(claro, 1.0)) * a + cor_fio * fio * 0.8;
-	ALPHA = cobre(min(a + fio * 0.4, 1.0));
-}"""
 	static var _forma: Mesh
 	var lista: Array = []
 	var op := {}

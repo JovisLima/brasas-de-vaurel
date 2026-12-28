@@ -184,108 +184,13 @@ static func _sob(no: Node3D, ordem: float) -> void:
 		(no as GeometryInstance3D).sorting_offset = ordem
 
 
-## O desenho das rachaduras é o da cratera (vfx_cratera.png, lido como em fenda.gdshader). A crosta recebe a luz e a sombra da
-## cena; só a lava tem luz própria.
-const CROSTA := """shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_disabled;
-#include "res://scripts/vfx/comum.gdshaderinc"
-#include "res://scripts/vfx/lodo.gdshaderinc"
-uniform sampler2D desenho : filter_linear_mipmap, repeat_disable;
-uniform vec2 meio = vec2(2.0);   // meio-tamanho da malha (m); +x é o rumo do golpe
-uniform vec2 crava = vec2(0.0);  // de onde as rachaduras saem (m)
-uniform float roda = 3.0;        // m que o desenho delas alcança
-uniform float giro = 0.0;
-uniform vec3 leque = vec3(0.0, 2.0, 7.0);  // x do bico (m), raio (m), rad de cada lado do rumo
-uniform vec2 faixa = vec2(0.0);  // meio comprimento e meia largura (m); 0 = é leque
-uniform float abre = 0.16;       // s para chegar à beira
-uniform float vida = 1.0;        // s inteira
-uniform float some = 0.6;
-uniform float esfria = 0.55;
-uniform float alfa = 0.94;
-uniform float abertura = 1.0;
-uniform float rude = 0.75;       // m que a beira entra e sai
-uniform float viva = 0.0;        // abre as rachaduras perto do golpe (na faixa, perto do eixo), seja qual for o sorteio
-varying vec2 v_p;
-varying vec3 v_m;
-void vertex() {
-	vec3 no = MODEL_MATRIX[3].xyz;
-	VERTEX = vec3(VERTEX.x * meio.x, 0.0, VERTEX.z * meio.y);
-	v_p = VERTEX.xz;
-	v_m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y = chao_em(v_m.xz, no.y) - no.y + 0.06;
-}
-vec3 ler(vec2 p) {
-	vec2 d = (p - crava) / roda;
-	d = vec2(d.x * cos(giro) - d.y * sin(giro), d.x * sin(giro) + d.y * cos(giro));
-	return texture(desenho, clamp(d * 0.5 + 0.5, vec2(0.002), vec2(0.998))).rgb;
-}
-// m ate a beira do que o golpe fere (negativo = fora)
-float ate_a_beira(vec2 p) {
-	if (faixa.y > 0.0) {
-		vec2 q = abs(p) - faixa + faixa.y * 0.5;
-		return faixa.y * 0.5 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
-	}
-	vec2 l = p - vec2(leque.x, 0.0);
-	float r = length(l);
-	float d = leque.y - r;
-	return leque.z > 3.1 ? d : min(d, r * sin(clamp(leque.z - abs(atan(l.y, l.x)), -1.5, 1.5)));
-}
-void fragment() {
-	float grao = texture(ruidos, v_m.xz * 0.37).b;
-	float fino = texture(ruidos, v_m.xz * 1.3).b;
-	float nuvem = texture(ruidos, v_m.xz * 0.1 + giro).b;
-	// beirada roida: o desenho treme alguns centimetros
-	vec2 p = v_p + (vec2(fino, grao) - 0.5) * 0.13;
-	vec3 a = ler(p);
-	float longe = length(v_p - crava) / roda;
-	float ir = clamp((t - vida) / some, 0.0, 1.0);
-	// a quebra corre aos trancos, cada ramo no seu tempo
-	float ja = smoothstep(0.0, 0.12, t / abre * 1.2 - longe - (a.b - 0.5) * 0.2);
-	float beira = ate_a_beira(v_p) + 0.06 + rude * ((grao - 0.5) * 0.7 + (fino - 0.5) * 0.3 + (a.b - 0.5) * 0.35);
-	// esfarela aos pedacos, a beira antes
-	float resta = 1.0 - smoothstep(-0.12, 0.12, ir * 1.5 - 0.3 - a.b * 0.45 - fino * 0.35 - clamp(beira, 0.0, 1.5) * 0.12);
-	float casca = smoothstep(0.0, 0.1, beira) * ja * resta;
-	float fuligem = smoothstep(-0.55, 0.15, beira) * ja * (1.0 - ir);
-	float calor = exp(-max(t - longe * abre - 0.18, 0.0) / esfria);
-	nuvem = max(nuvem, viva - 0.45 * (faixa.y > 0.0 ? abs(v_p.y) / faixa.y : longe));
-	float boca = abertura * mix(0.3, 1.3, smoothstep(0.3, 0.68, nuvem)) * mix(0.8, 1.15, a.b) * mix(0.55, 1.0, smoothstep(0.05, 0.3, longe)) * ja * (1.0 - 0.4 * smoothstep(0.3, 1.0, longe)) * (1.0 - 0.7 * ir);
-	float q = 1.0 / max(a.r, 0.004) - 1.0;
-	float aa = max(fwidth(q), 0.02);
-	float buraco = (1.0 - smoothstep(boca - aa, boca + aa, q)) * step(0.02, boca);
-	// a lava fica embaixo da crosta: a mesma rachadura, deslocada pelo olhar
-	vec3 olho = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	vec2 des = olho.xz / max(olho.y, 0.35) * 0.05;
-	des = (vec4(des.x, 0.0, des.y, 0.0) * MODEL_MATRIX).xz;
-	float q2 = 1.0 / max(ler(p - des).r, 0.004) - 1.0;
-	float fundo = 1.0 - smoothstep(boca * 0.35, boca * 1.1, q2);
-	// a lava tem pele: manchas ja mais frias que andam devagar
-	float pele = smoothstep(0.25, 0.65, texture(ruidos, v_m.xz * 0.6 + vec2(t * 0.05, -t * 0.09)).b);
-	float quente = calor * mix(0.55, 1.1, pele);
-	vec3 lava = mix(cor_luz, cor_miolo, smoothstep(0.35, 1.0, quente * fundo)) * (0.1 + 2.4 * quente) * brilho;
-	// placas: altas no meio, tombadas para as rachaduras e chamuscadas na beira delas, com trincas finas por cima
-	float dorso = smoothstep(0.98, 0.66, a.g);
-	float trinca = smoothstep(0.66, 0.95, texture(ruidos, v_m.xz * 0.42 + 0.31).a);
-	vec3 pedra = mix(cor_a, cor_b, clamp(0.1 + 0.9 * fino + 0.6 * (grao - 0.5), 0.0, 1.0)) * mix(0.35, 1.0, dorso) * (1.0 - 0.65 * trinca);
-	NORMAL = dobra(normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), VERTEX, dorso + fino * 0.2 - trinca * 0.2, 0.13);
-	float lume = smoothstep(0.72, 1.0, a.g) * calor * calor * (0.3 + 0.9 * trinca);
-	float aberta = buraco * max(casca, smoothstep(-0.3, 0.0, beira) * ja * resta);
-	ALBEDO = mix(cor_a * 0.5, pedra, casca) * (1.0 - aberta);
-	EMISSION = mix(cor_luz * lume * brilho * casca, mix(cor_luz * 0.3 * calor * brilho, lava, fundo), aberta);
-	ROUGHNESS = 1.0;
-	ALPHA = clamp(max(max(casca * alfa, aberta), fuligem * 0.45), 0.0, 1.0);
-}"""
-static var _basalto: Shader
-
-
-## Crosta quebrada no chão, na área exata do golpe a partir de `pos`: leque ("arco": rad de cada lado de `rumo`), faixa ("largo":
-## m de cada lado) ou roda, até "raio" m. As rachaduras saem de `crava` e alcançam "roda" m. op: "abre", "vida", "some",
-## "esfria" (s), "alfa", "abertura" (largura das rachaduras), "viva" (0 a 0,7: o miolo sempre aceso), "brilho", "atraso".
+## Crosta quebrada no chão (crosta.gdshader), na área exata do golpe a partir de `pos`: leque ("arco": rad de cada lado de
+## `rumo`), faixa ("largo": m de cada lado) ou roda, até "raio" m. As rachaduras saem de `crava` e alcançam "roda" m. op:
+## "abre", "vida", "some", "esfria" (s), "alfa", "abertura" (largura das rachaduras), "viva" (0 a 0,7: o miolo sempre aceso),
+## "brilho", "atraso".
 static func _crosta(raiz: Node, pos: Vector3, rumo: Vector3, crava: Vector3, pal: Dictionary, op: Dictionary) -> Node3D:
 	if not C.ok(raiz):
 		return null
-	if _basalto == null:
-		_basalto = Shader.new()
-		_basalto.code = CROSTA
 	var raio := float(op["raio"])
 	var arco := float(op.get("arco", 7.0))
 	var largo := float(op.get("largo", 0.0))
@@ -302,13 +207,11 @@ static func _crosta(raiz: Node, pos: Vector3, rumo: Vector3, crava: Vector3, pal
 	var giro := -M._angulo(rumo)
 	var centro := pos + rumo * adiante
 	var l := (crava - centro).rotated(CIMA, -giro)
-	var m := ShaderMaterial.new()
-	m.shader = _basalto
-	var dados := {"t": 0.0, "ruidos": M._tex("vfx_ruidos"), "desenho": M._tex("vfx_cratera"), "cor_luz": pal["energia"], "cor_miolo": pal["nucleo"],
-			"cor_a": BASALTO["cor_a"], "cor_b": BASALTO["cor_b"], "brilho": 0.55, "meio": folga, "crava": Vector2(l.x, l.z), "giro": randf() * TAU,
-			"leque": Vector3(-adiante, raio, arco), "faixa": meio if largo > 0.0 else Vector2.ZERO, "rude": 0.5 if largo > 0.0 else 0.75,
+	var m := M._mat("crosta", pal, {"brilho": op.get("brilho", 0.55)})
+	var dados := {"desenho": M._tex("vfx_cratera"), "cor_a": BASALTO["cor_a"], "cor_b": BASALTO["cor_b"], "meio": folga, "crava": Vector2(l.x, l.z),
+			"giro": randf() * TAU, "leque": Vector3(-adiante, raio, arco), "faixa": meio if largo > 0.0 else Vector2.ZERO, "rude": 0.5 if largo > 0.0 else 0.75,
 			"segue": 1.0 if M._segue(raiz, pos) else 0.0}
-	for k in ["roda", "abre", "vida", "some", "esfria", "alfa", "abertura", "brilho", "viva"]:
+	for k in ["roda", "abre", "vida", "some", "esfria", "alfa", "abertura", "viva"]:
 		if op.has(k):
 			dados[k] = float(op[k])
 	for k in dados:
@@ -325,42 +228,6 @@ static func _crosta(raiz: Node, pos: Vector3, rumo: Vector3, crava: Vector3, pal
 ## Puxa a lava cuspida de volta (m/s²): o dobro do real, para ela pesar sem demorar no ar.
 const PESO := 22.0
 
-## Cada fio sobe da fenda, dobra com o peso e se desfaz na descida; a gota cai inteira.
-const CUSPE := """shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
-#include "res://scripts/vfx/comum.gdshaderinc"
-uniform vec3 cor_miolo : source_color;
-uniform vec3 cor_luz : source_color;
-uniform vec3 cor_borda : source_color;
-uniform float peso = 22.0;
-varying vec2 v_uv;
-varying vec4 v_fio;  // sorteio, comprimento (m), quanto já voou (0 a 1), 1 = gota
-void vertex() {
-	// CUSTOM0: velocidade (m/s) e atraso (s); CUSTOM1: sorteio, meia largura (m), s entre a ponta e a cauda, 1 = gota
-	float voo = 2.0 * CUSTOM0.y / peso;
-	float idade = t - CUSTOM0.w;
-	float q = clamp(idade - UV.y * CUSTOM1.z, 0.0, voo);
-	vec3 c = vec3(VERTEX.x, chao_em(VERTEX.xz, VERTEX.y), VERTEX.z) + CUSTOM0.xyz * q - vec3(0.0, 0.5 * peso * q * q, 0.0);
-	vec3 lado = cross(CUSTOM0.xyz - vec3(0.0, peso * q, 0.0), CAMERA_POSITION_WORLD - c);
-	VERTEX = c + normalize(lado + vec3(0.0001, 0.0, 0.0)) * UV.x * CUSTOM1.y;
-	v_uv = UV;
-	v_fio = vec4(CUSTOM1.x, length(CUSTOM0.xyz) * CUSTOM1.z, clamp(idade / voo, 0.0, 1.0), CUSTOM1.w);
-}
-void fragment() {
-	float come = smoothstep(0.5, 1.0, v_fio.z) * (1.0 - v_fio.w);
-	float n = texture(ruidos, vec2(v_uv.x * 0.06 + v_fio.x * 7.3, v_uv.y * v_fio.y * 0.6 + v_fio.x * 3.1)).b;
-	float corpo = pow(sin(3.1416 * clamp(v_uv.y * 0.94 + 0.05, 0.0, 1.0)), 0.75);
-	float d = 1.0 - abs(v_uv.x) / max(corpo, 0.02) + (n - 0.5) * (0.9 + 1.8 * come) - 1.1 * come;
-	float a = smoothstep(0.0, 0.2, d);
-	// sai quente até a beira; é na descida que a casca escurece
-	float frio = smoothstep(0.35, 0.85, v_fio.z);
-	float quente = smoothstep(0.15, 0.8, d) * (1.0 - 0.75 * v_fio.z);
-	vec3 cor = mix(cor_luz * (1.0 - 0.45 * frio), cor_borda, (1.0 - smoothstep(0.0, 0.35, d)) * frio);
-	ALBEDO = mix(cor, cor_miolo, quente) * (0.55 + 1.35 * quente) * a;
-	ALPHA = a;
-}"""
-static var _cuspida: Shader
-
 
 ## Soma em `lista` um jorro que sai de `p` (m a partir da peça) `at` s depois: `fios` em leque, até `alto` m, e `gotas`.
 static func _jorro(lista: Array, p: Vector3, alto: float, at: float, fios: int, gotas: int) -> void:
@@ -374,13 +241,10 @@ static func _jorro(lista: Array, p: Vector3, alto: float, at: float, fios: int, 
 				"w": randf_range(0.034, 0.045) if gota else randf_range(0.05, 0.075), "cauda": 0.045 if gota else randf_range(0.2, 0.28)})
 
 
-## Todos os fios de `lista` (_jorro) numa malha só.
+## Todos os fios de `lista` (_jorro) numa malha só (cuspe.gdshader).
 static func _cuspe(raiz: Node, pos: Vector3, lista: Array, pal: Dictionary) -> void:
 	if lista.is_empty() or not C.ok(raiz):
 		return
-	if _cuspida == null:
-		_cuspida = Shader.new()
-		_cuspida.code = CUSPE
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	var v := PackedVector3Array()
@@ -414,12 +278,9 @@ static func _cuspe(raiz: Node, pos: Vector3, lista: Array, pal: Dictionary) -> v
 	var malha := ArrayMesh.new()
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
 			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
-	var m := ShaderMaterial.new()
-	m.shader = _cuspida
-	var dados := {"t": 0.0, "peso": PESO, "ruidos": M._tex("vfx_ruidos"), "cor_miolo": pal["nucleo"], "cor_luz": pal["energia"], "cor_borda": pal["borda"],
-			"segue": 1.0 if M._segue(raiz, pos) else 0.0}
-	for k in dados:
-		m.set_shader_parameter(k, dados[k])
+	var m := M._mat("cuspe", pal, {})
+	m.set_shader_parameter("peso", PESO)
+	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	var mi := M._peca(raiz, "Cuspe", malha, m, pos, 0.0)
 	mi.custom_aabb = caixa.grow(3.0)
 	M._relogio(mi, m, fim, {})
