@@ -98,6 +98,37 @@ CRIATURAS["fen_escorpiao_sal"]["anim"] = anim_volta_fluida(
     vira=0.12, n=4, juntas=3)
 
 
+def pesos_rastejante(m, arm):
+    """Perna de ferro é dura e só puxa a perna: o peso automático levava junto as bolhas e entortava o pote a cada passo.
+    O braço que sai do corpo até o alto da perna fica com o corpo: é ali em cima que ela gira."""
+    def perna(ossos_, juntas):
+        def regra(p):
+            fora = (p.xy.length - juntas[0].xy.length + 0.035) / 0.03
+            if fora <= 0:
+                return {"corpo": 1.0}
+            # em que altura da perna: quanto já passou de cada junta
+            d, s = min(((p - (a + (b - a) * k)).length, i + k) for i, (a, b) in enumerate(zip(juntas, juntas[1:]))
+                       for k in [max(0.0, min(1.0, (p - a).dot(b - a) / (b - a).length_squared))])
+            w = {o: max(0.0, min(1.0, (s - i) / 0.4 + 0.5)) - (max(0.0, min(1.0, (s - i - 1) / 0.4 + 0.5)) if i < 2 else 0.0) for i, o in enumerate(ossos_)}
+            w[ossos_[0]] += 1.0 - sum(w.values())
+            k = min(1.0, fora)
+            return {"corpo": 1.0 - k, **{o: x * k for o, x in w.items()}}
+        return regra
+
+    volta = [k * math.tau / 16 for k in range(16)]
+    sementes = {"corpo": [(r * math.cos(a), r * math.sin(a), z) for r, z in ((0.12, 0.08), (0.36, 0.32), (0.36, 0.42), (0.2, 0.6)) for a in volta]}
+    ossos = {"corpo": ["corpo", "boca"]}
+    for nome in sorted({b.name[:-2] for b in arm.data.bones if b.name.startswith("pata")}):
+        bs = [arm.data.bones[f"{nome}_{x}"] for x in "abc"]
+        juntas = [b.head_local.copy() for b in bs] + [bs[-1].tail_local.copy()]
+        sementes[nome] = [tuple(a.lerp(b, k)) for a, b in zip(juntas, juntas[1:]) for k in (0.3, 0.6, 1.0)]
+        ossos[nome] = perna([b.name for b in bs], juntas)
+    pesar_por_peca(m, sementes, ossos)
+
+
+CRIATURAS["ini_rastejante"]["pesos"] = pesos_rastejante
+
+
 def colher(antiga, arm):
     """Chama uma animação de anim_criaturas.py sem gravar nada: {clipe: (quadros, pose, laço)}."""
     achados, guardada = {}, globals()["amostrar"]
