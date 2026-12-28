@@ -105,16 +105,18 @@ func preparar() -> void:
 		var dir: Vector3 = ((r["ate"] - r["de"]) * Vector3(1, 0, 1)).normalized()
 		main.relevo.abrir_saida(r["de"], -dir)
 		main.relevo.abrir_saida(r["ate"], dir)
+	# o cais por onde a Caravana do Sal chega e vai embora
+	var sal := RotaCaravana.new(main, self)
+	if sal.planejar(rotas):
+		_sal = sal
+		main.relevo.abrir_saida(sal.cais, -sal.para_agua)
 
 
 func montar() -> void:
 	for r in rotas:
 		_criar_barca(r["id"], r["dados"], r["de"], r["ate"], r["caminho"])
-	# o cais por onde a Caravana do Sal chega e vai embora
-	var sal := RotaCaravana.new(main, self)
-	if sal.planejar(rotas):
-		_sal = sal
-		_cais("sal", "cais_sal", sal.cais, sal.para_agua)
+	if _sal != null:
+		_cais("sal", "cais_sal", _sal.cais, _sal.para_agua)
 	main.caravana.montar(_sal)
 	for il in main.relevo.ilhas:
 		var id := String(il["bioma"])
@@ -382,6 +384,7 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	if sobe > 0.12:
 		# acaba onde encosta no chão: mais longe, a ponta ficaria no ar e fecharia a passagem
 		_laje(corpo, Vector3(0, y + sobe * (topo + 2.7) + 0.03, topo + 0.2), Vector3(0, y, -2.5))
+		n.set_meta("rampa", Vector2(sobe, topo + 0.2))
 	else:
 		_laje(corpo, Vector3(0, y - 0.8, 2.6), Vector3(0, y, 0.5))
 	n.set_meta("cais", true)
@@ -402,7 +405,7 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	return n
 
 
-## Pontos do tablado e da saída de cada cais, que nenhuma rocha pode cobrir (pedras.gd).
+## Pontos do tablado e da saída de cada cais, e de toda a água por onde passa o casco, que nenhuma rocha pode cobrir (pedras.gd).
 func chao_livre() -> Array:
 	var r: Array = []
 	for cel in _celulas:
@@ -416,6 +419,15 @@ func chao_livre() -> Array:
 					p.y = maxf(main.relevo.altura(p), RelevoScript.MAR_NIVEL + TABLADO) if z < 0.6 else main.relevo.altura(p)
 					r.append(p)
 				z += 0.6
+	for id in _ordem:
+		for lado in 2:
+			var t := 0.0
+			while t <= duracao(id, lado):
+				var casco := pose(id, lado, t)
+				for x in [-3.0, -1.5, 0.0, 1.5, 3.0]:
+					for k in 11:
+						r.append(casco * Vector3(x, 0.4, -7.7 + k * 1.35))
+				t += 0.5
 	return r
 
 
@@ -505,6 +517,17 @@ func estacoes() -> Array:
 			r.append(c["barqueiro"])
 		if is_instance_valid(c.get("bau")) and not c["bau"].opened:
 			r.append(c["bau"])
+	return r
+
+
+## Os corpos de física dos cais (a caravana não conta o próprio cais como obstáculo).
+func corpos_dos_cais() -> Array[RID]:
+	var r: Array[RID] = []
+	for cel in _celulas:
+		for n in _celulas[cel]:
+			for f in n.get_children():
+				if f is StaticBody3D and not f.get_rid() in r:
+					r.append(f.get_rid())
 	return r
 
 
@@ -772,7 +795,7 @@ func pose(id: String, lado: int, t: float) -> Transform3D:
 	var u := clampf(t / d1, 0.0, 1.0)
 	var s := comp * lerpf(u, u * u * (3.0 - 2.0 * u), 0.8)
 	var p := curva.sample_baked(s, true)
-	var f := curva.sample_baked(minf(s + 4.0, comp), true) - curva.sample_baked(maxf(s - 4.0, 0.0), true)
+	var f := curva.sample_baked(minf(s + 6.5, comp), true) - curva.sample_baked(maxf(s - 6.5, 0.0), true)
 	var giro := lerp_angle(de.basis.get_euler().y, Util.yaw_for(f.normalized()), smoothstep(0.2, 2.5, t))
 	giro = lerp_angle(giro, ate.basis.get_euler().y, smoothstep(d1 - 1.2, d1 + VIRA, t))
 	p = p.lerp(ate.origin, smoothstep(d1 + VIRA * 0.6, d1 + VIRA + ENCOSTA, t))
@@ -932,8 +955,9 @@ func piso(p: Vector3) -> float:
 	var melhor := -INF
 	for n in _celulas.get(Vector2i(floori(p.x / CELULA), floori(p.z / CELULA)), []):
 		var l: Vector3 = n.global_transform.affine_inverse() * p
-		if absf(l.x) < 1.45 and l.z > -7.6 and l.z < 0.6:
-			melhor = RelevoScript.MAR_NIVEL + TABLADO
+		var rampa: Vector2 = n.get_meta("rampa", Vector2(0, 0.6))
+		if absf(l.x) < 1.45 and l.z > -7.6 and l.z < rampa.y:
+			melhor = RelevoScript.MAR_NIVEL + TABLADO + rampa.x * maxf(0.0, l.z + 2.5)
 	for id in _ordem:
 		var b: Node3D = ilhas[id]["barca"]
 		if not b.quebrada and absf(b.position.x - p.x) < 9.0 and absf(b.position.z - p.z) < 9.0:

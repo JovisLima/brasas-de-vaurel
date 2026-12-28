@@ -1560,7 +1560,7 @@ func altura(p: Vector3) -> float:
 		return 0.0
 	var h: float = relevo.altura(p)
 	# o tablado dos cais e o convés das barcas, na beira e em cima da água
-	if h < RelevoScript.MAR_NIVEL + 1.2 and travessia != null:
+	if h < RelevoScript.MAR_NIVEL + 2.6 and travessia != null:
 		return maxf(h, travessia.piso(p))
 	return h
 
