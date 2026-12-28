@@ -38,10 +38,11 @@ static var _ultimo := {}
 static var _janela := Vector2i.ZERO  # início (ms) e quantos já saíram nela
 
 
-## A partida está correndo e a tela de carregar já saiu? O salvamento e o convidado que chega montam a vila inteira de uma vez, e
-## nada daquilo é obra nova.
+## A partida está correndo e a tela de carregar já saiu? O salvamento e o convidado que chega (`esperando_vila`) montam a vila
+## inteira de uma vez, e nada daquilo é obra nova.
 static func em_jogo(main) -> bool:
-	return main != null and is_instance_valid(main) and main.is_inside_tree() and main.get("state") == "playing" and not is_instance_valid(main.get("carregando"))
+	return main != null and is_instance_valid(main) and main.is_inside_tree() and main.get("state") == "playing" \
+		and not is_instance_valid(main.get("carregando")) and main.get("esperando_vila") != true
 
 
 # ---------------------------------------------------------------- obra
@@ -543,11 +544,15 @@ static func _cabe(no: Node3D, espera: int = ESPERA, juntos: int = JUNTOS) -> boo
 	return true
 
 
-## O monstro mais perto de `pos` (até 9 m), ou um ponto para o lado da câmera.
+## O monstro mais perto de `pos` (até 9 m), ou um ponto para o lado da câmera. Os do convidado não ficam no grupo
+## (main._aplicar_inimigos).
 static func quem_bate(no: Node3D, pos: Vector3) -> Vector3:
 	var melhor := pos + Vector3(randf_range(-0.6, 0.6), 0, 1.0)
 	var perto := 81.0
-	for e in no.get_tree().get_nodes_in_group("enemies"):
+	var lista: Array = Rede.main.inimigos_rede.values() if Rede.cliente() and is_instance_valid(Rede.main) else no.get_tree().get_nodes_in_group("enemies")
+	for e in lista:
+		if not is_instance_valid(e):
+			continue
 		var d: float = (e as Node3D).global_position.distance_squared_to(pos)
 		if d < perto:
 			perto = d

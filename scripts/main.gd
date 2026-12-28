@@ -529,6 +529,9 @@ var boss_texto := ""
 var boss_info := {}
 var _foto_anterior := {}
 var ultima_foto_lenta := {}
+## Convidado: a próxima foto lenta traz de uma vez a vila que já estava de pé (acabou de entrar, ou o sino tocou depois de o
+## anfitrião retomar um salvamento). Até lá nada do que aparece é obra nova (Obra.em_jogo).
+var esperando_vila := false
 
 
 func _ready() -> void:
@@ -3203,6 +3206,7 @@ func _spawn_enemy(as_colossus: bool) -> void:
 		return
 	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
 	var e = _make_enemy(_wave_kind(), pos)
+	rng.randf()  # era o sorteio da fumaça: continua aqui para a mesma semente dar a mesma partida (Desafio da Semana)
 	e.Inimigos.surge(e)
 
 
@@ -6301,6 +6305,7 @@ func _badalar(depois: Callable = Callable()) -> void:
 
 ## Convidado: o anfitrião tocou o sino. O dia vem junto: a foto com ele ainda não chegou, e a partida pode ser retomada.
 func receber_badalada(dia: int, noite: bool) -> void:
+	esperando_vila = true
 	preparo = false
 	day = dia
 	is_night = noite
@@ -6331,6 +6336,7 @@ func _entrar_como_convidado() -> void:
 	hud.ganhos.zerar({})
 	# sem isto o convidado lia a montaria do anfitrião (velocidade e altura da sela) e não achava a dele no E
 	player.peer_id = Rede.meu_id()
+	esperando_vila = true
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
 	Rede.fim_da_espera(1)
@@ -7090,13 +7096,15 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		set_produtoras(int(f.get("prd_n", 1)))
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
-	var ferida := false  # havia trecho estragado antes desta foto, e agora nenhum: o anfitrião consertou tudo
+	# trecho que voltou de uma vez, e agora nenhum estragado: o anfitrião consertou tudo. O Bento conserta aos poucos (vila_viva.gd)
+	var subiu := false
 	var inteira := true
 	for i in mini(trechos.size(), mur.size()):
-		ferida = ferida or trechos[i].health < trechos[i].max_health * 0.98
+		var antes: float = trechos[i].health
 		trechos[i].aplicar_vida(float(mur[i]), primeira)
+		subiu = subiu or trechos[i].health - antes > trechos[i].max_health * 0.02
 		inteira = inteira and trechos[i].health >= trechos[i].max_health * 0.98
-	if ferida and inteira:
+	if subiu and inteira:
 		_luz_na_muralha(true)
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	var vig: Array = f["vig"]
@@ -7130,7 +7138,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		if d.size() > 7 and n.kind == "torre":
 			n.mostrar_apagada(bool(d[7]))
 		var vida := float(d[4])
-		if vida < n.health - 0.5:
+		if vida < n.health - 0.5 - incendios.perda_por_foto(n):
 			n.mostrar_golpe()
 		elif n.kind == "torre" and vida > n.health + 20.0:
 			n.mostrar_conserto()
@@ -7148,6 +7156,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	_aplicar_lista(ancoras_rede, f["anc"], _criar_ancora, func(n, d: Array): n.health = float(d[2]))
 	contract_done = f["contrato"]
 	blessing_day = int(f["bencao"])
+	esperando_vila = false
 
 
 func _criar_estrutura(d: Array) -> Node3D:

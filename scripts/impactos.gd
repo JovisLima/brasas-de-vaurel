@@ -196,6 +196,16 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"pulso_sino":
 			# pulso do Sino de nível 3 (bell._physics_process): [raio]
 			preload("res://scripts/vfx_mundo/obra.gd").pulso(main, pos, float(args[0]))
+		"tonto":
+			# estrelas do inimigo tonto, no convidado (enemy.stun): [id, segundos]
+			var et = main.inimigos_rede.get(int(args[0]))
+			if et != null and is_instance_valid(et):
+				Inimigos.tonto(et, float(args[1]))
+		"pegou":
+			# o golpe do inimigo pegou, no convidado (enemy._strike): em `pos`; [id, distância]
+			var ep = main.inimigos_rede.get(int(args[0]))
+			if ep != null and is_instance_valid(ep):
+				Inimigos.pegou(ep, pos, float(args[1]))
 		"piscar":
 			# o Vulto some numa nuvem e reaparece noutra (enemy._piscar): [onde reaparece]
 			main.EnemyScript.desenhar_piscar(pos, args[0])

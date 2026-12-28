@@ -383,6 +383,15 @@ func _chiar(q: Dictionary, acabou: bool = false) -> void:
 
 # ---------------------------------------------------------------- coop
 
+## Convidado: a vida que o fogo pode ter tirado desta torre ou deste portão entre duas fotos lentas (0 = não está em chamas).
+## O que passar disso é golpe de monstro (main.aplicar_foto_lenta, muralha.aplicar_vida).
+func perda_por_foto(alvo: Node3D) -> float:
+	for q in vila:
+		if q["tipo"] != "casa" and Util.flat_dist(q["pos"], alvo.global_position) < 1.0:
+			return alvo.max_health * DANO_OBRA * 2.0 / Rede.FOTOS_LENTAS_POR_SEG
+	return 0.0
+
+
 func foto() -> Array:
 	return vila.map(func(q): return [q["id"], q["tipo"], q["pos"], q["giro"], q["casa"], q["raio"], snappedf(float(q["vida"]), 0.01)])
 

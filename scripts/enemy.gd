@@ -1069,6 +1069,8 @@ func _strike() -> void:
 		var d: float = Util.flat_dist(onde, global_position) - float(target.hit_radius)
 		if d < reach + 0.6 and absf(onde.y - global_position.y) < Util.ANDAR:
 			Inimigos.pegou(self, onde, d)
+			if Rede.host():
+				Rede.a_todos(&"efeito", ["pegou", onde, [get_instance_id(), d]])
 			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
 				target.extinguish(15.0)
 				retarget_cd = 0.0
@@ -1165,6 +1167,8 @@ func stun(seconds: float, origem: String = "") -> void:
 	stun_left = maxf(stun_left, t)
 	if not is_colossus:
 		Inimigos.tonto(self, stun_left)
+		if Rede.host() and stun_left >= Inimigos.TONTO_MINIMO:
+			Rede.a_todos(&"efeito", ["tonto", global_position, [get_instance_id(), stun_left]])
 	windup_left = 0.0
 	if _rugindo:
 		_rugindo = false
@@ -1273,11 +1277,18 @@ func _clarao(forte: bool, el: String = "") -> void:
 		VfxCortes.contorno(visual, pal, 0.15, 1.0 if forte else 0.65)
 	_contorno.set_shader_parameter("cor", quente)
 	_contorno.set_shader_parameter("espessura", esp)
-	_clarao_tw = create_tween()
+	# o Tween é do corpo e nada nele chama este nó: no golpe que mata o inimigo sai do mundo na hora, e quem apaga o clarão é o
+	# corpo que ficou caindo
+	var casco := _contorno
+	var malhas := _contornadas
+	_clarao_tw = visual.create_tween()
 	_clarao_tw.tween_interval(0.05 if forte else 0.035)
-	_clarao_tw.tween_callback(func(): _contorno.set_shader_parameter("cor", viva))
-	_clarao_tw.tween_method(func(k: float): _contorno.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
-	_clarao_tw.tween_callback(_por_contorno.bind(null))
+	_clarao_tw.tween_callback(casco.set_shader_parameter.bind("cor", viva))
+	_clarao_tw.tween_method(func(k: float): casco.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
+	_clarao_tw.tween_callback(func():
+		for mi in malhas:
+			if is_instance_valid(mi) and mi.material_overlay == casco:
+				mi.material_overlay = null)
 
 
 ## O contorno só fica nas malhas enquanto o clarão aparece. Parado ele tinha espessura zero, não se via, e mesmo assim

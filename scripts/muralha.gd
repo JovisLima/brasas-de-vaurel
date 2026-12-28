@@ -369,7 +369,7 @@ func aplicar_vida(h: float, ja: bool = false) -> void:
 			tombar(ja)
 		else:
 			_destombar()
-	if h < health and h > 0.0:
+	if h > 0.0 and h < health - main.incendios.perda_por_foto(self):
 		_mostrar_golpe()
 	if portao and health > 0.0 and h <= 0.0 and not ja:
 		Fx.play("estrondo", -6.0)  # o aviso vem do anfitrião
