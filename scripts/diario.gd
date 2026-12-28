@@ -103,7 +103,7 @@ func _abrir_daqui_a(s: float) -> void:
 
 
 func _abrir_no_fim() -> void:
-	if main.state == "playing" or mostrou:
+	if main.state == "playing" or mostrou or main.queda.ativa:  # o Sino quebrou: o resumo abre no lobby
 		return
 	# espera a cena final, a votação ou outro menu terminar
 	if main.menu.is_open or (main.cenas != null and main.cenas.ativo):
@@ -112,6 +112,25 @@ func _abrir_no_fim() -> void:
 	mostrou = true
 	main.fechar_telas()  # no coop o inventário podia estar aberto, na frente desta tela
 	abrir()
+
+
+## O Sino quebrou e daqui se vai ao lobby: guarda o resumo deste jogador, que só esta cena sabe fazer, e deixa para abrir lá.
+func levar_ao_lobby() -> void:
+	if ultimo.is_empty() or mostrou:
+		return
+	mostrou = true
+	if main.linha_do_fim != "":
+		ultimo["linha"] = main.linha_do_fim
+	tela.guardar_meu(ultimo)
+	Game.fim_no_lobby = ultimo
+
+
+## No lobby: a temporada que acabou de cair abre com a animação inteira, como abriria na partida.
+func mostrar_no_lobby() -> void:
+	ultimo = Game.fim_no_lobby
+	Game.fim_no_lobby = {}
+	mostrou = true
+	tela.abrir(ultimo, func(): pass, true)
 
 
 ## Pausa com a temporada acabada: é nesta tela que se joga de novo ou se volta ao lobby.

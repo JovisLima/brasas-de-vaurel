@@ -10,6 +10,7 @@ const Iluminacao = preload("res://scripts/iluminacao.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
 const VfxCamadas = preload("res://scripts/vfx_camadas.gd")
 const Obra = preload("res://scripts/vfx_mundo/obra.gd")
+const RACHADO := preload("res://scripts/vfx/sino_rachado.gdshader")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -29,6 +30,7 @@ var modelo: Node3D
 ## Peças que mostram o nível do sino (braseiros, estandartes, coroa de brasa).
 var enfeites: Node3D
 var _nivel_visual := 1
+var _barra: Node3D
 var _refeito := false  # o reforjo já foi mostrado
 ## O bronze separado da armação, só enquanto balança (ver badalar).
 var _eixo: Node3D
@@ -53,7 +55,7 @@ const PULSE_DAMAGE := 20.0
 func _ready() -> void:
 	add_to_group("village")
 	# barra de vida 3D em cima do sino (só aparece quando ele está ferido)
-	BarraMundo.criar(self, BASE_ALTURA + ALTURA_NIVEL[0] + 1.6, 3.2, Color(1.0, 0.62, 0.2))
+	_barra = BarraMundo.criar(self, BASE_ALTURA + ALTURA_NIVEL[0] + 1.6, 3.2, Color(1.0, 0.62, 0.2))
 	# base do sino do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio). Dá para subir:
 	# a colisão é um tronco de cone baixo (rampa suave por cima dos degraus), e o sino fica direto no alto
 	var base := Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
@@ -246,6 +248,128 @@ func _montar_modelo() -> void:
 	modelo.set_meta("nivel", level)
 	modelo.set_meta("arquivo", "vil_sino_n%d" % n)
 	body_mesh = Modelos.malha(modelo)
+	_mat_racha = null
+	_rachar(_quanto)
+
+
+# ---------------------------------------------------------------- rachaduras
+
+## Abaixo de cada fração da vida o bronze racha mais um tanto (de 0 a 1). Consertado, com uma folga, a rachadura se fecha.
+const RACHAS := [[0.7, 0.3], [0.4, 0.52], [0.2, 0.74]]
+const FOLGA_RACHA := 0.06
+## Raio (m) até onde a malha é bronze e não armação, por nível (ver _e_bronze).
+const RAIO_BRONZE := [1.12, 9.0, 1.1]
+var _racha := 0       # quantas rachaduras há (0 a 3)
+var _quanto := 0.0    # o que está desenhado
+var _luz_racha := 1.0
+var _mat_racha: ShaderMaterial
+var _tw_racha: Tween
+var _olhar_racha := 0.0
+
+
+## Em cada computador, pela vida que ele vê: o convidado racha junto, sem mensagem a mais.
+func _process(delta: float) -> void:
+	_olhar_racha -= delta
+	if _olhar_racha > 0.0 or health <= 0.0:
+		return
+	_olhar_racha = 0.15
+	var f := health / maxf(max_health, 1.0)
+	var alvo := 0
+	for i in RACHAS.size():
+		if f < float(RACHAS[i][0]) + (FOLGA_RACHA if _racha > i else 0.0):
+			alvo = i + 1
+	if alvo == _racha:
+		return
+	var piorou := alvo > _racha
+	_racha = alvo
+	var ate: float = RACHAS[alvo - 1][1] if alvo > 0 else 0.0
+	if not Obra.em_jogo(get_parent()):  # a partida salva já veio com ele rachado
+		_rachar(ate)
+		return
+	_abrir_racha(ate, 0.35 if piorou else 1.2)
+	if piorou:
+		Fx.play_em("sentinela_laje", global_position, 2.0, 0.05, 1.15)
+		Fx.play_em("el_sino", global_position, 0.0, 0.05, 0.7)
+		Obra.racha_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], 0.6 + 0.2 * alvo)
+		if alvo >= 2 and get_parent().get("queda") != null:
+			get_parent().queda.adiantar()
+
+
+func _abrir_racha(ate: float, dur: float) -> void:
+	if _tw_racha != null:
+		_tw_racha.kill()
+	_tw_racha = create_tween()
+	_tw_racha.tween_method(_rachar, _quanto, ate, dur).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+
+## Desenha o bronze rachado até `quanto`. O passe entra logo depois do material do sino, e não no fim: os seguintes são o fosco
+## e a neve, que a arte_fosca troca por conta própria.
+func _rachar(quanto: float) -> void:
+	_quanto = quanto
+	var base := body_mesh.material_override if body_mesh != null else null
+	if base == null:
+		return
+	if quanto <= 0.0:
+		if _mat_racha != null and base.next_pass == _mat_racha:
+			base.next_pass = _mat_racha.next_pass
+		_mat_racha = null
+		return
+	if _mat_racha == null:
+		var n := clampi(level, 1, ALTURA_NIVEL.size())
+		_mat_racha = ShaderMaterial.new()
+		_mat_racha.shader = RACHADO
+		_mat_racha.set_shader_parameter("no_sino", Projection(suporte.global_transform.affine_inverse() * body_mesh.global_transform))
+		_mat_racha.set_shader_parameter("bronze", Vector4(BRONZE[n - 1][0], BRONZE[n - 1][1], EIXO_Z[n - 1], RAIO_BRONZE[n - 1]))
+		_mat_racha.next_pass = base.next_pass
+		base.next_pass = _mat_racha
+	_mat_racha.set_shader_parameter("quanto", quanto)
+	_mat_racha.set_shader_parameter("luz", _luz_racha)
+
+
+## A quebra (queda_sino.gd): o estalo `n` (1 a 3) rasga o bronze mais um pedaço e a brasa de dentro vaza mais forte.
+func estalar(n: int) -> void:
+	_racha = RACHAS.size()
+	_luz_racha = 0.9 + 0.7 * n
+	_abrir_racha(maxf(_quanto, [0.62, 0.82, 1.0][n - 1]), 0.4)
+	Fx.play("sentinela_laje", -1.0 + 2.0 * n, 0.04, 1.2 - 0.12 * n)
+	Fx.play("el_sino", 1.0 + n, 0.0, 0.8 - 0.1 * n)
+	Fx.shake(0.22 + 0.16 * n)
+	piscar(COR_BADALADA, 0.12 + 0.05 * n, 0.22)
+	glow.light_energy = 1.2 + 0.9 * n
+	Obra.racha_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], 0.7 + 0.3 * n)
+
+
+## O instante de silêncio antes do estouro: a luz se recolhe e volta toda para dentro do bronze.
+func prender_a_luz(dur: float) -> void:
+	Fx.play("carga", 2.0, 0.0, 0.6)
+	var tw := create_tween()
+	tw.tween_property(glow, "light_energy", 0.3, dur * 0.4)
+	tw.tween_property(glow, "light_energy", 7.0, dur * 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var luz := create_tween()
+	luz.tween_method(func(v: float) -> void:
+		_luz_racha = v
+		if _mat_racha != null:
+			_mat_racha.set_shader_parameter("luz", v), _luz_racha, 5.0, dur).set_ease(Tween.EASE_IN)
+	Obra.prende_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], dur)
+
+
+## Nome e barra de vida saem da frente da câmera.
+func sem_placa() -> void:
+	level_label.visible = false
+	if _barra != null:  # sem tela não há barra
+		_barra.process_mode = Node.PROCESS_MODE_DISABLED
+		_barra.visible = false
+
+
+func sumir_luz() -> void:
+	for n in find_children("*", "CPUParticles3D", true, false):
+		n.visible = false
+	create_tween().tween_property(glow, "light_energy", 0.0, 0.5)
+
+
+## A malha volta a ser uma só, sem o vaivém da badalada, para se partir.
+func soltar_bronze() -> void:
+	_parar_balanco()
 
 
 # ---------------------------------------------------------------- badalada

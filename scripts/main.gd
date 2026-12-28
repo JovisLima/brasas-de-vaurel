@@ -26,6 +26,7 @@ const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const QuedaSinoScript = preload("res://scripts/queda_sino.gd")
 const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
 const RastrosScript = preload("res://scripts/rastros.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
@@ -367,6 +368,10 @@ var camera_cena := false:
 		if v:
 			_abrir_vista()
 var cenas
+## A quebra do Sino-Brasa no fim da temporada perdida (queda_sino.gd).
+var queda
+## O que só esta cena sabe do fim (pontos do Desafio, recorde do Sem Fim), para o resumo que abre no lobby.
+var linha_do_fim := ""
 ## Modo foto com a câmera livre.
 var camera_foto := false:
 	set(v):
@@ -884,6 +889,9 @@ func _ready() -> void:
 	cenas = CenasScript.new()
 	cenas.main = self
 	add_child(cenas)
+	queda = QuedaSinoScript.new()
+	queda.main = self
+	add_child(queda)
 	modo_foto = ModoFotoScript.new()
 	modo_foto.main = self
 	add_child(modo_foto)
@@ -2824,7 +2832,7 @@ func _process(delta: float) -> void:
 		_process_convidado(delta)
 		return
 	if state != "playing":
-		if Input.is_action_just_pressed("restart") and _sem_telas():
+		if Input.is_action_just_pressed("restart") and _sem_telas() and not queda.ativa:
 			_restart()
 		else:
 			_hud_da_vez(delta)  # o painel ainda anda: a volta de quem caiu e o aviso do fim
@@ -3262,8 +3270,8 @@ func texto_chegada_silencio() -> String:
 ## Qual música deve tocar agora: vila no lobby e até o sino tocar, o tema do colosso vivo,
 ## noite ou dia. Fim de temporada fica em silêncio.
 func faixa_desejada() -> String:
-	if cenas.em_historia():
-		return ""  # a cinemática tem trilha própria
+	if cenas.em_historia() or queda.ativa:
+		return ""  # a cinemática tem trilha própria, e o Sino quebra em silêncio
 	if not hud.visible or preparo:
 		return "vila"
 	if state != "playing":
@@ -3532,20 +3540,30 @@ func _on_bell_destroyed() -> void:
 	if state != "playing":
 		return
 	state = "lost"
-	Fx.play("estrondo")
-	Fx.shake(1.0)
+	var quebra: bool = queda.vale()
+	if quebra:
+		queda.comecar.call_deferred()  # depois das contas abaixo: o resumo se monta com elas prontas
+	else:
+		Fx.play("estrondo")
+		Fx.shake(1.0)
 	if sem_fim:
 		guiada.terminar()
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1, not desafio.ativo)
 		diario.fechar(false, day, colossos_caidos() + 1 + sem_fim_chefes)
+		if quebra:
+			linha_do_fim = "Novo recorde no Modo Sem Fim!" if recorde else "Recorde do Modo Sem Fim: noite %d." % int(Save.account.get("recorde_sem_fim", 0))
+			return
 		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s\n%s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
 	progressao.fim_de_temporada(false, day - 1, colossos_caidos())
 	Save.end_season(false, day - 1, not desafio.ativo)
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
+	var desafio_txt := _fim_desafio(false)
+	linha_do_fim = desafio_txt.strip_edges()
+	if not quebra:
+		hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), desafio_txt], 0.0)
 	diario.fechar(false, day, colossos_caidos())
 
 
@@ -6458,6 +6476,8 @@ func _entrar_como_convidado() -> void:
 
 
 func _process_convidado(delta: float) -> void:
+	if queda.ativa:
+		return
 	var k := clampf(delta * 12.0, 0.0, 1.0)
 	for id in inimigos_rede:
 		var e = inimigos_rede[id]
@@ -6877,6 +6897,8 @@ func assinatura_mundo() -> String:
 # ---- convidado: aplica as fotografias
 
 func aplicar_foto_rapida(f: Dictionary) -> void:
+	if queda.ativa:
+		return  # a vila está caindo na frente do jogador: nada do mundo de antes volta
 	var antes := _foto_anterior
 	_foto_anterior = f
 	for id in f.get("mortos", []):
@@ -6910,6 +6932,10 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		if state == "won":
 			var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true)
 			cenas.tocar("final", func(): hud.show_message(texto_fim, 0.0))
+		elif state == "lost" and queda.vale():
+			linha_do_fim = _fim_desafio(false).strip_edges()
+			queda.comecar()
+			return
 		elif state == "lost":
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
@@ -7169,6 +7195,8 @@ func _aplicar_inimigos(ini: Array) -> void:
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	var primeira := ultima_foto_lenta.is_empty()
 	ultima_foto_lenta = f
+	if queda.ativa:
+		return
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
 	missoes.aplicar_rede(f.get("missao", {}))

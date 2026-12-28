@@ -9214,3 +9214,15 @@ msgstr "Caravan"
 
 msgid "Esta Torre"
 msgstr "This Tower"
+
+msgid "O Sino-Brasa está se partindo."
+msgstr "The Emberbell is breaking apart."
+
+msgid "E Vaurel cai com ele."
+msgstr "And Vaurel falls with it."
+
+msgid "Novo recorde no Modo Sem Fim!"
+msgstr "New Endless Mode record!"
+
+msgid "Recorde do Modo Sem Fim: noite %d."
+msgstr "Endless Mode record: night %d."

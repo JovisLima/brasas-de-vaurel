@@ -19,7 +19,7 @@ extends "res://tests/palco_golpes.gd"
 ## Quantos por foto, metros entre eles e a distância da câmera.
 const JEITO := {"coleta": [3, 5.2, 1.0], "festa": [1, 0.0, 0.62], "fogo": [2, 8.0, 0.95], "obra": [2, 7.0, 0.95]}
 const LARGOS := {"vila": [1, 0.0, 1.0], "vulcao": [1, 0.0, 7.0], "lava": [1, 0.0, 1.0], "muralha_volta": [1, 0.0, 1.3], "ergue_portaria": [1, 0.0, 1.2],
-	"melhora_portaria": [1, 0.0, 1.2], "portaria": [1, 0.0, 1.0], "badalada": [1, 0.0, 1.3], "badalada_fraca": [1, 0.0, 1.3], "pulso": [1, 0.0, 1.3],
+	"melhora_portaria": [1, 0.0, 1.2], "portaria": [1, 0.0, 1.0], "badalada": [1, 0.0, 1.3], "badalada_fraca": [1, 0.0, 1.3], "racha": [1, 0.0, 1.0], "quebra": [1, 0.0, 2.2], "pulso": [1, 0.0, 1.3],
 	"colosso": [1, 0.0, 1.0], "poco": [1, 0.0, 1.0], "estrela": [1, 0.0, 0.8], "estrela_bate": [1, 0.0, 0.8], "baleia": [1, 0.0, 1.4], "smoke_colosso": [1, 0.0, 0.9]}
 ## Estes acontecem no próprio personagem; os outros da mesma caixa, ao lado dele.
 const NO_CORPO := ["nivel", "aprende", "treino", "entra", "cura", "caiu", "levanta", "rola", "tombo"]
