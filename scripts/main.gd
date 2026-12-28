@@ -14,6 +14,8 @@ const TempoScript = preload("res://scripts/tempo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
+const MelhoriasProntas = preload("res://scripts/melhorias_prontas.gd")
+const EventosAtivos = preload("res://scripts/eventos_ativos.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
@@ -5035,26 +5037,7 @@ func _update_hud() -> void:
 	hud.set_area(nome_do_lugar(player.global_position))
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
-	var chips: Array = []
-	if evento != "" and Game.EVENTOS.has(evento):
-		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
-	if vila_sob_ataque():
-		chips.append(["Vila sob ataque: %d" % ataque_de_dia, Color(1.0, 0.5, 0.4)])
-	if caravana.a_caminho():
-		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
-	if masmorra.aberta():
-		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
-	if desafio.ativo:
-		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
-	if missoes.ativo():
-		chips.append(["Pedido: " + missoes.texto(), Color(1.0, 0.82, 0.5)])
-	if tempo.atual != "":
-		chips.append([tempo.nome(), {"chuva_cinzas": Color(0.85, 0.6, 0.45), "vendaval": Color(0.92, 0.78, 0.54)}.get(tempo.atual, Color(0.8, 0.88, 1.0))])
-	if state != "playing":
-		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
-	if livres > 0 and state == "playing":
-		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	var lendaria := w.has("especial")
 	var xp_of: int = ProgressaoScript.xp_de(player.oficio)
@@ -5067,7 +5050,8 @@ func _update_hud() -> void:
 		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
 		"vida": player.health, "vida_max": player.max_health, "estamina": player.estamina,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
-		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
+		"frag": Game.fragments, "efeitos": _efeitos_do_jogador(),
+		"melhorias": _melhorias_do_jogador(), "eventos": _eventos_de_agora(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
 		"skill_vez": player.mago.elemento() if player.mago.eh() else "",
 		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
@@ -5116,6 +5100,27 @@ func _efeitos_do_jogador() -> Array:
 		_efeitos_ms = agora
 		_efeitos_hud = EfeitosAtivos.lista(self, player)
 	return _efeitos_hud
+
+
+## Os ícones das duas janelas do HUD, refeitos umas duas e umas quatro vezes por segundo.
+var _melhorias_hud: Array = []
+var _melhorias_ms := -1000
+func _melhorias_do_jogador() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _melhorias_ms >= 450:
+		_melhorias_ms = agora
+		_melhorias_hud = MelhoriasProntas.lista(self, player)
+	return _melhorias_hud
+
+
+var _eventos_hud: Array = []
+var _eventos_ms := -1000
+func _eventos_de_agora() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _eventos_ms >= 250:
+		_eventos_ms = agora
+		_eventos_hud = EventosAtivos.lista(self)
+	return _eventos_hud
 
 
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].

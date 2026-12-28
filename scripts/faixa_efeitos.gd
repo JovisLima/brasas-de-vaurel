@@ -5,12 +5,11 @@
 extends Control
 
 const Tema = preload("res://scripts/tema.gd")
+const Detalhe = preload("res://scripts/detalhe_hud.gd")
 
 const LADO := 44.0
 const VAO := 6.0
 const POR_LINHA := 14
-## Segundos que os detalhes ficam na tela quando pedidos pelo controle.
-const DETALHE_S := 4.0
 ## Nos últimos segundos o ícone pisca.
 const PISCA_S := 3.0
 const BOM := Color(0.42, 0.78, 0.36)
@@ -23,7 +22,7 @@ var _cheio := {}
 var _nasceu := {}
 var _escolhido := ""
 var _escolhido_left := 0.0
-var caixa: PanelContainer
+var caixa: Detalhe
 var titulo: Label
 var texto: Label
 var tempo: Label
@@ -32,31 +31,11 @@ var tempo: Label
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	caixa = PanelContainer.new()
-	caixa.add_theme_stylebox_override("panel", Tema.caixa(Color(0.07, 0.06, 0.07, 0.95), Tema.BORDA, 2, 8, Vector2(14, 10)))
-	caixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caixa.z_index = 10
-	caixa.visible = false
+	caixa = Detalhe.new()
 	add_child(caixa)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caixa.add_child(v)
-	titulo = _rotulo(v, 19, Tema.TEXTO)
-	texto = _rotulo(v, 16, Tema.TEXTO)
-	texto.custom_minimum_size = Vector2(290, 0)
-	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	tempo = _rotulo(v, 15, Tema.TEXTO_SUAVE)
-
-
-func _rotulo(pai: Control, tam: int, cor: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", tam)
-	l.add_theme_color_override("font_color", cor)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pai.add_child(l)
-	return l
+	titulo = caixa.titulo
+	texto = caixa.texto
+	tempo = caixa.tempo
 
 
 func atualizar(novos: Array) -> void:
@@ -98,12 +77,17 @@ func em(ponto: Vector2) -> int:
 	return -1
 
 
+## Fecha os detalhes abertos pelo controle.
+func largar() -> void:
+	_escolhido = ""
+
+
 ## Controle (R3): mostra os detalhes do próximo efeito.
 func proximo() -> void:
 	if efeitos.is_empty():
 		return
 	_escolhido = String(efeitos[(_indice(_escolhido) + 1) % efeitos.size()]["id"])
-	_escolhido_left = DETALHE_S
+	_escolhido_left = Detalhe.CONTROLE_S
 
 
 func _indice(id: String) -> int:
@@ -129,13 +113,8 @@ func mostrar(i: int) -> void:
 	if i < 0:
 		return
 	var e: Dictionary = efeitos[i]
-	titulo.text = e["nome"]
-	titulo.add_theme_color_override("font_color", (BOM if e["bom"] else MAU).lightened(0.35))
-	var t := tr(String(e["desc"]))
-	texto.text = t.substr(0, 1).to_upper() + t.substr(1)
-	tempo.text = "Acaba em %s" % _relogio(float(e["resta"])) if _conta(e) else String(e["quando"])
-	tempo.visible = tempo.text != ""
-	caixa.reset_size()
+	caixa.escrever(String(e["nome"]), (BOM if e["bom"] else MAU).lightened(0.35), String(e["desc"]),
+		"Acaba em %s" % Detalhe.relogio(float(e["resta"])) if _conta(e) else String(e["quando"]))
 	var r := lugar(i)
 	caixa.position = Vector2(clampf(r.get_center().x - caixa.size.x / 2.0, 0.0, maxf(0.0, size.x - caixa.size.x)), r.position.y - caixa.size.y - 8.0)
 
@@ -143,11 +122,6 @@ func mostrar(i: int) -> void:
 ## Tem contagem para mostrar? Os que se renovam a cada instante (lama, fonte) não têm.
 func _conta(e: Dictionary) -> bool:
 	return float(e["resta"]) > 0.0 and float(_cheio.get(e["id"], 0.0)) >= 1.0
-
-
-static func _relogio(s: float) -> String:
-	var n := int(ceil(s))
-	return "%d s" % n if n < 60 else "%d:%02d" % [n / 60, n % 60]
 
 
 func _draw() -> void:

@@ -1,0 +1,235 @@
+## Teste das janelas do HUD: melhorias (embaixo do objetivo) e eventos (embaixo do relógio). Com tela, também tira fotos.
+## godot --headless --path . res://tests/janelas_teste.tscn            ("JANELAS OK")
+## godot --path . --rendering-driver opengl3 res://tests/janelas_teste.tscn -- <pasta das fotos>
+extends Node
+
+const Melhorias = preload("res://scripts/melhorias_prontas.gd")
+const Eventos = preload("res://scripts/eventos_ativos.gd")
+const Tema = preload("res://scripts/tema.gd")
+const Idioma = preload("res://scripts/idioma.gd")
+
+var main
+var pasta := ""
+var falhas: PackedStringArray = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Save.season_path = "user://janelas_temporada.json"
+	Save.account_path = "user://janelas_conta.json"
+	Save.account["tutorial"] = true
+	Save.account["classes"] = ["fundidor"]
+	Save.account["oficio"] = "fundidor"
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		pasta = args[0]
+	_run.call_deferred()
+
+
+func espera(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func check(cond: bool, oque: String) -> void:
+	print("  ok   " if cond else "  FALHA ", oque)
+	if not cond:
+		falhas.append(oque)
+
+
+func _acha(l: Array, id: String) -> Dictionary:
+	for e in l:
+		if Tema.tex(String(e["icone"])) == null:
+			check(false, "ícone existe: " + String(e["icone"]))
+	for e in l:
+		if e["id"] == id:
+			return e
+	return {}
+
+
+func melhoria(id: String) -> Dictionary:
+	main.avisos_obras.atualizar()
+	return _acha(Melhorias.lista(main, main.player), id)
+
+
+func evento(id: String) -> Dictionary:
+	return _acha(Eventos.lista(main), id)
+
+
+func foto(nome: String) -> void:
+	if pasta == "":
+		return
+	main.hud.show_message("", 0.01)
+	await espera(0.3)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+	print("foto: ", nome)
+
+
+## Leva o mouse até o ícone e espera os detalhes.
+func passar_mouse(j, id: String) -> void:
+	await espera(0.6)
+	var ponto: Vector2 = j.lugar_na_tela(j._indice(id)).get_center()
+	Input.warp_mouse(get_viewport().get_screen_transform() * ponto)
+	var ev := InputEventMouseMotion.new()
+	ev.position = ponto
+	ev.global_position = ponto
+	get_viewport().push_input(ev, true)
+	await espera(0.3)
+
+
+func dentro(c: Control) -> bool:
+	return get_viewport().get_visible_rect().encloses(c.get_global_rect())
+
+
+func botao(b: int, sim: bool) -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = b as JoyButton
+	ev.pressed = sim
+	Input.parse_input_event(ev)
+	await espera(0.1)
+
+
+func _run() -> void:
+	var p = main.player
+	await espera(1.0)
+	main.hud.visible = true
+	main._new_season()
+	main.menu.close()
+	await espera(0.5)
+	main.menu.close()
+	main.begin_season()
+	main.menu.close()
+	await espera(4.0)
+	main.hud.show_message("", 0.01)
+	main.guiada.ativa = false
+	main.phase_left = 200.0
+	main.evento = ""
+	main.tempo.definir("")
+	main.day = 1
+	for k in Game.stock:
+		Game.stock[k] = 0
+	Game.mochila(null).clear()
+	p.global_position = Vector3(3.0, main.altura(Vector3(3, 0, 14)) + 0.5, 14.0)
+	var jm = main.hud.janela_melhorias
+	var je = main.hud.janela_eventos
+
+	# nada para mostrar: as duas somem
+	p.nivel = 1
+	await espera(0.8)
+	check(Melhorias.lista(main, p).is_empty() and not jm.visible, "sem material nenhum a janela de melhorias some")
+	check(Eventos.lista(main).is_empty() and not je.visible, "sem evento nenhum a janela de eventos some")
+	await foto("0_vazias")
+
+	# cada melhoria aparece quando o material chega
+	Game.stock.merge({"madeira": 10, "pedra": 20}, true)
+	check(not melhoria("muralha").is_empty(), "a muralha aparece com o material dela")
+	check(melhoria("portao").is_empty() and melhoria("sino").is_empty(), "o que ainda falta material não aparece")
+	check(melhoria("forja").is_empty(), "a oficina que espera um colosso não aparece")
+	for k in ["madeira", "pedra", "sal", "brasa", "cinza"]:
+		Game.stock[k] = 60
+	check(not melhoria("sino").is_empty(), "Sino-Brasa")
+	check(String(melhoria("portao").get("canto", "")) == "×4", "os quatro portões num ícone só")
+	check(not melhoria("vigias").is_empty(), "treino dos vigias")
+	check(melhoria("serraria").is_empty(), "a Serraria espera o Sino nível 2")
+	check(not melhoria("armas").is_empty() and not melhoria("armaduras").is_empty(), "armas e armaduras melhores que as de agora")
+	check(not melhoria("bases").is_empty() and not melhoria("barcos").is_empty(), "base de torre livre e balsa para consertar")
+	Game.fragments = 1
+	check(not melhoria("forja").is_empty() and not melhoria("curtume").is_empty(), "com o primeiro fragmento, as oficinas")
+	main.bell.level = 2
+	check(not melhoria("serraria").is_empty(), "com o Sino nível 2, a Serraria")
+	main.bell.level = 1
+	Game.fragments = 0
+	p.nivel = 3
+	check(String(melhoria("arvore").get("canto", "")).begins_with("+"), "pontos da árvore")
+	var terra: String = main.exploracao.terras.keys()[0]
+	for i in 3:
+		Game.unlocks["peca:%s:%d" % [terra, i]] = true
+	check(not melhoria("guardiao_" + terra).is_empty(), "as três peças juntas pedem o portal")
+
+	# eventos
+	main.day = 4
+	check(not evento("colosso").is_empty(), "dia de colosso")
+	main.evento = "colheita"
+	main.tempo.definir("trovoada")
+	check(not evento("evento").is_empty() and String(evento("tempo")["nome"]) == "Trovoada", "evento do dia e tempo")
+	for id in Game.EVENTOS:
+		check(id == "caravana" or Eventos.ICONE_EVENTO.has(id), "ícone do evento " + id)
+	for id in main.tempo.TIPOS:
+		check(Eventos.ICONE_TEMPO.has(id), "ícone do tempo " + id)
+	main.missoes.atual = {"tipo": "cacar", "alvo": "Enfumados", "qtd": 8, "prog": 3, "brasa": 6, "extra": "madeira", "extra_qtd": 8}
+	check(String(evento("pedido").get("canto", "")) == "3/8", "pedido do dia com o andamento")
+	main.masmorra.estado = "aberta"
+	main.masmorra.resta = 95.0
+	main.masmorra.regiao = "Bosque Alto"
+	check(String(evento("fenda").get("canto", "")) == "1:35", "Fenda com o tempo que falta")
+	main.caravana.estado = "chegou"
+	check(not evento("caravana").is_empty(), "Caravana na vila")
+	for i in 3:
+		Game.unlocks["encaixe:%s:%d" % [terra, i]] = true
+	check(not evento("arena_" + terra).is_empty() and melhoria("guardiao_" + terra).is_empty(), "portal aberto sai das melhorias e entra nos eventos")
+
+	# na tela
+	await espera(1.0)
+	check(jm.visible and je.visible and jm.itens.size() >= 8 and je.itens.size() >= 6, "as duas janelas na tela")
+	check(jm.get_global_rect().position.y >= main.hud.objetivo_box.get_global_rect().end.y, "melhorias embaixo do objetivo")
+	check(je.get_global_rect().position.y >= main.hud.mostrador.get_global_rect().end.y and dentro(je), "eventos embaixo do relógio")
+	Game.usando_controle = false
+	await foto("1_as_duas")
+	for par in [[jm, "portao", "2_melhoria"], [jm, "armas", "2_melhoria_armas"], [je, "tempo", "3_evento"]]:
+		if pasta != "":
+			await passar_mouse(par[0], par[1])
+			check(par[0].caixa.visible and par[0].caixa.titulo.text == String(par[0].itens[par[0]._indice(par[1])]["nome"]), "o mouse abre os detalhes de " + par[1])
+			await foto(par[2])
+	Input.warp_mouse(Vector2(800, 500))
+	for j in [jm, je]:
+		for i in j.itens.size():
+			j.mostrar(i)
+			if not dentro(j.caixa):
+				check(false, "os detalhes de %s cabem na tela" % j.itens[i]["id"])
+		j.mostrar(-1)
+
+	# controle: LB + R3 e RB + R3
+	for par in [[JOY_BUTTON_LEFT_SHOULDER, jm], [JOY_BUTTON_RIGHT_SHOULDER, je]]:
+		var j = par[1]
+		await botao(par[0], true)
+		await botao(JOY_BUTTON_RIGHT_STICK, true)
+		await botao(JOY_BUTTON_RIGHT_STICK, false)
+		check(j.caixa.visible and j.caixa.titulo.text == String(j.itens[0]["nome"]), "o controle abre o primeiro de " + j.nome)
+		await botao(JOY_BUTTON_RIGHT_STICK, true)
+		await botao(JOY_BUTTON_RIGHT_STICK, false)
+		check(j.caixa.visible and j.caixa.titulo.text == String(j.itens[1]["nome"]), "e passa para o próximo")
+		await botao(par[0], false)
+	check(not jm.caixa.visible, "abrir uma janela fecha os detalhes da outra")
+	await foto("4_controle")
+	Game.usando_controle = false
+
+	# texto no maior tamanho e em inglês
+	get_tree().root.content_scale_factor = 1.5
+	Idioma.aplicar("en")
+	await espera(0.6)
+	for j in [jm, je]:
+		check(dentro(j), "%s cabe com o texto em 150%%" % j.nome)
+		for i in j.itens.size():
+			j.mostrar(i)
+			var c = j.caixa
+			print("    en: ", " | ".join([tr(c.titulo.text), c.texto.text.replace("\n", " / "), tr(c.tempo.text)]))
+			if not dentro(c):
+				check(false, "em 150%% os detalhes de %s cabem na tela" % j.itens[i]["id"])
+	if pasta != "":
+		await passar_mouse(jm, "vigias")
+	await foto("5_ingles_150")
+	Idioma.aplicar("pt")
+	get_tree().root.content_scale_factor = 1.0
+
+	# o que o mapa aberto e o fim da partida fazem com elas
+	main.hud.minimapa.mudar_vista(1)
+	await espera(0.4)
+	check(not jm.is_visible_in_tree(), "o mapa aberto fica no lugar das melhorias")
+	await foto("6_mapa")
+	main.hud.minimapa.mudar_vista(0)
+	main.state = "lost"
+	check(Melhorias.lista(main, p).is_empty() and Eventos.lista(main).is_empty(), "no fim da partida não há janela")
+	print("JANELAS OK" if falhas.is_empty() else "JANELAS FALHOU: " + ", ".join(falhas))
+	get_tree().quit(0 if falhas.is_empty() else 1)
