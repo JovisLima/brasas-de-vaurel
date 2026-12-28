@@ -12,6 +12,7 @@ const AsasAbertas := preload("res://scripts/asas_abertas.gd")
 const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const PatasVivas := preload("res://scripts/patas_vivas.gd")
 const PesVivos := preload("res://scripts/pes_vivos.gd")
+const QuatroPatas := preload("res://scripts/quatro_patas.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
@@ -69,10 +70,15 @@ const TIPOS := {
 		"braco_x0": 0.15, "braco_x1": 0.18, "braco_y": 0.1, "ombro": Vector2(0.17, 0.68),
 		"balanco_braco": 0.2, "quadril": 0.44, "passo": 0.3, "ritmo": 3.2, "olhos": 0, "forca_olhos": 2.5,
 		"pesado": true, "brasa": Vector3(0.0, 0.62, -0.14), "corrente": true},
-	"mae_lodo": {"clarear": 0.35, "tinta": Color(0.8, 0.68, 0.38, 0.9), "arquivo": "col_mae_lodo", "marcha": Vector2(0.245, 0.0), "altura": 1.9, "alt_arq": 0.981, "modo": 0,
-		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.08, "ombro": Vector2(0.22, 0.6),
-		"balanco_braco": 0.3, "quadril": 0.18, "passo": 0.3, "ritmo": 2.8, "olhos": 1, "forca_olhos": 2.5,
-		"pesado": true, "brasa": Vector3(0.0, 0.5, -0.12)},
+	# Mãe-Lodo: a fera do charco, de quatro patas, com a coroa de raízes e as crias nas bolsas de seiva do lombo. Corpo e clipes de
+	# tools/blender/chefes (corpo_mae_lodo.py, rig_mae_lodo.py) e golpes_mae_lodo.py. "quatro": a bola e o calcanhar da pata da
+	# frente e da de trás, lado "d", em descanso; "anda_com": ossos que ficam com a passada nos golpes curtos (golpe_por_cima.gd);
+	# "curva": quanto cada osso leva quando ela se curva para o alvo; "pe_do_golpe": golpes que acabam com a pata deles na frente
+	"mae_lodo": {"arquivo": "col_mae_lodo", "marcha": Vector2(0.095, 0.0), "altura": 1.9, "alt_arq": 0.775, "modo": 0,
+		"ritmo": 2.8, "olhos": 1, "forca_olhos": 0.9, "contraluz": 0.14, "pesado": true,
+		"brasa": Vector3(0.0, 0.352, -0.062), "brasa_pintada": true, "brasa_osso": "bolsa_1", "luz_furia": Vector3(0.0, 0.33, 0.0), "luz_osso": "coluna", "cor_furia": Color(1.0, 0.62, 0.16), "furia_forca": 0.7,
+		"quatro": [[Vector3(0.155, 0.0, 0.2), Vector3(0.145, 0.0, 0.122)], [Vector3(0.14, 0.0, -0.09), Vector3(0.128, 0.0, -0.19)]],
+		"anda_com": ["clavicula", "braco", "mao", "coluna", "peito", "rabo", "bolsa"], "curva": {"coluna": 0.45, "peito": 0.35, "pescoco": 0.2}, "pe_do_golpe": ["pisar", "tapa"]},
 	# Tecelão: aranha de osso com quatro garras à frente e a coroa de carretéis em brasa. Corpo e clipes de tools/blender/chefes
 	# (corpo_tecelao.py, rig_tecelao.py) e golpes_tecelao.py; a brasa se vê pelo rasgo do casulo, atrás
 	"tecelao": {"arquivo": "col_tecelao", "marcha": Vector2(0.176, 0.0), "altura": 1.7, "alt_arq": 0.869, "modo": 6,
@@ -296,7 +302,8 @@ var _ap: AnimationPlayer
 var _acao_rig := ""
 ## Golpes da cintura para cima, com as pernas andando (colossos). Criado no primeiro golpe.
 var _por_cima: SkeletonModifier3D
-## Patas ou pés que pisam no mapa (scripts/patas_vivas.gd em quem tem "patas", scripts/pes_vivos.gd em quem tem "pes").
+## Patas ou pés que pisam no mapa (scripts/patas_vivas.gd em quem tem "patas", scripts/pes_vivos.gd em quem tem "pes",
+## scripts/quatro_patas.gd em quem tem "quatro").
 var patas: SkeletonModifier3D
 ## Golpe de corpo inteiro tocando (golpe_inteiro): quanto falta para ele poder sair andando e para destravar.
 var _inteiro := false
@@ -407,6 +414,8 @@ func _montar() -> void:
 			patas = PatasVivas.prender(esq, "corpo", _d["patas"])
 		elif _d.has("pes"):
 			patas = PesVivos.prender_pes(esq, _d["pes"][0], _d["pes"][1])
+		elif _d.has("quatro"):
+			patas = QuatroPatas.prender_fera(esq, _d["quatro"])
 	if _d.get("brasa") != null:
 		# a brasa fica nas costas: a luz dela mostra de longe onde bater
 		_luz = OmniLight3D.new()
@@ -1018,7 +1027,11 @@ func _torcedor() -> SkeletonModifier3D:
 		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D
 		if esq != null:
 			_por_cima = GolpePorCima.new()
+			_por_cima.curva = _d.get("curva", {})
+			_por_cima.anda_com = _d.get("anda_com", [])
 			esq.add_child(_por_cima)
+			if _d.has("quatro"):
+				esq.move_child(_por_cima, 0)  # as patas da frente saem do peito: só depois de ele se curvar é que elas pisam
 	return _por_cima
 
 
@@ -1036,7 +1049,7 @@ func fase_da_passada() -> float:
 	return randf()
 
 
-## Golpes que terminam com o pé do mesmo lado na frente; nos outros é o pé contrário.
+## Golpes que terminam com o pé do mesmo lado na frente; nos outros é o pé contrário. Quem tem outros traz "pe_do_golpe" em TIPOS.
 const PE_DO_GOLPE := ["pisar"]
 
 
@@ -1054,7 +1067,7 @@ func _cuidar_do_golpe(delta: float) -> void:
 	_largar_golpe(0.55)
 	if not _ap.has_animation("andar"):
 		return
-	var fase := 0.0 if PE_DO_GOLPE.any(func(p: String) -> bool: return nome.begins_with(p)) else 0.5
+	var fase := 0.0 if (_d.get("pe_do_golpe", PE_DO_GOLPE) as Array).any(func(p: String) -> bool: return nome.begins_with(p)) else 0.5
 	if "_e" in nome:
 		fase = fposmod(fase + 0.5, 1.0)
 	_ap.play("andar", 0.42)
