@@ -136,6 +136,8 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
 			ArteFosca.foscar(m)
+			if arquivo.begins_with("acf_"):
+				load("res://scripts/forte_acampamento.gd").pintar(m)  # sem o atlas do kit a peça sai de barro liso
 			if Modelos.saturacao_de(arquivo) < 1.0:
 				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
 			Modelos.some_perto(m, arquivo)

@@ -6,7 +6,8 @@
 ## arco caído. Por dentro: fogueira com tripé, bancos de pedra, faíscas e luz quente; tendas;
 ## forja (bigorna, bancada, rack de armas); abrigo com caixas e barris; toras e monólitos.
 ## Chão de terra batida e caminho pisoteado do portão até a fogueira (decalques).
-## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader.
+## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader (as do kit postas fora daqui, na vila e
+## na beira da estrada, saem por Tripo.objeto com o mesmo atlas: ver `pintar`).
 ##
 ## Onde regular (com a partida rodando, aba Remoto da árvore de cena, nó do acampamento "ForteSino"):
 ##  - Luzes: os nós "LuzFogueira", "LuzBraseiro*" e "LuzLanterna*" (OmniLight3D): Energy e Range.
@@ -59,6 +60,15 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("atlas_cor", load(ATLAS_COR))
 		_mat.set_shader_parameter("atlas_normal", load(ATLAS_NORMAL))
 	return _mat
+
+
+## Pinta com o atlas o material comum de uma peça acf_* posta fora do forte (Tripo.objeto): o arquivo dela traz só uma
+## cor lisa de 4x4. O shader do forte não serve ali: suja e escurece o primeiro metro, e um banco de 40 cm sai preto.
+static func pintar(m: StandardMaterial3D) -> void:
+	m.albedo_texture = load(ATLAS_COR)
+	m.normal_enabled = true
+	m.normal_texture = load(ATLAS_NORMAL)
+	m.normal_scale = 0.8
 
 
 ## Ângulo (rotation.y) que vira a frente de dentro (+Z) da peça para o centro, e o eixo X ao longo do muro.
