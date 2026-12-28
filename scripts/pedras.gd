@@ -73,7 +73,10 @@ static func avulsas(main: Node) -> Array:
 		var mi: MeshInstance3D = Tripo._malha(no)
 		if pai != main or mi == null:
 			continue  # recurso, marco, arena: já segura
-		saida.append({"modelo": no.get_meta("modelo"), "malha": Modelos.leve(mi.mesh, 700), "t": mi.global_transform, "mms": [], "i": 0, "no": no})
+		var modelo := String(no.get_meta("modelo"))
+		# as de Modelos.LEVES não aguentam o corte: a colisão sairia do que sobrou da pedra
+		var malha := Modelos.leve(mi.mesh, 700) if Modelos.leve_de(modelo) == modelo else mi.mesh
+		saida.append({"modelo": modelo, "malha": malha, "t": mi.global_transform, "mms": [], "i": 0, "no": no})
 	return saida
 
 

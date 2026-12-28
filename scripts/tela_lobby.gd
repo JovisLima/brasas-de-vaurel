@@ -434,7 +434,7 @@ func _sair_do_jogo() -> void:
 		return
 	cena.menu.open("Sair do jogo?", "Tudo o que é da conta já está salvo.", [
 		cena._opt("Ficar", true, Callable()),
-		cena._opt("Sair do jogo", true, get_tree().quit),
+		cena._opt("Sair do jogo", true, cena.fechar_jogo),
 	])
 
 
