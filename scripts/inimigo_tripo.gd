@@ -139,7 +139,7 @@ const TIPOS := {
 	"javali_brasa": {"arquivo": "kit_javali_brasa", "altura": 1.3, "alt_arq": 0.602, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.538, 1.667)},
 	"cervo_brasa": {"arquivo": "kit_cervo_brasa", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.572, 2.083)},
 	"besouro_brasa": {"arquivo": "kit_besouro_brasa", "altura": 1.1, "alt_arq": 0.564, "modo": 1, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.414, 1.062)},
-	"ente_brasa": {"arquivo": "kit_ente_brasa", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"ente_brasa": {"arquivo": "kit_ente_brasa", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "fumaca": Vector3(0.02, 0.88, -0.08), "marcha": Vector2(0.568, 0.0), "pesado": true},
 	"lobo_musgo": {"arquivo": "kit_lobo_musgo", "altura": 1.15, "alt_arq": 0.562, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.699, 2.277)},
 	"javali_musgo": {"arquivo": "kit_javali_musgo", "altura": 1.3, "alt_arq": 0.67, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.538, 1.667)},
 	"cervo_musgo": {"arquivo": "kit_cervo_musgo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
@@ -147,7 +147,7 @@ const TIPOS := {
 	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
 	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
 	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
-	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.346, 0.0), "pesado": true},
+	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "fumaca": Vector3(0.0, 0.86, -0.03), "marcha": Vector2(0.346, 0.0), "pesado": true},
 	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
 	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
 	"lagosta": {"arquivo": "kit_lagosta", "altura": 1.15, "alt_arq": 0.603, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.476, 1.136)},
@@ -263,7 +263,7 @@ var _tranco := 0.0
 var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
-var _fumo: CPUParticles3D  # fumaça do Vulto e do Pavio
+var _fumo: CPUParticles3D  # fumaça do Vulto, do Pavio, do Ente de Brasa e do Vulcão
 var _susto_ate := 0.0  # `_t` em que o "dano" solta as pernas (SUSTO)
 var _furia := 0.0
 ## Ossos do lombo, onde o cavaleiro senta (ver assento).
@@ -566,9 +566,15 @@ func _fumaca() -> void:
 	var vulto := kind == "vulto"
 	var p := Inimigos.nevoa_do_corpo(Color(0.13, 0.09, 0.22), 0.2 * altura, 0.55 * altura, 10, 0.55) if vulto \
 			else Inimigos.nevoa_do_corpo(Color(0.22, 0.2, 0.19), 0.07 * altura, 0.26 * altura, 6, 0.65, 0.7)
+	_fumo = p
+	if _d["fumaca"] is Vector3:
+		# sai da copa do Ente de Brasa ou da boca do Vulcão, e vai junto quando ele se curva
+		var boca: Vector3 = _d["fumaca"]
+		p.position = Vector3(-boca.x, boca.y, -boca.z) * (altura / float(_d["alt_arq"]))
+		_prender(p)
+		return
 	p.position = Vector3(0, (0.12 if vulto else 0.95) * altura, 0)
 	add_child(p)
-	_fumo = p
 
 
 ## Quanto o pé avança num meio ciclo (em unidades do arquivo) e quantas vezes a fase do shader gira

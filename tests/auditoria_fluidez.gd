@@ -446,8 +446,7 @@ func _jogador(filtro: PackedStringArray) -> void:
 		at.modelo.montado = false
 	await _fase("desmontar", 0.8)
 	for at in atores:
-		Modelos.tocar(at.modelo.modelo, "death", 0.05)
-		at.modelo.morto = true
+		at.modelo.morrer()
 	await _fase("cair morto", 2.4)
 	for at in atores:
 		at.modelo.levantar()

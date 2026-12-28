@@ -978,7 +978,7 @@ func _rota(dest: Vector3) -> Vector3:
 		return dest
 	var eu_dentro := _dentro_da_vila(global_position)
 	if eu_dentro == _dentro_da_vila(dest):
-		return dest
+		return dest if eu_dentro else _volta_da_mureta(dest)
 	var g = _portao_perto()
 	if g == null:
 		return dest
@@ -992,6 +992,16 @@ func _rota(dest: Vector3) -> Vector3:
 	if lateral < meio and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
 		return dir * (main.MURO_RAIO - 3.0 * sinal)
 	return dir * (main.MURO_RAIO + 3.0 * sinal)
+
+
+## O jogador passou para o outro lado do muro baixo da estrada: por cima dele só o golpe alcança; para chegar lá, pelo vão ao
+## lado do portão (vila_arte.pelo_vao).
+func _volta_da_mureta(dest: Vector3) -> Vector3:
+	if main.vila_arte == null or main.relevo == null or Util.flat_dist(global_position, dest) <= reach + float(target.hit_radius):
+		return dest
+	if not main.relevo.no_alto(global_position) or not main.relevo.no_alto(dest):
+		return dest
+	return main.vila_arte.pelo_vao(global_position, dest)
 
 
 ## A portaria desabou na minha frente: espero o entulho assentar antes de entrar. Cada um no seu tempo, para o

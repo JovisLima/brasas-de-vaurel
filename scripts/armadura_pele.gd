@@ -9,6 +9,8 @@
 ## (o corpo tem 1,9 de altura). As malhas prontas ficam guardadas por corpo, armadura e peça.
 extends RefCounted
 
+const AdornosCabelo = preload("res://scripts/adornos_cabelo.gd")
+
 ## Folga entre a pele e a peça (unidade do arquivo, ~metros).
 const FOLGA := 0.012
 ## Quantos vértices da pele dão os pesos de cada vértice da peça.
@@ -332,3 +334,49 @@ static func malha_do_kit(corpo: String, id: String) -> ArrayMesh:
 
 static func guardar(chave: String, m: ArrayMesh) -> void:
 	_pecas[chave] = m
+
+
+## Os ossos do pé, do tornozelo para baixo: com bota, a pele deles some.
+const PES := ["LeftFoot", "LeftToeBase", "LeftToe_End", "RightFoot", "RightToeBase", "RightToe_End"]
+static var _sem_pes := {}
+
+
+## A malha do corpo sem os pés, para usar debaixo da bota: ela dobra por conta própria e a sola do corpo furava a dela.
+## Os vértices ficam (só os triângulos saem), e os níveis de detalhe também.
+static func sem_pes(malha: ArrayMesh, skin: Skin) -> ArrayMesh:
+	var chave := malha.get_rid()
+	if _sem_pes.has(chave):
+		return _sem_pes[chave]
+	var do_pe := PackedByteArray()  # por osso da pele
+	for i in skin.get_bind_count():
+		do_pe.append(1 if String(skin.get_bind_name(i)).trim_prefix("mixamorig_").trim_prefix("mixamorig:") in PES else 0)
+	var nova := ArrayMesh.new()
+	for s in malha.get_surface_count():
+		var arr := malha.surface_get_arrays(s)
+		var ossos: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var n := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var por := ossos.size() / n
+		var some := PackedByteArray()  # por vértice: quase todo do pé
+		for i in n:
+			var peso := 0.0
+			for k in por:
+				peso += pesos[i * por + k] * do_pe[ossos[i * por + k]]
+			some.append(1 if peso > 0.5 else 0)
+		var niveis := AdornosCabelo._niveis(malha, s)
+		for nivel in niveis:
+			niveis[nivel] = _sem_os_que_somem(niveis[nivel], some)
+		arr[Mesh.ARRAY_INDEX] = _sem_os_que_somem(arr[Mesh.ARRAY_INDEX], some)
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], niveis)
+		nova.surface_set_name(s, malha.surface_get_name(s))
+		nova.surface_set_material(s, malha.surface_get_material(s))
+	_sem_pes[chave] = nova
+	return nova
+
+
+static func _sem_os_que_somem(ix: PackedInt32Array, some: PackedByteArray) -> PackedInt32Array:
+	var fica := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		if some[ix[t]] + some[ix[t + 1]] + some[ix[t + 2]] < 3:
+			fica.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	return fica

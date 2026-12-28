@@ -7,7 +7,7 @@
 extends SkeletonModifier3D
 
 ## Quanto dura a passagem (s) ao entrar em cada ação; o que não está aqui usa PADRAO.
-const DURA := {"rola": 0.13, "golpe": 0.18, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.12,
+const DURA := {"rola": 0.13, "golpe": 0.18, "carga": 0.16, "mira": 0.16, "mov": 0.16, "sela": 0.28, "morto": 0.18,
 	"beber": 0.16, "obra": 0.26, "reergue": 0.34, "reergue_puxa": 0.2, "levanta": 0.2, "pesca_lanca": 0.24, "pesca_espera": 0.3,
 	"pesca_fisgou": 0.12, "pesca_puxa": 0.14, "pesca_enguia": 0.14, "harpa": 0.12, "harpa_mao": 0.22, "harpa_guarda": 0.14}
 ## Ao sair destas para qualquer outra a passagem dura pelo menos isto: levantar do joelho leva tempo.

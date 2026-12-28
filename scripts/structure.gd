@@ -52,9 +52,9 @@ var _desde := Time.get_ticks_msec()  # quando nasceu ou mudou de nível
 var nivel_torre := 1
 ## Torre-brasa do Tripo por nível (vil_torre_n1..n3.glb): largura e altura em metros (fundo segue a largura).
 ## Nível 1 torre de madeira em quatro pernas, nível 2 pedra e madeira com telhado, nível 3 torre alta de pedra.
-const TORRE_TAM := [Vector3(2.3, 5.0, 2.3), Vector3(2.7, 5.6, 2.7), Vector3(2.4, 6.4, 2.4)]
-## Onde fica o braseiro de cada torre, em fração da altura.
-const TORRE_BRASEIRO := [0.9, 0.9, 0.84]
+const TORRE_TAM := [Vector3(2.3, 4.23, 2.3), Vector3(2.7, 4.95, 2.7), Vector3(2.4, 6.4, 2.4)]
+## Meio do leito de brasas de cada torre (m, a partir do pé): é dali que a chama viva sai.
+const TORRE_BRASAS := [Vector3(0, 4.14, 0), Vector3(0, 4.8, -0.12), Vector3(0, 5.0, -0.07)]
 var modelo: Node3D
 ## Altura de onde a torre atira (o braseiro do modelo atual).
 var topo := 3.35
@@ -265,8 +265,9 @@ func _montar_modelo(n: int) -> void:
 		var t: Vector3 = TORRE_TAM[n - 1]
 		modelo = Tripo.objeto(self, "vil_torre_n%d" % n, t)
 		modelo.set_meta("arquivo", "vil_torre_n%d" % n)
-		topo = t.y * float(TORRE_BRASEIRO[n - 1])
-		flame.position.y = topo - 0.2
+		var brasas: Vector3 = TORRE_BRASAS[n - 1]
+		topo = brasas.y + 0.4
+		flame.position = brasas + Vector3(0, 0.1, 0)
 		flame_light.position.y = topo + 0.3
 	else:
 		# muro erguido pelo jogador: o mesmo trecho da muralha, um pouco mais curto
@@ -292,9 +293,7 @@ func _enfeitar(n: int) -> void:
 					mat.emission_energy_multiplier = 0.08
 					mat.set_meta("brilho_base", 0.08)
 					mat.set_meta("cor_brilho", mat.emission)
-				Fx.embers(self, Vector3(0, topo, 0), 0.4, 10)
-				if flame != null:
-					flame.scale = Vector3.ONE * 1.3
+				Fx.embers(self, Vector3(0, topo, 0), 0.3, 10)
 				if flame_light != null:
 					flame_light.light_energy = 1.8
 					flame_light.omni_range = 11.0

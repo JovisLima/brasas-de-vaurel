@@ -138,8 +138,33 @@ func montar(m, pai: Node3D) -> void:
 		i += 1
 	for chave in pecas:
 		var g: Array = pecas[chave]
+		var antes := raiz.get_child_count()
 		Modelos.multi(raiz, "tripo/" + g[0], g[2], g[1])
+		if g[0] == "est_braseiro":
+			_acender(raiz, raiz.get_children().slice(antes))
 		contagem += (g[2] as Array).size()
+
+
+## A chama viva dos braseiros da estrada: um lote de chamas para cada lote de braseiros, visível até onde eles são.
+func _acender(raiz: Node3D, lotes: Array) -> void:
+	var chama := Fx.chama()
+	for b: MultiMeshInstance3D in lotes:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = chama[0]
+		mm.instance_count = b.multimesh.instance_count
+		for i in mm.instance_count:
+			# o pé da chama no leito de brasas (medido na malha)
+			var brasas := b.multimesh.get_instance_transform(i) * Vector3(0.005, 0.266, -0.014)
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(0.55, 0.65, 1.0)), brasas))
+		var no := MultiMeshInstance3D.new()
+		no.multimesh = mm
+		no.material_override = chama[1]
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.extra_cull_margin = 1.0
+		no.visibility_range_end = b.visibility_range_end
+		no.visibility_range_end_margin = b.visibility_range_end_margin
+		raiz.add_child(no)
 
 
 ## Uma trilha inteira: os pontos do meio, o bioma de cada um (suavizado para a troca de

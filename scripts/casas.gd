@@ -24,7 +24,7 @@ const MOVEIS := {
 	"caixote": {"nome": "Caixote", "custo": {"madeira": 2}, "modelo": "sobrevivencia/box-large", "escala": 3.5, "tripo": ["acp_caixotes", 1.1], "desc": ""},
 	"bancada": {"nome": "Bancada com bigorna", "custo": {"pedra": 4}, "modelo": "sobrevivencia/workbench-anvil", "escala": 4.0, "tripo": ["pr_bancada", 1.2], "desc": ""},
 	"vaso": {"nome": "Vaso de flores", "custo": {"madeira": 1, "pedra": 1}, "modelo": "natureza/pot_large", "escala": 3.0, "tripo": ["pr_vaso", 0.9], "desc": ""},
-	"fogareiro": {"nome": "Fogareiro", "custo": {"pedra": 2, "brasa": 1}, "modelo": "sobrevivencia/campfire-stand", "escala": 4.0, "tripo": ["pr_fogareiro", 1.0], "desc": "esquenta as noites"},
+	"fogareiro": {"nome": "Fogareiro", "custo": {"pedra": 2, "brasa": 1}, "modelo": "sobrevivencia/campfire-stand", "escala": 4.0, "tripo": ["pr_fogareiro", 0.689], "desc": "esquenta as noites"},
 	"estandarte": {"nome": "Estandarte", "custo": {"madeira": 2, "sal": 1}, "modelo": "castelo/flag-banner-short", "escala": 2.0, "tripo": ["pr_estandarte", 2.2], "desc": ""},
 }
 ## Cada móvel dá +2% de vida máxima ao dono (lar aconchegante), até MAX_MOVEIS móveis.
@@ -542,7 +542,8 @@ func _montar_movel(pai: Node3D, tipo: String) -> void:
 	else:
 		Modelos.add(pai, m["modelo"], float(m["escala"]))
 	if tipo == "fogareiro":
-		Fx.embers(pai, Vector3(0, 0.6, 0), 0.25, 8)
+		Fx.fogo(pai, Vector3(0, 0.62, 0), 0.7)
+		Fx.embers(pai, Vector3(0, 0.75, 0), 0.25, 8)
 		var luz := OmniLight3D.new()
 		luz.light_color = Color(1.0, 0.6, 0.3)
 		luz.omni_range = 4.0

@@ -61,6 +61,7 @@ var dono
 var ativos := {}   # elemento → segundos que faltam
 var _enche := {}   # elemento → 0 a 1
 var _vezes := {}   # elemento → quanto a medida já cresceu
+var _cheia := ""   # medida que o golpe de um poder acabou de encher (por)
 var _queima := 0.0 # vida por segundo
 var _tique := 0.0
 var _de = null     # quem pôs fogo (WeakRef)
@@ -77,11 +78,17 @@ static func bateu(e, el: String, dano: float, de) -> void:
 	_de_quem(e)._somar(el, dano * (float(de.forca_elemental(el)) if de.has_method("forca_elemental") else 1.0), de)
 
 
+## O golpe que está ferindo agora é de um poder do Mago, que põe o efeito logo depois (mago.ferir).
+static var vem_efeito := false
+
+
 ## Põe o efeito de `el` em `e` agora, sem encher a medida (os poderes do Mago). `mais`: segundos além do normal. O raio
-## posto assim não pula: quem lançou já escolheu os alvos.
+## posto assim só pula se o dano do mesmo golpe encheu a medida: quem lançou já escolheu os alvos.
 static func por(e, el: String, de = null, mais: float = 0.0) -> void:
 	if Elementos.existe(el) and el != e.elemento and e.health > 0.0:
-		_de_quem(e).disparar(el, de, mais, false)
+		var s = _de_quem(e)
+		s.disparar(el, de, mais, s._cheia == el)
+		s._cheia = ""
 
 
 static func _de_quem(e):
@@ -105,7 +112,10 @@ func _somar(el: String, dano: float, de) -> void:
 	_enche[el] = minf(float(_enche.get(el, 0.0)) + v, 0.5 if ativos.has(el) else 1.0)
 	if _enche[el] >= 1.0:
 		_enche[el] = 0.0
-		disparar(el, de)
+		if vem_efeito:
+			_cheia = el  # quem dispara é o por() que vem a seguir: sai um efeito só, não dois no mesmo instante
+		else:
+			disparar(el, de)
 
 
 ## Põe o efeito agora (os testes e o palco também chamam por aqui). `mais`: segundos além do normal.
@@ -136,21 +146,22 @@ func disparar(el: String, de = null, mais: float = 0.0, pula: bool = true) -> vo
 			else:
 				dono.stun(dura, "terra")
 	var alto: float = 3.4 if chefe else 1.9
-	if pula or _nome_livre(el):
+	if _nome_livre(el) or chefe:
 		Fx.float_text(dono.global_position + Vector3(0, alto, 0), "Resfriado!" if el == "gelo" and chefe else String(NOMES[el]), Elementos.cor(el))
 	_mostrar(dono.main, dono.global_position, ["estado", dono.get_instance_id(), el, dura])
 
 
-## Um poder em área põe o efeito em muitos de uma vez: o nome dele aparece em um só.
-const NOME_ESPERA := 500  # ms
-static var _nome_ms := {}
+## Um golpe em área põe o efeito em muitos de uma vez: o nome dele aparece em um só (no colosso, sempre). Conta em passos
+## da física, que andam junto com o jogo também nos vídeos gravados quadro a quadro.
+const NOME_ESPERA := 30  # meio segundo
+static var _nome_em := {}
 
 
 static func _nome_livre(el: String) -> bool:
-	var agora := Time.get_ticks_msec()
-	if agora - int(_nome_ms.get(el, -NOME_ESPERA)) < NOME_ESPERA:
+	var agora := Engine.get_physics_frames()
+	if agora - int(_nome_em.get(el, -NOME_ESPERA)) < NOME_ESPERA:
 		return false
-	_nome_ms[el] = agora
+	_nome_em[el] = agora
 	return true
 
 

@@ -207,9 +207,9 @@ func _montar_terraco() -> void:
 		_pedestais.append(p)
 	# o que emoldura: braseiros, estandartes e pedras na beira do terraço
 	for lado in [-1.0, 1.0]:
-		var b := Tripo.peca(self, "est_braseiro", 1.75, Vector3(lado * 3.9 + 0.5, 0, -4.4), lado)
-		Fx.fogo(b, Vector3(0, 1.62, 0), 0.75, true, 7.0)
-		_miudas(Fx.embers(b, Vector3(0, 1.8, 0), 0.25, 10))
+		var b := Tripo.peca(self, "est_braseiro", 1.545, Vector3(lado * 3.9 + 0.5, 0, -4.4), lado)
+		Fx.fogo(b, Vector3(0, 1.53, 0), 0.75, true, 7.0)
+		_miudas(Fx.embers(b, Vector3(0, 1.7, 0), 0.25, 10))
 		Tripo.peca(self, "pr_estandarte", 3.3, Vector3(lado * 5.6 + 0.6, -0.1, -5.6), -lado * 0.25)
 		Tripo.peca(self, "nat_rocha_kit_monte", 2.6, Vector3(lado * 8.6 + 0.6, -0.6, -6.2), lado * 1.4)
 	# longe da câmera: de perto, uma brasa vira uma bola desfocada na frente de tudo

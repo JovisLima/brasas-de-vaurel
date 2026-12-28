@@ -2140,7 +2140,9 @@ func _decorate() -> void:
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
 		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), giro, 6000)
-		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		# no meio da Ruína do Sino Velho está o sino caído (_build_ruins): a fogueira fica na frente dele, não dentro
+		var onde := Vector3(0, 0, 3.2) if r["nome"] == "Ruína do Sino Velho" else Vector3(-1.0, 0, -1.0)
+		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + onde)
 		Fx.fogo(fogueira, Vector3(0, 0.2, 0), 1.2, true, 7.0)
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
@@ -5959,8 +5961,10 @@ func _build_walls() -> void:
 				no_portao = true
 			if dist_portao < PORTAO_MEIO + 4.0:
 				perto_portao = true
+		# entre dois portões há uma torreta com braseiro (vila_arte._torres_da_muralha): ali não vai pilar
+		var na_torreta := portoes.any(func(g): return absf(angle_difference(meio, g + PI / 4.0)) * MURO_RAIO < 3.0)
 		seg += 1
-		if not perto_portao and seg % 6 == 0:
+		if not perto_portao and not na_torreta and seg % 6 == 0:
 			# pilar de pedra com braseiro (Tripo) a cada seis trechos, longe dos portões
 			var pil := Node3D.new()
 			add_child(pil)

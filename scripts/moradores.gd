@@ -14,11 +14,15 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const PoseOficio = preload("res://scripts/pose_oficio.gd")
 const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
+const Tora = preload("res://scripts/tora.gd")
 
 const PARADA := Vector2(4.0, 9.0)
 const RAIO_FALA := 5.5
 ## Até onde (m do sino) ficam os postos de trabalho.
 const LONGE := 20.5
+## Toco de rachar lenha (m): a altura dele e de onde o Zeca bate, para o machado cair no meio da tora.
+const TOCO_ALTO := 0.42
+const DO_TOCO := 1.0
 ## Fração do dia em que todos já foram para casa.
 const RECOLHER := 0.9
 
@@ -92,6 +96,7 @@ var postos := {}
 ## Onde as galinhas ciscam (bichos_vila.gd). INF se não coube.
 var canteiro_galinhas := Vector3.INF
 var _cenario: Node3D
+var _tora: Node3D
 var _relogio_preparo := 40.0
 ## Onde não se monta cenário: [centro, raio] (o sino com a base, casas, bancas, oficinas, baús).
 var obstaculos: Array = []
@@ -262,15 +267,16 @@ func _montar_postos() -> void:
 	var c := lugar(rng, 1.5, 11.0, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
-		_peca("nat_toco", 0.42, c, rng.randf() * TAU, 0.3)
+		_tora = Tora.em_pe(_peca("nat_toco", TOCO_ALTO, c, rng.randf() * TAU, 0.3), TOCO_ALTO, Util.yaw_for(d))
 		_peca("pr_pilha_madeira", 0.8, c + d.cross(Vector3.UP) * 1.35, Util.yaw_for(d), 0.55)
-		postos["lenha"] = [[c - d * 0.78, c]]
+		postos["lenha"] = [[c - d * DO_TOCO, c]]
 	postos["entrega"] = [[fogo + lado.rotated(Vector3.UP, deg_to_rad(105.0)) * 1.5, fogo]]
 	# bancada do Bento
 	c = lugar(rng, 1.4, 11.0, LONGE)
 	if c != Vector3.INF:
 		var d := -c.normalized()
-		_peca("pr_bancada", 0.86, c, Util.yaw_for(d), 0.55)
+		# a bigorna do lado esquerdo dele e perto da beira, para o martelo bater nela
+		_peca("pr_bancada", 0.86, c, Util.yaw_for(-d), 0.55)
 		postos["bancada"] = [[c + d * 0.72, c]]
 	# panela da Rosa: caldeirão no fogo, com o caldo logo abaixo da boca e o cabo da concha do lado esquerdo dela
 	c = lugar(rng, 1.4, 10.5, LONGE)
@@ -306,7 +312,9 @@ func _montar_postos() -> void:
 	var consertos: Array = []
 	for g in get_tree().get_nodes_in_group("portoes"):
 		var dir: Vector3 = g.dir
-		consertos.append([dir * (main.MURO_RAIO - 1.9) + dir.cross(Vector3.UP).normalized() * 1.55, dir * main.MURO_RAIO + dir.cross(Vector3.UP).normalized() * 1.55])
+		# de frente para a torre da direita, à distância em que o martelo alcança a parede dela
+		var torre: Vector3 = dir * main.MURO_RAIO + dir.cross(Vector3.UP).normalized() * 2.45
+		consertos.append([torre - dir * 1.66, torre])
 	postos["conserto"] = consertos
 	# roda da festa em volta do sino
 	var roda: Array = []
@@ -755,8 +763,11 @@ func _agir(g: Dictionary, acao: String, delta: float) -> void:
 	var frente: Vector3 = no.global_position - no.global_transform.basis.z * 0.75
 	match acao:
 		"rachar":
-			Fx.play_em("madeira", frente + Vector3(0, 0.5, 0), -8.0, 0.12, 0.85)
-			VfxColeta.batida(main, frente, "tronco", "madeira", {"alto": 0.5, "raio": -0.2, "forca": 0.6, "para": no.global_transform.basis.z})
+			var alto := _tora.global_position + Vector3(0, 0.2, 0)
+			var pe := Vector3(alto.x, no.global_position.y, alto.z)
+			Fx.play_em("madeira", alto, -8.0, 0.12, 0.85)
+			VfxColeta.batida(main, pe, "tronco", "madeira", {"alto": alto.y - pe.y, "raio": -0.2, "forca": 0.6, "para": no.global_transform.basis.z})
+			_tora.rachar()
 		"martelar", "consertar":
 			Fx.play_em("madeira", frente + Vector3(0, 0.9, 0), -13.0, 0.1, 1.35)
 			VfxColeta.martelada(main, frente + Vector3(0, 0.9, 0), 0.8)
