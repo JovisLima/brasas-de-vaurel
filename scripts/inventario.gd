@@ -170,12 +170,12 @@ func abrir(qual: String) -> void:
 		previa.giro = 0.35
 		previa.mostrar_personagem(main._visual_de(p))
 		_montar_equip()
-		dica.text = ("B fecha" if Game.usando_controle else "%s, %s ou Esc fecham" % [Game.tecla("inventario"), Game.tecla("interact")]) + "  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
+		dica.text = Game.com_teclas("{ui_cancel} fecha" if Game.usando_controle else "{inventario}, {interact} ou {ui_cancel} fecham") + "  ·  Guarde o que colheu no Baú da Vila, ao lado da forja"
 	else:
 		titulo.text = "Baú da Vila"
 		sub.text = "um só para a partida inteira" + ("  ·  compartilhado com o grupo" if not Rede.solo() else "")
-		dica.text = "A: mover tudo  ·  %s: mover 10  ·  B fecha" % Game.tecla("skill") if Game.usando_controle \
-			else "Clique ou Enter: mover tudo  ·  Botão direito ou %s: mover 10  ·  %s ou Esc fecham" % [Game.tecla("skill"), Game.tecla("interact")]
+		dica.text = Game.com_teclas("A: mover tudo  ·  {skill}: mover 10  ·  {ui_cancel} fecha" if Game.usando_controle \
+			else "Clique ou Enter: mover tudo  ·  Botão direito ou {skill}: mover 10  ·  {interact} ou {ui_cancel} fecham")
 	_foco = ["mochila", 0]
 	_atualizar()
 	encaixe.ajustar()

@@ -238,7 +238,7 @@ func abrir_relicario(id: String) -> void:
 		a.arma = arma
 		main.add_child(a)
 		a.global_position = d["relicario"].global_position + Vector3(0, 0, 2.2)
-		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	else:
 		Game.add("brasa", 10)
 		txt += "\nE mais 10 de brasa."

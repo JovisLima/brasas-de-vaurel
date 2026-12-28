@@ -185,7 +185,7 @@ const WEAPONS := {
 	## Começo da partida: sem ferramenta. Bate fraco e, em árvore ou pedra, leva GOLPES_MAOS golpes para tirar 1 material.
 	## "oculta": não aparece na forja.
 	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
-		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão (F)."},
+		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão ({interact})."},
 	## Arma com que o Baluarte começa (Ivo refaz de graça para ele). Corta gente melhor do que lenha.
 	"espada_vigia": {"nome": "Espada de Vigia", "dano": 20.0, "alcance": 2.3, "recarga": 0.38, "coleta": 1, "custo": {"madeira": 4, "pedra": 8}, "cor": Color(0.72, 0.76, 0.82), "tamanho": 1.0, "elemento": "terra",
 		"habilidade": "Passiva · Fio de Vigia: 10% de chance de golpe crítico com o dobro do dano."},
@@ -571,7 +571,8 @@ const JOY_NOMES := {
 }
 ## Teclas dos menus e das cenas, que não se trocam: [no teclado, no controle]. Servem para `tecla` e `com_teclas`.
 const TECLAS_FIXAS := {"ui_accept": ["Enter", "A"], "ui_cancel": ["Esc", "B"], "avancar": ["Espaço", "A"],
-	"escolher": ["Setas ou mouse", "Direcional"], "abas": ["Q e E", "LB e RB"], "clicar": ["Clique", "Aperte A"]}
+	"escolher": ["Setas ou mouse", "Direcional"], "abas": ["Q e E", "LB e RB"], "clicar": ["Clique", "Aperte A"],
+	"qualquer": ["Clique ou aperte qualquer tecla", "Aperte qualquer botão"]}
 ## Nome dos botões do mouse nos avisos e no menu Controles (os números são do MouseButton da Godot).
 const MOUSE_NOMES := {MOUSE_BUTTON_LEFT: "Botão esquerdo", MOUSE_BUTTON_RIGHT: "Botão direito", MOUSE_BUTTON_MIDDLE: "Botão do meio",
 	MOUSE_BUTTON_XBUTTON1: "Botão lateral 1", MOUSE_BUTTON_XBUTTON2: "Botão lateral 2"}

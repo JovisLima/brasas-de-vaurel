@@ -229,7 +229,7 @@ func texto_prompt() -> String:
 			return "O lago secou: espere um peixe pular perto da linha"
 		return "Pescando... espere a boia afundar"
 	if estado == "fisgou":
-		return "FISGOU! Aperte F!"
+		return "FISGOU! Aperte {interact}!"
 	return ""
 
 

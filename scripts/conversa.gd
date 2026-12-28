@@ -551,7 +551,7 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 	for t in f.get("texto", []):
 		if bb != "":
 			bb += "\n"
-		bb += "[color=#%s][b]%s[/b][/color]  %s" % [Tema.BRASA_CLARA.to_html(false), t[0], Game.com_teclas(t[1])]
+		bb += "[color=#%s][b]%s[/b][/color]  %s" % [Tema.BRASA_CLARA.to_html(false), Game.com_teclas(t[0]), Game.com_teclas(t[1])]
 	if f.is_empty():
 		bb = _detalhe(opt)
 	f_texto.text = bb

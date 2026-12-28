@@ -754,7 +754,7 @@ func _chefe_caiu(e, id: String) -> void:
 			a.arma = arma_id
 			main.add_child(a)
 			a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-			txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+			txt += "\nDeixou cair uma arma lendária: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 		else:
 			txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	if d["chefe"] != "sentinela":

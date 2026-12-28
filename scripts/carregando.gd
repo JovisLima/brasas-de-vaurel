@@ -99,6 +99,7 @@ func passo(fracao: float, texto: String = "") -> void:
 
 ## O mundo está de pé, mas falta alguém da sala: a tela continua, com quem falta e o que dá para fazer.
 func esperar(texto: String, dica: String = "") -> void:
+	dica = Game.com_teclas(dica)
 	if _pronto or texto + dica == _espera:
 		return
 	_espera = texto + dica

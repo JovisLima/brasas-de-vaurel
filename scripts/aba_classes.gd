@@ -250,6 +250,6 @@ func _arma(id: String) -> Control:
 	var v := Pecas.coluna(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(Pecas.texto(w["nome"], 18, Tema.TEXTO, true, 600))
-	v.add_child(Pecas.paragrafo(String(tr(w["habilidade"])).trim_prefix("Passiva · ").trim_prefix("Passive · "), 15))
+	v.add_child(Pecas.paragrafo(String(tr(Game.com_teclas(w["habilidade"]))).trim_prefix("Passiva · ").trim_prefix("Passive · "), 15))
 	h.add_child(v)
 	return h

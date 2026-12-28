@@ -2512,7 +2512,7 @@ func recarga_habilidade() -> float:
 func usar_arma(forte: bool) -> void:
 	var w: Dictionary = Game.WEAPONS.get(weapon_id, {})
 	if not w.has("especial"):
-		main.hud.toast("Só as armas lendárias têm Especial (%s) e Suprema (%s)." % [Game.tecla("arma_especial"), Game.tecla("arma_suprema")])
+		main.hud.toast("Só as armas lendárias têm Especial ({arma_especial}) e Suprema ({arma_suprema}).")
 		return
 	if forte and furia < Game.SUPREMA_GOLPES:
 		main.hud.toast("%s: faltam %d golpes." % [w["suprema"]["nome"], Game.SUPREMA_GOLPES - furia])
@@ -2749,7 +2749,7 @@ func beber_frasco() -> void:
 ## R: segunda habilidade do ofício (liberada na árvore de habilidades).
 func _use_skill2() -> void:
 	if not tem_q2():
-		main.hud.toast("Segunda habilidade: aprenda %s na árvore (%s)." % [Progressao.NOME_Q2.get(oficio, "o 3º nó do galho da Classe"), Game.tecla("arvore")])
+		main.hud.toast("Segunda habilidade: aprenda %s na árvore ({arvore})." % Progressao.NOME_Q2.get(oficio, "o 3º nó do galho da Classe"))
 		return
 	if skill2_cd > 0.0:
 		main.hud.toast("%s recarregando: %ds." % [Progressao.NOME_Q2.get(oficio, "R"), int(ceil(skill2_cd))])
