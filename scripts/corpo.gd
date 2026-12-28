@@ -40,6 +40,17 @@ const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42, "montante": -0.19, "foice": 0
 ## Lança parada no corpo do Meshy: direção do cabo e onde a mão esquerda segura (m à frente da direita).
 const LANCA_DIR_GENTE := Vector3(-0.17, 0.96, 0.12)
 const LANCA_MAO_ESQ_GENTE := 0.24
+## As outras de duas mãos, paradas: onde a mão direita segura (m a partir do ombro direito) e para onde a arma aponta. Em pé
+## diante do ombro e por fora dele: a pedra do Malho de Lodo é larga como um barril, a lâmina do espadão tem 31 cm e os
+## braços da âncora, 60, e apoiada no ombro qualquer uma delas atravessava o peito ou a cabeça.
+const GUARDA_DUAS := {
+	"martelo": [Vector3(-0.04, -0.3, 0.24), Vector3(-0.36, 0.87, -0.2)],
+	"montante": [Vector3(-0.03, -0.24, 0.27), Vector3(-0.2, 0.96, -0.12)],
+	"ancora": [Vector3(-0.03, -0.24, 0.27), Vector3(-0.22, 0.93, -0.25)],
+}
+## Armas com frente: o fio, as unhas da âncora ou a barriga do arco para a frente do corpo. Nas outras a arma gira em volta
+## do cabo até o pulso ficar reto; estas, largas, viravam a lâmina ou a unha para a cabeça de quem as leva.
+const COM_FRENTE := ["montante", "ancora", "arco"]
 ## Pulso de gente (ver _pulso_natural): torção máxima do antebraço e dobra máxima do pulso parado e no golpe.
 const TORCAO_MAX := deg_to_rad(100.0)
 const PULSO_PARADO := deg_to_rad(55.0)
@@ -934,11 +945,9 @@ func _pose(dt: float) -> void:
 				r_alvo = ombro_r + Vector3(-0.05, -0.42 + 0.06 * corrida, 0.2 - 0.06 * balanco)
 				arma_dir = LANCA_DIR_GENTE.normalized()
 		else:
-			# martelo em pé diante do ombro direito: a pedra do Malho de Lodo, larga como um barril, passa ao lado da cabeça;
-			# o espadão e a âncora são estreitos e descansam nele
-			r_alvo = ombro_r + (Vector3(-0.04, -0.3, 0.24) if tipo == "martelo" else Vector3(0.06, -0.3, 0.22))
-			arma_dir = (Vector3(-0.36, 0.87, -0.2) if tipo == "martelo" else Vector3(-0.1, 0.84, -0.52)).normalized()
-			fio = Vector3(0, -0.6, -0.8)
+			r_alvo = ombro_r + GUARDA_DUAS[tipo][0]
+			arma_dir = (GUARDA_DUAS[tipo][1] as Vector3).normalized()
+			fio = Vector3(0, -0.6, -0.8) if tipo == "martelo" else Vector3(0, 0, 1)
 	# preparo do golpe carregado: arma erguida por cima do ombro (deitada atrás da cabeça, ela ficava de ponta-cabeça);
 	# a lança sobe menos, para a mão esquerda continuar no cabo
 	var ca := smoothstep(0.0, 1.0, carga) * (1.0 - peso_g)
@@ -965,7 +974,7 @@ func _pose(dt: float) -> void:
 	# cambalhota: mãos nos joelhos
 	r_alvo = r_alvo.lerp(Vector3(-0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
 	l_alvo = l_alvo.lerp(Vector3(0.2, 0.45 + 0.42 + quadril_y, 0.35), _rolar_p)
-	var mao_r := _menos_torcido("Right", _base_da_mao(arma_dir, fio), 1.0 - peso_g * 0.7)
+	var mao_r := _menos_torcido("Right", _base_da_mao(arma_dir, fio), (ca if tipo in COM_FRENTE else 1.0) - peso_g * 0.7)
 	if tipo in NAS_DUAS and tipo != "gemeas":
 		_braco("Right", r_alvo, Vector3(-0.4, -0.3, -1.0).normalized(), null)
 	else:
