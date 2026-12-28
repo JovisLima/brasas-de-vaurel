@@ -30,7 +30,7 @@ const ICONES := {
 	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto", "municao": "Torre sem munição",
 	"acampamento": "Acampamento inimigo", "ninho": "Ninho", "segredo": "Pedra de segredo", "pilar_apagado": "Pilar apagado",
 	"pilar": "Pilar aceso", "peca": "Peça de artefato", "portal": "Portal do Guardião", "ruina": "Ruína", "fenda": "Fenda na Névoa",
-	"marco": "Marco", "balsa": "Barca", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
+	"marco": "Marco", "caveira": "Perigo da terra", "balsa": "Barca", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
 	"andante": "Ruína Andante", "perdido": "Morador perdido", "aqui": "Marca do grupo", "perigo": "Perigo",
 }
 
@@ -339,12 +339,29 @@ func _draw() -> void:
 		main.marca_guia.desenhar(self)
 	for pg in main.comunicacao.pings:
 		icone("perigo" if pg["tipo"] == "perigo" else "aqui", pg["pos"], true, true)
+	if inteiro():
+		_caveiras()
 	var r := 7.0 if not inteiro() else 4.0
 	for id in main.remotos:
 		var o = main.remotos[id]
 		if is_instance_valid(o):
 			_ponteiro(o, Color(0.5, 0.85, 1.0), r)
 	_ponteiro(main.player, Color(1, 1, 1), r)
+
+
+## Quanto cada lugar é perigoso hoje, de 1 a 5 caveiras (perigo.gd). Aparece mesmo no que ninguém visitou: é para escolher
+## aonde ir. Só no mapa inteiro; de perto elas ficam ao lado do nome do lugar.
+func _caveiras() -> void:
+	for reg in main.regioes:
+		var n: int = main.Perigo.caveiras(String(reg["bioma"]), main.day)
+		if n == 0 or main.na_nevoa(reg["centro"]):
+			continue
+		var lado := 8.5
+		var passo := 6.6
+		var q := _p_livre(reg["centro"]) - Vector2(passo * (n - 1) / 2.0, 0)
+		draw_line(q - Vector2(1.5, 0), q + Vector2(passo * (n - 1) + 1.5, 0), Color(0.1, 0.06, 0.05, 0.6), lado + 1.5)
+		for i in n:
+			_desenhar_icone("caveira", q + Vector2(passo * i, 0), lado)
 
 
 ## Cores dos biomas, pintadas uma vez numa imagem pequena.

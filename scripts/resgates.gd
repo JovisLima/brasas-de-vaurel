@@ -198,8 +198,7 @@ func aparecer(id: String, area_i: int = -1, com_guardas: bool = true) -> void:
 		for i in GUARDAS.size():
 			var a := TAU * i / GUARDAS.size()
 			var pos := perdido_pos + Vector3(cos(a), 0, sin(a)) * 4.0
-			var e = main._make_enemy(GUARDAS[i], pos + Vector3(0, 0.3, 0))
-			e.is_guard = true
+			var e = main.novo_guarda(GUARDAS[i], pos + Vector3(0, 0.3, 0))
 			e.home = pos
 			guardas.append(e)
 	_aplicar_visual()

@@ -251,8 +251,7 @@ func chefe_da_terra(pos: Vector3) -> String:
 
 
 func _guarda(kind: String, pos: Vector3):
-	var e = main._make_enemy(kind, pos + Vector3(0, 0.3, 0))
-	e.is_guard = true
+	var e = main.novo_guarda(kind, pos + Vector3(0, 0.3, 0))
 	e.home = pos
 	return e
 
@@ -299,10 +298,11 @@ func abrir_bau(who) -> void:
 		return
 	bau_aberto = true
 	bau.visible = false
-	for k in RECOMPENSA:
-		Game.add(k, int(RECOMPENSA[k]))
+	var premio: Dictionary = main.Perigo.achados(RECOMPENSA, main.Perigo.grau(main.Perigo.bioma_em(main, entrada_pos)))
+	for k in premio:
+		Game.add(k, premio[k])
 	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["fenda"], "fendas")
-	var txt := "Baú raro: +%s." % Game.cost_str(RECOMPENSA)
+	var txt := "Baú raro: +%s." % Game.cost_str(premio)
 	var arma := _arma_rara()
 	if arma != "":
 		Game.unlocks["arma:" + arma] = true

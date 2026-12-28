@@ -31,8 +31,7 @@ const MATERIAIS_BIOMA := {
 	"junco": {"bioma": "charco", "fonte": "madeira"},
 	"seiva_lodo": {"bioma": "charco", "fonte": "sal"},
 }
-## Chance de cada golpe num recurso do bioma soltar também o material de lá.
-const CHANCE_MATERIAL := 0.3
+## A chance de cada golpe num recurso soltar também o material de lá cresce com o perigo da terra: perigo.gd MATERIAL.
 
 
 ## Material exclusivo que sai de um recurso (madeira/pedra/sal) colhido neste bioma ("" se nenhum).

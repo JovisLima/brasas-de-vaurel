@@ -888,9 +888,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			var a := rng.randf() * TAU
 			var pos: Vector3 = il["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, 8.0)
 			pos.y = main.altura(pos) + 0.3
-			var e = main._make_enemy(GUARDAS_NINHO[j], pos)
-			e.is_guard = true
-			e.home = pos
+			var e = main.novo_guarda(GUARDAS_NINHO[j], pos)
 			main.guards.append({"area": chave_n, "tipo": GUARDAS_NINHO[j], "no": e})
 	var feitas := 0
 	for id in terras:
@@ -910,9 +908,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 				var a := rng.randf() * TAU
 				var pos: Vector3 = f["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, 5.0)
 				pos.y = main.altura(pos) + 0.3
-				var e = main._make_enemy(String(f["tipo"]), pos)
-				e.is_guard = true
-				e.home = pos
+				var e = main.novo_guarda(String(f["tipo"]), pos)
 				e.set_meta("origem", f["pos"])
 				main.guards.append({"area": chave_f, "tipo": f["tipo"], "no": e})
 		for bi in d["bandos"].size():
@@ -928,9 +924,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 				var a := TAU * j / float(b["n"]) + rng.randf_range(-0.4, 0.4)
 				var pos: Vector3 = b["pos"] + Vector3(cos(a), 0, sin(a)) * (rng.randf_range(1.8, 3.5) if int(b["n"]) > 1 else 0.0)
 				pos.y = main.altura(pos) + 0.3
-				var e = main._make_enemy(String(b["tipo"]), pos)
-				e.is_guard = true
-				e.home = pos
+				var e = main.novo_guarda(String(b["tipo"]), pos)
 				e.ronda = Vector3(b["pos"].x, main.altura(b["pos"]), b["pos"].z)
 				main.guards.append({"area": chave_b, "tipo": b["tipo"], "no": e})
 		for ci in d["acampamentos"].size():
@@ -957,9 +951,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 					r *= 0.6
 					pos = c["pos"] + Vector3(cos(a), 0, sin(a)) * r
 				pos.y = main.altura(pos) + 0.3
-				var e = main._make_enemy(lista[j], pos)
-				e.is_guard = true
-				e.home = pos
+				var e = main.novo_guarda(lista[j], pos)
 				main.guards.append({"area": chave, "tipo": lista[j], "no": e})
 
 
@@ -1030,7 +1022,7 @@ func _montar_ilhotas() -> void:
 
 func _bau_da_ilhota(pos: Vector3, loot: Dictionary) -> void:
 	var chest = main.ChestScript.new()
-	chest.loot = loot
+	chest.loot = main.Perigo.achados(loot, main.Perigo.grau(main.Perigo.bioma_em(main, pos)))
 	main.add_child(chest)
 	chest.set_meta("relevo", true)
 	chest.global_position = Vector3(pos.x, main.altura(pos), pos.z)

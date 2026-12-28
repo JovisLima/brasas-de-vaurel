@@ -154,7 +154,7 @@ func _material_do_bioma(pos: Vector3, tipo: String, quem = null) -> void:
 	if pl == null:
 		return
 	var mat := Game.material_do_bioma(String(pl["bioma"]), tipo)
-	if mat == "" or randf() > Game.CHANCE_MATERIAL:
+	if mat == "" or randf() > main.Perigo.chance_material(main, pos):
 		return
 	Game.coletar(quem, mat, 1)
 	Fx.float_text(pos + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))

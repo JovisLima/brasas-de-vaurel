@@ -170,6 +170,7 @@ func _barca(p) -> void:
 	p.ir_para(trv.entrada(c["cais_i"]))
 	await wait(1.0)
 	check(main.relevo.ilha_de(p.global_position) != null and trv.bordo_de(p) == "", "o convidado desembarca na Geleira")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.veterano == "gelo"), 10.0), "o veterano da Geleira chega ao convidado com a marca dele")
 
 
 func _run() -> void:
