@@ -29,18 +29,18 @@ ICONES = os.path.join(RAIZ, "assets/interface/icones/%s.png")
 FOLHA = os.path.join(RAIZ, "assets/interface/originais/icones.png")
 LADO = 520  # o dobro do aro na folha original
 
-## Por arma: [giro em volta do cabo (graus), inclinação para a câmera, quanto engrossa, para ler em 64 pixels].
+## Por arma: inclinação para a câmera (graus) e quanto engrossa, para ler em 64 pixels.
 ARMAS = {
-    "badalo_arauto": [0, 14, 1.12],
-    "malho_lodo": [0, 10, 1.1],
-    "maca_fonte": [0, 12, 1.15],
-    "lanca_mare": [0, 8, 1.45],
-    "tenaz_carapacu": [0, 10, 1.1],
-    "machado_madeira": [0, 12, 1.15],
-    "machado_pedra": [0, 12, 1.15],
-    "fuso_cinza": [0, 8, 1.45],
-    "lamina_sino": [0, 10, 1.2],
-    "racha_nevoa": [0, 10, 1.15],
+    "badalo_arauto": (14, 1.12),
+    "malho_lodo": (10, 1.1),
+    "maca_fonte": (12, 1.15),
+    "lanca_mare": (8, 1.45),
+    "tenaz_carapacu": (10, 1.1),
+    "machado_madeira": (12, 1.15),
+    "machado_pedra": (12, 1.15),
+    "fuso_cinza": (8, 1.45),
+    "lamina_sino": (10, 1.2),
+    "racha_nevoa": (10, 1.15),
 }
 
 ## Por armadura: quanto clareia a pintura (as escuras somem no fundo do aro) e se tem brasa acesa.
@@ -216,10 +216,10 @@ def ganho(malhas, vezes, soma=(0, 0, 0), acende=0.0):
 # ------------------------------------------------------------------ armas
 
 def arma(nome):
-    gira, inclina, gordo = ARMAS[nome]
+    inclina, gordo = ARMAS[nome]
     pai, malhas, tam = trazer("arm_" + nome)
     pai.matrix_world = Matrix.Rotation(math.radians(-45), 4, "Z") @ Matrix.Rotation(math.radians(inclina), 4, "X") \
-        @ Matrix.Rotation(math.radians(gira), 4, "Y") @ Matrix.Diagonal((gordo, 1, gordo, 1)) @ Matrix.Scale(1.9 / max(tam), 4)
+        @ Matrix.Diagonal((gordo, 1, gordo, 1)) @ Matrix.Scale(1.9 / max(tam), 4)
 
 
 def armadura(nome):
@@ -583,7 +583,8 @@ def torta():
 def refresco():
     """Peixe no Gelo: a sardela deitada nos cubos de gelo."""
     gelo = material("gelo", (0.42, 0.66, 0.86), 0.3, brilho=0.5, dentro=(0.3, 0.6, 1.0), fundo=0.15, manchas=[(0.62, 0.82, 0.95), 2.2, 0.0])
-    for onde, giro in [((-0.52, -0.3, 0.0), (18, 24, 6)), ((0.02, -0.4, 0.12), (24, -18, -4)), ((0.54, -0.28, 0.0), (12, 40, 10)), ((-0.24, 0.02, -0.4), (20, 10, 0)), ((0.3, 0.04, -0.4), (20, 50, 0))]:
+    for onde, giro in [((-0.52, -0.3, 0.0), (18, 24, 6)), ((0.02, -0.4, 0.12), (24, -18, -4)), ((0.54, -0.28, 0.0), (12, 40, 10)),
+            ((-0.24, 0.02, -0.4), (20, 10, 0)), ((0.3, 0.04, -0.4), (20, 50, 0))]:
         cubo(onde, 0.56, giro, gelo)
     bicho("bic_sardela", 1.62, (0.0, 0.2, 0.36), (12, 0, 14), (0.75, 0.92, 1.05))
 
@@ -596,7 +597,8 @@ def ensopado():
     tubo([(math.cos(a) * 0.82, 0.3 + math.sin(a) * 0.62, -0.08) for a in np.linspace(0.05, math.pi - 0.05, 32)], 0.035, ferro)
     raiz = material("raiz", (0.85, 0.36, 0.06), 0.8)
     batata = material("batata", (0.8, 0.62, 0.32), 0.85)
-    for onde, lado, mat in [((-0.38, 0.3, 0.2), 0.2, raiz), ((0.12, 0.3, 0.4), 0.22, batata), ((0.42, 0.3, -0.02), 0.19, raiz), ((-0.12, 0.3, -0.22), 0.22, batata), ((-0.42, 0.3, -0.24), 0.15, batata)]:
+    for onde, lado, mat in [((-0.38, 0.3, 0.2), 0.2, raiz), ((0.12, 0.3, 0.4), 0.22, batata), ((0.42, 0.3, -0.02), 0.19, raiz),
+            ((-0.12, 0.3, -0.22), 0.22, batata), ((-0.42, 0.3, -0.24), 0.15, batata)]:
         cubo(onde, lado, (20, 70 * onde[0], 14), mat)
     bicho("bic_sardela", 0.8, (0.18, 0.4, 0.02), (0, -30, -38), (0.9, 0.8, 0.7))
     inclina(34)
@@ -643,7 +645,7 @@ def disco(raio, suave=1.5):
     return m.resize((LADO, LADO), Image.LANCZOS).filter(ImageFilter.GaussianBlur(suave))
 
 
-def compor(foto, cabe, halo=None):
+def compor(foto, cabe):
     """O desenho por cima do aro de cobre (o do ícone de sal), com contorno escuro e sombra. `cabe` = raio do desenho em
     relação ao vão do aro: 1 encosta no cobre."""
     rgb, peso = pincel(foto)
@@ -661,11 +663,6 @@ def compor(foto, cabe, halo=None):
     chao = np.array([44, 27, 18]) * (1 - longe) + np.array([12, 8, 7]) * longe
     aro.paste(Image.fromarray(chao.astype(np.uint8)), (0, 0), disco(212))
     alfa = peca.getchannel("A")
-    if halo:
-        brilho = np.asarray(alfa.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(26)), dtype=np.float32)[..., None] / 255
-        a = np.asarray(aro, dtype=np.float32).copy()
-        a[..., :3] = np.clip(a[..., :3] + np.array(halo) * brilho, 0, 255)
-        aro = Image.fromarray(a.astype(np.uint8))
     aro.putalpha(disco(250))
     sombra = Image.new("RGBA", aro.size)
     sombra.paste((0, 0, 0, 200), (12, 16), alfa)
