@@ -541,6 +541,7 @@ const JOY_COMBOS := [
 	["ajuda", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_BACK], ["modo_foto", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_START],
 	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
+	["ver_melhorias", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], ["ver_eventos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
 	["zoom_mais", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X], ["zoom_menos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y],
 ]
 ## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
@@ -648,8 +649,9 @@ func _ready() -> void:
 	esc.physical_keycode = KEY_ESCAPE
 	InputMap.action_add_event("pause", esc)
 	# só no controle: com o mouse, basta passar por cima dos ícones
-	if not InputMap.has_action("efeitos"):
-		InputMap.add_action("efeitos")
+	for acao in ["efeitos", "ver_melhorias", "ver_eventos"]:
+		if not InputMap.has_action(acao):
+			InputMap.add_action(acao)
 	for row in JOY_BUTTONS:
 		if not JOY_TOQUES.has(row[1]):
 			InputMap.action_add_event(row[0], _botao_joy(row[1]))
