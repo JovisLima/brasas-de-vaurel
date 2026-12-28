@@ -35,6 +35,7 @@ func _ready() -> void:
 	Save.account.erase("bau_pessoal")
 	Save.account.erase("resgatados")
 	Save.account.erase("recorde_sem_fim")
+	Save.account.erase("pedacos_sino")
 	Save.account.erase("bestiario")
 	get_tree().create_timer(570.0, true, false, true).timeout.connect(func():
 		print("SMOKE FALHOU: tempo esgotado")
@@ -824,6 +825,20 @@ func _run() -> void:
 	p.armor_id = antes_compra[1]
 	Game.unlocks = antes_compra[2]
 	p.apply_loadout(true)
+	# as pistas da história: o pedaço de bronze, a conversa do barqueiro e o sino do fundo da névoa
+	var pst = main.pistas
+	Game.add("pedra", 20)
+	var fala_antes: String = pst.do_barqueiro()
+	check(pst.opcao()["enabled"] and not pst.na_conta(), "o Tobias vende o pedaço de bronze")
+	pst.opcao()["action"].call()
+	main.menu.close()
+	await wait(0.1)
+	check(Game.unlocks.has(pst.CHAVE) and pst.na_conta() and not pst.opcao()["enabled"], "o pedaço de bronze fica com o grupo e na conta, e só se compra uma vez")
+	pst.prosa += 1
+	check(pst.do_barqueiro() != fala_antes and pst.do_barqueiro() == main.Dialogos.BARQUEIRO_BRONZE, "o barqueiro reconhece o bronze na viagem seguinte")
+	pst.prosa = 0
+	var noites_s: Array = range(1, 21).filter(pst.noite_de_sino)
+	check(noites_s.size() >= 6 and not noites_s.any(func(n_s): return main.BOSS_NIGHTS.has(n_s)), "o sino do fundo toca em noites sem colosso (%s)" % [noites_s])
 	main.day = 8
 	car.parar()
 	car.dia_iniciado = -1

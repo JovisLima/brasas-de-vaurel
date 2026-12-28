@@ -25,6 +25,21 @@ const TOBIAS := [
 	"Atravessei a névoa a noite inteira nessas pernas. Meus joelhos estão a três metros do chão e doendo.",
 ]
 
+## O barqueiro, uma frase por viagem: o sino que toca debaixo da névoa (pistas.gd).
+const BARQUEIRO := [
+	"Encoste o ouvido no casco quando a água estiver parada. Tem um sino tocando lá embaixo.",
+	"Meu avô dizia que a névoa é só o teto. Que embaixo dela ainda tem rua, telhado e gente que perdeu a hora.",
+	"O sino de vocês toca, e o de baixo responde. Um pouco atrasado, como quem subiu muita escada.",
+	"Uma noite minha vara bateu em pedra onde não tem fundo. Pedra lavrada. Ponta de torre, se quer saber.",
+	"Já vi o caminho que desce. Não levo ninguém lá. Ainda não.",
+]
+## Quando o grupo já comprou o pedaço de bronze do Tobias.
+const BARQUEIRO_BRONZE := "Esse bronze que você leva... eu conheço a voz dele. É a mesma que sobe da água de noite. Não venda, não."
+
+## O pedaço de bronze do Tobias (pistas.gd).
+const BRONZE_VISTO := "Um caco da boca de um sino, com ondas gravadas e um nome: Alvorém. A quebra é limpa. Outros quatro pedaços caberiam nela."
+const BRONZE_TOBIAS := "\"Veio na minha rede, freguês, de um lugar sem fundo. Alvorém? Ando por aqui há trinta anos e nunca vi essa vila em mapa nenhum.\""
+
 ## Trocas da Caravana: [dá, recebe].
 const TRADES := [
 	[{"madeira": 6}, {"pedra": 3}],

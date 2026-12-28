@@ -240,6 +240,8 @@ func _run() -> void:
 	# Caravana do Sal: começa a escolta (mesmo à noite, só para o teste)
 	main.caravana.dia_iniciado = -1
 	main.caravana.iniciar()
+	# o pedaço de bronze do Tobias, comprado por um, vai para a conta de todos
+	Game.unlocks[main.pistas.CHAVE] = true
 	# Bênção do Sino: os dois votam; com empate, sorteia entre as duas votadas
 	main.votacao.abrir()
 	var ops: Array = main.votacao.opcoes.duplicate()
