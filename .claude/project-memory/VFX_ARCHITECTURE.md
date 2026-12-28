@@ -10,7 +10,7 @@ _Base: main @ dff8108 (2026-12-20)._
    - `particulas(raiz,pos,nome,cor,n,vel,tam,vida,grav,aditivo,raio,espalha)` → CPUParticles3D one-shot.
    - `faixa(...)` (projétil/onda em linha), `fio(a,b,...)` (ligação), `feixe(...)` (coluna de luz), `presa(alvo,...)` (efeito preso a um nó: aura/status), `bolha_casco(...)` (escudo).
    - Texturas brancas são tingíveis pela `cor`; as coloridas (fogo, lodo, fumaça, onda, rachadura, casco) recebem branco.
-2. **`scripts/fx.gd`** (autoload `Fx`) — som (`play`, `play_em`), `burst`, `smoke`, `embers`, `fogo` (com luz opcional), `faiscas` (com clarão OmniLight curto), `float_text`, `numero`, `pausa_acerto` (hit-stop), `shake`.
+2. **`scripts/fx.gd`** (autoload `Fx`) — som (`play`; `play_em` no mundo, pela distância da câmera; `play_perto` para o que o jogador faz, pela distância do personagem), `burst`, `smoke`, `embers`, `fogo` (com luz opcional), `faiscas` (com clarão OmniLight curto), `float_text`, `numero`, `pausa_acerto` (hit-stop), `shake`.
 3. **`scripts/combate.gd`** (preload `Combate`) — rastro do golpe (arco), `cor_da_arma`, cadáver que tomba/afunda, borda de dano na tela, `brilho_preparo`/`apagar_preparo` (telegraph no material).
 4. **`scripts/rastro_arma.gd`** — fita fina que segue a ponta da arma na parte rápida do golpe. O corte em si (a meia-lua) é de `vfx_golpes.gd`.
 5. **`scripts/hab_arma.gd`** — `visual(main, [tipo,pos,raio,cor,dur,...], difundir)`: a porta de entrada de todo efeito de habilidade, passiva e proteção, já difundida ao coop pelo sinal `fx_arma`. O desenho de cada tipo fica em `vfx_habilidades.gd` (`TIPOS`) e o som em `HabArma.SONS`: **habilidade nova = um tipo nos dois**.
