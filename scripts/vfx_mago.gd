@@ -297,7 +297,7 @@ static func conjuncao(main: Node, pos: Vector3, r: float, de_quem: Vector3, temp
 			var h: float = [1.5, 2.1, 2.9][anel] * randf_range(0.8, 1.2)
 			lista.append({"pos": M._no_chao(terreno, pos + d * ra * randf_range(0.93, 1.05)), "altura": h, "largura": h * 0.36, "pende": d * -[0.7, 0.45, 0.2][anel], "atraso": 0.05 * anel + randf() * 0.03})
 	M.espinhos(main, lista, gelo, {"atraso": t1 - 0.04, "vida": t2 - t1 - 0.02, "some": 0.25, "sobe": 0.12})
-	E.poca(main, pos, r * 1.05, "gelo", {"atraso": t1 - 0.05, "nasce": 0.2, "vida": t2 - t1 + 0.8, "some": 0.8})
+	E.poca(main, pos, r, "gelo", {"atraso": t1 - 0.05, "nasce": 0.2, "vida": t2 - t1 + 0.8, "some": 0.8})
 	M.clarao(main, pos, r * 0.7, gelo, M._com(G.CHAO, {"atraso": t1, "dura": 0.4, "luz": 0.0}))
 	M.poeira(main, pos, r * 0.85, gelo, {"atraso": t1, "qtd": 12, "cor": E.PO_FRIO, "alfa": 0.3})
 	E._ao_bater(main, pos, t1, "gelo_brota", 1.0, 0.35)

@@ -6,7 +6,8 @@ extends "res://tests/fotos_terras.gd"
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const ARMAS := ["machado_madeira", "machado_pedra", "martelo_pedra", "lanca_sal", "racha_nevoa", "lanca_mare",
-	"lamina_sino", "tenaz_carapacu", "malho_lodo", "fuso_cinza", "badalo_arauto", "maca_fonte", "cetro_brasa_negra", "lanca_vigia", "lanca_vigia_brasa"]
+	"lamina_sino", "tenaz_carapacu", "malho_lodo", "fuso_cinza", "badalo_arauto", "maca_fonte", "cetro_brasa_negra", "lanca_vigia", "lanca_vigia_brasa",
+	"montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela"]
 
 
 func _ready() -> void:
@@ -35,7 +36,8 @@ func _run() -> void:
 	# vitrine: todas de pé numa fileira, vistas de lado
 	var base := Vector3(300, 0, 300)
 	base.y = main.altura(base) + 40.0
-	var chao := Util.mesh(main, Util.box(Vector3(18, 0.2, 4)), Color(0.35, 0.33, 0.32), base + Vector3(7.0, -0.1, 0))
+	var meio := (ARMAS.size() - 1) * 0.5
+	var chao := Util.mesh(main, Util.box(Vector3(ARMAS.size() + 3, 0.2, 4)), Color(0.35, 0.33, 0.32), base + Vector3(meio, -0.1, 0))
 	var vitrine: Array = []
 	for i in ARMAS.size():
 		var n := Node3D.new()
@@ -43,7 +45,7 @@ func _run() -> void:
 		main.add_child(n)
 		n.global_position = base + Vector3(i * 1.0, 0.65, 0)
 		Equipamento.arma(n, ARMAS[i])
-	cam(base + Vector3(7.0, 1.6, 9.6), base + Vector3(7.0, 1.0, 0), 50.0)
+	cam(base + Vector3(meio, 1.6, 9.6 * ARMAS.size() / 15.0), base + Vector3(meio, 1.0, 0), 50.0)
 	await espera(1.5)
 	await foto("armas_00_vitrine")
 	chao.queue_free()

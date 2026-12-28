@@ -6,6 +6,7 @@ const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
+const ArmasElementais = preload("res://scripts/armas_elementais.gd")
 const Combate = preload("res://scripts/combate.gd")
 const Combos = preload("res://scripts/combos.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
@@ -93,6 +94,8 @@ const EMPACOU_CANTO := 0.25
 ## De quanto para fora e para o lado (m) procura a face livre da parede, do mais perto ao mais longe.
 const ESCALA_FORA := [0.12, 0.35, 0.7, 1.1, 1.6, 2.2, 3.0, 4.0, 5.5]
 const ESCALA_LADOS := [0.0, 1.0, -1.0, 2.0, -2.0]
+## No pé da parede, quanto acima do chão (m) procura lugar para o corpo.
+const ESCALA_PE := [0.15, 0.3, 0.45]
 ## Quanto a parede pode virar em relação a para onde o jogador empurra.
 const ESCALA_ABRE := deg_to_rad(50.0)
 ## Terreno que sobe menos que isto (m) logo à frente é só um degrau: passa por cima com este impulso (m/s).
@@ -314,6 +317,7 @@ var arvore: Array = []
 var skill2_cd := 0.0
 ## No convidado, quanto tempo a fotografia do anfitrião ainda pode trazer a E pronta, de antes de ele saber que ela saiu.
 var skill_rede := 0.0
+var arma_rede := 0.0  # o mesmo para a Especial e a Suprema da arma
 ## Segundos que a R já foi adiantada por abates (vai na fotografia: o convidado desconta a diferença).
 var r_adiantada := 0.0
 ## Efeitos dos nós 6 a 10 da árvore, em segundos que faltam (quem conta é o anfitrião ou o jogo solo).
@@ -425,7 +429,9 @@ func _escalar(dir: Vector3, delta: float) -> bool:
 		face = {"p": global_position + passo, "n": _escala_n}  # só uma saliência: continua sem parar em cima dela
 	if face["n"] == Vector3.ZERO or (face["n"] as Vector3).y > cos(floor_max_angle) + 0.06:
 		# acabou a parede: dali dá para andar
-		if passo.y > 0.0 or face["n"] != Vector3.ZERO:
+		if not antes:
+			_no_degrau = true  # mal passa do pé (meio-fio, laje baixa): um passo mais alto, sem escalar
+		elif passo.y > 0.0 or face["n"] != Vector3.ZERO:
 			_saiu_por = "topo"
 			velocity = -nh * SPEED * 0.5 + Vector3.UP * 0.5
 		return false
@@ -507,14 +513,28 @@ func _face(p: Vector3, nh: Vector3) -> Dictionary:
 	q.collision_mask = collision_mask & ~32  # os Enfumados não atrapalham
 	q.exclude = [get_rid()]
 	var lado := nh.cross(Vector3.UP)
+	var no_pe: bool = p.y < main.altura(p) + 0.5
 	for s in ESCALA_LADOS:
 		for fora in ESCALA_FORA:
 			var de: Vector3 = p + nh * fora + lado * s
 			if (fora > 0.6 or s != 0.0) and (main.relevo.no_mar(de) or de.y < main.altura(de)):
 				continue
+			if fora > 0.6 and _terra_no_meio(p, de):
+				break  # o chão sobe atrás dele (o fundo de uma vala): por ali só atravessando a terra
 			q.transform = Transform3D(Basis.IDENTITY, de + Vector3(0, 0.87, 0))
 			if not esp.intersect_shape(q, 1).is_empty():
-				continue
+				if not no_pe or s != 0.0 or fora > 0.6:
+					continue
+				# no pé da parede quem não deixa caber é o chão em volta: um pouco mais alto cabe
+				var sobe := 0.0
+				for alto in ESCALA_PE:
+					q.transform.origin.y = de.y + 0.87 + alto
+					if esp.intersect_shape(q, 1).is_empty():
+						sobe = alto
+						break
+				if sobe == 0.0:
+					continue
+				de.y += sobe
 			var vai: Vector3 = -nh * (fora + 0.6)
 			q.motion = vai
 			var f := esp.cast_motion(q)
@@ -536,6 +556,16 @@ func _face(p: Vector3, nh: Vector3) -> Dictionary:
 	return {}
 
 
+## Há terra acima dos pés no caminho reto de `a` até `b`?
+func _terra_no_meio(a: Vector3, b: Vector3) -> bool:
+	var n := ceili(a.distance_to(b) / 0.5)
+	for k in range(1, n):
+		var q := a.lerp(b, float(k) / n)
+		if q.y < main.altura(q) - 0.1:
+			return true
+	return false
+
+
 ## Um tantinho menor que a do corpo, para não prender na própria parede.
 func _capsula_escala() -> CapsuleShape3D:
 	if _escala_forma == null:
@@ -545,11 +575,9 @@ func _capsula_escala() -> CapsuleShape3D:
 	return _escala_forma
 
 
-## Parou de escalar: chegou no alto (o corpo termina de subir) ou soltou no meio (cai).
+## Parou de escalar: chegou no alto (o corpo termina de subir) ou soltou no meio (a queda é do queda_corpo.gd).
 func _sair_da_escalada() -> void:
-	if _saiu_por == "queda" and global_position.y - main.altura(global_position) > 0.8:
-		_mov("queda")
-	elif _saiu_por == "topo" and global_position.y - _escala_de > 0.9 and _escala_n.y < 0.55:
+	if _saiu_por == "topo" and global_position.y - _escala_de > 0.9 and _escala_n.y < 0.55:
 		_mov("topo")
 
 
@@ -572,6 +600,7 @@ func _ready() -> void:
 	if remoto:
 		collision_layer = 0
 	collision_mask = 1 | 16 | 32 | 64 | 256  # chão, construções, corrimão, Enfumados, cenário e pedras (pedras.gd)
+	wall_min_slide_angle = deg_to_rad(4.0)  # de frente para um tronco, poste ou braseiro escorrega para o lado (de fábrica, 15°: parava)
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
 	shape.height = 1.7
@@ -644,12 +673,7 @@ func _realcar_modelo() -> void:
 	cor_x.a = 0.42
 	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
 	# sem contorno escuro (estilo pictórico); só a silhueta quando algo tampa o personagem
-	Util.realcar(modelo, Color(0, 0, 0, 0), 0.0, cor_x)
-	# a arma fica fora da silhueta: no golpe ela passa por trás e por dentro do inimigo (ou do tronco) e piscava
-	# na cor do ofício por cima dele
-	if weapon != null:
-		for mi in weapon.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_overlay = null
+	Util.silhueta(modelo, cor_x, [weapon, corpo.punho_esq if corpo != null else null])
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).
@@ -846,6 +870,8 @@ func _physics_process(delta: float) -> void:
 	if refeicao == "torta":
 		spd *= 1.15
 	spd *= _passo_no_golpe()
+	if mirando:
+		spd *= 0.55  # antes de acelerar: na velocidade já reduzida, o desconto somava a cada quadro e sobravam 22%
 	# acelera e freia em vez de parar na hora (o rolamento continua seco)
 	var quer := Vector2(dir.x, dir.z) * spd
 	if corpo != null and corpo.acao in ["obra", "reergue_puxa", "pesca_puxa", "pesca_enguia", "pesca_recolhe"] and quer.length() > 0.1:
@@ -857,9 +883,6 @@ func _physics_process(delta: float) -> void:
 	atual = atual.move_toward(quer, (ACEL if quer.length() > 0.01 else FREIO) * delta)
 	velocity.x = atual.x
 	velocity.z = atual.y
-	if mirando:
-		velocity.x *= 0.55
-		velocity.z *= 0.55
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
 	if livre and Input.is_action_just_pressed("montar"):
@@ -933,6 +956,7 @@ func _physics_process(delta: float) -> void:
 	skill_cd -= delta
 	skill2_cd -= delta
 	skill_rede -= delta
+	arma_rede -= delta
 	bardo.passo(delta)
 	frasco_cd -= delta
 
@@ -1110,7 +1134,7 @@ func _sela_no_corpo() -> void:
 ## O próprio jogador ouve baixinho; os outros, pela posição no mundo.
 var _passo_ultimo := Vector3.INF
 func _passos() -> void:
-	if montado or mist_left > 0.0 or main == null:
+	if montado or mist_left > 0.0 or main == null or (corpo != null and corpo.caindo()):
 		return
 	var p := global_position
 	if _passo_ultimo == Vector3.INF:
@@ -1360,9 +1384,15 @@ func set_montado(sim: bool) -> void:
 	visual.rotation.z = 0.0  # ou corcoveando
 	if _tw_sela != null:
 		_tw_sela.kill()
-	if corpo == null or not corpo.clipes or dead:
+	if corpo == null or not corpo.clipes:
 		alto_sela = alto
 		visual.position = Vector3(0, alto, 0)
+		return
+	if dead:
+		# morreu montado: escorrega da sela enquanto cai (a altura de quem está vivo é o _cambalhota que põe)
+		alto_sela = alto
+		_tw_sela = create_tween()
+		_tw_sela.tween_property(visual, "position", Vector3(0, alto, 0), SELA_DUR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		return
 	visual.position.y = alto_sela
 	_tw_sela = create_tween()
@@ -2043,6 +2073,11 @@ func _attack(forte: bool = false, so_dano: bool = false, nome: String = "") -> v
 ## agora mesmo (sem outro tremor e outro som), "extra" = já atravessou alguém, "fracao" = parte do dano, "onde" = onde
 ## bateu. Devolve true se acertou algum inimigo.
 func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String = "", op: Dictionary = {}) -> bool:
+	# a flecha chega depois de trocar de arma: vale o elemento da que atirou, sem a passiva da que está na mão
+	var trocou: bool = op.has("arma") and String(op["arma"]) != arma_dos_golpes()
+	var na_mao := "" if trocou else weapon_id
+	if trocou and el == "":
+		el = Elementos.da_arma(String(op["arma"]))
 	var acertos: Array = []
 	for t in alvos:
 		if not is_instance_valid(t):
@@ -2053,19 +2088,19 @@ func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String =
 		if inimigo and not forte and talento("arco_cheio") <= 0.0 and (not acertos.is_empty() or bool(op.get("extra", false))):
 			golpe *= DANO_EXTRA
 		if inimigo:
-			if weapon_id == "martelo_pedra":
+			if na_mao == "martelo_pedra":
 				t.burn(3.0, self)
 				HabArma.visual(main, ["chama", t.global_position, 1.0, Color(1.0, 0.5, 0.18), 3.0], true)
-			elif weapon_id == "machado_pedra" and randf() < 0.12:
+			elif na_mao == "machado_pedra" and randf() < 0.12:
 				t.stun(0.4)
 				HabArma.visual(main, ["tonto", t.global_position, 1.0, Color(0.8, 0.8, 0.85), 0.6], true)
-			elif weapon_id == "cetro_brasa_negra":
+			elif na_mao == "cetro_brasa_negra":
 				t.burn(2.0, self)
 				HabArma.visual(main, ["chama_profana", t.global_position, 1.0, Game.WEAPONS[weapon_id]["cor"], 2.0], true)
-			elif weapon_id == "lanca_sal":
+			elif na_mao == "lanca_sal":
 				t.lentidao(1.5, 0.7)
 				HabArma.visual(main, ["sal", t.global_position, 1.0, Color(0.95, 0.8, 0.88), 0.0], true)
-			golpe = _habilidade_antes(t, golpe) * _critico(t)
+			golpe = (golpe if trocou else _habilidade_antes(t, golpe)) * _critico(t)
 			acertos.append(t)
 		if inimigo and el != "":
 			t.take_hit(golpe, self, el)
@@ -2084,10 +2119,11 @@ func _acertar(alvos: Array, dmg: float, g: Dictionary, forte: bool, el: String =
 		PaisagemSonora.acerto(acertos, forte, onde, remoto)
 		if not remoto:
 			_sentir_golpe(forte)
-	if not bool(op.get("segue", false)):
+	var conta: bool = not trocou and not bool(op.get("segue", false))
+	if conta:
 		_habilidade_depois(acertos, dmg)
 	baluarte.acertou(acertos, dmg)
-	if Game.WEAPONS[weapon_id].has("suprema") and not bool(op.get("segue", false)):
+	if conta and Game.WEAPONS[weapon_id].has("suprema"):
 		furia = mini(Game.SUPREMA_GOLPES, furia + (2 if forte else 1))
 	return true
 
@@ -2121,7 +2157,7 @@ func elemento_da_mao() -> String:
 ## Os números do golpe de tiro `nome` (combos.gd), já com o que a classe e a árvore mudam. É sempre uma cópia.
 func dados_do_tiro(nome: String) -> Dictionary:
 	var g: Dictionary = Combos.golpe(nome).duplicate()
-	if mago.eh():
+	if mago.atira():
 		mago.no_tiro(g, nome)
 	return g
 
@@ -2177,6 +2213,8 @@ func _habilidade_antes(alvo: Node3D, dmg: float) -> float:
 		"fuso_cinza":
 			receber_cura(dmg * 0.15)
 			HabArma.visual(main, ["fio", alvo.global_position, 1.0, Color(0.7, 0.45, 1.0), 0.0, global_position], true)
+		_:
+			return ArmasElementais.antes(self, alvo, dmg)
 	return dmg
 
 
@@ -2233,6 +2271,8 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 						if is_instance_valid(e):
 							e.stun(1.5)
 							HabArma.visual(main, ["tonto", e.global_position, 1.0, Color(1.0, 0.78, 0.3), 1.5], true)
+		_:
+			ArmasElementais.depois(self, acertos, dmg)
 
 
 ## Cajado da Tríade: a cada tantos golpes, uma centelha pula do primeiro alvo para o vizinho mais perto.
@@ -2478,6 +2518,13 @@ func usar_arma(forte: bool) -> void:
 		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
 	if Rede.cliente():
+		ArmasElementais.levar(self, forte)
+		# a conta de verdade é a do anfitrião e chega na foto lenta: até lá não dá para apertar de novo
+		if forte:
+			furia = 0
+		else:
+			arma_cd = float(w["especial"]["recarga"])
+		arma_rede = 0.6
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
 	HabArma.usar(self, forte)
@@ -3044,7 +3091,7 @@ func levantar() -> void:
 	respawn_left = 0.0
 	health = max_health * REVIVER_VIDA
 	visual.visible = true
-	weapon.visible = true
+	_mostrar_armas(true)
 	_mostrar_escudo(true)
 	if corpo != null and corpo.clipes:
 		corpo.levantar()
@@ -3075,10 +3122,10 @@ func cair_morto() -> void:
 	if corpo != null:
 		corpo.golpe = ""
 		corpo.parar_acao()
-	Modelos.tocar(modelo, "death", 0.05)
-	if corpo != null:
-		corpo.morto = true
-	weapon.visible = false
+		corpo.morrer()
+	else:
+		Modelos.tocar(modelo, "death", 0.05)
+	_mostrar_armas(false)
 	_mostrar_escudo(false)
 	collision_layer = 0
 	if not remoto:
@@ -3096,6 +3143,13 @@ func _corpo_cai(delta: float) -> void:
 	move_and_slide()
 
 
+## As duas mãos: o que está na esquerda (arco, segunda lâmina, luva) some e volta junto com a arma da direita.
+func _mostrar_armas(sim: bool) -> void:
+	weapon.visible = sim
+	if corpo != null:
+		corpo.mostrar_armas(sim, sim)
+
+
 ## O escudo some com a arma enquanto o jogador está caído.
 func _mostrar_escudo(sim: bool) -> void:
 	if is_instance_valid(escudo_no):
@@ -3106,7 +3160,7 @@ func _respawn() -> void:
 	dead = false
 	health = max_health
 	visual.visible = true
-	weapon.visible = true
+	_mostrar_armas(true)
 	_mostrar_escudo(true)
 	Modelos.tocar(modelo, "idle", 0.0)
 	if corpo != null:

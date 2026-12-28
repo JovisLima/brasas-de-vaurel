@@ -1,6 +1,6 @@
 ## Personagem sentado em cada montaria, sem o mapa: parado, andando e correndo, de lado, de frente e de trás.
 ## Mede em cada quadro quanto o quadril e as coxas entram no bicho ("FUNDO", em cm; negativo é folga).
-## xvfb-run godot --path . --rendering-driver opengl3 --resolution 800x700 --fixed-fps 30 res://tests/fotos_sela.tscn -- <pasta> [m|f] [corcel,draco] [armadura]
+## [ARMA=<id>] xvfb-run godot --path . --rendering-driver opengl3 --resolution 800x700 --fixed-fps 30 res://tests/fotos_sela.tscn -- <pasta> [m|f] [corcel,draco] [armadura]
 extends Node3D
 
 const Bicho = preload("res://scripts/bicho.gd")
@@ -56,6 +56,7 @@ func _ready() -> void:
 
 
 func _run(sexo: String, quais: PackedStringArray, armadura: String) -> void:
+	var arma := OS.get_environment("ARMA") if OS.has_environment("ARMA") else "machado_madeira"
 	for esp in quais:
 		var info: Dictionary = Bicho.ESPECIES[esp]
 		var b = Bicho.new()
@@ -69,9 +70,9 @@ func _run(sexo: String, quais: PackedStringArray, armadura: String) -> void:
 		if armadura != "":
 			Equipamento.armadura(m, armadura)
 		var punho := Equipamento.punho(m)
-		Equipamento.arma(punho, "machado_madeira")
+		Equipamento.arma(punho, arma)
 		p.corpo = Corpo.montar(m, p, punho)
-		p.corpo.set_arma("machado_madeira")
+		p.corpo.set_arma(arma)
 		p.corpo.montado = true
 		p.corpo.pernas_sela = info.get("pernas", Corpo.PERNAS_SELA)
 		p.alto_sela = p.altura_montado()

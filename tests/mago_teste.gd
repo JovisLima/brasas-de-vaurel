@@ -89,6 +89,11 @@ func esperado(vezes: float, el: String, e) -> float:
 	return p.mago.dano_base() * vezes * load("res://scripts/elementos.gd").mult(el, e.elemento)
 
 
+## Os textos que estão subindo na tela com estas letras.
+func _nomes(texto: String) -> Array:
+	return Fx._scene().get_children().filter(func(n): return n is Label3D and n.text == texto)
+
+
 func atirar(nome: String, forte: bool = false) -> void:
 	p.attack_cd = 0.0
 	p._attack(forte, false, nome)
@@ -181,6 +186,17 @@ func _roda() -> void:
 	check(perdeu(b) > 0.0 and perdeu(c) == 0.0, "o gelo pega a fila inteira e só a fila")
 	check(a.stun_left > 0.5 and a.estados.ativos.has("gelo"), "quem está na fila congela (%.1f s)" % a.stun_left)
 	check(a.knockback == Vector3.ZERO and b.knockback == Vector3.ZERO, "e o gelo prende no lugar, sem empurrar")
+	com([])
+	p.mago.proximo = 1
+	var fracos: Array = [alvo(3.0, 0.0, 60.0), alvo(4.5, 0.5, 60.0), alvo(6.0, -0.5, 60.0)]
+	for n in _nomes("Congelado!"):
+		n.free()
+	p._use_skill()
+	await espera(0.6)
+	check(fracos.all(func(e): return e.health > 0.0 and e.estados.ativos.has("gelo")), "três fracos congelam de uma vez")
+	check((60.0 - fracos[0].health) * p.mago.FORCA > fracos[0].estados._medida("gelo") / 1.5, "o dano sozinho já encheria a medida deles")
+	check(fracos.all(func(e): return is_equal_approx(float(e.estados._vezes["gelo"]), 1.5)), "e mesmo assim o efeito sai uma vez só em cada um")
+	check(_nomes("Congelado!").size() == 1, "com o nome escrito em um só (%d)" % _nomes("Congelado!").size())
 	com([])
 	p.mago.proximo = 2
 	var fila: Array = []

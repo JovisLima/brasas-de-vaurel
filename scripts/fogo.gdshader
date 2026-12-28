@@ -46,9 +46,10 @@ void fragment() {
 	float n1 = texture(ruido, meu + vec2(x * 0.42 + 0.4, y * 0.3 - t * 0.7)).r;
 	float n2 = texture(ruido, meu + vec2(x * 0.95 + 0.1, y * 0.62 - t * 1.2)).r;
 	float n = smoothstep(0.2, 0.8, n1 * 0.6 + n2 * 0.4);
-	// gota: pé arredondado, barriga a um quinto da altura e ponta fina
+	// gota: pé arredondado, barriga a um quinto da altura e ponta fina, que fecha antes da borda do quadro (língua
+	// alta saía cortada reta em cima)
 	float pe = y - 0.13 * x * x * 2.0;
-	float largura = 0.62 * smoothstep(-0.1, 0.2, pe) * pow(clamp(1.04 - y, 0.0, 1.0), 0.75);
+	float largura = 0.62 * smoothstep(-0.1, 0.2, pe) * pow(clamp((0.96 - y) * 1.08, 0.0, 1.0), 0.75);
 	float corpo = 1.0 - abs(x) / max(largura, 0.01);
 	// o ruído come a chama cada vez mais para cima: é o que solta as línguas
 	float quente = corpo * 0.8 + 0.32 - n * (0.3 + 1.05 * y);

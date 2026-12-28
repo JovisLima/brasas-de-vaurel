@@ -8,6 +8,7 @@
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
 ## classe=bardo veste a harpa; cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando;
 ## guarda=muralha prende o Baluarte atrás do escudo.
+## bordas=1 confere em cada foto se algum efeito de chão sai cortado em linha reta (bordas_vfx.gd).
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
@@ -20,6 +21,8 @@ const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Harpa = preload("res://scripts/camada_harpa.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const TiroCena = preload("res://scripts/tiro.gd")
+const Util = preload("res://scripts/util.gd")
 
 ## O efeito que o jogo solta no acerto de cada habilidade: [tipo, raio, duração, extra...] (hab_arma.gd e player.gd).
 ## "frente", "alvo", "longe" e "alvos" viram a direção, o primeiro inimigo, o último e a lista deles.
@@ -38,12 +41,17 @@ const EFEITOS := {
 	"acorde_c": ["acorde_c", 1.0, 0.2, "frente", "longe", true], "acorde_d": ["acorde_d", 7.0, 0.0, "frente"], "acorde_e": ["acorde_e", 6.5, 0.0, "frente"],
 	"cancao": ["cancao", 9.0, 10.0], "refrao": ["refrao", 9.0, 6.0], "laco": ["laco", 1.0, 0.0], "rede": ["rede", 7.0, 2.0],
 	"investida_escudo": ["investida", 5.5, 0.37, "frente"], "muralha_viva": ["muralha_viva", 6.0, 3.0],
+	"arrastao": ["arrastao", 10.0, 0.87, "frente", 0.42], "mare_funda": ["mare_funda", 8.0, 2.5],
+	"passo_do_eco": ["passo_eco", 7.0, 0.25, "frente"], "coro_de_trovoes": ["coro_trovoes", 7.0, 1.32, 6],
+	"flecha_da_sentinela": ["flecha_sentinela", 16.0, 0.62, "frente"], "chuva_de_vigilia": ["chuva_vigilia", 6.0, 3.0],
 }
 ## Estes saem na frente do jogador, a tantos metros.
 const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
-const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada"]
+const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada", "transborda", "ceifa", "vigilia", "eco"]
 
+## Efeitos que correm para longe: o quadro do jogo anda junto (m).
+const LONGE := {"flecha_da_sentinela": 5.0, "chuva_de_vigilia": 3.0}
 ## Segundos a partir do acerto.
 var instantes := [-0.12, -0.02, 0.03, 0.09, 0.2, 0.45, 0.9]
 var zoom := 0.56
@@ -55,6 +63,7 @@ class Palco extends Node3D:
 	var colossus = null
 	var coleta = null
 	var camera: Camera3D
+	var relevo = null  # com altura(): é por estes dois que as lascas acham o chão (Efeitos._terreno)
 
 	func altura(_p) -> float:
 		return 0.0
@@ -75,6 +84,13 @@ class Dono extends CharacterBody3D:
 	var facing := Vector3(0, 0, -1)
 	var remoto := false
 	var dead := false
+	var peer_id := 1
+
+	func inimigos() -> Array:
+		return get_tree().get_nodes_in_group("enemies")
+
+	func _sentir_golpe(_forte: bool) -> void:
+		pass
 
 	func evento_do_golpe(nome: String, ev: Array) -> void:
 		VfxGolpes.evento(self, nome, ev)
@@ -104,8 +120,10 @@ var palco: Palco
 var p: Dono
 var alvo: Alvo
 var cam := Camera3D.new()
+var bordas = null
 var _q := 0
 var _ligado := true
+var _adiante := 0.0
 
 
 func _ready() -> void:
@@ -143,6 +161,8 @@ func _ready() -> void:
 			segura = float(a.substr(7))
 		elif a.begins_with("filme="):
 			filme = a.substr(6) == "1"
+		elif a == "bordas=1":
+			bordas = load("res://tests/bordas_vfx.gd").new()
 		elif a.begins_with("depois="):
 			instantes = Array(a.substr(7).split(",")).map(func(x): return float(x))
 		else:
@@ -158,6 +178,9 @@ func _ready() -> void:
 	add_child(cam)
 	cam.fov = 50.0
 	cam.make_current()
+	if bordas != null:
+		bordas.pasta = pasta
+		add_child(bordas)
 	_rodar.call_deferred(pedidos)
 
 
@@ -220,7 +243,7 @@ func _process(delta: float) -> void:
 
 
 func _enquadrar() -> void:
-	var o := p.global_position + p.facing * 1.4
+	var o := p.global_position + p.facing * (1.4 + _adiante)
 	match camera_de:
 		"jogo", "jogo_costas", "jogo_lado":
 			# a do jogo (main._update_camera): 14,5 de alto por 11 de fundo, mais perto para ver o desenho
@@ -256,6 +279,8 @@ func _foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(pasta.path_join(nome + ".jpg"), 0.92)
 	_mostrar(filme)
+	if bordas != null:
+		await bordas.conferir(palco, nome)
 
 
 ## Entre uma foto e outra não desenha nada: no processador cada quadro custa quase um segundo.
@@ -304,6 +329,8 @@ func _novo(arma: String) -> void:
 		Equipamento.capa(p.modelo, capa)
 	if p.corpo.harpa != null:
 		p.corpo.harpa.vestir(classe == "bardo")
+	# como no jogo (player._realcar_modelo): golpe que acende a silhueta em cima dele mesmo aparece aqui
+	Util.silhueta(p.modelo, Color(Game.OFICIOS["fundidor"]["cor"], 0.42), [punho, p.corpo.punho_esq])
 	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))
 	_enquadrar()
 
@@ -351,6 +378,18 @@ func _soltar(ef: Array) -> void:
 	var onde := p.global_position + p.facing * float(ADIANTE.get(ef[0], 0.0)) + Vector3(0, 1.3 if ef[0] == "funda" else 0.0, 0)
 	if ef[0] in NO_ALVO:
 		onde = alvo.global_position
+	match ef[0]:  # passivas pedidas com "=": o que o jogo manda a mais
+		"eco":
+			extra = [p.global_position, inimigos.slice(1, 3)]
+		"colheita":
+			onde = alvo.global_position
+			extra = [p.global_position]
+		"passo_eco_volta":
+			extra = [p.facing]
+		"chuva_vigilia":
+			extra = [p.global_position]
+		"flecha_estoura":
+			onde = p.global_position + p.facing * 5.0
 	var cor: Color = Game.OFICIOS["baluarte"]["cor"] if p.weapon_id.begins_with("espada_") else Game.WEAPONS[p.weapon_id].get("cor", Color.WHITE)
 	HabArma.visual(palco, [ef[0], onde, float(ef[1]), cor, float(ef[2])] + extra)
 
@@ -402,6 +441,13 @@ func _golpes(arma: String, pedido: String) -> Array:
 	return r
 
 
+## A Godot 4.6 trava ao fechar se ainda compila em segundo plano o shader de um efeito visto há pouco.
+func _sair() -> void:
+	print("PALCO FIM")
+	OS.delay_msec(3000)
+	get_tree().quit()
+
+
 func _rodar(pedidos: Array) -> void:
 	seed(7)
 	_mostrar(filme)
@@ -412,7 +458,12 @@ func _rodar(pedidos: Array) -> void:
 			if not so_efeito and not Movimentos.tem(g) and not g in Harpa.TOQUES:
 				print("PALCO sem movimento: ", g)
 				continue
+			var tiro := not so_efeito and Combos.eh_tiro(g)
+			_adiante = float(LONGE.get(g, 3.4 if tiro else 0.0))
 			await _novo(arma)
+			if _adiante > 0.0:
+				alvo.global_position = p.global_position + p.facing * 6.0
+				_boneco("enemies", p.facing * 8.6 + Vector3(-0.4, 0, 0))
 			var ef: Array = Array(String(g).substr(1).split("/")) if so_efeito else EFEITOS.get(g, [])
 			if not ef.is_empty() or g in ["orbe_profano", "eclipse_profano"]:
 				_roda_de_gente()
@@ -433,6 +484,11 @@ func _rodar(pedidos: Array) -> void:
 			var i := 0
 			for s in instantes:
 				var t := maxf(0.0, acerto + float(s))
+				if tiro and t >= acerto:
+					await _passar(acerto - agora)
+					agora = maxf(agora, acerto)
+					tiro = false
+					TiroCena.soltar(p, g, Combos.golpe(g).duplicate(), float(Game.WEAPONS[arma]["alcance"]) + float(Combos.golpe(g)["alcance"]), Combos.nivel(g) > 0, 0.0)
 				if not ef.is_empty() and t >= acerto:
 					await _passar(acerto - agora)
 					agora = maxf(agora, acerto)
@@ -444,5 +500,4 @@ func _rodar(pedidos: Array) -> void:
 				i += 1
 			await _passar(0.5)
 			print("PALCO %s %s acerto=%.2f" % [arma, g, acerto])
-	print("PALCO FIM")
-	get_tree().quit()
+	_sair()

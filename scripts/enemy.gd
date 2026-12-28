@@ -243,7 +243,7 @@ const DANO_FOLGA := 0.9  # apanhando sem parar, freia só de novo depois disso
 const FREIO_DANO := 0.15
 var golpe_fim_left := 0.0
 var _preparava := false
-var dano_left := 0.0
+var dano_left := 0.0  # sentindo o golpe (reagir); no convidado quem desconta é main._process_convidado
 var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
@@ -989,7 +989,7 @@ func _rota(dest: Vector3) -> Vector3:
 		return dest
 	var eu_dentro := _dentro_da_vila(global_position)
 	if eu_dentro == _dentro_da_vila(dest):
-		return dest
+		return dest if eu_dentro else _volta_da_mureta(dest)
 	var g = _portao_perto()
 	if g == null:
 		return dest
@@ -1003,6 +1003,16 @@ func _rota(dest: Vector3) -> Vector3:
 	if lateral < meio and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
 		return dir * (main.MURO_RAIO - 3.0 * sinal)
 	return dir * (main.MURO_RAIO + 3.0 * sinal)
+
+
+## O jogador passou para o outro lado do muro baixo da estrada: por cima dele só o golpe alcança; para chegar lá, pelo vão ao
+## lado do portão (vila_arte.pelo_vao).
+func _volta_da_mureta(dest: Vector3) -> Vector3:
+	if main.vila_arte == null or main.relevo == null or Util.flat_dist(global_position, dest) <= reach + float(target.hit_radius):
+		return dest
+	if not main.relevo.no_alto(global_position) or not main.relevo.no_alto(dest):
+		return dest
+	return main.vila_arte.pelo_vao(global_position, dest)
 
 
 ## A portaria desabou na minha frente: espero o entulho assentar antes de entrar. Cada um no seu tempo, para o
@@ -1388,10 +1398,6 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
-	if modelo != null and modelo.has_method("acao"):
-		modelo.acao("dano")
-	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
-		dano_left = DANO_TEMPO
 	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Elementos.cor(el) if el != "" else Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0, el)
 	_interromper_preparo(from, amount)
@@ -1446,10 +1452,14 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 				global_position, quem.arma_dos_golpes(), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0, el)
 	else:
 		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
-	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
+		dano_left = DANO_TEMPO
+	if modelo != null and modelo.has_method("acao"):
+		modelo.acao("dano" if dano_left > 0.0 else "dano_andando")
 	_clarao(forte, el)
 	if is_colossus:
-		return
+		return  # sem a pausa do acerto: ela prendia as pernas e atrasava o golpe dele em relação ao dano
+	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
 	if _reacao_tw != null and _reacao_tw.is_valid():
 		_reacao_tw.kill()
 	visual.rotation.x = 0.0
@@ -1484,6 +1494,7 @@ func rugir() -> void:
 ## tools/gesto_nos_brutos.py). Só para o primeiro (visto, ou que acertou de longe), e nunca com ele já em cima. Os colossos
 ## têm o deles (boss.gd).
 const DESAFIO := 1.5
+const DESAFIO_FIRME := DESAFIO * 0.85  # até aqui os pés ficam plantados; daí ele já sai andando, com o fim do clipe ou não
 const DESAFIO_PERTO := 3.5
 var _desafiou := false
 ## Está parado por causa do rugido: a tontura corta (stun).
@@ -1497,7 +1508,7 @@ func _desafiar() -> bool:
 	if is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
 		return false
 	_rugindo = true
-	parado_left = maxf(parado_left, DESAFIO * 0.85)
+	parado_left = maxf(parado_left, DESAFIO_FIRME)
 	attack_cd = maxf(attack_cd, DESAFIO)
 	if main != null and Rede.host():
 		Rede.a_todos(&"efeito", ["chefe_ruge", global_position, [get_instance_id()]])
@@ -1506,7 +1517,7 @@ func _desafiar() -> bool:
 
 ## O gesto e a voz, aqui e nos convidados (impactos.gd). false se o modelo não tiver o clipe ou se o alvo estiver perto demais.
 func mostrar_desafio(dist: float = INF) -> bool:
-	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO):
+	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO, DESAFIO_FIRME):
 		return false
 	_rugido_cd = Time.get_ticks_msec() / 1000.0 + randf_range(4.0, 7.0)
 	var boca := global_position + Vector3(0, 1.6, 0)

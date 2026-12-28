@@ -10,6 +10,8 @@ const POSES := {
 	"parado": [Vector3(-0.02, -0.3, 0.26), Vector3(0.55, -0.8, -0.35), Vector3(0.62, 0.05, 0.78), 1.0],
 	"andando": [Vector3(0.05, -0.3, 0.23), Vector3(0.7, -0.6, -0.45), Vector3(0.85, 0.05, 0.5), 1.0],
 	"golpe": [Vector3(-0.04, -0.24, 0.27), Vector3(0.6, -0.8, -0.2), Vector3(0.45, 0.05, 0.9), 0.7],
+	# o cotovelo recua e o escudo abre para o lado: a arma passa pela frente do corpo sem atravessar a chapa
+	"aberto": [Vector3(0.24, -0.12, -0.1), Vector3(0.7, -0.4, -0.6), Vector3(1.0, 0.1, 0.0), 0.7],
 	# aqui o antebraço vai deitado na frente do peito, para o escudo ficar em pé
 	"investida": [Vector3(-0.2, -0.2, 0.22), Vector3(0.75, -0.45, 0.47), Vector3(-0.05, 0.12, 1.0), 0.0],
 	"muralha": [Vector3(-0.23, -0.18, 0.22), Vector3(0.75, -0.45, 0.47), Vector3(0.0, 0.04, 1.0), 0.0],
@@ -21,6 +23,8 @@ const POSES := {
 }
 ## Golpes em que a coreografia usa o braço do escudo: aqui o braço fica com a animação.
 const LIVRES := ["escudada", "vigia_escudada"]
+## Golpes que armam com a arma do lado do escudo: até que instante do movimento (s) ele fica "aberto".
+const ABRE := {"redemoinho": 0.32, "sino_meia_lua": 0.36, "talho_reves": 0.14}
 ## Habilidades feitas com o escudo: [até que instante do movimento (s), pose]. O corpo fica com a coreografia, e o braço
 ## sai daqui para a chapa continuar em pé: só com a mão no lugar certo ela deitava e a borda encostava no rosto.
 const NAS_HABILIDADES := {
@@ -53,18 +57,19 @@ static func fora_do_braco(d: Vector3, ref: Vector3) -> Vector3:
 
 ## Pose que o braço procura agora ("" = o braço fica com a animação).
 func pose() -> String:
-	if corpo.morto or corpo.escalando or corpo.mira or corpo.duas_maos() or corpo.rolando > 0.0 or corpo.esquivando() \
+	if corpo.morto or corpo.escalando or corpo.mira or corpo.duas_maos() or corpo.punho_esq != null or corpo.rolando > 0.0 or corpo.esquivando() \
 			or corpo.em_movimento() or corpo.acao != "":
 		return ""
 	if corpo.em_golpe():
-		if NAS_HABILIDADES.has(corpo.golpe):
-			var t: float = corpo.golpe_t * (corpo.coreo.ritmo if corpo.coreo != null else 1.0) + corpo.golpe_ini
-			for par in NAS_HABILIDADES[corpo.golpe]:
-				if t < par[0]:
-					return par[1]
+		var t: float = corpo.golpe_t * (corpo.coreo.ritmo if corpo.coreo != null else 1.0) + corpo.golpe_ini
+		for par in NAS_HABILIDADES.get(corpo.golpe, []):
+			if t < par[0]:
+				return par[1]
 		if corpo.golpe in LIVRES or corpo.tipo == "soco":
 			return ""
-		return "golpe"
+		return "aberto" if t < float(ABRE.get(String(corpo.golpe).trim_suffix("_forte"), 0.0)) else "golpe"
+	if corpo.preparo >= 0.0 and ABRE.has(corpo.preparo_nome):
+		return "aberto"
 	if POSES.has(corpo.guarda):
 		return corpo.guarda
 	if corpo.carga > 0.0:
@@ -125,7 +130,7 @@ func _levar_braco(peso: float) -> void:
 	var antes := {}
 	for o in ["LeftArm", "LeftForeArm", "LeftHand"]:
 		antes[o] = (corpo._base(o) as Basis).get_rotation_quaternion()
-	corpo._apontar("LeftArm", "LeftForeArm", cotovelo - ombro, polo, ref0)
+	corpo._apontar("LeftArm", "LeftForeArm", cotovelo - ombro, corpo._dobradica(pulso - ombro, polo).cross(cotovelo - ombro), ref0)
 	# o antebraço gira em volta de si até o escudo olhar para onde a pose pede
 	var d := (fim - cotovelo).normalized()
 	var frente := giro * _frente

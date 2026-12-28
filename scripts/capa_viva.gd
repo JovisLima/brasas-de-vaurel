@@ -337,12 +337,16 @@ func silhueta(cor: Color) -> void:
 	if cor.a <= 0.0:
 		material_overlay = null
 		return
+	var x := ShaderMaterial.new()
+	x.shader = load("res://scripts/capa_silhueta.gdshader")
+	x.set_shader_parameter("cor", cor)
+	x.render_priority = 1
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/capa_silhueta.gdshader")
-	m.set_shader_parameter("cor", cor)
-	m.render_priority = 1
+	m.shader = load("res://scripts/capa_marca.gdshader")
+	m.next_pass = x
 	material_overlay = m
 	_ligar_texturas(m)
+	_ligar_texturas(x)
 
 
 func _ligar_texturas(m: ShaderMaterial) -> void:

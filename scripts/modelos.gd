@@ -26,11 +26,19 @@ static func cena(caminho: String) -> PackedScene:
 	return _cenas[caminho]
 
 
-## Peças secundárias que o cenário repetido (multi, lajes.gd) mostra na versão leve: lev_<nome>.glb, ao lado do original,
-## que continua no projeto. É a forma grande em poucos triângulos, com a cor, o relevo e as bordas pintadas assados da
-## peça cheia. Quem faz é tools/pedras_leves.py, que tem a lista completa; as peças postas uma a uma (ruínas das pontes,
-## montes de ossos) chamam o arquivo leve pelo nome. Chefe, colosso, praça do sino e portão ficam sempre cheios.
-const LEVES := ["pen_musgo", "pen_laje", "pen_ruina", "cliff_wall_tall", "cliff_corner", "cliff_low_ridge", "nat_pinheirinho4"]
+## Peças secundárias que o cenário repetido (multi, lajes.gd, Tripo.objeto com limite) mostra na versão leve: lev_<nome>.glb,
+## ao lado do original, que continua no projeto. É a forma grande em poucos triângulos, com a cor, o relevo e as bordas
+## pintadas assados da peça cheia. Quem faz é tools/pedras_leves.py, que tem a lista completa; as peças postas uma a uma
+## (ruínas das pontes, montes de ossos) chamam o arquivo leve pelo nome. Chefe, colosso e praça do sino ficam sempre cheios.
+## Da segunda linha em diante são as que o nível de detalhe da importação (`leve`) estragava: pedra oca, planta sem folhas,
+## estaca sem o crânio, poste sem a lanterna. Ele apaga o retalho inteiro onde a malha vem em cacos.
+const LEVES := ["pen_musgo", "pen_laje", "pen_ruina", "cliff_wall_tall", "cliff_corner", "cliff_low_ridge", "nat_pinheirinho4",
+	"nat_pedra_neve", "nat_kr_neve", "nat_kr_lava", "nat_kr_lava_dupla", "nat_kr_areia_dupla", "nat_pedra_lava", "nat_pedrinha",
+	"nat_laje_sal", "nat_seixos_praia", "nat_seixos_claros", "nat_cristais_pequenos", "pr_drop_minerio", "rec_sal_rosa",
+	"rec_cristal_eco", "rec_obsidiana", "pai_pico_vulcanico",
+	"lg_arbusto", "lg_juncos", "nat_capim", "nat_capim_palha", "nat_samambaia", "nat_campainhas", "nat_margaridas",
+	"nat_botoes_ouro", "nat_flores", "nat_junco", "nat_arbusto_sal", "nat_cogumelos", "nat_vitoria_regia",
+	"acp_estaca_cranio", "acp_totem", "kit_poste_lanterna", "cz_obelisco", "cz_ossos"]
 ## Árvores que só ficam leves de longe (ARVORE_DE): de perto a copa cheia faz diferença.
 const LEVES_DE_LONGE := ["nat_arvore4", "nat_arvore4b", "nat_arvore5", "nat_arvore7", "nat_arvore7b", "nat_arvore7c"]
 
@@ -293,7 +301,7 @@ static func eh_pedra(caminho: String) -> bool:
 
 
 ## As mesmas, mais as peças de pedra postas uma a uma (Tripo.objeto) em acampamentos, ruínas e lagoa.
-const PEDRAS_AVULSAS := ["cz_obelisco", "cz_pilar", "cz_pedra_correntes", "ag_muro_gelo", "lg_coluna", "ru_forja_soterrada"]
+const PEDRAS_AVULSAS := ["cz_obelisco", "cz_pilar", "cz_pedra_correntes", "lg_coluna", "ru_forja_soterrada"]
 
 
 static func eh_pedra_avulsa(arquivo: String) -> bool:
@@ -369,7 +377,10 @@ static func multi(parent: Node3D, caminho: String, transforms: Array, tinta: Col
 		refs.append([])
 	if transforms.is_empty():
 		return refs
-	var malhas := _malhas_de(leve_de(caminho))
+	var arquivo := leve_de(caminho)
+	if arquivo != caminho:
+		max_tris = 0  # a leve já vem no tamanho certo: cortar de novo abriria os buracos que ela fecha
+	var malhas := _malhas_de(arquivo)
 	var tripo := caminho.begins_with("tripo/")
 	var miudo := eh_miudo(caminho)
 	var arvore := max_tris > 0 and caminho.get_file().begins_with("nat_arvore")
@@ -516,6 +527,9 @@ static func marcar_pedra(no: Node, caminho: String, malha_m: Mesh, copias: Array
 
 
 static var _leves := {}
+## Cada nível de detalhe tem a metade do anterior: a malha que passa do limite até este tanto fica cheia, em vez de perder
+## metade da peça para economizar um quinto.
+const FOLGA := 1.25
 
 
 static func _tris(malha: Mesh) -> int:
@@ -526,7 +540,7 @@ static func _tris(malha: Mesh) -> int:
 	return n
 
 
-## Versão mais leve da malha, com no máximo `max_tris` triângulos por superfície: usa os níveis de
+## Versão mais leve da malha, com uns `max_tris` triângulos por superfície (ver FOLGA): usa os níveis de
 ## detalhe (LOD) que a Godot gera ao importar o .glb. Para enfeites repetidos aos milhares (MultiMesh),
 ## onde o LOD automático não vale para cada cópia.
 static func leve(malha: Mesh, max_tris: int) -> Mesh:
@@ -540,7 +554,7 @@ static func leve(malha: Mesh, max_tris: int) -> Mesh:
 		var melhor: PackedByteArray = PackedByteArray()
 		var largo16: bool = int(sup.get("vertex_count", 0)) <= 65535
 		var por_indice := 2 if largo16 else 4
-		if arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > max_tris:
+		if arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 > max_tris * FOLGA:
 			for l in sup.get("lods", []):
 				var dados: PackedByteArray = l["index_data"]
 				if dados.size() / por_indice / 3 <= max_tris and (melhor.is_empty() or dados.size() > melhor.size()):

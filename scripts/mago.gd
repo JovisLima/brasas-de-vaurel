@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Tiro = preload("res://scripts/tiro.gd")
 const Combos = preload("res://scripts/combos.gd")
@@ -80,9 +81,9 @@ func elemento() -> String:
 	return ORDEM[proximo % ORDEM.size()]
 
 
-## Atira com o que tem na mão (cajado ou cetro)?
+## Atira com o que tem na mão (cajado ou cetro)? O arco não conta: a flecha dele tem o elemento e a passiva dele.
 func atira() -> bool:
-	return eh() and (Combos.de_tiro(p.weapon_id) or p.weapon_id == CETRO)
+	return eh() and (String(p.weapon_id).begins_with("cajado_") or p.weapon_id == CETRO)
 
 
 ## Dano da arma na mão para um poder.
@@ -295,7 +296,9 @@ func ferir(t, dano: float, el: String, efeito: bool = true, empurra: bool = true
 		t.take_hit(dano, p)
 		return false
 	var andava: Vector3 = t.knockback
+	Estados.vem_efeito = efeito
 	t.take_hit(dano, p, el)
+	Estados.vem_efeito = false
 	if not is_instance_valid(t) or t.health <= 0.0:
 		return false
 	if not empurra:
@@ -337,10 +340,10 @@ static func _plano(v: Vector3) -> Vector3:
 	return v.normalized() if v.length() > 0.01 else Vector3.FORWARD
 
 
-## O ponto no chão do mapa; em cima de ponte ou na Fenda, na altura dos pés do Mago.
+## O ponto no chão do mapa, na água ou na ponte do colosso; em cima de construção ou na Fenda, na altura dos pés do Mago.
 func _no_chao(q: Vector3) -> Vector3:
-	if absf(p.global_position.y - p.main.altura(p.global_position)) < 1.2:
-		q.y = p.main.altura(q)
+	if absf(p.global_position.y - Efeitos.altura_chao(p.main, p.global_position)) < 1.2:
+		q.y = Efeitos.superficie(p.main, q)
 	return q
 
 

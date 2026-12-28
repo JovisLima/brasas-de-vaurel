@@ -83,10 +83,9 @@ func _caber() -> void:
 	for c in [raiz, _topo]:
 		c.scale = Vector2(f, f)
 		c.size = tam / f
-	# os menus emprestados seguem o mesmo tamanho e ficam no meio do que sobra embaixo da barra
-	cena.menu.scale = Vector2(f, f)
-	cena.menu.raiz.size = tam / f
-	cena.menu.centro.offset_top = BARRA
+	# os menus emprestados se encaixam sozinhos (encaixe.gd), no meio do que sobra embaixo da barra
+	cena.menu.encaixe.topo = BARRA * f
+	cena.menu.encaixe.ajustar()
 
 
 # ---------------------------------------------------------------- barra de cima
@@ -435,7 +434,7 @@ func _sair_do_jogo() -> void:
 		return
 	cena.menu.open("Sair do jogo?", "Tudo o que é da conta já está salvo.", [
 		cena._opt("Ficar", true, Callable()),
-		cena._opt("Sair do jogo", true, get_tree().quit),
+		cena._opt("Sair do jogo", true, cena.fechar_jogo),
 	])
 
 

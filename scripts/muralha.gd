@@ -25,9 +25,9 @@ const CAMADA_PORTAO := 128
 ## Nível 1 paliçada sobre pedras, nível 2 pedra com passarela, nível 3 pedra com ameias e estandartes.
 const MURO_TAM := [Vector3(LARGURA + 0.2, 2.1, 0.9), Vector3(LARGURA + 0.2, 2.5, 1.0), Vector3(LARGURA + 0.2, 2.7, 1.0)]
 ## Portaria do Tripo (vil_portao.glb): duas torres com braseiro e um arco no meio.
-const PORTAO_TAM := Vector3(11.0, 6.0, 2.6)
-## Fundo da bacia dos dois braseiros da portaria (medido na malha vil_portao.glb: as torres não são simétricas).
-const BRASEIROS := [Vector3(-3.35, 5.55, 0.05), Vector3(2.95, 5.55, 0.05)]
+const PORTAO_TAM := Vector3(11.0, 5.594, 2.6)
+## Leito de brasas dos dois braseiros da portaria (medido na malha vil_portao.glb: as torres não são simétricas).
+const BRASEIROS := [Vector3(-3.34, 5.51, 0.04), Vector3(2.97, 5.51, 0.0)]
 ## Meia largura e altura do arco da portaria, onde ficam as folhas.
 ## (o arco do arquivo tem 0,22 de largura e 0,3 de altura, um pouco fora do centro)
 const ARCO_MEIO := 1.2
@@ -112,7 +112,7 @@ func _ready() -> void:
 	set_level(level, true)
 	if portao:
 		# barra de vida do portão: aparece quando ele leva dano e só enche de novo no conserto
-		_barra = BarraMundo.criar(self, PORTAO_TAM.y + 0.9, 3.0, Color(0.95, 0.55, 0.2))
+		_barra = BarraMundo.criar(self, PORTAO_TAM.y + 1.3, 3.0, Color(0.95, 0.55, 0.2))
 
 
 func set_level(n: int, curar: bool) -> void:
@@ -200,7 +200,7 @@ func _montar_portao() -> void:
 				Util.mesh(eixo, Util.cyl(0.0, 0.09, 0.35, 6), Color(0.55, 0.55, 0.58), Vector3(-lado * (0.25 + 0.4 * i), ARCO_ALTO - 0.25, 0))
 		folhas.append([eixo, lado])
 	if nome != "" and portaria.get_node_or_null("Placa") == null:
-		var placa := Util.sign_label(portaria, nome, Vector3(0, PORTAO_TAM.y + 0.6, 0))
+		var placa := Util.sign_label(portaria, nome, Vector3(0, PORTAO_TAM.y + 1.0, 0))
 		placa.pixel_size = 0.008
 		placa.modulate = Color(0.95, 0.85, 0.65, 0.85)
 		placa.name = "Placa"

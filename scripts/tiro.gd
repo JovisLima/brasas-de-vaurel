@@ -18,6 +18,7 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const Combos = preload("res://scripts/combos.gd")
 const Combate = preload("res://scripts/combate.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
 const VfxTiro = preload("res://scripts/vfx_tiro.gd")
 
 ## O que vai para os outros computadores, nesta ordem.
@@ -26,6 +27,8 @@ const NA_REDE := ["vel", "raio", "atravessa", "quantos", "abre", "explode", "el"
 const PEITO := 1.05
 ## O voo mais longo possível (s): guarda contra número errado.
 const VIDA := 4.0
+## De quanto em quanto (m) o chão do voo é medido.
+const MEDE := 1.0
 ## Acertos do mesmo golpe mais juntos que isto (ms) valem um tremor e um som só.
 const JUNTOS := 90
 
@@ -48,7 +51,7 @@ var _t := 0.0
 var _falta := 0         # quantos ainda atravessa
 var _ja: Array = []
 var _outros: Array = [] # o que não é inimigo mas leva golpe (fios-âncora, Sinos Mudos)
-var _segue := false
+var _piso := PackedFloat32Array()  # o chão do voo, a cada MEDE metros; vazio = voo reto na altura de quem atirou
 var _chao0 := 0.0
 
 
@@ -110,7 +113,7 @@ static func _plano(v: Vector3) -> Vector3:
 func _partir(pe: Vector3, mao: Vector3) -> void:
 	_de = pe
 	_chao0 = pe.y
-	_segue = main.has_method("altura") and absf(pe.y - float(main.altura(pe))) < 1.2
+	_medir_chao()
 	_alto = clampf(mao.y - pe.y, 0.7, 2.1)
 	# a arma está um pouco ao lado do corpo: o projétil sai dela e fecha na linha da mira
 	set_meta("lado", (mao - pe) * Vector3(1, 0, 1))
@@ -129,8 +132,29 @@ func _lugar(d: float) -> Vector3:
 	var q := _de + dir * maxf(d, 0.0)
 	var na_mao := _de + lado + dir * d
 	q = na_mao.lerp(q, k)
-	var chao := float(main.altura(q)) if _segue else _chao0
-	return Vector3(q.x, chao + lerpf(_alto, PEITO, smoothstep(0.0, 4.0, d)), q.z)
+	return Vector3(q.x, _chao_do_voo(d) + lerpf(_alto, PEITO, smoothstep(0.0, 4.0, d)), q.z)
+
+
+## Onde há mar, lago ou desfiladeiro no caminho, o projétil passa por cima: um buraco conta na altura do lado mais baixo dele.
+## Sem isso a flecha para o colosso na ponte descia até o fundo do mar e subia do outro lado.
+func _medir_chao() -> void:
+	if not main.has_method("altura") or absf(_de.y - Efeitos.altura_chao(main, _de)) > 1.2:
+		return
+	var antes := PackedFloat32Array()  # o ponto mais alto até ali
+	for i in ceili(alcance / MEDE) + 2:
+		_piso.append(Efeitos.superficie(main, _de + dir * MEDE * i))
+		antes.append(maxf(_piso[i], antes[i - 1] if i > 0 else -INF))
+	var depois := -INF
+	for i in range(_piso.size() - 1, -1, -1):
+		depois = maxf(depois, _piso[i])
+		_piso[i] = minf(antes[i], depois)
+
+
+func _chao_do_voo(d: float) -> float:
+	if _piso.is_empty():
+		return _chao0
+	var k := clampf(d / MEDE, 0.0, _piso.size() - 1.001)
+	return lerpf(_piso[int(k)], _piso[int(k) + 1], fposmod(k, 1.0))
 
 
 # ---------------------------------------------------------------- voo
@@ -195,7 +219,7 @@ func _bater(t) -> void:
 func _estourar(t) -> void:
 	var r := float(g["explode"])
 	var centro: Vector3 = (t.global_position if t != null and float(t.hit_radius) < 1.5 else global_position)
-	centro.y = float(main.altura(centro)) if _segue else _chao0
+	centro.y = Efeitos.superficie(main, centro) if not _piso.is_empty() else _chao0
 	VfxTiro.estouro(self, centro, r)
 	if t != null:
 		_ferir([t])
@@ -223,6 +247,7 @@ func _ferir(alvos: Array, op: Dictionary = {}) -> void:
 	op["segue"] = bool(leva["acertou"])
 	op["quieto"] = agora - int(leva["quando"]) < JUNTOS
 	op["onde"] = global_position
+	op["arma"] = arma
 	var acertou: bool = false
 	if _tem("ao_acertar"):
 		acertou = (g["ao_acertar"] as Callable).call(alvos, dano, op)

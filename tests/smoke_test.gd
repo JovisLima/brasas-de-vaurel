@@ -2209,6 +2209,8 @@ func _run() -> void:
 	p.weapon_id = arma_antes
 	p.apply_loadout()
 	p.global_position = Vector3(0, 1, 6)
+	# as seis armas elementais: passivas, Especiais, Supremas e a flecha do arco
+	await load("res://tests/armas_elementais_teste.gd").conferir(main, p, check)
 	# acessibilidade: teclas, controle e tamanho do texto
 	Game.restaurar_teclas()
 	Game.remapear("interact", KEY_K, false)
@@ -2314,6 +2316,8 @@ func _run() -> void:
 	var bra_ms := Game.total("brasa")
 	p.global_position = ms.QUADRO_POS + Vector3(1.2, 0.5, 0)
 	await wait(0.1)
+	while main.menu.just_closed():  # conta quadros: numa máquina lenta 0,1 s são só um ou dois
+		await get_tree().process_frame
 	check(main._nearest_station(p) == ms.quadro, "o Quadro de Pedidos fica na vila")
 	p._interagir()
 	check(main.menu.is_open and main.menu.title_label.text == "Quadro de Pedidos", "abrir o Quadro de Pedidos")

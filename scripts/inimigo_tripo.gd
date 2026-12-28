@@ -139,7 +139,7 @@ const TIPOS := {
 	"javali_brasa": {"arquivo": "kit_javali_brasa", "altura": 1.3, "alt_arq": 0.602, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.538, 1.667)},
 	"cervo_brasa": {"arquivo": "kit_cervo_brasa", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.572, 2.083)},
 	"besouro_brasa": {"arquivo": "kit_besouro_brasa", "altura": 1.1, "alt_arq": 0.564, "modo": 1, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.414, 1.062)},
-	"ente_brasa": {"arquivo": "kit_ente_brasa", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.568, 0.0), "pesado": true},
+	"ente_brasa": {"arquivo": "kit_ente_brasa", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "fumaca": Vector3(0.02, 0.88, -0.08), "marcha": Vector2(0.568, 0.0), "pesado": true},
 	"lobo_musgo": {"arquivo": "kit_lobo_musgo", "altura": 1.15, "alt_arq": 0.562, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.699, 2.277)},
 	"javali_musgo": {"arquivo": "kit_javali_musgo", "altura": 1.3, "alt_arq": 0.67, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.538, 1.667)},
 	"cervo_musgo": {"arquivo": "kit_cervo_musgo", "altura": 2.1, "alt_arq": 1.0, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.572, 2.083)},
@@ -147,7 +147,7 @@ const TIPOS := {
 	"ente_musgo": {"arquivo": "kit_ente_musgo", "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.568, 0.0), "pesado": true},
 	"fungo_gelo": {"arquivo": "kit_fungo_gelo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
 	"fungo_musgo": {"arquivo": "kit_fungo_musgo", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.55, 1.25)},
-	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "marcha": Vector2(0.346, 0.0), "pesado": true},
+	"vulcao": {"arquivo": "kit_vulcao", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 2.2, "fumaca": Vector3(0.0, 0.86, -0.03), "marcha": Vector2(0.346, 0.0), "pesado": true},
 	"peixe_homem": {"arquivo": "kit_peixe_homem", "altura": 1.9, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.65, 1.895)},
 	"caranguejo": {"arquivo": "kit_caranguejo", "altura": 1.15, "alt_arq": 0.644, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.506, 1.307)},
 	"lagosta": {"arquivo": "kit_lagosta", "altura": 1.15, "alt_arq": 0.603, "modo": 1, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.476, 1.136)},
@@ -264,7 +264,8 @@ var _tranco := 0.0
 var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
-var _fumo: CPUParticles3D  # fumaça do Vulto e do Pavio
+var _fumo: CPUParticles3D  # fumaça do Vulto, do Pavio, do Ente de Brasa e do Vulcão
+var _susto_ate := 0.0  # `_t` em que o "dano" solta as pernas (SUSTO)
 var _furia := 0.0
 ## Fendas da concha (Carapaçu): 0 = inteira, 1 = aberta, mais que isso no estouro; e o osso do castelo, com que elas andam.
 var _rachada := 0.0
@@ -318,6 +319,9 @@ const RITMO_MIUDO := 4.0
 const GESTOS := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b"]
 ## Clipes que qualquer outra ação corta no meio.
 const LEVES := ["farejar", "uivar", "fucar", "pastar", "gesto", "gesto_b", "empinar"]
+## Quanto o "dano" segura as pernas de quem está andando: um pouco menos do que o golpe freia o inimigo (Enemy.DANO_TEMPO),
+## para elas já estarem na passada quando ele arranca. O resto do clipe, que a pausa de cada acerto estica, arrastava os pés.
+const SUSTO := 0.4
 
 
 static func tem(k: String) -> bool:
@@ -644,10 +648,16 @@ func _fumaca() -> void:
 		ramp.add_point(0.25, Color(0.55, 0.55, 0.55, 0.4))
 		ramp.set_color(ramp.get_point_count() - 1, Color(0.5, 0.5, 0.5, 0.0))
 	p.color_ramp = ramp
+	_fumo = p
+	if _d["fumaca"] is Vector3:
+		# sai da copa do Ente de Brasa ou da boca do Vulcão, e vai junto quando ele se curva
+		var boca: Vector3 = _d["fumaca"]
+		p.position = Vector3(-boca.x, boca.y, -boca.z) * (altura / float(_d["alt_arq"]))
+		_prender(p)
+		return
 	# Vulto: fumaça na base; Pavio: fiozinho de fumaça subindo do capuz
 	p.position = Vector3(0, (0.12 if vulto else 0.95) * altura, 0)
 	add_child(p)
-	_fumo = p
 
 
 static func _textura_fumaca() -> Texture2D:
@@ -881,7 +891,8 @@ func _fendas_na_pedra() -> void:
 	malha.material_override.set_shader_parameter("repouso", esq.get_bone_global_rest(_castelo) * esq.get_bone_global_pose(_castelo).affine_inverse())
 
 
-## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar, dano.
+## Estados vindos de Modelos.tocar_monstro(): andar, parado, atacar. Do Enemy.reagir(): dano (o golpe freou o bicho) e
+## dano_andando (ele não freou: colosso, ou quem apanha sem parar).
 func acao(nome: String) -> void:
 	if _ap != null:
 		_acao_animada(nome)
@@ -901,7 +912,7 @@ func acao(nome: String) -> void:
 			_tw.tween_property(self, "_golpe", 1.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			_tw.tween_interval(0.12)
 			_tw.tween_property(self, "_golpe", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
-		"dano":
+		"dano", "dano_andando":
 			var tw := create_tween()
 			tw.tween_property(self, "_tranco", 0.1, 0.06)
 			tw.tween_property(self, "_tranco", 0.0, 0.18)
@@ -917,8 +928,8 @@ func _acao_animada(nome: String) -> void:
 	match nome:
 		"andar", "parado":
 			_andar_alvo = 1.0 if nome == "andar" else 0.0
-			if nome == "andar" and _acao_rig in LEVES:
-				_acao_rig = ""  # larga o gesto e sai andando
+			if nome == "andar" and (_acao_rig in LEVES or _acao_rig == "dano" and _t > _susto_ate):
+				_acao_rig = ""  # larga o gesto (ou o fim do susto) e sai andando
 			if _acao_rig != "":
 				return  # termina o golpe antes de voltar a andar
 			if nome == "andar" and _ap.current_animation == "correr":
@@ -927,7 +938,7 @@ func _acao_animada(nome: String) -> void:
 			if alvo == "parado":
 				_ap.speed_scale = 1.0  # tira o ritmo da montaria
 			if _ap.current_animation != alvo:
-				_ap.play(alvo, MISTURA * 2.0, _vel_laco(alvo))
+				_ap.play(alvo, MISTURA * (1.0 if _ap.current_animation == "dano" else 2.0), _vel_laco(alvo))
 		"atacar":
 			# o golpe da animação cai no fim do preparo do jogo (windup), seja ele curto ou longo
 			var a := _ap.get_animation("atacar") if _ap.has_animation("atacar") else null
@@ -935,13 +946,21 @@ func _acao_animada(nome: String) -> void:
 				return
 			var vel := clampf(a.length * GOLPE_RIG / maxf(0.15, preparo), 0.6, 2.5)
 			_tocar_uma("atacar", vel)
-		"dano":
-			var tw := create_tween()
-			tw.tween_property(self, "_tranco", 0.06, 0.06)
-			tw.tween_property(self, "_tranco", 0.0, 0.18)
+		"dano", "dano_andando":
+			# sem freio, só da cintura para cima: com o clipe inteiro as pernas paravam e o bicho escorregava pelo chão
+			var colosso := altura > 8.0
+			var de_cima := nome == "dano_andando" and (_andar_alvo > 0.5 or colosso)
+			if not de_cima:  # o tranco leva os pés junto (no colosso eram 70 cm a cada golpe)
+				var tw := create_tween()
+				tw.tween_property(self, "_tranco", 0.06, 0.06)
+				tw.tween_property(self, "_tranco", 0.0, 0.18)
 			# não corta o golpe nem uma especial no meio
 			if (_acao_rig == "" or _acao_rig in LEVES) and (_por_cima == null or not _por_cima.tocando()) and _ap.has_animation("dano"):
-				_tocar_uma("dano", 1.0)
+				if de_cima and _torcedor() != null:
+					_por_cima.tocar(_ap.get_animation("dano"), 1.0)
+				else:
+					_tocar_uma("dano", 1.0)
+					_susto_ate = _t + SUSTO
 		_:
 			especial(nome)
 

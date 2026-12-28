@@ -6,7 +6,8 @@
 ## arco caído. Por dentro: fogueira com tripé, bancos de pedra, faíscas e luz quente; tendas;
 ## forja (bigorna, bancada, rack de armas); abrigo com caixas e barris; toras e monólitos.
 ## Chão de terra batida e caminho pisoteado do portão até a fogueira (decalques).
-## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader.
+## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader (as do kit postas fora daqui, na vila e
+## na beira da estrada, saem por Tripo.objeto com o mesmo atlas: ver `pintar`).
 ##
 ## Onde regular (com a partida rodando, aba Remoto da árvore de cena, nó do acampamento "ForteSino"):
 ##  - Luzes: os nós "LuzFogueira", "LuzBraseiro*" e "LuzLanterna*" (OmniLight3D): Energy e Range.
@@ -19,6 +20,7 @@ extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
 const Solido = preload("res://scripts/acampamento_solido.gd")
+const ChaoScript = preload("res://scripts/chao.gd")
 const SHADER := "res://shaders/camp_fort_painterly.gdshader"
 const ATLAS_COR := "res://assets/texturas/acampamento_forte/acf_cor.jpg"
 const ATLAS_NORMAL := "res://assets/texturas/acampamento_forte/acf_normal.jpg"
@@ -36,8 +38,8 @@ const PORTAL_LARGURA := 10.0
 ## Passagem entre as duas torres de pedra do portal (m) e onde fica o meio dela (ao longo do muro).
 const PORTAL_VAO := 1.7
 const PORTAL_MEIO := 0.2
-## Altura da passarela do portal (m), onde ficam os dois fogos de cima.
-const ALTURA_PASSARELA := 3.35
+## Altura do piso de tábuas da passarela do portal (m), onde ficam os dois braseiros de cima.
+const ALTURA_PASSARELA := 3.07
 ## As peças afundam um pouco no chão (o relevo não é plano).
 const AFUNDA := 0.25
 ## Quanto as caixas de colisão descem abaixo do pé da peça (m).
@@ -47,18 +49,38 @@ const LONGE_GRANDE := 240.0
 const LONGE_MIUDO := 90.0
 
 static var _mat: ShaderMaterial = null
+static var _cor: Texture2D = null
+static var _normal: Texture2D = null
 static var _tex_terra: Texture2D = null
 static var _tex_trilha: Texture2D = null
+
+
+## Lê o atlas uma vez só e com mipmaps: sem eles a casca e a lona saíam granuladas e chiavam com a câmera andando.
+static func _ler_atlas() -> void:
+	if _cor == null:
+		_cor = ChaoScript.com_mipmaps(ATLAS_COR)
+		_normal = ChaoScript.com_mipmaps(ATLAS_NORMAL)
 
 
 ## Material único de todas as peças do forte.
 static func material() -> ShaderMaterial:
 	if _mat == null:
+		_ler_atlas()
 		_mat = ShaderMaterial.new()
 		_mat.shader = load(SHADER)
-		_mat.set_shader_parameter("atlas_cor", load(ATLAS_COR))
-		_mat.set_shader_parameter("atlas_normal", load(ATLAS_NORMAL))
+		_mat.set_shader_parameter("atlas_cor", _cor)
+		_mat.set_shader_parameter("atlas_normal", _normal)
 	return _mat
+
+
+## Pinta com o atlas o material comum de uma peça acf_* posta fora do forte (Tripo.objeto): o arquivo dela traz só uma
+## cor lisa de 4x4. O shader do forte não serve ali: suja e escurece o primeiro metro, e um banco de 40 cm sai preto.
+static func pintar(m: StandardMaterial3D) -> void:
+	_ler_atlas()
+	m.albedo_texture = _cor
+	m.normal_enabled = true
+	m.normal_texture = _normal
+	m.normal_scale = 0.8
 
 
 ## Ângulo (rotation.y) que vira a frente de dentro (+Z) da peça para o centro, e o eixo X ao longo do muro.
@@ -88,17 +110,14 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 		var p_torre := Vector3(raio, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
 		_caixa(main, corpo, "Portal_%s" % ("E" if lado < 0.0 else "D"), p_torre, COL_PORTAL_TORRE, g)
 		_caixa(main, corpo, "PortalAla_%s" % ("E" if lado < 0.0 else "D"), Vector3(raio, 0, lado * 4.2), Vector3(1.6, 2.4, 0.7), g)
-		# braseiros no pé do portal, por dentro, e fogo nos dois braseiros da passarela
+		# braseiros no pé do portal, por dentro
 		var p_bras := Vector3(raio - 2.6, 0, lado * 2.3)
 		var b := _peca(main, raiz, "acf_braseiro", p_bras, g)
 		_fogo(raiz, b, Vector3(0, 0.62, 0), 0.75, LUZ_BRASEIRO, "LuzBraseiro%s" % ("E" if lado < 0.0 else "D"))
-		# fogo em cima das duas torres de pedra (na passarela)
-		var topo := Vector3(raio - 0.9, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
-		var t := Node3D.new()
-		raiz.add_child(t)
-		t.position = topo
-		t.position.y = _y(main, raiz, topo) - AFUNDA + ALTURA_PASSARELA
-		Fx.fogo(t, Vector3.ZERO, 0.8, false)
+		# e um em cima de cada torre de pedra, no piso da passarela
+		var alto := _peca(main, raiz, "acf_braseiro", p_portal + Vector3(0.55, 0, lado * 2.0), g)
+		alto.position.y = _y(main, raiz, p_portal) - AFUNDA + ALTURA_PASSARELA
+		Fx.fogo(alto, Vector3(0, 0.62, 0), 0.75, false)
 		# estandartes do lado de fora, nas torres do portal
 		var est := Tripo.peca(raiz, "acp_estandarte", 3.4, Vector3(raio + 1.6, 0, lado * 4.6), g + PI, 1500)
 		est.position.y = _y(main, raiz, est.position) - AFUNDA
@@ -188,12 +207,12 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	_peca(main, raiz, "acf_bancada", pf + frente * 2.2 + lado_f * 1.5, gf)
 	_peca(main, raiz, "acf_rack_armas", pf + lado_f * 3.2 + frente * 0.6, gf - PI / 2.0)
 	_peca(main, raiz, "acf_banco", pf + frente * 3.6 + lado_f * 0.4, gf + 0.2)
-	# brasa da forja
+	# fogo da forja, na boca da fornalha (medida na malha)
 	var forja_fogo := Node3D.new()
 	raiz.add_child(forja_fogo)
-	forja_fogo.position = pf + lado_f * -1.3 + frente * 0.2
-	forja_fogo.position.y = _y(main, raiz, forja_fogo.position) + 0.85
-	Fx.fogo(forja_fogo, Vector3.ZERO, 0.45, false)
+	forja_fogo.position = pf + lado_f * -0.07 + frente * 0.62
+	forja_fogo.position.y = _y(main, raiz, pf) - AFUNDA + 0.28
+	Fx.fogo(forja_fogo, Vector3.ZERO, 0.34, false)
 
 	# --- abrigo de suprimentos do outro lado: caixas, barris, fardos e cavalete ---
 	var aa := -1.65
@@ -209,7 +228,7 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	_peca(main, raiz, "acf_toras", Vector3(cos(-2.3), 0, sin(-2.3)) * (raio - 2.0), _giro_para_dentro(-2.3) + PI / 2.0)
 
 	# --- o totem da terra guarda a entrada, por dentro ---
-	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 2500)
+	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 0)
 	tot.position.y = _y(main, raiz, tot.position) - AFUNDA
 
 	# --- ruínas: monólitos erodidos e arcos caídos por dentro e por fora da muralha ---
