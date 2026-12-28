@@ -18,7 +18,7 @@ float acaso(float n) {
 }
 
 void vertex() {
-	float s = acaso(float(INSTANCE_ID) * 1.37 + dot(NODE_POSITION_WORLD.xz, vec2(0.71, 1.13)));
+	float s = fract(float(INSTANCE_ID) * 0.618034 + 0.137);  // só o número da partícula: aqui NODE_POSITION_WORLD é a posição dela, que anda
 	float caco = step(0.66, s);
 	float k = clamp(INSTANCE_CUSTOM.y, 0.0, 1.0);
 	v_i = vec2(caco, s);

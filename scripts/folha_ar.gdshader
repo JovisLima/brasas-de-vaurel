@@ -12,7 +12,7 @@ vec3 roda(vec3 p, vec3 e, float a) {
 }
 
 void vertex() {
-	float s = fract(sin(float(INSTANCE_ID) * 12.9898 + dot(NODE_POSITION_WORLD.xz, vec2(0.37, 0.71))) * 43758.5453);
+	float s = fract(float(INSTANCE_ID) * 0.618034 + 0.137);  // só o número da partícula: aqui NODE_POSITION_WORLD é a posição dela, que anda
 	float s2 = fract(s * 57.31);
 	v_s = vec2(s, s2);
 	// balança de um lado para o outro e às vezes dá a volta inteira

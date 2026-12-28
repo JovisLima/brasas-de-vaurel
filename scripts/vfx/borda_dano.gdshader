@@ -16,7 +16,8 @@ void fragment() {
 	float n2 = texture(ruidos, uv * 1.35 - semente).b;
 	// fios que correm da beira para o meio
 	float ang = atan(p.y, p.x);
-	float fios = texture(ruidos, vec2(ang * 0.55 + semente, length(p) * 0.16)).g;
+	// quatro voltas inteiras do ruído (0,63662 = 4 / 2π) e sem mipmap: senão aparece a emenda na beira esquerda da tela
+	float fios = textureLod(ruidos, vec2(ang * 0.63662 + semente, length(p) * 0.16), 0.0).g;
 	float beira = mix(max(abs(p.x), abs(p.y)), length(p) * 0.74, 0.5);
 	float dentro = 1.0 - beira - (n - 0.5) * 0.3 - (n2 - 0.5) * 0.12 - (fios - 0.5) * 0.26;
 	float ate = 0.03 + 0.2 * forca * forca + 0.04 * forca;  // até onde a tinta entra

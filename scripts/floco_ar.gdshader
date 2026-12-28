@@ -8,7 +8,7 @@ uniform vec3 cor : source_color = vec3(0.93, 0.96, 1.0);
 varying flat vec2 v_s;
 
 void vertex() {
-	float s = fract(sin(float(INSTANCE_ID) * 12.9898 + dot(NODE_POSITION_WORLD.xz, vec2(0.37, 0.71))) * 43758.5453);
+	float s = fract(float(INSTANCE_ID) * 0.618034 + 0.137);  // só o número da partícula: aqui NODE_POSITION_WORLD é a posição dela, que anda
 	v_s = vec2(s, fract(s * 57.31));
 	float f = TIME * mix(0.9, 2.1, v_s.y) + s * 40.0;
 	float a = TIME * (s - 0.5) * 3.0 + s * 6.28;

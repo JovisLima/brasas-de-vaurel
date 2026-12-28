@@ -9,7 +9,7 @@ uniform float varia = 1.0;    // 0 = todos na mesma cor
 varying vec4 v_cor;
 
 void vertex() {
-	float f = fract(sin(float(INSTANCE_ID) * 12.9898 + dot(NODE_POSITION_WORLD.xz, vec2(0.37, 0.71))) * 43758.5453) * 80.0;
+	float f = fract(float(INSTANCE_ID) * 0.618034 + 0.137) * 80.0;  // só o número da partícula: aqui NODE_POSITION_WORLD é a posição dela, que anda
 	float t = TIME * 0.7 + f;
 	vec3 onde = vec3(sin(t * 0.9) + 0.5 * sin(t * 2.1 + 1.0), 0.45 * sin(t * 1.3), cos(t * 0.7) + 0.5 * sin(t * 1.7)) * passeio;
 	// acende depressa, segura e apaga devagar

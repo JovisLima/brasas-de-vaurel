@@ -20,7 +20,8 @@ void fragment() {
 	float fio = smoothstep(0.42, 0.72, fino) * 0.9 + smoothstep(0.55, 0.85, largo) * 0.35;
 	// a fita dá uma volta e meia e afina no alto
 	float f = abs(fract(UV.x - y * 1.5 + TIME * 0.16) - 0.5);
-	float fita = smoothstep(0.055 * (1.0 - y), 0.012, f) * smoothstep(0.95, 0.35, y) * smoothstep(0.0, 0.08, y);
+	float grossa = max(0.055 * (1.0 - y), 0.004);
+	float fita = smoothstep(grossa, grossa * 0.22, f) * smoothstep(0.95, 0.35, y) * smoothstep(0.0, 0.08, y);
 	float a = corpo * borda * (0.16 + 0.6 * fio);
 	a = max(a, fita * 0.7 * (0.35 + 0.65 * borda));
 	a *= forca * (0.88 + 0.12 * sin(TIME * 2.2));

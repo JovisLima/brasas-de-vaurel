@@ -25,7 +25,7 @@ void vertex() {
 	vec3 lado = cross(tg, olho);
 	lado /= max(length(lado), 1e-5);
 	// de longe não fica mais fino que um ponto e meio na tela
-	float w = max(larg * esc, length(olho) * 1.5 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y)) * step(0.01, COLOR.a);
+	float w = max(larg * esc, length(olho) * 1.5 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y)) * step(0.01, COLOR.a);
 	VERTEX = (VIEW_MATRIX * vec4(p + lado * (UV.x * 2.0 - 1.0) * w, 1.0)).xyz;
 	MODELVIEW_MATRIX = mat4(1.0);
 	v_s = s;

@@ -14,7 +14,7 @@ varying vec2 v_giro;
 varying vec2 v_i;  // idade, sorteio
 
 void vertex() {
-	float s = fract(sin(float(INSTANCE_ID) * 12.9898 + dot(NODE_POSITION_WORLD.xz, vec2(0.37, 0.71))) * 43758.5453);
+	float s = fract(float(INSTANCE_ID) * 0.618034 + 0.137);  // só o número da partícula: aqui NODE_POSITION_WORLD é a posição dela, que anda
 	float k = clamp(INSTANCE_CUSTOM.y, 0.0, 1.0);
 	float a = INSTANCE_CUSTOM.x + s * 6.283 + (s - 0.5) * k * 1.6;
 	float tam = length(MODEL_MATRIX[0].xyz);
