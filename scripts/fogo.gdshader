@@ -68,8 +68,10 @@ void fragment() {
 		float s = acaso(floor(conta) * 3.1 + float(i) * 7.7 + fase * 13.0);
 		float s2 = acaso(s * 57.0 + float(i));
 		float cresce = 1.0 - pow(1.0 - min(k * 2.0, 1.0), 3.0);
-		float alto = mix(0.62, 1.0, s) * mix(0.45, 1.0, cresce);
-		float yl = (y - 0.2 * k * k) / alto;
+		// a ponta fecha antes da borda do quadro: língua alta que ainda sobe saía cortada reta em cima
+		float sobe = 0.2 * k * k;
+		float alto = min(mix(0.62, 1.0, s) * mix(0.45, 1.0, cresce), 0.97 - sobe);
+		float yl = (y - sobe) / alto;
 		// nascem espalhadas no pé e se juntam para o meio
 		float xl = x - (s2 - 0.5) * 0.78 * (1.0 - 0.55 * y);
 		float l = 0.34 * mix(0.8, 1.15, s) * smoothstep(-0.12, 0.26, yl) * pow(clamp(1.02 - yl, 0.0, 1.0), 0.9);

@@ -14,12 +14,15 @@ var _hora := "dia"
 ## Segundos de jogo desde o último disparo.
 var _agora := 0.0
 var _n := 0
+var _acabou := false
+var _ultima := 0
 
 
 func foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(pasta.path_join("%02d_%s_%s.jpg" % [_n, _hora, nome]), 0.92)
-	print("MAPA %s %s aos %d s" % [_hora, nome, Time.get_ticks_msec() / 1000])
+	_ultima = Time.get_ticks_msec()
+	print("MAPA %s %s aos %d s" % [_hora, nome, _ultima / 1000])
 
 
 func _run() -> void:
@@ -59,7 +62,7 @@ func _run() -> void:
 			elif has_method("_c_" + nome):
 				_n += 1
 				_sem_inimigos()
-				await call("_c_" + nome)
+				await _cena(nome)
 			else:
 				push_error("não conheço a cena " + nome)
 	print("MAPA FIM")
@@ -68,6 +71,23 @@ func _run() -> void:
 	while Time.get_ticks_msec() < fim:
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+## Uma cena que quebra no meio não prende as outras: sem foto nova por um minuto e meio, passa adiante.
+func _cena(nome: String) -> void:
+	_acabou = false
+	_ultima = Time.get_ticks_msec()
+	_correr(nome)
+	while not _acabou:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - _ultima > 90000:
+			push_error("a cena %s parou no meio" % nome)
+			return
+
+
+func _correr(nome: String) -> void:
+	await call("_c_" + nome)
+	_acabou = true
 
 
 func _luz(qual: String) -> void:
@@ -150,7 +170,7 @@ func _c_torre() -> void:
 func _c_armadilha() -> void:
 	var p = main.player
 	var onde := _no_chao(CAMPO)
-	for k in ["espinhos", "muro"]:
+	for k in ["armadilha", "muro"]:
 		await _serie(k + "_ergue", onde, func(): main.try_build(k, onde, Vector3.FORWARD, p), [0.15, 0.5])
 		var s = _perto_da_vila(get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"), func(x): return Util.flat_dist(x.global_position, onde) < 1.0)
 		if s != null:

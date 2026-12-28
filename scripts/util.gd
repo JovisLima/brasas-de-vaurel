@@ -152,10 +152,9 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if m.albedo_texture != null:
 		# modelo com textura: pisca com brilho em vez de trocar a cor, e volta ao brilho que tinha
 		# (o nível 3 da torre, por exemplo, tem veios de brasa acesos)
-		var antes: float = m.get_meta("brilho_base") if m.has_meta("brilho_base") else (m.emission_energy_multiplier if m.emission_enabled else 0.0)
-		var cor: Color = m.get_meta("cor_brilho") if m.has_meta("cor_brilho") else (m.emission if m.emission_enabled else Color.WHITE)
-		m.set_meta("brilho_base", antes)
-		m.set_meta("cor_brilho", cor)
+		guardar_brilho(m)
+		var antes: float = m.get_meta("brilho_base")
+		var cor: Color = m.get_meta("cor_brilho")
 		m.emission_enabled = true
 		m.emission = Color(1, 0.95, 0.88)
 		m.emission_energy_multiplier = 0.32
@@ -164,6 +163,16 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 		return
 	m.albedo_color = base.lerp(Color(1, 1, 1), 0.55)
 	t.tween_property(m, "albedo_color", base, 0.15)
+
+
+## Anota no material o brilho próprio dele, para a pisca e o preparo do golpe (combate.gd) voltarem ao que era. Muitos
+## arquivos do Tripo trazem a emissão ligada e preta: contada como brilho 1, a pisca subia até o branco cheio.
+static func guardar_brilho(m: StandardMaterial3D) -> void:
+	var aceso := m.emission_enabled and (m.emission_texture != null or m.emission.get_luminance() > 0.001)
+	if not m.has_meta("brilho_base"):
+		m.set_meta("brilho_base", m.emission_energy_multiplier if aceso else 0.0)
+	if not m.has_meta("cor_brilho"):
+		m.set_meta("cor_brilho", m.emission if m.emission_enabled else Color.WHITE)
 
 
 const SILHUETA = preload("res://scripts/silhueta.gdshader")

@@ -154,22 +154,26 @@ static func conserta(raiz: Node, pos: Vector3, meio: Vector2, altura: float, gir
 	var pau := materia == "madeira"
 	var raio := minf(maxf(meio.x, meio.y), 2.0)
 	var g := randf() * TAU
+	# torre: a racha para embaixo do telhado, que é mais estreito que a planta; na de madeira ela corre pelos esteios
+	var torre := altura > 3.6 and raio < 1.6
+	var topo := altura * (0.56 if torre else 0.92)
 	var rachas: Array = []
+	var galhos: Array = []
 	var lista: Array = []
 	for i in 3:
 		# a primeira sempre do lado da câmera
-		var onde := _parede(meio, giro, (randf_range(-0.4, 0.4) - giro) if i == 0 else g + i * 2.2)
+		var a := (randf_range(-0.4, 0.4) - giro) if i == 0 else g + i * 2.2
+		if torre and pau:
+			a = PI * 0.25 + PI * 0.5 * roundf((a - PI * 0.25) / (PI * 0.5))
+		var onde := _parede(meio * (0.86 if torre else 1.0), giro, a)
 		var d: Vector3 = onde[1]
-		var p0: Vector3 = onde[0] + d * 0.12
+		var p0: Vector3 = onde[0] + d * (0.1 if torre else 0.12)
 		var lado := Vector3(d.z, 0, -d.x)
 		var quando := 0.06 + 0.2 * i
-		var alto: float = altura * [0.34, 0.66, 0.5][i]
-		var zigue := minf(0.3 * raio, 0.13 * altura)
-		var pontos: Array = []
-		for j in 8:
-			var y := lerpf(0.06, 0.92, j / 7.0)
-			pontos.append(p0 + lado * (zigue * (1.0 if j % 2 == 0 else -1.0) * randf_range(0.5, 1.1) + 0.12 * raio * sin(i * 2.0 + y * 4.0)) + Vector3(0, altura * y, 0))
-		rachas.append(pontos)
+		var alto: float = topo * [0.36, 0.72, 0.54][i]
+		var racha := _racha(p0, lado, altura * 0.05, topo, minf(0.24 * raio, 0.16 * altura) * (0.55 if torre and pau else 1.0))
+		rachas.append(racha[0])
+		galhos.append_array(racha.slice(1))
 		_martela(raiz, pos + p0 + d * 0.15 + Vector3(0, alto, 0), d, 1.8, quando)
 		M.estilhacos(raiz, pos + p0 + Vector3(0, alto, 0), 0.5, pal, {"qtd": 5, "tam": 0.3 if pau else 0.22, "vel": 4.0, "dir": d * 0.8, "alto": 0.7, "vida": 1.0, "chao": pos.y, "forma": "espinho" if pau else "lasca", "atraso": quando})
 		for k in 2:
@@ -178,7 +182,8 @@ static func conserta(raiz: Node, pos: Vector3, meio: Vector2, altura: float, gir
 					"vem": d * 1.7 + lado * randf_range(-0.8, 0.8) + Vector3(0, -alto * 0.4, 0), "entra": 0.17, "fica": 0.12, "fim": "some", "cai": 0.1, "atraso": maxf(0.0, quando - 0.14)}, true)
 			lista.append(p)
 	M.pecas(raiz, lista, pal, {"calor": 0.7, "esfria": 0.5})
-	K.linhas(raiz, pos, rachas, SINO, {"largo": 0.13, "risca": 0.24, "segura": 0.2, "some": 0.45, "afina": 0.35, "intervalo": 0.2, "atraso": 0.06, "brilho": 1.2})
+	K.linhas(raiz, pos, rachas, SINO, {"largo": 0.075, "risca": 0.24, "segura": 0.2, "some": 0.45, "afina": 0.3, "intervalo": 0.2, "atraso": 0.06, "brilho": 1.2})
+	K.linhas(raiz, pos, galhos, SINO, {"largo": 0.045, "risca": 0.12, "segura": 0.16, "some": 0.35, "afina": 0.6, "intervalo": 0.1, "atraso": 0.16, "brilho": 1.1})
 	_chao_aceso(raiz, pos, raio * 1.7, 0.8, 1.5, altura * 0.4)
 	M.poeira(raiz, pos, raio * 1.3, pal, {"qtd": 10, "tam": raio * 0.8, "de": raio * 1.1, "anda": raio * 0.7, "sobe": 0.5, "dura": 1.0, "alfa": 0.8, "cor": _po(materia), "calor": 0.25})
 	_brilha(raiz, pos + Vector3(0, altura * 0.95, 0), 1.0 + raio * 0.25, {"dura": 0.3, "atraso": 0.7})
@@ -425,7 +430,7 @@ static func nivel_sino(raiz: Node, pos: Vector3, boca: float, alto: float, refor
 	_chao_aceso(raiz, pos, 10.0, 1.6, 3.6, boca + 1.0, t0)
 	K.gotas(raiz, pos, 5.6, 5.5, SINO, {"qtd": 34, "dura": 1.5, "queda": 0.8, "comprida": 1.1, "largo": 0.06, "sobe": true, "atraso": t0})
 	C.depois(raiz, t0 + 0.1, func() -> void:
-		K.sino(raiz, _local(raiz, pos + Vector3(0, alto + 0.7, 0)), 2.6 if reforjado else 2.0, SINO, {"nasce": 0.3, "segura": 1.2, "some": 0.6, "corpo": 0.5, "balanca": 0.34, "toques": 3}))
+		K.sino(raiz, _local(raiz, pos + Vector3(0, alto + 0.7, 0)), 2.6 if reforjado else 2.0, _com(SINO, {"nucleo": Color(1.0, 0.8, 0.44)}), {"nasce": 0.3, "segura": 1.2, "some": 0.6, "corpo": 0.5, "balanca": 0.34, "toques": 3}))
 	_brilha(raiz, pos + Vector3(0, alto + 1.7, 0), 3.0, {"dura": 0.55, "comprida": 1.5, "atraso": t0 + 0.22})
 	K.aro(raiz, Transform3D(Basis.IDENTITY, pos + Vector3(0, 1.05, 0)), 3.0, 12.0, SINO, {"largura": 2.0, "pontas": "agulha", "dentes": 6.0, "segura": 0.06, "some": 0.55, "atraso": t0 + 0.05})
 	_fagulhas(raiz, meio, 26, 8.0, 0.12, 1.5, t0 + 0.05)
@@ -637,6 +642,32 @@ static func _parede(meio: Vector2, giro: float, a: float) -> Array:
 	var p := d * minf(kx, kz)
 	var b := Basis(Vector3.UP, giro)
 	return [b * Vector3(p.x, 0, p.y), b * (Vector3(signf(d.x), 0, 0) if kx < kz else Vector3(0, 0, signf(d.y)))]
+
+
+## Uma racha na parede, do pé ao alto: passos desiguais, ora quase reta, ora numa quina, e um galho de cada lado. `abre`: quanto ela
+## foge do prumo, m. Devolve [tronco, galho, galho].
+static func _racha(p0: Vector3, lado: Vector3, de: float, ate: float, abre: float) -> Array:
+	var tronco: Array = []
+	var x := randf_range(-0.6, 0.6) * abre
+	var y := de
+	var vai := 1.0 if randf() < 0.5 else -1.0
+	while y < ate:
+		tronco.append(p0 + lado * x + Vector3(0, y, 0))
+		var passo := randf_range(0.35, 1.0) * (ate - de) * 0.15
+		y += passo
+		x = clampf(x + vai * passo * randf_range(0.1, 0.85), -abre, abre)
+		if randf() < 0.65:
+			vai = -vai
+	var saida := [tronco]
+	for k in 2:
+		var q: Vector3 = tronco[clampi(int(tronco.size() * [0.3, 0.62][k]), 0, tronco.size() - 1)]
+		var foge := (1.0 if k == 0 else -1.0) * abre
+		var galho := [q]
+		for j in 3:
+			q += lado * foge * randf_range(0.35, 0.8) + Vector3(0, abre * randf_range(0.1, 0.9), 0)
+			galho.append(q)
+		saida.append(galho)
+	return saida
 
 
 static func _volta(raio: float, y: float = 0.05) -> Array:

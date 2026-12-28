@@ -142,9 +142,7 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 	var m := _material(mi)
 	if m == null:
 		return
-	if not m.has_meta("brilho_base"):
-		m.set_meta("brilho_base", m.emission_energy_multiplier if m.emission_enabled else 0.0)
-		m.set_meta("cor_brilho", m.emission if m.emission_enabled else Color.WHITE)
+	Util.guardar_brilho(m)
 	m.emission_enabled = true
 	m.emission = cor
 	m.emission_energy_multiplier = 0.0
