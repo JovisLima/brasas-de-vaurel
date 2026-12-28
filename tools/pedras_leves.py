@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Faz a versão leve das peças secundárias do cenário (pedras dos paredões, ruínas, arvorezinhas): a forma grande em
+"""Faz a versão leve das peças secundárias do cenário (pedras, ruínas, plantas, peças de acampamento): a forma grande em
 poucos triângulos, e o que saiu da malha volta como luz, na textura de relevo (normal), com as bordas pintadas (quina
 gasta mais clara, fresta mais escura, sem mudar o tom médio da peça).
 
@@ -17,6 +17,11 @@ Ajustes de cada peça (o que faltar fica no padrão do núcleo, tools/pedras_lev
   fundo    o mesmo para o que olha para baixo
   ajuste   voltas que devolvem o volume que a redução tira (folhagem encolhe sem isso)
   junta    distância, em fração do tamanho da peça, em que dois vértices viram um (malha rasgada precisa de mais)
+  fecha    pedra que veio em cacos, com frestas: refaz a casca inteira numa grade deste passo (0.02 a 0.025 da diagonal).
+           Sem isso a redução abre cada fresta num buraco e a pedra fica oca
+  folhas   planta de folhas soltas (2 ou 3 triângulos cada, que não têm o que perder): fica com as maiores até este tanto de
+           triângulos, crescidas para cobrir o mesmo; o resto de `tris` vai para a base. Ver `desbastar`
+  base     0 = joga fora a base da planta de folhas soltas (o junco: um disco claro que só o monte de folhas escondia)
   lado     lado das texturas (1024)
 """
 import io
@@ -37,6 +42,7 @@ PASTA = os.path.join(AQUI, "..", "assets", "modelos", "tripo")
 
 ROCHA = ["tris=1200", "costas=0.5"]
 FOLHAGEM = ["borda=0.12", "fresta=0.2", "oclusao=0.25", "fundo=1", "ajuste=3"]
+CACOS = ["fecha=0.025", "lado=512"]
 LISTA = {
     # paredões (scripts/lajes.gd)
     "pen_musgo": ROCHA,
@@ -59,6 +65,43 @@ LISTA = {
     "nat_arvore7": ["tris=2000"] + FOLHAGEM,
     "nat_arvore7b": ["tris=2000"] + FOLHAGEM,
     "nat_arvore7c": ["tris=2000"] + FOLHAGEM,
+    # pedras espalhadas pelos biomas (Modelos.LEVES): o nível de detalhe da importação furava a casca ou entortava a peça
+    "nat_pedra_neve": ["tris=500", "fecha=0.02"],
+    "nat_kr_neve": ["tris=400", "fecha=0.02"],
+    "nat_kr_lava": ["tris=500", "fecha=0.02"],
+    "nat_kr_lava_dupla": ["tris=250"] + CACOS,
+    "nat_kr_areia_dupla": ["tris=250"] + CACOS,
+    "nat_pedra_lava": ["tris=300"] + CACOS,
+    "nat_pedrinha": ["tris=250"] + CACOS,
+    "nat_cristais_pequenos": ["tris=350", "lado=512"],
+    "nat_laje_sal": ["tris=250", "lado=512"],
+    "nat_seixos_praia": ["tris=300", "junta=0.004", "lado=512"],
+    "nat_seixos_claros": ["tris=350", "junta=0.004", "lado=512"],
+    "pr_drop_minerio": ["tris=250", "lado=512"],
+    "rec_sal_rosa": ["tris=900"],
+    "rec_cristal_eco": ["tris=900"],
+    "rec_obsidiana": ["tris=900"],
+    "pai_pico_vulcanico": ["tris=900"],
+    # plantas miúdas
+    "lg_arbusto": ["tris=750", "folhas=540", "lado=512"] + FOLHAGEM,
+    "nat_capim": ["tris=440", "lado=512"] + FOLHAGEM,
+    "nat_capim_palha": ["tris=440", "lado=512"] + FOLHAGEM,
+    "nat_samambaia": ["tris=700", "lado=512"] + FOLHAGEM,
+    "nat_campainhas": ["tris=1000", "lado=512"] + FOLHAGEM,
+    "nat_margaridas": ["tris=620", "lado=512"] + FOLHAGEM,
+    "nat_botoes_ouro": ["tris=780", "lado=512"] + FOLHAGEM,
+    "nat_flores": ["tris=500", "lado=512"] + FOLHAGEM,
+    "nat_junco": ["tris=900", "lado=512"] + FOLHAGEM,
+    "nat_arbusto_sal": ["tris=700", "lado=512"] + FOLHAGEM,
+    "nat_cogumelos": ["tris=500", "lado=512"],
+    "lg_juncos": ["tris=800", "folhas=800", "base=0", "lado=512"] + FOLHAGEM,
+    "nat_vitoria_regia": ["tris=500", "lado=512"] + FOLHAGEM,
+    # peças de acampamento e da vila que se repetem (Tripo.peca): perdiam o crânio, a base e a lanterna
+    "acp_estaca_cranio": ["tris=1500"],
+    "acp_totem": ["tris=1500"],
+    "kit_poste_lanterna": ["tris=2000"],
+    "cz_obelisco": ["tris=1700"],
+    "cz_ossos": ["tris=700", "fecha=0.02", "lado=512"],
 }
 
 
@@ -97,6 +140,55 @@ def imagem(j, b, tex):
     return Image.open(io.BytesIO(b[o:o + v["byteLength"]])).convert("RGB")
 
 
+def desbastar(pos, nor, uv, idx, quantos, com_base=True):
+    """Planta de folhas soltas: das folhas ficam as que mais cobrem por triângulo, até `quantos` triângulos, crescidas em
+    volta do próprio meio para tapar o mesmo tanto (no máximo 1,8 vez). A base (ilha de 60 triângulos ou mais) fica
+    inteira, e o furo do meio dela, de onde saem os talos, ganha um fundo escuro: sem as folhas todas aparecia a grama."""
+    perto = np.unique(np.round(pos * 1e4).astype(int), axis=0, return_inverse=True)[1].ravel()
+    pai = np.arange(perto.max() + 1)
+
+    def raiz(x):
+        while pai[x] != x:
+            pai[x] = pai[pai[x]]
+            x = pai[x]
+        return x
+    for a, b, c in perto[idx]:
+        a = raiz(a)
+        pai[raiz(b)] = a
+        pai[raiz(c)] = a
+    ilha = np.unique([raiz(x) for x in perto[idx[:, 0]]], return_inverse=True)[1].ravel()
+    conta = np.bincount(ilha)
+    area = np.bincount(ilha, np.linalg.norm(np.cross(pos[idx[:, 1]] - pos[idx[:, 0]], pos[idx[:, 2]] - pos[idx[:, 0]]), axis=1))
+    base = conta >= 60
+    # um pouco de sorte na escolha, senão sobram só as folhas de um lado
+    nota = area / conta * (0.6 + 0.8 * np.random.default_rng(7).random(len(conta)))
+    fica = np.zeros(len(conta), bool)
+    soma = 0
+    for i in np.argsort(-nota):
+        if not base[i] and soma + conta[i] <= quantos:
+            fica[i] = True
+            soma += conta[i]
+    cresce = min(1.8, np.sqrt(area[~base].sum() / area[fica].sum()))
+    pos = pos.copy()
+    for i in np.nonzero(fica)[0]:
+        v = np.unique(idx[ilha == i])
+        pos[v] = pos[v].mean(0) + (pos[v] - pos[v].mean(0)) * cresce
+    if not com_base:
+        return pos, nor, uv, idx[fica[ilha]]
+    da_base = np.unique(idx[base[ilha]])
+    idx = idx[(fica | base)[ilha]]
+    # o furo: o raio do vértice da base mais perto do meio
+    raio = np.hypot(pos[da_base, 0], pos[da_base, 2])
+    beira = da_base[np.argsort(raio)[:40]]
+    r, y = np.hypot(pos[beira, 0], pos[beira, 2]).max() * 1.15, pos[beira, 1].min()
+    giro = np.arange(10) * (2 * np.pi / 10)
+    tampa = np.vstack([[0, y, 0], np.stack([np.cos(giro) * r, np.full(10, y), np.sin(giro) * r], 1)]).astype("<f4")
+    n = len(pos)
+    leque = [[n, n + 1 + (k + 1) % 10, n + 1 + k] for k in range(10)]
+    return (np.vstack([pos, tampa]), np.vstack([nor, np.tile(np.array([0, 1, 0], "<f4"), (11, 1))]), np.vstack([uv, np.tile(uv[beira[:1]], (11, 1))]),
+        np.vstack([idx, np.array(leque, "<i4")]))
+
+
 def assar(j, b, malha, args, nucleo, tmp):
     """Passa uma malha do .glb pelo núcleo (ver `passar`)."""
     p = j["meshes"][malha]["primitives"][0]
@@ -106,6 +198,9 @@ def assar(j, b, malha, args, nucleo, tmp):
     mat = j["materials"][p["material"]]
     cor = imagem(j, b, mat["pbrMetallicRoughness"]["baseColorTexture"]["index"])
     rel = imagem(j, b, mat["normalTexture"]["index"]) if "normalTexture" in mat else None
+    folhas = [int(a[7:]) for a in args if a.startswith("folhas=")]
+    if folhas:
+        pos, nor, uv, idx = desbastar(pos, nor, uv, idx, folhas[0], "base=0" not in args)
     return passar(pos, nor, uv, idx, cor, rel, args, nucleo, tmp)
 
 
