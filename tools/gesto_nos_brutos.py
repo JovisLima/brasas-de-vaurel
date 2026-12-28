@@ -4,8 +4,10 @@ troca só o clipe de mesmo nome.
 
 Uso: python3 tools/gesto_nos_brutos.py <clipe.glb> <nome> <modelo.glb>...   (só precisa do numpy; depois, godot --headless --import)
 
-A direção de cada osso vem do clipe; o comprimento, do modelo. O quadril sobe e desce na proporção das pernas e os pés ficam no
-chão. O fim volta à pose do "parado", para o jogo emendar sem tranco.
+A direção de cada osso vem do clipe; o comprimento, do modelo. O quadril sobe e desce na proporção das pernas e os pés ficam
+plantados no chão (plantar). O fim volta à pose do "parado", para o jogo emendar sem tranco.
+
+python3 tools/gesto_nos_brutos.py --plantar <nome> <modelo.glb>...   só planta de novo os pés do clipe que já está no modelo
 """
 import json
 import struct
@@ -15,6 +17,7 @@ import numpy as np
 
 FPS = 30
 VOLTA = 0.3  # s finais em que a pose volta para a do "parado"
+PASSO = 0.2  # s que cada pé leva para ir ao lugar dele no gesto, ou voltar
 # osso do chefe: [osso do clipe, próximo osso no chefe, próximo osso no clipe]; sem os dois últimos, acompanha o giro e pronto
 MAPA = {"quadril": ["cadera"], "coluna": ["columna"], "peito": ["pecho"], "cabeca": ["cabeza"]}
 for a, b in (("d", "L"), ("e", "R")):
@@ -106,6 +109,14 @@ class Glb:
                 guarda[i] = (t, m_de_q(q))
         return guarda[i]
 
+    def regravar(self, i, arr):
+        """Troca os números de um accessor de float pelos de `arr`, do mesmo tamanho."""
+        a = self.j["accessors"][i]
+        v = self.j["bufferViews"][a["bufferView"]]
+        o, b = v.get("byteOffset", 0) + a.get("byteOffset", 0), np.asarray(arr, "<f4").tobytes()
+        assert a["componentType"] == 5126 and len(b) == a["count"] * LARG[a["type"]] * 4
+        self.bin[o:o + len(b)] = b
+
     def acrescentar(self, tipo, arr):
         while len(self.bin) % 4:
             self.bin.append(0)
@@ -190,7 +201,102 @@ def levar(orig, chefe, nome):
     a["channels"].append({"sampler": len(a["samplers"]), "target": {"node": c["quadril"], "path": "translation"}})
     a["samplers"].append({"input": ent, "output": chefe.acrescentar("VEC3", quadril), "interpolation": "LINEAR"})
     chefe.j["animations"].append(a)
+    plantar(chefe, nome)
     return tempos[-1]
+
+
+def suave(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def plantar(chefe, nome):
+    """O gesto vem de outro corpo e o quadril não anda: os pés escorregavam e entravam no chão. Aqui cada pé dá um passo até o
+    lugar em que o clipe mais o põe, fica parado ali com a sola inteira no chão e volta noutro passo; quem anda é o quadril, e o
+    joelho dobra o que faltar."""
+    c = chefe.osso
+    clipe, parado = (next(a for a in chefe.j["animations"] if a["name"] == n) for n in (nome, "parado"))
+    canais = {(x["target"]["node"], x["target"]["path"]): clipe["samplers"][x["sampler"]] for x in clipe["channels"]}
+    tempos = chefe.dados(clipe["samplers"][0]["input"])[:, 0]
+    poses = [chefe.pose(clipe, t) for t in tempos]
+    onde = lambda p, osso, g: chefe.mundo(p, c[osso], g)
+    base = chefe.pose(parado, 0.0)
+    solo = [onde(base, f"pe_{l}", {}) for l in "de"]  # tornozelo e giro com a sola no chão
+    pes = np.array([[onde(p, f"pe_{l}", {})[0] for l in "de"] for p in poses])
+    plantado = (tempos > 2 * PASSO) & (tempos < tempos[-1] - VOLTA)
+    meio = pes.mean(1)
+    fica = pes[plantado].mean(0)
+    fica[:, 1] = [t[1] for t, _ in solo]
+    vai = suave(tempos / PASSO) * (1 - suave((tempos - tempos[-1] + VOLTA) / VOLTA))
+    anda = (fica.mean(0) - meio) * vai[:, None]
+    anda[:, 1] = 0
+    alvos = np.zeros_like(pes)
+    for i in range(2):  # um pé depois do outro
+        a, b = suave((tempos - 0.08 * i) / PASSO), suave((tempos - tempos[-1] + VOLTA - 0.08 * i) / PASSO)
+        k = (a * (1 - b))[:, None]
+        alvos[:, i] = solo[i][0] * (1 - k) + fica[i] * k
+        alvos[:, i, 1] += 0.05 * (np.sin(np.pi * a) + np.sin(np.pi * b))
+    quadril = c["quadril"]
+
+    def quadril_em(f, passo):
+        pm = chefe.mundo(poses[f], chefe.pai[quadril], {})[1]
+        poses[f][quadril] = (poses[f][quadril][0] + pm.T @ passo, poses[f][quadril][1])
+
+    falta = np.zeros(len(tempos))
+    for f in range(len(tempos)):
+        quadril_em(f, anda[f])
+        g = {}
+        for i, l in enumerate("de"):
+            h, j, t = (onde(poses[f], o, g)[0] for o in (f"perna_{l}_a", f"perna_{l}_b", f"pe_{l}"))
+            cheio = 0.98 * (np.linalg.norm(j - h) + np.linalg.norm(t - j))
+            longe = np.hypot(*(alvos[f, i] - h)[[0, 2]])
+            falta[f] = max(falta[f], h[1] - alvos[f, i, 1] - np.sqrt(max(0.0, cheio ** 2 - longe ** 2)))
+    # o quadril desce até as duas pernas alcançarem, começando antes e acabando depois
+    janela = np.arange(-3, 4)
+    viz = lambda v: v[np.clip(np.arange(len(v))[:, None] + janela, 0, len(v) - 1)]
+    peso = np.exp(-0.5 * (janela / 1.5) ** 2)
+    peso /= peso.sum()
+    desce = viz(viz(falta).max(1)) @ peso
+    # o joelho continua para onde ia, puxado para a frente e sem mudar de lado de um quadro para o outro
+    joelhos = np.zeros_like(pes)
+    for f in range(len(tempos)):
+        quadril_em(f, np.array([0.0, -desce[f], 0.0]))
+        for i, l in enumerate("de"):
+            h, j = (onde(poses[f], f"perna_{l}_{x}", {})[0] for x in "ab")
+            reta = (alvos[f, i] - h) / np.linalg.norm(alvos[f, i] - h)
+            joelhos[f, i] = (j - h - reta * ((j - h) @ reta)) / np.linalg.norm(j - h) + [0, 0, 0.35]
+    joelhos = np.einsum("fjik,j->fik", viz(joelhos), peso)
+    for f in range(len(tempos)):
+        for i, l in enumerate("de"):
+            a, b, pe = (c[n] for n in (f"perna_{l}_a", f"perna_{l}_b", f"pe_{l}"))
+            g = {}
+            (h, ra), (j, rb), (t, _) = (chefe.mundo(poses[f], n, g) for n in (a, b, pe))
+            coxa, canela, reta = np.linalg.norm(j - h), np.linalg.norm(t - j), alvos[f, i] - h
+            d = min(np.linalg.norm(reta), 0.999 * (coxa + canela))
+            reta = reta / np.linalg.norm(reta)
+            dobra = joelhos[f, i] - reta * (joelhos[f, i] @ reta)
+            x = (coxa ** 2 - canela ** 2 + d ** 2) / (2 * d)
+            joelho = h + reta * x + dobra / np.linalg.norm(dobra) * np.sqrt(max(0.0, coxa ** 2 - x ** 2))
+            ra, rb = entre(j - h, joelho - h) @ ra, entre(t - j, h + reta * d - joelho) @ rb
+            pm = chefe.mundo(poses[f], chefe.pai[a], g)[1]
+            for n, r in ((a, pm.T @ ra), (b, ra.T @ rb), (pe, rb.T @ solo[i][1])):
+                poses[f][n] = (poses[f][n][0], q_de_m(r))
+            # com o quadril mais baixo, a mão que balança perto do chão abre o braço em vez de passar por dentro dele
+            braco, g = c[f"braco_{l}_a"], {}
+            (ombro, r), (punho, _) = chefe.mundo(poses[f], braco, g), chefe.mundo(poses[f], c[f"mao_{l}"], g)
+            v = punho - ombro
+            alto = 0.72 * onde(base, f"mao_{l}", {})[0][1] - ombro[1]
+            if v[1] < alto:
+                lado = np.array([v[0], 0.0, v[2]]) / np.hypot(v[0], v[2])
+                r = entre(v, lado * np.sqrt(v @ v - alto ** 2) + np.array([0.0, alto, 0.0])) @ r
+                poses[f][braco] = (poses[f][braco][0], q_de_m(chefe.mundo(poses[f], chefe.pai[braco], g)[1].T @ r))
+    girados = [(c[f"{o}_{l}{z}"], "rotation") for l in "de" for o, z in (("perna", "_a"), ("perna", "_b"), ("pe", ""), ("braco", "_a"))]
+    for n, que in [(quadril, "translation")] + girados:
+        v = [p[n][que == "rotation"] for p in poses]
+        if que == "rotation":
+            for k in range(1, len(v)):
+                v[k] = v[k] if v[k] @ v[k - 1] >= 0 else -v[k]
+        chefe.regravar(canais[n, que]["output"], v)
 
 
 def _fundo(g, i):
@@ -202,10 +308,10 @@ def _fundo(g, i):
 
 def main():
     clipe, nome, *modelos = sys.argv[1:]
-    orig = Glb(clipe)
+    orig = Glb(clipe) if clipe != "--plantar" else None
     for m in modelos:
         chefe = Glb(m)
-        print(m, "%.2f s" % levar(orig, chefe, nome))
+        print(m, "%.2f s" % levar(orig, chefe, nome) if orig else plantar(chefe, nome) or "plantado")
         chefe.salvar(m)
 
 

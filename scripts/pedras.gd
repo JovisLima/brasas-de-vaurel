@@ -1,7 +1,8 @@
 ## Pedras do cenário, conferidas depois que o mapa todo está montado e assentado no chão:
 ## 1. nada de pedra saindo do chão no meio das estradas nem na reta por onde o colosso vem: a que invade
 ##    encolhe até sair do caminho e, se não der, some; o mesmo em cima do que abre portais e locais
-##    (main.destaques: pilares, peças, portais, lumes, cais), que ficava coberto por rochedos;
+##    (main.destaques: pilares, peças, portais, lumes, cais), que ficava coberto por rochedos, e nas tendas e fogueiras dos
+##    acampamentos;
 ## 2. nenhuma com o pé no ar: na encosta ela desce até o lado mais solto encostar no chão e, na parede, entra no barranco;
 ## 3. toda pedra que chega à altura da perna segura o jogador, com a forma da própria pedra (o contorno
 ##    convexo da malha, na escala de cada cópia), e não mais um cilindro no meio dela.
@@ -329,7 +330,7 @@ func montar(main: Node) -> void:
 				de_coleta[r[0]] = {}
 			de_coleta[r[0]][int(r[1])] = id
 	var caminhos := Caminhos.new(main)
-	var a_vista := _grade(main.destaques.chao_livre())
+	var a_vista := _grade(main.destaques.chao_livre() + load("res://scripts/acampamento_solido.gd").chao_livre(main))
 	# baús, recursos e pontos de interesse não podem ficar dentro de uma colisão nova
 	var soltos: Array = []
 	for n in main.get_tree().get_nodes_in_group("hittable") + main.chests:
@@ -376,7 +377,12 @@ func montar(main: Node) -> void:
 			_trocar(c, t)
 			encolhidas += 1
 		if main.altura(t.origin) < RelevoScript.MAR_NIVEL - 0.5 or not segura(main, c):
-			continue  # dentro do mar (ninguém chega) ou baixa
+			# dentro do mar (ninguém chega) ou baixa: não segura ninguém. A que se colhe nasce dentro de um cilindro
+			# provisório de 3 m (main), que ficava em volta dela como uma parede que não se vê
+			if col != null:
+				col.queue_free()
+				itens[id]["col"] = null
+			continue
 		if col == null and _tapa(c, livres):
 			continue
 		var forma := _forma(c)

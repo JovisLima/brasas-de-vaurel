@@ -353,9 +353,11 @@ func _armas() -> void:
 	com([], "cetro_brasa_negra")
 	a = alvo(6.0)
 	check(p.arma_dos_golpes() == "cajado_triade", "com o cetro o Mago atira")
+	p.furia = 0
 	atirar(Combos.ARMAS["cajado_triade"]["combo"][0])
 	await espera(0.6)
 	check(perdeu(a) > 0.0, "e o dardo do cetro acerta a 6 m (%.1f)" % perdeu(a))
+	check(p.furia > 0 and a.queima_left > 0.0, "enche a Suprema e queima como nas outras classes (%d, %.1f s)" % [p.furia, a.queima_left])
 	com([], "espada_vigia")
 	a = alvo(6.0)
 	p._use_skill()

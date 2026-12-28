@@ -1,6 +1,7 @@
 // Chão dos biomas: oito texturas pintadas, misturadas pelo peso de cada vértice.
 // COLOR = pesos 0–3, CUSTOM0 = pesos 4–7, CUSTOM1.x = brilho (manchas), CUSTOM1.y = terra seca da beira,
-// CUSTOM1.z = encosta íngreme (vira rocha, lida de lado para não esticar), CUSTOM1.w = trilha de terra batida.
+// CUSTOM1.z = encosta íngreme (vira rocha, lida de lado para não esticar), CUSTOM1.w = trilha de terra batida,
+// UV.x = barranco curto (main._barrancos), que não chega à encosta íngreme.
 // O chão é "pintado": a textura entra só como pincelada leve sobre a cor média de cada bioma, e por
 // cima vêm manchas grandes de grama clara/escura/amarelada, manchas de terra, flores e as trilhas.
 shader_type spatial;
@@ -25,6 +26,7 @@ varying vec4 w0;
 varying vec4 w1;
 varying vec4 extra;
 varying vec3 nmundo;
+varying float barranco;
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -32,6 +34,7 @@ void vertex() {
 	w1 = CUSTOM0;
 	extra = CUSTOM1;
 	nmundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	barranco = UV.x;
 }
 
 // Duas leituras (uma girada e maior) misturadas por ruído: a repetição some.
@@ -93,10 +96,11 @@ vec3 normal_macia(vec3 p, vec3 da_malha) {
 }
 
 void fragment() {
-	// encosta medida no próprio triângulo: um barranco de uma célula só não chegava ao peso do vértice e
-	// ficava com a textura de cima esticada em riscos
-	vec3 face = normalize(cross(dFdx(mundo), dFdy(mundo)));
-	float encosta = max(extra.z, smoothstep(0.3, 0.5, 1.0 - abs(face.y)));
+	vec3 face = cross(dFdx(mundo), dFdy(mundo));
+	face = length(face) > 1e-12 ? normalize(face) : nmundo;
+	// a beira da rocha do barranco se quebra no ruído (~3 m), sem o desenho dos triângulos de 2 m
+	float n4 = texture(ruido, mundo.xz * 0.31 + vec2(0.17, 0.83)).r;
+	float encosta = max(extra.z, smoothstep(0.4, 0.75, barranco * (1.0 + (1.0 - barranco) * (n4 - 0.5) * 1.6)));
 	vec3 n_chao = normal_macia(mundo, nmundo);
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(n_chao, nmundo, encosta), 0.0)).xyz);
 	vec2 uv = mundo.xz * escala;
@@ -115,7 +119,6 @@ void fragment() {
 	vec4 f0 = 0.5 + 0.5 * sin(6.2832 * (vec4(nb) * vec4(1.0, 1.37, 1.74, 2.11) + vec4(0.0, 0.25, 0.5, 0.75)));
 	vec4 f1 = 0.5 + 0.5 * sin(6.2832 * (vec4(nb) * vec4(2.48, 2.85, 3.22, 3.59) + vec4(0.125, 0.375, 0.625, 0.875)));
 	// e um desenho miúdo (~3 m) na beira dessas manchas, para a divisa não ler como uma linha lisa
-	float n4 = texture(ruido, mundo.xz * 0.31 + vec2(0.17, 0.83)).r;
 	vec4 miudo = 0.75 + 0.5 * vec4(n4, 1.0 - n4, n4, 1.0 - n4);
 	vec4 a0 = pow(max(w0, vec4(0.0)) * (0.35 + 1.3 * f0) * miudo, vec4(2.2));
 	vec4 a1 = pow(max(w1, vec4(0.0)) * (0.35 + 1.3 * f1) * miudo.yxwz, vec4(2.2));

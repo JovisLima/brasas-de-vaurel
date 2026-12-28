@@ -21,8 +21,11 @@ const PO := "res://assets/idiomas/en.po"
 const CODIGOS := ["pt", "en"]
 ## Nome de cada idioma na própria língua (aparece assim nas Opções, sem traduzir).
 const NOMES := {"pt": "Português", "en": "English"}
-const _SEPARADORES := ["  ·  ", " · ", "  |  ", " | ", "  →", "  (", " — ", ": ", ", ", " e "]
+const _SEPARADORES := ["  ·  ", " · ", "  |  ", " | ", "  →", " — ", ": ", ", ", " e "]
 const _ESPEC := "%[-+0#]*\\d*(?:\\.\\d+)?[sdifxXc]"
+## O que cabe num %s: um pedaço só, ou um sufixo que já vem com o separador na frente ("  ·  defesa 10%"). Sem este limite,
+## "+40% de dano em alvos de %s." levava junto a frase da linha de baixo, e "Arma %s" o elemento ("rara · Ice weapon").
+const _TRECHO := "((?:\\s*\\n\\s*|  ·  )?(?:(?!\\n| · |  \\d+ / ).)*?)"
 const _CACHE_MAX := 6000
 
 static var _ativa: Translation = null
@@ -34,6 +37,11 @@ var _cache := {}
 var _re_espec := RegEx.new()
 var _re_tag := RegEx.new()
 var _re_lider := RegEx.new()
+var _re_parenteses := RegEx.new()
+var _re_vida := RegEx.new()
+var _re_ponto := RegEx.new()
+var _re_conta := RegEx.new()
+var _re_decimal := RegEx.new()
 
 
 ## Liga o idioma ("pt" ou "en") no jogo todo. Telas abertas se refazem na hora.
@@ -73,6 +81,11 @@ func _init() -> void:
 	_re_espec.compile(_ESPEC)
 	_re_tag.compile("\\[/?[a-z_]+(?:=[^\\]]*)?\\]")
 	_re_lider.compile("^([^\\p{L}\\[\"(«]+)(\\p{L}.*)$")
+	_re_parenteses.compile("^(.+?)( +\\()([^()]+)\\)(.*)$")
+	_re_vida.compile("^(.+?)(  \\d+ / \\d+)(.*)$")
+	_re_ponto.compile("[.!?] +(?=[\\p{Lu}\\d])")
+	_re_conta.compile("^(.*\\p{L})( +\\d+)$")
+	_re_decimal.compile("(?<![\\d,.])(\\d+),(\\d{1,2})(?![\\d,])")
 	_carregar()
 
 
@@ -111,6 +124,8 @@ func _registra(modelos: Array, k: String, en: String, partes: bool) -> void:
 	for t in ["F: ", "V: "]:
 		if k.begins_with(t) and en.begins_with(t):
 			_registra(modelos, "%s" + k.substr(1), _desloca(en.substr(1)), false)
+	if k.begins_with(" ") and k.strip_edges().length() >= 8:  # às vezes ele abre a linha ("\nDeixou 2 escamas de geada: ...")
+		_registra(modelos, k.strip_edges(), en.strip_edges(), false)
 	if not partes or en.contains("{"):
 		return
 	# telas que mostram a frase em partes (fala e detalhes, "Passiva" e a descrição)
@@ -153,7 +168,7 @@ func _add_modelo(lista: Array, pt: String, en: String) -> void:
 			chave = lit
 		var esp := m.get_string()
 		if esp.ends_with("s"):
-			padrao += "(.*?)"
+			padrao += _TRECHO
 			nums.append(true)
 		elif esp.ends_with("f"):
 			padrao += "(-?\\d+(?:[.,]\\d+)?)"
@@ -204,7 +219,7 @@ func traduzir(s: String) -> String:
 	var c = _cache.get(s)
 	if c != null:
 		return c
-	var r := _traduz(s, 0)
+	var r := _re_decimal.sub(_traduz(s, 0), "$1.$2", true)  # "2,6 m" → "2.6 m"
 	if _cache.size() > _CACHE_MAX:
 		_cache.clear()
 	_cache[s] = r
@@ -217,6 +232,8 @@ func _traduz(s: String, prof: int) -> String:
 		return e
 	if prof > 8 or s.length() < 2:
 		return s
+	if s.ends_with("!") and _exatas.has(s.left(-1)):  # o nome do golpe, gritado: "Corte do Sino!"
+		return _exatas[s.left(-1)] + "!"
 	# espaços e quebras nas pontas ficam como estão
 	var miolo := s.strip_edges()
 	if miolo.length() != s.length():
@@ -235,6 +252,10 @@ func _traduz(s: String, prof: int) -> String:
 	var mod := _modelo(s, prof)
 	if mod != "":
 		return mod
+	# nome e vida ("Carapaçu de Água  1050 / 1300")
+	var vida := _re_vida.search(s)
+	if vida != null:
+		return _traduz(vida.get_string(1), prof + 1) + vida.get_string(2) + _traduz(vida.get_string(3), prof + 1)
 	# entre aspas, parênteses ou «»: traduz o miolo
 	for par in [["\"", "\""], ["(", ")"], ["«", "»"], ["[ ", " ]"]]:
 		if s.length() > 2 and s.begins_with(par[0]) and s.ends_with(par[1]):
@@ -245,17 +266,54 @@ func _traduz(s: String, prof: int) -> String:
 		for i in linhas.size():
 			linhas[i] = _traduz(linhas[i], prof + 1)
 		return "\n".join(linhas)
+	# frase conhecida colada em outra coisa: "Esmagamento: Armadilheiro prende, Fundidor esmaga: dano x2." não se corta nos
+	# ": " e ", " de dentro dela, e "... (193/1080 XP). Recorde novo!" se corta no ponto
+	for sep in _SEPARADORES:
+		var i := s.find(sep)
+		while i >= 0:
+			var resto := s.substr(i + sep.length())
+			if _exatas.has(resto) or _exatas.has(s.left(i)):
+				return _traduz(s.left(i), prof + 1) + _liga(sep) + _traduz(resto, prof + 1)
+			i = s.find(sep, i + 1)
+	for m in _re_ponto.search_all(s):
+		var antes := s.left(m.get_end())
+		var depois := s.substr(m.get_end())
+		if _conhece(antes.strip_edges(), prof) or _conhece(depois, prof):
+			return _traduz(antes, prof + 1) + _traduz(depois, prof + 1)
+	for sep in _SEPARADORES:
+		if sep.contains("·") and s.contains(sep):
+			return _pedacos(s, sep, prof)
 	# número ou símbolo na frente ("3 pele de cabra", "★★ Fuso de Cinza")
 	var lider := _re_lider.search(s)
 	if lider != null and lider.get_string(1) != "":
 		return lider.get_string(1) + _traduz(lider.get_string(2), prof + 1)
+	# "Cabana de Tábuas (20 madeira, 8 pedra)", "Nilo (Baluarte)"
+	var par := _re_parenteses.search(s)
+	if par != null:
+		return _traduz(par.get_string(1), prof + 1) + par.get_string(2) + _traduz(par.get_string(3), prof + 1) + ")" + _traduz(par.get_string(4), prof + 1)
 	for sep in _SEPARADORES:
 		if s.contains(sep):
-			var partes := s.split(sep)
-			for i in partes.size():
-				partes[i] = _traduz(partes[i], prof + 1)
-			return (" and " if sep == " e " else sep).join(partes)
+			return _pedacos(s, sep, prof)
+	# conta no fim ("abates 187")
+	var conta := _re_conta.search(s)
+	if conta != null:
+		return _traduz(conta.get_string(1), prof + 1) + conta.get_string(2)
 	return s
+
+
+func _pedacos(s: String, sep: String, prof: int) -> String:
+	var partes := s.split(sep)
+	for i in partes.size():
+		partes[i] = _traduz(partes[i], prof + 1)
+	return _liga(sep).join(partes)
+
+
+func _conhece(s: String, prof: int) -> bool:
+	return _exatas.has(s) or _modelo(s, prof + 1) != ""
+
+
+func _liga(sep: String) -> String:
+	return " and " if sep == " e " else sep
 
 
 func _modelo(s: String, prof: int) -> String:

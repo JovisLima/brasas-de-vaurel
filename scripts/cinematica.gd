@@ -117,11 +117,12 @@ func _ready() -> void:
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_logo)
 	_dica = Label.new()
-	var por_dica := func(): _dica.text = Game.com_teclas("{avancar}: próxima cena  ·  {ui_cancel}: pular")
+	var por_dica := func(): _dica.text = Game.com_teclas("{avancar}: próxima cena  ·  {pause}: pular")
 	por_dica.call()
 	Game.teclas_mudaram.connect(por_dica)
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_dica.add_theme_font_size_override("font_size", 15)
+	_dica.add_theme_font_override("font", Tema.fonte())
+	_dica.add_theme_font_size_override("font_size", 18)
 	_dica.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8, 0.75))
 	_dica.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_dica.add_theme_constant_override("outline_size", 5)

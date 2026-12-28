@@ -47,7 +47,7 @@ void fragment() {
 	float some = smoothstep(0.0, 0.08, v_k) * (1.0 - smoothstep(0.6, 1.0, v_k));
 	float a = smoothstep(0.15, 0.95, meio + (b - 0.5) * 1.2 + (f - 0.5) * 0.5) * falha * some * corpo;
 	// com a câmera baixa a cinta fica de perfil e mostraria as pontas retas: ali ela se desfaz para os lados
-	vec3 chapa = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 chapa = faceta(dFdx(VERTEX), dFdy(VERTEX), VIEW);
 	float rasa = 1.0 - smoothstep(0.15, 0.5, abs((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).y));
 	float lente = longe_da_lente(VERTEX) * mix(1.0, smoothstep(0.2, 0.7, abs(dot(chapa, VIEW))), rasa);
 	a *= smoothstep(0.0, 0.22, meio) * lente;

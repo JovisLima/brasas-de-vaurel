@@ -66,7 +66,7 @@ void fragment() {
 	vec3 cor = mix(cor_borda, cor_luz, smoothstep(0.1, 0.55, quente + largo * 0.2));
 	cor = mix(cor, cor_miolo, miolo);
 	// de perfil a folha vira um risco duro: apaga
-	vec3 nv = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 nv = faceta(dFdx(VERTEX), dFdy(VERTEX), VIEW);
 	a *= smoothstep(0.02, 0.3, abs(dot(nv, VIEW)));
 	a *= smoothstep(0.0, 0.05, UV.y);
 	float cobre = a * corpo * (1.0 - miolo * 0.75);

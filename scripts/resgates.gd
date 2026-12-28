@@ -135,7 +135,7 @@ func _falar(id: String) -> void:
 	if id == "fia":
 		for i in TROCAS.size():
 			var t: Array = TROCAS[i]
-			ops.append(main._opt("Dar %s  ·  receber %s" % [Game.cost_str(t[0]), Game.cost_str(t[1])], Game.can_pay(t[0]), trocar.bind(i), Color.WHITE, main.icone_de(t[1])))
+			ops.append(main.opcao_troca("Troca com a Dona Fia", t[0], t[1], trocar.bind(i)))
 	ops.append(main._opt("Até mais", true, Callable()))
 	main.menu.open("%s, %s" % [p["nome"], p["papel"]], texto, ops, true)
 
@@ -294,10 +294,13 @@ func _aplicar_visual() -> void:
 			n.placa.text = "Socorro!  %s  (F)" % PESSOAS[id]["nome"]
 			n.placa.modulate = Color(1.0, 0.75, 0.55)
 		elif em_casa:
-			n.global_position = PESSOAS[id]["pos"]
-			n.rotation.y = PlantaVila.giro_de_quem_atende(PESSOAS[id]["pos"])
+			# só quem acabou de chegar vai para a banca: os outros podem estar em casa por causa da chuva, ou lutando
+			if not n.get_meta("na_vila", false):
+				n.global_position = PESSOAS[id]["pos"]
+				n.rotation.y = PlantaVila.giro_de_quem_atende(PESSOAS[id]["pos"])
 			n.placa.text = "%s, %s  (F)" % [PESSOAS[id]["nome"], PESSOAS[id]["papel"]]
 			n.placa.modulate = Color.WHITE
+		n.set_meta("na_vila", em_casa)
 
 
 func foto() -> Array:

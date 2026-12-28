@@ -1,7 +1,7 @@
 ## Cenas curtas: a história pintada (cinematica.gd: passa na primeira vez que o jogo é aberto e fica em Carreira, no
 ## lobby), a badalada que começa toda partida e o final, quando o Silêncio cai.
 ## Na badalada e no final a câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
-## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter ou Esc pulam.
+## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter, Esc ou o Start do controle pulam.
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
@@ -42,16 +42,19 @@ func _ready() -> void:
 	_legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_legenda.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_legenda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_legenda.add_theme_font_size_override("font_size", 30)
+	_legenda.add_theme_font_override("font", Tema.fonte(false, 600))
+	_legenda.add_theme_font_size_override("font_size", 34)
 	_legenda.add_theme_color_override("font_color", Color(1.0, 0.93, 0.8))
 	_legenda.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.03))
 	_legenda.add_theme_constant_override("outline_size", 10)
 	add_child(_legenda)
 	_dica = Label.new()
-	var por_dica := func(): _dica.text = Game.com_teclas("{avancar} ou {ui_cancel}: pular")
+	# no controle só o Start pula (_input)
+	var por_dica := func(): _dica.text = Game.com_teclas("{pause}: pular" if Game.usando_controle else "{avancar} ou {pause}: pular")
 	por_dica.call()
 	Game.teclas_mudaram.connect(por_dica)
-	_dica.add_theme_font_size_override("font_size", 14)
+	_dica.add_theme_font_override("font", Tema.fonte())
+	_dica.add_theme_font_size_override("font_size", 17)
 	_dica.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7, 0.7))
 	add_child(_dica)
 	cinematica = CinematicaScript.new()
@@ -221,7 +224,9 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			cinematica.avancar()
 		return
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+	# o final começa no último golpe da luta: no controle só o Start pula, e o Espaço (que também bate) espera um segundo
+	var golpe: bool = event is InputEventJoypadButton or (tipo == "final" and _i == 0 and _t < 1.0 and event.is_action("attack"))
+	if event.is_action_pressed("pause") or (not golpe and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
 		get_viewport().set_input_as_handled()
 		pular()
 

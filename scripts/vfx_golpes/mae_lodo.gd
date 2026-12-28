@@ -441,9 +441,13 @@ static func morre(x: Cena) -> void:
 		x.som("mae_lodo_corpo", p, 8.0, 0.78)
 		x.som("mg_respingo", p, 4.0, 0.6))
 	x.depois(t0 + 1.6, func() -> void: x.som("mg_mare_lodo", c, 0.0, 0.5))
-	# a última bolha sobe devagar do meio da poça
+	# a última bolha sobe devagar do meio da poça, meio enterrada e do mesmo lodo escuro: clara, virava uma bola solta em cima dela
+	# (a Mãe-Lodo elemental usa a paleta do elemento, que não traz as cores do lodo: lá a bolha fica com as da poça)
+	var lama := {}
+	if x.pal.has("materia_a"):
+		lama = {"cor_a": (x.pal["materia_a"] as Color).darkened(0.45), "cor_b": (x.pal["materia_b"] as Color).darkened(0.4), "cor_c": x.pal["materia_b"]}
 	x.depois(t0 + 3.2, func() -> void:
-		Malhas.bolha(x.mundo, meio + Vector3(0, 0.1, 0), 2.3, x.pal, {"sobe": 1.1, "estoura": 1.5, "treme": 0.13, "oca": 0.8, "calor": 0.9})
+		Malhas.bolha(x.mundo, meio - Vector3(0, 0.55, 0), 2.1, x.pal, Malhas._com(lama, {"sobe": 1.1, "estoura": 1.5, "treme": 0.13, "oca": 0.3, "calor": 0.45}))
 		x.som("lodo", meio, 1.0, 0.45))
 	x.depois(t0 + 4.7, func() -> void:
 		Malhas.coroa(x.mundo, meio, 2.6, x.pal, {"alto": 1.6, "calor": 0.4})

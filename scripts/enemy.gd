@@ -1163,9 +1163,26 @@ func _queimar(delta: float) -> void:
 	if _queima_tique <= 0.0:
 		_queima_tique += 1.0
 		var de = _queima_de.get_ref() if _queima_de != null else null
-		take_hit(QUEIMA_PASSIVA, de if health <= QUEIMA_PASSIVA else null, Elementos.NEUTRO)
+		arder(QUEIMA_PASSIVA, de if health <= QUEIMA_PASSIVA else null)
 	if queima_left <= 0.0:
 		_queima_de = null
+
+
+## Quanto da vida dele o fogo já levou: vai na foto, para o convidado não confundir a queimadura com um golpe.
+var ardido := 0.0
+var _ardendo := false
+
+## Queimadura: leva a vida e mostra o número, sem o freio, o tranco e o impacto da arma de quem está por perto.
+func arder(dano: float, de: Node3D = null) -> void:
+	var antes := health
+	_ardendo = true
+	take_hit(dano, de, Elementos.NEUTRO)
+	_ardendo = false
+	ardido += maxf(0.0, antes - maxf(health, 0.0))
+
+
+func mostrar_ardor(dano: float) -> void:
+	Fx.numero(global_position + Vector3(0, 3.0 if is_colossus else 1.0, 0), dano)
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
@@ -1197,6 +1214,8 @@ func _fim_do_preparo() -> void:
 	Combate.apagar_preparo(body_mesh)
 	if not is_colossus and acao_left > 0.0:
 		acao_left = 0.0
+		if modelo != null and modelo.has_method("largar_gesto"):
+			modelo.largar_gesto("atacar")
 		Modelos.tocar_monstro(modelo, "parado")
 
 
@@ -1444,6 +1463,9 @@ var _reacao_tw: Tween
 func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> void:
 	if not is_inside_tree() or visual == null:
 		return
+	if _ardendo:
+		mostrar_ardor(dano)
+		return
 	var alto := 3.0 if is_colossus else 1.0
 	# só golpe corpo a corpo (habilidades em área e a magia do cetro têm o efeito delas)
 	var quem = _jogador_em(de) if Util.flat_dist(global_position, de) < 4.5 + float(hit_radius) else null
@@ -1571,6 +1593,8 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 	windup_left = 0.0
 	attack_cd = maxf(attack_cd, attack_interval * 0.6)
 	_fim_do_preparo()
+	if modelo != null and modelo.has_method("acao"):
+		modelo.acao("dano")
 	Fx.float_text(global_position + Vector3(0, 1.8 * (1.6 if pesado else 1.0), 0), "Interrompido!", Color(0.75, 0.9, 1.0))
 
 

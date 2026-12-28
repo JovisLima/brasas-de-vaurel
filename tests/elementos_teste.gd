@@ -103,6 +103,24 @@ func _run() -> void:
 		b.queue_free()
 		await get_tree().physics_frame
 
+	# a morte de cada um com a paleta de cada elemento vai até o fim (erro de script no meio dela também reprova: ver a saída)
+	Engine.time_scale = 4.0
+	for tipo in ["carapacu", "mae_lodo", "tecelao", "arauto", "eco", "sentinela"]:
+		for t in esperado:
+			main.tempo.definir(t)
+			main._spawn_boss(tipo, 0)
+			var m = main.colossus
+			main.colossus = null
+			await get_tree().physics_frame
+			VfxColossos.morte(m.visual, m.kind_fx(), main)
+			m.queue_free()
+			await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(14.0).timeout
+		var sobra: Array = main.get_children().filter(func(n): return n.name.begins_with("ColossoCaido"))
+		check(sobra.is_empty(), "%s: as sete mortes terminam e o corpo some (%d ficaram)" % [tipo, sobra.size()])
+	Engine.time_scale = 1.0
+	main.tempo.definir("")
+
 	# sorteio: em dia de colosso o tempo quase sempre vira, e todos os elementos aparecem
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5

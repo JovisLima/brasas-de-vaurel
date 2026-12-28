@@ -331,7 +331,8 @@ const DESBOTAR := {"nat_coluna": 0.3, "nat_pedra_trilha": 0.22, "rec_sal": 0.18,
 const TOM_DA_TERRA := {"rec_rocha_canion": Color(1.0, 0.77, 0.6), "nat_rocha_kit_cogumelo": Color(1.08, 0.83, 0.64),
 	"nat_arvore5": Color(1.0, 0.84, 0.68)}
 ## Árvores altas somem em pontilhado quando ficam perto da câmera (entre ela e o jogador),
-## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem.
+## para a copa não tampar a luta. A câmera do jogo fica a ~18 m do personagem. Os marcos das terras (mar_*, 20 m de
+## altura) também: atrás deles a câmera entrava na pedra e a tela ficava toda tapada.
 const SOME_PERTO := ["rec_arvore_a", "rec_arvore_b", "nat_arvore_outono", "nat_arvore_queimada", "nat_pinheiro_neve",
 	"nat_carvalho_bosque", "nat_arvore_ambar", "nat_arvore_campina", "nat_macieira", "nat_zimbro_canion", "nat_acacia_canion",
 	"nat_pinheiro_pedreira", "nat_arvore_sal", "nat_salgueiro_charco", "nat_mangue", "nat_arvore_escura", "nat_arvore_brasa",
@@ -344,7 +345,7 @@ const SOME_ATE := 10.0
 
 static func some_perto(m: BaseMaterial3D, caminho: String) -> void:
 	var nome := caminho.get_file().get_basename()
-	if m != null and (nome in SOME_PERTO or nome.begins_with("nat_arvore_")):
+	if m != null and (nome in SOME_PERTO or nome.begins_with("nat_arvore_") or nome.begins_with("mar_")):
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 		m.distance_fade_min_distance = SOME_DE
 		m.distance_fade_max_distance = SOME_ATE

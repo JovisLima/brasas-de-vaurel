@@ -3,7 +3,8 @@
 # próprio arquivo, a animação roda de novo e só os quadros-chave são trocados dentro dele.
 #
 #   python3 tools/blender/refazer_clipes.py assets/modelos/tripo/kit_caranguejo.glb [clipes...]    (sem clipes: todos)
-#   ... --pernas                     bicho de quatro patas com pata no ar: a perna desce, e cresce se faltar, até o chão
+#   ... --pernas                     bicho de quatro patas com pata no ar: a perna desce, e cresce se faltar, até o chão;
+#                                    de duas: o pedaço da sola preso na canela passa para o pé
 #   ... --juntas=pata2_d,pata2_e     estas pernas passam a ter as juntas da receita (mudou "dobra" ou PES nela)
 # As duas mexem também na malha e no repouso, no próprio arquivo.
 #
@@ -19,7 +20,17 @@ import numpy as np
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _chamado, _alvo = __name__ == "__main__", os.path.splitext(os.path.basename(sys.argv[1]))[0]
 __name__ = "refazer_clipes"
-exec(open(os.path.join(_aqui, "kit_inimigos.py" if _alvo.startswith("kit_") else "antigos.py"), encoding="utf-8").read(), globals())
+
+
+def _traz(*arquivos):
+    for f in arquivos:
+        exec(open(os.path.join(_aqui, f), encoding="utf-8").read(), globals())
+
+
+_traz("kit_inimigos.py" if _alvo.startswith("kit_") else "antigos.py")
+if _alvo not in CRIATURAS:  # mascotes e Ruína Andante
+    _traz("pesos_regioes.py", "kit_inimigos.py", "kit_mascotes.py", *sorted("mascotes/" + f for f in os.listdir(os.path.join(_aqui, "mascotes")) if f.endswith(".py")))
+    CRIATURAS[_alvo] = {"rig": lambda m, g: MASCOTES[_alvo]["rig"](m), "anim": MASCOTES[_alvo]["anim"]}
 from mathutils import kdtree
 
 
@@ -214,7 +225,7 @@ def refazer(caminho, clipes=(), pernas=False, juntas=()):
     if pernas or juntas:
         antes, co = {o.name: o.matrix_local.copy() for o in arm.data.bones}, [v.co.copy() for v in m.data.vertices]
         if pernas:
-            apoiar_patas(m, arm)
+            (apoiar_patas if "pe1_d" in arm.data.bones else sola_no_pe)(m, arm)
         gravar_pernas(caminho, arm, antes, co)
     CRIATURAS[_alvo]["anim"](arm)
     with tempfile.TemporaryDirectory() as pasta:

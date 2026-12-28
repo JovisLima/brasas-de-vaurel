@@ -537,6 +537,11 @@ func normal(p: Vector3) -> Vector3:
 	return Vector3(-hx, 2.0 * PASSO, -hz).normalized()
 
 
+## Inclina a peça chata (pele, esteira) como o chão debaixo dela: de nível, um lado enterrava e o outro ficava no ar.
+func deitar(no: Node3D) -> void:
+	no.global_basis = Basis(Quaternion(Vector3.UP, normal(no.global_position))) * no.global_basis
+
+
 ## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
 func desnivel(p: Vector3, raio: float) -> float:
 	var h := altura(p)

@@ -52,9 +52,27 @@ static func dados(mi: MeshInstance3D, para_corpo: Transform3D) -> Dictionary:
 				melhor = k
 		var b := bs[i * por + melhor]
 		dom[i] = String(nomes[b]) if b < nomes.size() else ""
-	var d := {"pos": pos, "nor": nor, "ossos": bs, "pesos": ws, "por": por, "dom": dom, "tri": arr[Mesh.ARRAY_INDEX], "grades": {}}
+	var d := {"pos": pos, "nor": _normais_para_fora(pos, nor, arr[Mesh.ARRAY_INDEX]), "ossos": bs, "pesos": ws, "por": por, "dom": dom, "tri": arr[Mesh.ARRAY_INDEX], "grades": {}}
 	_corpos[chave] = d
 	return d
+
+
+## Lascas de pele dobradas para dentro, que não aparecem, deixam pontos no mesmo lugar dos da pele com a normal ao contrário
+## (têmpora e nuca do lado esquerdo do corpo masculino): o cabelo que caía num deles era empurrado para dentro da cabeça e
+## rasgava. Eles ficam com a normal da pele ali: a soma das normais do lugar, cada uma pesando a área dos seus triângulos.
+static func _normais_para_fora(pos: PackedVector3Array, nor: PackedVector3Array, tri: PackedInt32Array) -> PackedVector3Array:
+	var soma := {}
+	for t in range(0, tri.size(), 3):
+		var area := (pos[tri[t + 1]] - pos[tri[t]]).cross(pos[tri[t + 2]] - pos[tri[t]]).length()
+		for i in [tri[t], tri[t + 1], tri[t + 2]]:
+			var k := Vector3i((pos[i] * 20000.0).round())
+			soma[k] = soma.get(k, Vector3.ZERO) + nor[i] * area
+	var certas := nor.duplicate()
+	for i in pos.size():
+		var n: Vector3 = (soma.get(Vector3i((pos[i] * 20000.0).round()), Vector3.ZERO) as Vector3).normalized()
+		if n != Vector3.ZERO and nor[i].dot(n) < 0.5:
+			certas[i] = n
+	return certas
 
 
 ## Índices dos vértices cujo osso principal está em `ossos` (nomes sem o prefixo mixamorig).
@@ -147,8 +165,8 @@ const FORRO := 0.02  # m
 ## empurrado: os triângulos todos dentro saem (os cabelos do kit "b" trazem uma cabeça de manequim, que não
 ## pode vir para fora no rosto).
 ## `molda(p)`: muda a forma da peça antes de ela encostar na pele. `cobre`: os vértices da pele que nenhuma face da peça pode
-## deixar para fora (_faces_para_fora).
-static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, de_corpo: Transform3D, folga := FOLGA, alcance := 0.06, so_tira := Callable(), molda := Callable(), cobre := PackedInt32Array()) -> ArrayMesh:
+## deixar para fora, se saírem menos de `furo_max` (_faces_para_fora).
+static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, de_corpo: Transform3D, folga := FOLGA, alcance := 0.06, so_tira := Callable(), molda := Callable(), cobre := PackedInt32Array(), furo_max := FURO_MAX) -> ArrayMesh:
 	var espelho := local.basis.determinant() < 0.0
 	var idx := regiao(d, pele)
 	if idx.is_empty():
@@ -224,7 +242,7 @@ static func vestir(fonte: Mesh, local: Transform3D, d: Dictionary, pele: Array, 
 					ossos[i * 4 + k] = 0
 					pesos[i * 4 + k] = 0.0
 		if not cobre.is_empty() and arr[Mesh.ARRAY_INDEX] != null:
-			novo_v = _faces_para_fora(novo_v, novo_n, arr[Mesh.ARRAY_INDEX], d, cobre, de_corpo)
+			novo_v = _faces_para_fora(novo_v, novo_n, arr[Mesh.ARRAY_INDEX], d, cobre, de_corpo, furo_max)
 		arr[Mesh.ARRAY_VERTEX] = novo_v
 		if ns.size() > 0:
 			arr[Mesh.ARRAY_NORMAL] = novo_n
@@ -270,7 +288,7 @@ const FURO_MAX := 0.03  # além disso a pele não está furando a face: é outra
 ## Só as pontas de cada face saem da pele em vestir(): nas faces grandes, o meio cortava o corpo (o crânio furava o capuz da
 ## Capa do Charco). Empurra a face até toda ponta da pele de `cobre` debaixo dela ficar FOLGA_FACE para dentro. O forro fica
 ## onde está: empurrado junto, saía pelo lado de fora.
-static func _faces_para_fora(vs: PackedVector3Array, ns: PackedVector3Array, ix: PackedInt32Array, d: Dictionary, cobre: PackedInt32Array, de_corpo: Transform3D) -> PackedVector3Array:
+static func _faces_para_fora(vs: PackedVector3Array, ns: PackedVector3Array, ix: PackedInt32Array, d: Dictionary, cobre: PackedInt32Array, de_corpo: Transform3D, furo_max: float) -> PackedVector3Array:
 	var pos: PackedVector3Array = de_corpo * (d["pos"] as PackedVector3Array)
 	var esc := de_corpo.basis.get_scale().x
 	var nor: PackedVector3Array = Transform3D(de_corpo.basis.orthonormalized()) * (d["nor"] as PackedVector3Array)
@@ -295,7 +313,7 @@ static func _faces_para_fora(vs: PackedVector3Array, ns: PackedVector3Array, ix:
 			for j in cobre:
 				var q := pos[j] - a
 				var h := q.dot(n)
-				if h < fora - FOLGA_FACE * esc or h > FURO_MAX * esc or n.dot(nor[j]) < 0.4:
+				if h < fora - FOLGA_FACE * esc or h > furo_max * esc or n.dot(nor[j]) < 0.4:
 					continue
 				var b := u.cross(q).dot(w)
 				var c := q.cross(v).dot(w)
@@ -397,20 +415,21 @@ static func guardar(chave: String, m: ArrayMesh) -> void:
 	_pecas[chave] = m
 
 
-## Os ossos do pé, do tornozelo para baixo: com bota, a pele deles some.
-const PES := ["LeftFoot", "LeftToeBase", "LeftToe_End", "RightFoot", "RightToeBase", "RightToe_End"]
-static var _sem_pes := {}
+## Os ossos do tornozelo e do pulso para baixo (pedaço do nome): a pele deles some dentro da bota e da luva.
+const SOB_A_PECA := {"bota": ["Foot", "Toe"], "luva": ["Hand"]}
+static var _sem_pele := {}
 
 
-## A malha do corpo sem os pés, para usar debaixo da bota: ela dobra por conta própria e a sola do corpo furava a dela.
-## Os vértices ficam (só os triângulos saem), e os níveis de detalhe também.
-static func sem_pes(malha: ArrayMesh, skin: Skin) -> ArrayMesh:
-	var chave := malha.get_rid()
-	if _sem_pes.has(chave):
-		return _sem_pes[chave]
-	var do_pe := PackedByteArray()  # por osso da pele
+## A malha do corpo sem os pés ou as mãos, para usar debaixo de `pecas` (SOB_A_PECA): a peça dobra por conta própria e a
+## sola e os dedos do corpo furavam a dela. Os vértices ficam (só os triângulos saem), e os níveis de detalhe também.
+static func sem_pele(malha: ArrayMesh, skin: Skin, pecas: Array) -> ArrayMesh:
+	var chave := [malha.get_rid(), pecas]
+	if _sem_pele.has(chave):
+		return _sem_pele[chave]
+	var tampado := PackedByteArray()  # por osso da pele
 	for i in skin.get_bind_count():
-		do_pe.append(1 if String(skin.get_bind_name(i)).trim_prefix("mixamorig_").trim_prefix("mixamorig:") in PES else 0)
+		var osso := String(skin.get_bind_name(i))
+		tampado.append(1 if pecas.any(func(p): return SOB_A_PECA[p].any(func(o): return o in osso)) else 0)
 	var nova := ArrayMesh.new()
 	for s in malha.get_surface_count():
 		var arr := malha.surface_get_arrays(s)
@@ -418,11 +437,11 @@ static func sem_pes(malha: ArrayMesh, skin: Skin) -> ArrayMesh:
 		var pesos: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 		var n := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var por := ossos.size() / n
-		var some := PackedByteArray()  # por vértice: quase todo do pé
+		var some := PackedByteArray()  # por vértice: quase todo do que a peça tampa
 		for i in n:
 			var peso := 0.0
 			for k in por:
-				peso += pesos[i * por + k] * do_pe[ossos[i * por + k]]
+				peso += pesos[i * por + k] * tampado[ossos[i * por + k]]
 			some.append(1 if peso > 0.5 else 0)
 		var niveis := AdornosCabelo._niveis(malha, s)
 		for nivel in niveis:
@@ -431,7 +450,7 @@ static func sem_pes(malha: ArrayMesh, skin: Skin) -> ArrayMesh:
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], niveis)
 		nova.surface_set_name(s, malha.surface_get_name(s))
 		nova.surface_set_material(s, malha.surface_get_material(s))
-	_sem_pes[chave] = nova
+	_sem_pele[chave] = nova
 	return nova
 
 

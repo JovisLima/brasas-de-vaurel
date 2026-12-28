@@ -8,6 +8,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Pedras = preload("res://scripts/pedras.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 
@@ -109,6 +110,10 @@ func _montar_companhia() -> void:
 	var ocupados: Array = main.exploracao.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.travessia.pontos_ocupados()
 	for r in main.regioes:
 		ocupados.append(r["centro"])
+	var pedras := {}  # lugar (grade de 8 m) -> pedras do cenário
+	for c in Pedras.copias(main):
+		var o: Vector3 = c["t"].origin
+		(pedras.get_or_add(Vector2i(floori(o.x / 8.0), floori(o.z / 8.0)), []) as Array).append(c)
 	var bons: Array = []
 	# embaralha com o sorteio próprio e fica com lugares afastados entre si
 	for i in range(candidatos.size() - 1, 0, -1):
@@ -123,7 +128,7 @@ func _montar_companhia() -> void:
 			var em: Array = main.relevo.ponto_trilha(c[0], c[1])
 			var lado := Vector3(-em[1].z, 0, em[1].x) * float(c[2])
 			var p: Vector3 = em[0] + lado * float(c[3])
-			if _serve(p, ocupados, bons, afast):
+			if _serve(p, ocupados, bons, afast) and not _com_pedra(p, pedras):
 				bons.append({"pos": p, "para": -lado})
 	bons.sort_custom(func(a, b): return a["pos"].length() < b["pos"].length())
 	for i in bons.size():
@@ -150,6 +155,23 @@ func _serve(p: Vector3, ocupados: Array, bons: Array, afast: float) -> bool:
 		if Util.flat_dist(p, b["pos"]) < afast:
 			return false
 	return true
+
+
+## Há pedra em cima do lugar? As lajes dos desníveis não entram nas marcas do mapa (main._livre) e saíam por dentro da tenda.
+func _com_pedra(p: Vector3, pedras: Dictionary) -> bool:
+	var chao: Array = []
+	for ix in range(-4, 5):
+		for iz in range(-4, 5):
+			var q := p + Vector3(ix, 0, iz) * 0.9
+			if Util.flat_dist(p, q) <= 3.8:
+				chao.append(Vector3(q.x, main.altura(q), q.z))
+	var grade: Dictionary = Pedras._grade(chao)
+	for kx in range(-2, 3):
+		for kz in range(-2, 3):
+			for c in pedras.get(Vector2i(floori(p.x / 8.0) + kx, floori(p.z / 8.0) + kz), []):
+				if Pedras.cobre(c, grade) > 0.4:
+					return true
+	return false
 
 
 ## Um acampamento vazio, cada um com o que o bilhete conta. -Z local olha para a trilha.

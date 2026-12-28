@@ -168,7 +168,7 @@ static func estoura(main: Node, el: String, centro: Vector3, r: float) -> void:
 	if not VfxGolpes.visivel() or not C.ok(main):
 		return
 	var pal := VfxGolpes.com_chao(Elementos.paleta(el), main, centro)
-	som(el, centro, 7.0)
+	som(el, centro, 3.0)
 	var alto := centro + Vector3(0, 0.75, 0)
 	var peso := 0.45 if r < 2.5 else 0.8
 	match el:
@@ -207,7 +207,10 @@ static func som(el: String, onde: Vector3, mais: float = 0.0) -> void:
 		return
 	_som_ms = agora
 	var s: Array = SOM[el]
-	Fx.play_em(s[0], onde, float(s[1]) + mais + 6.0, 0.08, float(s[2]) * (0.85 if mais > 0.0 else 1.0))
+	if mais > 0.0:  # o dardo forte que sai e o estouro
+		Fx.play_perto(s[0], onde, float(s[1]) + mais + 6.0, 0.08, float(s[2]) * 0.85)
+	else:
+		Fx.play_em(s[0], onde, float(s[1]) + 6.0, 0.08, float(s[2]))
 
 
 static func _nivel(t) -> int:

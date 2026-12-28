@@ -276,41 +276,25 @@ static func _peca(main, raiz: Node3D, nome: String, pos: Vector3, giro: float, g
 	return h
 
 
-## Esteira de couro no chão e saco de dormir enrolado em cima (feitos aqui: o kit não tem).
+## Pele estendida no chão e a trouxa de dormir na cabeceira, deitadas na inclinação do terreno (a esteira e o saco lisos
+## feitos aqui pareciam um retângulo chapado meio enterrado).
 static func _descanso(main, raiz: Node3D, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> void:
 	var no := Node3D.new()
 	no.name = "Descanso"
 	raiz.add_child(no)
 	no.position = Vector3(pos.x, _y(main, raiz, pos) + 0.02, pos.z)
 	no.rotation.y = giro
-	var couro := StandardMaterial3D.new()
-	couro.albedo_color = Color(0.45, 0.3, 0.2).lerp(Color(0.55, 0.45, 0.32), rng.randf())
-	couro.roughness = 0.92
-	couro.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var esteira := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.9, 0.04, 1.9)
-	esteira.mesh = bm
-	esteira.material_override = couro
-	esteira.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(esteira)
-	var la := StandardMaterial3D.new()
-	la.albedo_color = Color(0.62, 0.5, 0.36).lerp(Color(0.4, 0.42, 0.35), rng.randf())
-	la.roughness = 0.95
-	la.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var saco := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.2
-	cm.height = 0.85
-	saco.mesh = cm
-	saco.material_override = la
-	saco.rotation.z = PI / 2.0
-	saco.position = Vector3(0, 0.2, -0.6)
-	saco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(saco)
-	for n in [esteira, saco]:
-		(n as GeometryInstance3D).visibility_range_end = LONGE_MIUDO
-		(n as Node).add_to_group("miudos")
+	main.relevo.deitar(no)
+	Tripo.objeto(no, "cz_tapete", Vector3(2.1, 0, 0), PI / 2.0 + (rng.randf() - 0.5) * 0.4)
+	var trouxa := Tripo.objeto(no, "ag_muro_gelo", Vector3(0.85, 0, 0), (rng.randf() - 0.5) * 0.6)
+	trouxa.position.z -= 0.95
+	trouxa.remove_from_group("acamp_solidas")  # aqui é só enfeite, não segura o jogador
+	for n in [no.get_child(0), trouxa]:
+		var mi := Tripo._malha(n)
+		mi.layers = 2  # fora do decalque de terra batida, como as peças do kit
+		mi.visibility_range_end = LONGE_MIUDO
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_to_group("miudos")
 
 
 ## Altura do chão no ponto local `pos` da raiz, em coordenadas da raiz.

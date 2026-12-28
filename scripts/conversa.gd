@@ -416,8 +416,8 @@ func _botao(opt: Dictionary) -> Button:
 		b.add_theme_stylebox_override(estado[0], Tema.botao(estado[1], true))
 	var linha := HBoxContainer.new()
 	linha.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	linha.offset_left = 16
-	linha.offset_right = -16
+	linha.offset_left = 26  # depois do enfeite de cobre das pontas
+	linha.offset_right = -26
 	linha.add_theme_constant_override("separation", 10)
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(linha)
