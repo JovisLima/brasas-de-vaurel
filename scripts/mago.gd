@@ -295,15 +295,16 @@ func ferir(t, dano: float, el: String, efeito: bool = true, empurra: bool = true
 		t.take_hit(dano, p)
 		return false
 	var andava: Vector3 = t.knockback
-	Estados.golpe = Estados.AREA_COM_EFEITO if efeito else Estados.AREA
+	Estados.vem_efeito = efeito
 	t.take_hit(dano, p, el)
-	var de_pe: bool = is_instance_valid(t) and t.health > 0.0
-	if de_pe and not empurra:
+	Estados.vem_efeito = false
+	if not is_instance_valid(t) or t.health <= 0.0:
+		return false
+	if not empurra:
 		t.knockback = andava
-	if de_pe and efeito:
+	if efeito:
 		Estados.por(t, el, p, p.talento("gelo_tempo") if el == "gelo" else 0.0)
-	Estados.golpe = Estados.COMUM
-	return de_pe
+	return true
 
 
 func _em_volta(centro: Vector3, r: float) -> Array:

@@ -78,9 +78,8 @@ static func bateu(e, el: String, dano: float, de) -> void:
 	_de_quem(e)._somar(el, dano * (float(de.forca_elemental(el)) if de.has_method("forca_elemental") else 1.0), de)
 
 
-## De onde vem o golpe que está ferindo agora. O Mago avisa antes de ferir (mago.ferir) e volta para COMUM no fim.
-enum {COMUM, AREA, AREA_COM_EFEITO}
-static var golpe := COMUM
+## O golpe que está ferindo agora é de um poder do Mago, que põe o efeito logo depois (mago.ferir).
+static var vem_efeito := false
 
 
 ## Põe o efeito de `el` em `e` agora, sem encher a medida (os poderes do Mago). `mais`: segundos além do normal. O raio
@@ -113,8 +112,8 @@ func _somar(el: String, dano: float, de) -> void:
 	_enche[el] = minf(float(_enche.get(el, 0.0)) + v, 0.5 if ativos.has(el) else 1.0)
 	if _enche[el] >= 1.0:
 		_enche[el] = 0.0
-		if golpe == AREA_COM_EFEITO:
-			_cheia = el  # o poder põe o efeito logo depois (por): sai um só, não dois no mesmo instante
+		if vem_efeito:
+			_cheia = el  # quem dispara é o por() que vem a seguir: sai um efeito só, não dois no mesmo instante
 		else:
 			disparar(el, de)
 
@@ -147,13 +146,13 @@ func disparar(el: String, de = null, mais: float = 0.0, pula: bool = true) -> vo
 			else:
 				dono.stun(dura, "terra")
 	var alto: float = 3.4 if chefe else 1.9
-	if golpe == COMUM or _nome_livre(el):
+	if _nome_livre(el) or chefe:
 		Fx.float_text(dono.global_position + Vector3(0, alto, 0), "Resfriado!" if el == "gelo" and chefe else String(NOMES[el]), Elementos.cor(el))
 	_mostrar(dono.main, dono.global_position, ["estado", dono.get_instance_id(), el, dura])
 
 
-## Um poder em área põe o efeito em muitos de uma vez: o nome dele aparece em um só. Conta em passos da física, que andam
-## junto com o jogo também nos vídeos gravados quadro a quadro.
+## Um golpe em área põe o efeito em muitos de uma vez: o nome dele aparece em um só (no colosso, sempre). Conta em passos
+## da física, que andam junto com o jogo também nos vídeos gravados quadro a quadro.
 const NOME_ESPERA := 30  # meio segundo
 static var _nome_em := {}
 
