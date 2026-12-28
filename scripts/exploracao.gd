@@ -1166,9 +1166,10 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_luz(raiz, Color(1.0, 0.6, 0.3), 1.6, 9.0)
 			Tripo.objeto(raiz, "ag_barraca", Vector3(3.6, 0, 0), PI * 0.5).position += Vector3(-3.6, 0, -2.4)
 			Tripo.objeto(raiz, "ag_caixotes", Vector3(2.0, 0, 0), PI * 0.3).position += Vector3(-2.8, 0, 3.0)
+			# os sacos de dormir enrolados ficam junto da barraca (o arquivo se chama "muro de gelo", mas é a trouxa do kit)
+			Tripo.objeto(raiz, "ag_muro_gelo", Vector3(1.0, 0, 0), PI * 0.42).position += Vector3(-3.1, 0, 0.35)
 			for i in 1 + n_tam:
-				var a := PI * 0.75 + i * 0.6
-				Tripo.objeto(raiz, "ag_muro_gelo", Vector3(3.2, 0, 0), -a + PI / 2.0).position += Vector3(cos(a), 0, sin(a)) * 10.0
+				_muro_de_gelo(raiz, PI * 0.75 + i * 0.6, 10.0, i)
 			# a luz azulada das runas no gelo
 			_luz(raiz, Color(0.5, 0.8, 1.0), 1.0, 12.0)
 			for i in 2 + n_tam:
@@ -1213,6 +1214,23 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 		if c is Node3D and (c as Node3D).position.length() > 1.5:
 			var g: Vector3 = (c as Node3D).global_position
 			(c as Node3D).position.y += main.altura(g) - raiz.global_position.y
+
+
+## Trecho de muro do santuário da Geleira, na direção `a` do meio: três blocos de gelo com neve em cima, juntos e em
+## alturas diferentes. Um nó só, para os blocos não se separarem quando o acampamento abre (ABRE); enterrado um pouco
+## porque o chão ali não é plano.
+func _muro_de_gelo(raiz: Node3D, a: float, dist: float, i: int) -> void:
+	var no := Node3D.new()
+	no.name = "MuroDeGelo%d" % i
+	raiz.add_child(no)
+	no.position = Vector3(cos(a) * dist, -0.25, sin(a) * dist)
+	no.rotation.y = -a + PI / 2.0
+	for k in 3:
+		# altura e lado virado para fora trocam de bloco para bloco e de muro para muro
+		var alto: float = [1.55, 2.0, 1.4][(k + i) % 3]
+		var torto: float = [0.09, -0.05, 0.07][k]
+		var b := Tripo.objeto(no, "rec_bloco_gelo", Vector3(1.22, alto, 1.15), PI / 2.0 * (k + i * 2) + torto, 1500)
+		b.position += Vector3((k - 1) * 1.1, 0, torto)
 
 
 ## Acampamento do Campo de Cinzas (kit acampss.fbx): cerca de estacas com espinhos em roda (no forte, com
