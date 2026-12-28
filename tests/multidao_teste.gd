@@ -2,7 +2,7 @@
 ## invasão (vendedores e vigias lutando) e um dia de chuva (todos correm para casa, as chamas se apagam, os vigias
 ## ficam molhados e depois reacendem tudo com flechas de fogo), e os vigias saindo e voltando pelos portões abertos. As
 ## formas sólidas são medidas aqui, das colisões do jogo, sem usar as contas de quem anda.
-## Uso (relógio fixo; PARTE=dia,invasao,chuva,portao escolhe o que rodar):
+## Uso (relógio fixo; PARTE=dia,invasao,fogo,chuva,portao escolhe o que rodar):
 ##   godot --headless --fixed-fps 30 --path . res://tests/multidao_teste.tscn
 extends Node
 
@@ -57,6 +57,8 @@ func _run() -> void:
 		await _um_dia()
 	if parte == "" or "invasao" in parte:
 		await _invasao()
+	if parte == "" or "fogo" in parte:
+		await _fogo()
 	if parte == "" or "chuva" in parte:
 		await _chuva()
 	if parte == "" or "portao" in parte:
@@ -116,6 +118,21 @@ func _pessoas() -> Array:
 	return l
 
 
+## Andando de costas: o corpo virado mais de 110 graus para longe de onde vai, por mais de 0,4 s (menos que isso é a
+## meia-volta de quem estava olhando para outro lado).
+func _de_costas(conta: Dictionary, quem: Array, anda: Vector2) -> void:
+	var no: Node3D = quem[1]
+	var giro: float = no.visual.rotation.y if no.is_in_group("vigias") else no.rotation.y
+	var frente := Vector2(-sin(giro), -cos(giro))
+	var dt := get_process_delta_time()
+	if anda.length() / maxf(dt, 0.001) < 0.8 or frente.dot(anda.normalized()) > -0.34:
+		conta["virado"][quem[0]] = 0.0
+		return
+	conta["virado"][quem[0]] = float(conta["virado"].get(quem[0], 0.0)) + dt
+	if conta["virado"][quem[0]] > 0.4:
+		conta["costas"][quem[0]] = int(conta["costas"].get(quem[0], 0)) + 1
+
+
 ## Um quadro: soma quem está dentro de quem e de quê. Devolve quantas pessoas apareceram.
 func _olhar(conta: Dictionary) -> int:
 	var l := _pessoas()
@@ -131,6 +148,9 @@ func _olhar(conta: Dictionary) -> int:
 				conta["perto"] = minf(conta["perto"], d)
 		if conta.has("antes") and conta["antes"].has(l[i][0]):
 			conta["salto"] = maxf(conta["salto"], ps[i].distance_to(conta["antes"][l[i][0]]))
+		if conta["onde"].has(l[i][0]) and ps[i].distance_to(conta["onde"][l[i][0]]) < 1.0:
+			_de_costas(conta, l[i], ps[i] - conta["onde"][l[i][0]])
+		conta["onde"][l[i][0]] = ps[i]
 		var piso := 0.95 * clampf((4.5 - ps[i].length()) / 1.5, 0.0, 1.0)
 		if (l[i][1] as Node3D).global_position.y < piso - 0.3:
 			var k := "%s enterrado na base do sino" % l[i][0]
@@ -163,7 +183,7 @@ func _em_paz(hora: float) -> void:
 
 
 func _nova() -> Dictionary:
-	return {"gente": {}, "casa": {}, "perto": INF, "fundo": 0.0, "quadros": 0, "salto": 0.0}
+	return {"gente": {}, "casa": {}, "perto": INF, "fundo": 0.0, "quadros": 0, "salto": 0.0, "onde": {}, "virado": {}, "costas": {}}
 
 
 func _soma(d: Dictionary) -> int:
@@ -176,6 +196,7 @@ func _soma(d: Dictionary) -> int:
 func _relata(titulo: String, c: Dictionary) -> void:
 	print("%s: %d quadros; dentro de outra pessoa %d vezes (mais perto %.2f m), dentro de construção %d vezes (até %.2f m)" % [
 		titulo, c["quadros"], _soma(c["gente"]), c["perto"], _soma(c["casa"]), -c["fundo"]])
+	check(_soma(c["costas"]) == 0, "ninguém anda de costas: %s (%s)" % [titulo, c["costas"]])
 	for grupo in ["gente", "casa"]:
 		var ks: Array = c[grupo].keys()
 		ks.sort_custom(func(a, b): return c[grupo][a] > c[grupo][b])
@@ -226,6 +247,24 @@ func _invasao() -> void:
 	_relata("Invasão", c)
 	check(_soma(c["gente"]) == 0, "ninguém passa por dentro de ninguém na invasão")
 	check(_soma(c["casa"]) == 0, "ninguém atravessa construção na invasão")
+
+
+# ---------------------------------------------------------------- queimada
+
+## Uma casa pega fogo: os moradores correm ao poço, enchem o balde, jogam a água e voltam.
+func _fogo() -> void:
+	_em_paz(0.3)
+	await quadros(20)
+	var c := _nova()
+	main.tempo.definir("chuva_cinzas")
+	main.clima.pular()
+	var baldes: int = main.brigada.jogados
+	await _ate(func(): return false, 40.0, c)
+	check(main.brigada.jogados - baldes >= 5, "os moradores jogam baldes no fogo (%d)" % (main.brigada.jogados - baldes))
+	main.tempo.definir("")
+	main.clima.pular()
+	await _ate(func(): return main.moradores.gente.all(func(g): return not g.has("brigada")), 20.0, c)
+	_relata("Queimada", c)
 
 
 # ---------------------------------------------------------------- chuva

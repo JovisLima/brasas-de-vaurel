@@ -38,7 +38,7 @@ const DO_BIOMA := {"frio": "gelo", "calor": "enxofre"}
 const CHANCE_BIOMA := 0.3
 
 var main
-## id -> {"no": Node3D, "tipo": "brasa"/"xp", "qtd": int, "vida": float, "alvo": jogador ou null}
+## id -> {"no": Node3D, "tipo": "brasa"/"xp", "qtd": int, "vida": float, "alvo": jogador ou null, "de": bicho que largou}
 var drops := {}
 var _proximo := 1
 var _tempo_t := 0.0
@@ -71,11 +71,14 @@ func inimigo_caiu(pos: Vector3, brasa: int, xp: int) -> void:
 		largar(DO_BIOMA[cl], 1, pos + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)))
 
 
-func largar(tipo: String, qtd: int, pos: Vector3) -> void:
+## `de`: o bicho que largou ("lobo"), para o aviso dizer de quem é a carne ou o couro.
+func largar(tipo: String, qtd: int, pos: Vector3, de: String = "") -> void:
+	if not Game.DO_BICHO.has(tipo):
+		de = ""
 	# junta com uma pilha do mesmo tipo que estiver perto
 	for id in drops:
 		var d: Dictionary = drops[id]
-		if d["tipo"] == tipo and d["alvo"] == null and Util.flat_dist(d["no"].global_position, pos) < JUNTAR:
+		if d["tipo"] == tipo and d["de"] == de and d["alvo"] == null and Util.flat_dist(d["no"].global_position, pos) < JUNTAR:
 			d["qtd"] = int(d["qtd"]) + qtd
 			d["vida"] = VIDA
 			_tamanho(d)
@@ -84,7 +87,7 @@ func largar(tipo: String, qtd: int, pos: Vector3) -> void:
 	var id := _proximo
 	_proximo += 1
 	var n := _criar(tipo, pos)
-	drops[id] = {"no": n, "tipo": tipo, "qtd": qtd, "vida": VIDA, "alvo": null}
+	drops[id] = {"no": n, "tipo": tipo, "qtd": qtd, "vida": VIDA, "alvo": null, "de": de}
 	_tamanho(drops[id])
 
 
@@ -176,7 +179,7 @@ func _pegar(d: Dictionary, quem) -> bool:
 		if qtd <= 0:
 			return false
 		main.diario.anotar(quem, "coleta", qtd)
-		Fx.float_text(quem.global_position + Vector3(0, 2.2, 0), "+%d %s" % [qtd, Game.NOMES_ESTOQUE.get(tipo, tipo)], OrbeVfx.cor_de(tipo).lightened(0.2))
+		Fx.float_text(quem.global_position + Vector3(0, 2.2, 0), "+%d %s" % [qtd, _nome(tipo, String(d["de"]))], OrbeVfx.cor_de(tipo).lightened(0.2))
 	else:
 		var pos: Vector3 = d["no"].global_position
 		for p in main.get_tree().get_nodes_in_group("players"):
@@ -184,6 +187,10 @@ func _pegar(d: Dictionary, quem) -> bool:
 				main.progressao.dar_xp(p, qtd)
 		Fx.float_text(quem.global_position + Vector3(0, 2.5, 0), "+%d XP" % qtd, Color(0.55, 0.95, 1.0))
 	return true
+
+
+static func _nome(tipo: String, de: String) -> String:
+	return "%s de %s" % [Game.DO_BICHO[tipo], de] if de != "" else String(Game.NOMES_ESTOQUE.get(tipo, tipo))
 
 
 ## Nevasca e chuva de cinzas: de tempos em tempos brota gelo ou cai enxofre perto de quem está fora da muralha.
@@ -270,7 +277,7 @@ func aplicar_rede(lista: Array) -> void:
 		var d: Dictionary = drops.get(id, {})
 		if d.is_empty():
 			var n := _criar(String(it[1]), it[2])
-			d = {"no": n, "tipo": String(it[1]), "qtd": int(it[3]), "vida": VIDA, "alvo": null}
+			d = {"no": n, "tipo": String(it[1]), "qtd": int(it[3]), "vida": VIDA, "alvo": null, "de": ""}
 			drops[id] = d
 		elif int(it[3]) > int(d["qtd"]):
 			d["no"].orbe.crescer()
