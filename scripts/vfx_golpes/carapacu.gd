@@ -11,7 +11,7 @@ const ESFORCO := {"tesoura": [1.1, 1.3], "varredura": [1.0, 0.85], "geada": [0.8
 const PASSO := ["carapacu_pinca", -22.0, 0.6, 1.1, 0.18]
 
 ## Comprimento de cada pinça (do pulso à ponta), na escala do modelo: a direita dele (_e) é a grande.
-const PINCA := {"garra_d": 0.237, "garra_e": 0.27}
+const PINCA := {"garra_d": 0.232, "garra_e": 0.27}
 ## A volta das ameias, vista do osso do castelo (torre_a), na escala do modelo: raio e altura.
 const AMEIAS := Vector2(0.18, 0.29)
 

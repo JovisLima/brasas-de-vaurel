@@ -391,7 +391,7 @@ cortar(sino, Vector((0, 0, 0.705)), Vector((0, 0, 1)), (0.5, 0.5))
 E_SINO = SINO_LARGO / 0.80
 Z_SINO = Z_TRAVE - 0.008   # onde o sino pendura (o osso "sino" gira aqui)
 sino.data.transform(Matrix.Translation((TX, TY, Z_SINO - 0.70 * E_SINO)) @ Matrix.Rotation(math.radians(70), 4, "Z") @ Matrix.Scale(E_SINO, 4))
-luz_propria(sino, img_sino, (0.80, 0.86, 0.90), 0.75, 0.55)
+luz_propria(sino, img_sino, (1.45, 1.10, 0.72), 1.05, 0.5)
 altas = [corpo, arco, trave, sino, *brasas]
 for o in altas:
     o.data.shade_smooth()

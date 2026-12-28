@@ -17,7 +17,7 @@ PATAS_CARA = {
 }
 PINCAS_CARA = {
     "e": [(-.145, -.11, .235), (-.159, -.214, .245), (-.155, -.305, .205), (.02, -.374, .011)],
-    "d": [(.10, -.12, .245), (.164, -.193, .25), (.187, -.262, .22), (.115, -.367, .019)],
+    "d": [(.10, -.12, .245), (.164, -.193, .25), (.188, -.244, .202), (.115, -.367, .019)],
 }
 DEDOS_CARA = {"e": [(-.085, -.30, .19), (.023, -.335, .108)], "d": [(.155, -.28, .185), (.105, -.34, .093)]}
 # em volta de que eixo o dedo abre (para dentro e para cima, no plano da pinça)
@@ -27,6 +27,7 @@ SINO_CARA = (.068, .110, .838)
 TORRE_CARA = (.068, .110)   # eixo da torre alta
 Z_TORRE_B = .60             # daqui para cima, perto do eixo, é a torre alta
 MIOLO_CARA = .05            # a faixa do alto da textura (MIOLO em corpo_carapacu.py)
+PUNHO_CARA = {"e": ((-.155, -.305, .205), .040), "d": ((.189, -.238, .196), .037)}   # carne no encaixe do punho: meio e raio (o que cabe na casca)
 
 
 def rig_carapacu_novo(m, g):
@@ -183,19 +184,49 @@ def pesos_carapacu(m, arm):
     ossos["castelo"] = _castelo_ou_casco
     vizinhas = {("cabeca", "corpo"), ("olho_e", "cabeca"), ("olho_d", "cabeca"), ("olho_e", "corpo"), ("olho_d", "corpo"), ("castelo", "corpo")}
     for n in [*PATAS_CARA, "garra_e", "garra_d"]:
-        vizinhas |= {(n + "_a", "corpo"), (n + "_b", n + "_a"), (n + "_c", n + "_b")}
-    dobra = {"garra_" + l: Vector(DEDOS_CARA[l][0]) for l in "de"}
+        vizinhas |= {(n + "_a", "corpo"), (n + "_b", n + "_a")}
+    vizinhas |= {(n + "_c", n + "_b") for n in PATAS_CARA}
 
-    def soltar(a, b, p):
-        if (a, b) in vizinhas or (b, a) in vizinhas:
-            return False
-        for g_, h in dobra.items():  # o dedo só fica preso na dobradiça
-            if {a, b} == {g_ + "_dedo", g_ + "_c"}:
-                return (p - h).length > 0.045
-        return True
+    def soltar(a, b, p):  # palma e dedo de cada pinça giram inteiros, encaixados: presos, a casca virava uma membrana esticada
+        return (a, b) not in vizinhas and (b, a) not in vizinhas
+
     def miolo(centro, pecas):  # entre as placas das pinças aparece a carne escura das juntas
         return (0.0, 1.0 - MIOLO_CARA + 0.004, 1.0, 0.998) if any(n.startswith("garra") for n in pecas) else None
     pesar_por_peca(m, s, ossos, vinco=18.0, alisa=1, soltar=soltar, acerta=acertar_pecas, miolo=miolo)
+    for l, (meio, raio) in PUNHO_CARA.items():
+        _encaixe(m, Vector(PINCAS_CARA[l][1]), Vector(meio), raio, f"garra_{l}_b")
+
+
+def _encaixe(m, de, centro, raio, osso):
+    """Bola de carne no eixo do punho: a palma gira em volta dela, e o vão que abre atrás mostra carne, não um buraco."""
+    eixo = (centro - de).normalized()
+    u = eixo.orthogonal().normalized()
+    w = eixo.cross(u)
+    bm = bmesh.new()
+    bm.from_mesh(m.data)
+    uv, pesos, g = bm.loops.layers.uv.active, bm.verts.layers.deform.verify(), m.vertex_groups[osso].index
+    v0, v1, em_volta, filas = 1.0 - MIOLO_CARA + .004, .998, 22, 12
+    pontos = []
+    for i in range(filas + 1):
+        a = math.pi * i / filas
+        linha = []
+        for k in range(em_volta):
+            d = eixo * math.cos(a) + (u * math.cos(TAU * k / em_volta) + w * math.sin(TAU * k / em_volta)) * math.sin(a)
+            v = bm.verts.new(centro + d * raio * (1 + .09 * noise.noise(d * 3.1 + centro * 40)))
+            v[pesos][g] = 1.0
+            linha.append(v)
+        pontos.append(linha)
+    de_u = .12 if osso.startswith("garra_e") else .55
+    for i in range(filas):
+        for k in range(em_volta):
+            cantos = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)]
+            f = bm.faces.new([pontos[a][b % em_volta] for a, b in cantos])
+            f.smooth = True
+            for l, (a, b) in zip(f.loops, cantos):  # a altura vai e volta na faixa, sem emenda no meio da bola
+                l[uv].uv = (de_u + b / em_volta * TAU * raio * DENSIDADE_MIOLO, v0 + (v1 - v0) * (1 - abs(a / filas * 2 - 1)))
+    bm.to_mesh(m.data)
+    bm.free()
+    m.data.update()
 
 
 CRIATURAS["col_carapacu"]["rig"] = rig_carapacu_novo
