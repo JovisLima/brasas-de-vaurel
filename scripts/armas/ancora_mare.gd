@@ -213,6 +213,7 @@ static func _mat_agua(qual: String, raiz: Node, pos: Vector3, pal: Dictionary, o
 	m.set_shader_parameter("corpo", float(op.get("corpo", 1.0)))
 	m.set_shader_parameter("semente", randf())
 	m.set_shader_parameter("dia", lerpf(0.55, 1.0, M.claridade()))
+	m.set_shader_parameter("leito", M.cor_chao(raiz, pos))
 	m.set_shader_parameter("segue", 1.0 if M._segue(raiz, pos) else 0.0)
 	return m
 
@@ -364,8 +365,9 @@ static func _malha_onda(chave: String, n: int, onde: Callable) -> Mesh:
 			nr.append(Vector3(p[3].x, p[3].y, 0.0))
 			uv.append(Vector2(float(i) / n, p[0]))
 			uv2.append(Vector2(p[1], p[2]) * float(o[1]))
-	for i in n:
-		for c in q - 1:
+	# em faixas ao longo da onda: coluna por coluna, onde a crista cobre a frente a mistura sai pintada em pente
+	for c in q - 1:
+		for i in n:
 			var a := i * q + c
 			ix.append_array([a, a + 1, a + q, a + 1, a + q + 1, a + q])
 	var arr := []
@@ -604,7 +606,8 @@ static func _crava(raiz: Node, fim: Vector3, rumo: Vector3, pal: Dictionary) -> 
 	_coroa(raiz, fim, 1.0, 1.6, pal)
 	_pingos(raiz, fim, pal, 16, rumo * 0.3, 0.8, {"chao": fim.y, "vel": 5.8})
 	_quebra(raiz, fim, 1.1, pal)
-	Fx.play_em("metal", fim, -7.0, 0.08, 0.62)
+	Fx.play_em("metal", fim, 6.0, 0.08, 0.62)
+	Fx.play_em("agua_onda", fim, 5.0, 0.08, 1.2)
 
 
 # ---------------------------------------------------------------- Maré Funda
@@ -623,6 +626,8 @@ static func _mare_funda(e) -> void:
 	var n := 4
 	for i in n:
 		var quando := 0.45 + (dur - 1.4) * i / (n - 1)
+		if i % 2 == 1:  # o mar roncando enquanto gira, até a onda quebrar
+			C.depois(main, quando - 0.1, func() -> void: Fx.play_em("agua_jorro", pos, 3.0, 0.06, 0.78))
 		for j in 2:
 			var a := TAU * (0.31 * i + 0.5 * j)
 			_parede(main, pos, Vector3(sin(a), 0, cos(a)), 0.0, 2.1, 0.7, 1.0, Vector2(0.28, 0.5), pal,

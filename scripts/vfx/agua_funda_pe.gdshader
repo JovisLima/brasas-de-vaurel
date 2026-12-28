@@ -76,15 +76,15 @@ void fragment() {
 	vec3 n0 = normalize(v_n);
 	vec3 n = normalize(n0 + v_lado * i.x * 2.2 + cross(v_lado, n0) * i.y * 1.2);
 	float beira = smoothstep(0.62, 0.96, w);
-	float esp = renda(vec2(torto * 1.1, corre * 0.45), (0.2 + 0.45 * beira + 0.2 * v_cai) * espuma);
+	float esp = renda(vec2(torto, corre * 0.45), (0.2 + 0.45 * beira + 0.2 * v_cai) * espuma);
 	esp = max(esp, (1.0 - smoothstep(0.02, 0.16, v)) * renda(vec2(u, v * 2.0 - t), 0.7) * 0.8);
 	// a ponta e, na queda, o corpo todo se desfazem em gotas compridas
 	float furo = texture(ruidos, vec2(torto * 0.75 + semente, corre * 0.25)).b * 0.6 + texture(ruidos, vec2(torto * 1.75, corre * 0.5) + semente * 2.0).b * 0.4;
 	float corte = beira * (0.3 + rasga * 0.45) + v_cai * mix(0.7, 1.15, v) - 0.1;
 	float vivo = smoothstep(corte, corte + 0.09, furo) * (1.0 - smoothstep(0.96, 1.0, w));
-	esp = max(esp, (1.0 - smoothstep(corte + 0.05, corte + 0.25, furo)) * renda(vec2(torto, corre) * 1.5, 0.55) * smoothstep(0.1, 0.5, v_cai + beira) * 0.55);
+	esp = max(esp, (1.0 - smoothstep(corte + 0.05, corte + 0.25, furo)) * renda(vec2(torto, corre) * 2.0, 0.55) * smoothstep(0.1, 0.5, v_cai + beira) * 0.55);
 	vec4 c = agua(n, ver, max(smoothstep(0.1, 0.85, w), 0.42 * pico), esp);
-	float a = c.a * vivo * smoothstep(0.0, 0.06, v + 0.02) * corpo;
-	ALBEDO = c.rgb * a;
-	ALPHA = a;
+	c = filtra(c.rgb, c.a * vivo * smoothstep(0.0, 0.06, v + 0.02) * corpo);
+	ALBEDO = c.rgb;
+	ALPHA = c.a;
 }

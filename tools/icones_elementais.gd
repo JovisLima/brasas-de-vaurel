@@ -1,4 +1,5 @@
-## Ícones das seis armas elementais, na moldura das outras (tools/gerar_cetro.gd), com o brilho do elemento por trás.
+## Ícones das seis armas elementais, no aro pintado das outras (o mesmo de tools/blender/icones_3d.py), com o brilho do
+## elemento por trás.
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tools/icones_elementais.gd -- <pasta> [gravar]
 ## Sem "gravar" só deixa os seis em <pasta>, para conferir; com ele, grava assets/interface/icones/arma_<id>.png e os
 ## grandes de arte-interface/icones-armas.
@@ -7,6 +8,7 @@ extends "res://tools/gerar_cetro.gd"
 const MODELO := "res://assets/modelos/tripo/arm_%s.glb"
 const ICONES := "res://assets/interface/icones/arma_%s.png"
 const GRANDES := "/mnt/project-files/arte-interface/icones-armas/grande_arma_%s.png"
+const FOLHA := "res://assets/interface/originais/icones.png"
 ## Por arma: elemento e as cópias do modelo [giro em graus (em volta da peça, para a câmera, na folha), tamanho na moldura
 ## (a folha vai de -1 a 1), meio, espelha].
 const QUAIS := {
@@ -27,8 +29,7 @@ func _rodar() -> void:
 	var args := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(args[0])
 	var tam := 512
-	var vazia := ArrayMesh.new()
-	var quadro := await _render(tam, vazia, true, false)
+	var quadro := _aro(tam)
 	for id in QUAIS:
 		var no: Node = load(MODELO % id).instantiate()
 		var mi: MeshInstance3D = no.find_children("*", "MeshInstance3D", true, false)[0]
@@ -44,6 +45,23 @@ func _rodar() -> void:
 			final.resize(64, 64, Image.INTERPOLATE_LANCZOS)
 			final.save_png(ProjectSettings.globalize_path(ICONES % id))
 	quit()
+
+
+## O aro de cobre pintado (o do ícone de sal, na folha original), com o vão limpo e escuro.
+func _aro(tam: int) -> Image:
+	var aro := Image.load_from_file(ProjectSettings.globalize_path(FOLHA)).get_region(Rect2i(945, 2, 260, 260))
+	aro.convert(Image.FORMAT_RGBA8)
+	aro.resize(tam, tam, Image.INTERPOLATE_LANCZOS)
+	var meio := Vector2.ONE * (tam - 1) * 0.5
+	for y in tam:
+		for x in tam:
+			var r := Vector2(x, y).distance_to(meio) / (tam * 0.5)
+			var longe := minf(Vector2(x, y).distance_to(Vector2(0.46, 0.44) * tam) / (tam * 0.442), 1.0)
+			var chao := Color8(44, 27, 18).lerp(Color8(12, 8, 7), longe)
+			var c := chao.lerp(aro.get_pixel(x, y), smoothstep(0.807, 0.823, r))
+			c.a = 1.0 - smoothstep(0.953, 0.969, r)
+			aro.set_pixel(x, y, c)
+	return aro
 
 
 ## A arma sozinha, na pose da tabela, com as luzes do ícone do cetro.
