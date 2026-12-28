@@ -30,6 +30,7 @@ uniform float toma_liso = 0.0;  // 1 = molhado
 uniform int come_modo = 0;
 uniform float come : hint_range(0.0, 1.0) = 0.0;
 uniform float come_alto = 12.0;
+uniform float come_largo = 0.0;  // no 1: raio (m) de quem é largo; o fogo vem das pontas das patas para o meio
 uniform vec3 come_fio : source_color = vec3(1.0, 0.85, 0.5);
 uniform vec3 come_cor : source_color = vec3(1.0, 0.35, 0.05);
 
@@ -39,12 +40,16 @@ uniform vec3 come_cor : source_color = vec3(1.0, 0.35, 0.05);
 
 varying vec3 v_corpo;  // na pose, antes de quebrar: as fendas vão com cada bloco
 
+float altura_do_fogo(vec3 p) {
+	return come_largo > 0.0 ? p.y * 0.12 + max(0.0, come_largo - length(p.xz)) : p.y;
+}
+
 void vertex() {
 	v_corpo = VERTEX;
 	if (come_modo == 1 && come > 0.0) {
 		// o pano encolhe e enrola perto da chama
 		vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - pe_mundo;
-		float perto = 1.0 - smoothstep(0.0, 1.6, p.y - come * (come_alto + 2.0) + 1.0);
+		float perto = 1.0 - smoothstep(0.0, 1.6, altura_do_fogo(p) - come * (come_alto + 2.0) + 1.0);
 		VERTEX -= NORMAL * 0.012 * perto * (0.5 + 0.5 * sin(p.y * 7.0 + p.x * 5.0));
 	}
 	FIM_VERTICE
@@ -91,7 +96,7 @@ void fragment() {
 
 	if (come_modo == 1) {
 		// fogo em pano: a barra some, a beira fica em brasa, o que está logo acima já é carvão
-		float falta = p.y - come * (come_alto + 2.5) + 1.6 + (r1.b - 0.5) * 3.4 + (fino - 0.5) * 1.1;
+		float falta = altura_do_fogo(p) - come * (come_alto + 2.5) + 1.6 + (r1.b - 0.5) * 3.4 + (fino - 0.5) * 1.1;
 		if (falta < 0.0) {
 			discard;
 		}

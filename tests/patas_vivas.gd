@@ -1,12 +1,13 @@
-## Patas do Carapaçu no chão de verdade (scripts/patas_vivas.gd): em cada golpe, para todos os lados, andando, virando e na
+## Patas de um chefe de seis patas (Carapaçu; tipo=tecelao) no chão de verdade (scripts/patas_vivas.gd): em cada golpe, para todos os lados, andando, virando e na
 ## ladeira, mede quanto a ponta de uma pata pousada escorrega, quanto ela fica acima ou abaixo do chão e quantas estão no
 ## ar ao mesmo tempo. Também mede o tempo da conta.
 ## Por fim deixa ele parado e tonto: nenhuma pata pode dar passo.
-##   godot --headless --path . --fixed-fps 60 res://tests/patas_vivas.tscn -- [ladeira=10] [estrada=0.6] [golpe,...]
+##   godot --headless --path . --fixed-fps 60 res://tests/patas_vivas.tscn -- [tipo=tecelao] [ladeira=10] [estrada=0.6] [golpe,...]
 extends Node3D
 
 const P = preload("res://tests/palco_colossos.gd")
 
+var tipo := "carapacu"
 var palco
 var c
 var quem
@@ -24,6 +25,8 @@ func _ready() -> void:
 			P.Palco.ladeira = float(a.substr(8))
 		elif a.begins_with("estrada="):
 			P.Palco.estrada = float(a.substr(8))
+		elif a.begins_with("tipo="):
+			tipo = a.substr(5)
 		elif a != "ver":
 			so = Array(a.split(","))
 	palco = P.Palco.new()
@@ -52,7 +55,7 @@ func _novo() -> void:
 		palco.bell.global_position = P.no_morro(Vector3(0, 0, -55))
 	c = P.Chefe.new()
 	c.main = palco
-	c.kind = "carapacu"
+	c.kind = tipo
 	palco.add_child(c)
 	palco.colossus = c
 	c.global_position = Vector3.ZERO
@@ -119,11 +122,11 @@ func _rodar(so: Array) -> void:
 	await _novo()
 	await _passar(6.0)
 	_conferir("andar")
-	for g in (so if not so.is_empty() else ["martelo", "tesoura", "varredura", "geada", "torre", "blocos", "furia"]):
-		for graus: float in ([0.0, 45.0, -80.0, 150.0] if g != "furia" else [0.0]):
+	for g in (so if not so.is_empty() else c.luta.kit.keys()):
+		for graus: float in ([0.0, 45.0, -80.0, 150.0] if g not in ["furia", "invocar"] else [0.0]):
 			await _novo()
 			await _passar(1.0 + randf())
-			var d := Vector3(0, 0, -6.0 if g not in ["geada", "blocos"] else -12.0).rotated(Vector3.UP, c.visual.rotation.y + deg_to_rad(graus))
+			var d := Vector3(0, 0, -6.0 if g not in ["geada", "blocos", "teia", "fusos"] else -12.0).rotated(Vector3.UP, c.visual.rotation.y + deg_to_rad(graus))
 			quem.global_position = P.no_morro(c.global_position + d)
 			# na estrada alta o alvo do lado está por cima do vão: vira e bate sem avançar
 			c.luta.comecar(g, quem, c.luta._metros(c.luta.kit[g]) > 0.0 and P.Palco.estrada == INF)
