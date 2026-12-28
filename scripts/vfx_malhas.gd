@@ -599,7 +599,7 @@ static func aviso(raiz: Node, zona: PackedFloat32Array, tempo: float, pal: Dicti
 	var pos := Vector3(zona[1], float(op.get("y", 0.0)), zona[2])
 	var terreno := Efeitos._terreno(raiz)
 	if terreno != null and not op.has("y"):
-		pos.y = float(terreno.altura(pos))
+		pos.y = Efeitos.altura_chao(terreno, pos)
 	var corre := float(op.get("corre", 0.0))
 	var m := _mat("aviso", pal, op)
 	m.set_shader_parameter("cor_luz", op.get("cor_luz", pal.get("aviso", pal["energia"])))
@@ -1245,6 +1245,8 @@ static func _mat(nome: String, pal: Dictionary, op: Dictionary) -> ShaderMateria
 	m.set_shader_parameter("cor_borda", op.get("cor_borda", pal["borda"]))
 	m.set_shader_parameter("brilho", float(op.get("brilho", 1.0)))
 	m.set_shader_parameter("t", 0.0)
+	if Efeitos.ponte != null:
+		Efeitos.ponte.por_no_chao(m)
 	return m
 
 
@@ -1311,13 +1313,13 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 ## O golpe foi no relevo (e não em cima de uma ponte ou da Fenda)?
 static func _segue(raiz: Node, pos: Vector3) -> bool:
 	var t := Efeitos._terreno(raiz)
-	return t != null and absf(pos.y - float(t.altura(pos))) < 1.4
+	return t != null and absf(pos.y - Efeitos.altura_chao(t, pos)) < 1.4
 
 
 static func _no_chao(terreno: Node, p: Vector3) -> Vector3:
 	if terreno == null:
 		return p
-	var h := float(terreno.altura(p))
+	var h := Efeitos.altura_chao(terreno, p)
 	return Vector3(p.x, h, p.z) if absf(p.y - h) < 5.0 else p
 
 
@@ -1624,7 +1626,7 @@ class Rolantes extends Node3D:
 			p["p"] += v * delta
 			var chao := raio * 0.85
 			if terreno != null:
-				chao += float(terreno.altura(global_position + p["p"])) - global_position.y
+				chao += Efeitos.altura_chao(terreno, global_position + p["p"]) - global_position.y
 			if p["p"].y < chao:
 				p["p"].y = chao
 				v.y = -v.y * 0.3 if v.y < -3.0 else 0.0
@@ -1740,7 +1742,7 @@ class Pecas extends Node3D:
 		x.basis = (Basis(p["eixo"], p["roda"] * delta) * x.basis).orthonormalized()
 		var chao: float = p["chao"].y
 		if terreno != null:
-			chao = float(terreno.altura(global_position + x.origin)) - global_position.y
+			chao = Efeitos.altura_chao(terreno, global_position + x.origin) - global_position.y
 		# o centro da peça: bloco e gota nascem pelo meio; as outras, pelo pé
 		if x.origin.y < chao + p["meia"]:
 			x.origin.y = chao + p["meia"]

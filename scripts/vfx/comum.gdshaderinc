@@ -4,6 +4,9 @@ global uniform vec4 fosco_area_altura;
 
 uniform float t = 0.0;      // segundos desde que a peça nasceu (Tween do vfx_malhas)
 uniform float segue = 0.0;  // 1 = a malha acompanha o relevo; 0 = fica na altura em que nasceu
+// a ponte do colosso, se há uma de pé (ponte_magica.por_no_chao): xyz onde o tampo começa, w metros · xy rumo, z quanto sobe por metro, w meia largura
+uniform vec4 ponte_de = vec4(0.0);
+uniform vec4 ponte_rumo = vec4(0.0);
 uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;  // R riscos finos, G riscos largos, B nuvem, A veios
 
 // Altura do chão em (x, z) do mundo, nos mesmos dois triângulos por quadrado da malha desenhada (relevo.altura_malha): pela
@@ -20,7 +23,11 @@ float chao_em(vec2 xz, float base) {
 	float a = texelFetch(fosco_altura, i + ivec2(int(metade)), 0).r;
 	float b = texelFetch(fosco_altura, i + ivec2(1, 0), 0).r;
 	float c = texelFetch(fosco_altura, i + ivec2(0, 1), 0).r;
-	return mix(base, a + (b - a) * k.x + (c - a) * k.y, segue * fosco_area_altura.w * dentro.x * dentro.y);
+	float h = mix(base, a + (b - a) * k.x + (c - a) * k.y, segue * fosco_area_altura.w * dentro.x * dentro.y);
+	vec2 q = xz - ponte_de.xz;
+	float u = dot(q, ponte_rumo.xy);
+	bool na_ponte = u > 0.0 && u < ponte_de.w && abs(dot(q, vec2(ponte_rumo.y, -ponte_rumo.x))) < ponte_rumo.w;
+	return na_ponte ? max(h, mix(base, ponte_de.y + ponte_rumo.z * u, segue)) : h;
 }
 
 // Ruído em volta de um ponto (u pelo ângulo, `rep.x` vezes por volta; `rep.y` vezes por raio); `passo` = fwidth(r). O

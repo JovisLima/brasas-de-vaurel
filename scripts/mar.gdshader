@@ -14,6 +14,10 @@ uniform vec3 espuma : source_color = vec3(0.86, 0.85, 0.78);
 // peixes.gd: (x, z, raio, gelo) de cada cardume do mar, que congela numa placa só dele, e o balanço das placas (m)
 uniform vec4 cardumes[2];
 uniform vec2 deriva = vec2(0.0);
+// ponte_magica.gd: a ponte do colosso. xy começo, zw rumo · comprimento (0 = não há), meia largura, até onde já subiu, até onde já afundou (m)
+uniform vec4 ponte_onde = vec4(0.0, 0.0, 0.0, 1.0);
+uniform vec4 ponte_medida = vec4(0.0);
+uniform vec3 ponte_cor : source_color = vec3(1.0, 0.5, 0.16);
 
 varying vec3 mundo;
 varying float prof;
@@ -68,6 +72,25 @@ void fragment() {
 	float esp1 = 1.0 - smoothstep(0.35, 0.7, d);
 	float esp2 = smoothstep(vai - 0.2, vai, d) * (1.0 - smoothstep(vai, vai + 0.2, d));
 	float esp = max(esp1, esp2 * step(0.35, ruido(p * 1.3 + vec2(t * 0.3, 0.0))));
+	float clareia = 0.0;
+	if (ponte_medida.x > 0.0) {
+		// espuma que vai e volta em volta das lajes, água branca onde elas saem ou afundam, e a luz das letras no mar
+		vec2 pd = p - ponte_onde.xy;
+		vec2 pl = vec2(dot(pd, vec2(-ponte_onde.w, ponte_onde.z)), dot(pd, ponte_onde.zw));
+		float mexe = ruido(p * 1.5 + vec2(t * 0.35, -t * 0.2)) * 0.7 + ruido(p * 3.7 - t * 0.3) * 0.3;
+		float fora = max(abs(pl.x) - ponte_medida.y, max(ponte_medida.w - pl.y, pl.y - ponte_medida.z));
+		// renda de espuma que rareia para fora, e um fio que se afasta e volta
+		float leque = 0.95 + 0.45 * sin(t * 1.5 + ruido(p * 0.25) * 6.0);
+		float volta = smoothstep(0.42, 0.52, mexe + 0.12 - max(fora + 0.2, 0.0) * 0.55);
+		volta = max(volta, (1.0 - smoothstep(0.06, 0.14, abs(fora + (mexe - 0.5) * 1.1 - leque))) * step(0.46, ruido(p * 0.9 + t * 0.15)));
+		vec2 borda = vec2(pl.y - ponte_medida.z, pl.y - ponte_medida.w) / 2.2;
+		vec2 anda = vec2(step(ponte_medida.z, ponte_medida.x - 0.1), step(0.1, ponte_medida.w) * step(ponte_medida.w, ponte_medida.x - 0.1));
+		float ferve = dot(exp(-borda * borda), anda) * (1.0 - smoothstep(-0.5, 2.0, abs(pl.x) - ponte_medida.y));
+		volta *= smoothstep(-1.3, -0.4, fora);  // embaixo dela o mar fica escuro: é o que se vê pelas frestas
+		esp = max(esp, max(volta, smoothstep(0.42, 0.52, mexe - 0.55 + ferve * 0.75)));
+		clareia = exp(-max(fora, 0.0) * 0.5);
+		cor = mix(cor, ponte_cor, clareia * 0.16);
+	}
 	cor = mix(cor, espuma, esp);
 	// brilhos pequenos: pontinhos que piscam
 	vec2 cel = floor(p * 1.6);
@@ -76,7 +99,7 @@ void fragment() {
 	float pisca = step(0.993, h) * (0.5 + 0.5 * sin(t * 3.0 + h * 40.0));
 	float brilho = pisca * (1.0 - smoothstep(0.03, 0.09, length(dentro))) * smoothstep(1.0, 2.0, d);
 	ALBEDO = cor;
-	EMISSION = vec3(1.0, 1.0, 0.95) * brilho * 1.2 + espuma * esp * 0.12;
+	EMISSION = vec3(1.0, 1.0, 0.95) * brilho * 1.2 + espuma * esp * 0.12 + ponte_cor * clareia * mix(0.1, 0.03, esp);
 	ROUGHNESS = 1.0;
 	ALPHA = mix(0.96, 1.0, esp);
 	// ---- clima (clima.gdshaderinc)

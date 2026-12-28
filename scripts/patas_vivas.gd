@@ -283,14 +283,16 @@ func _ver(delta: float, pe: Vector3) -> void:
 	_perto = cam == null or cam.global_position.distance_squared_to(pe) < LONGE * LONGE
 	if _terreno == null or not is_instance_valid(_terreno):
 		_terreno = Efeitos._terreno(self)
-	# em cima de ponte, na Arena ou fora do relevo, o chão é o plano dos pés dele
-	_segue = _terreno != null and absf(float(_terreno.altura(pe)) - pe.y) < 1.6
+	# na Arena, em cima de construção ou fora do relevo, o chão é o plano dos pés dele
+	_segue = _terreno != null and absf(Efeitos.altura_chao(_terreno, pe) - pe.y) < 1.6
 
 
 func _chao(p: Pata, plano: float) -> float:
 	if p.chao_em != p.aqui:
 		p.chao_em = p.aqui
-		p.chao = float(_terreno.altura(p.aqui))
+		p.chao = Efeitos.altura_chao(_terreno, p.aqui)
+		if Efeitos.ponte != null and p.chao < plano - 1.2:
+			p.chao = plano  # a pata passou da beira da ponte: fica na altura das lajes, em vez de buscar o fundo do mar
 	return clampf(p.chao, plano - 1.9, plano + 1.9)
 
 
@@ -300,10 +302,10 @@ func _deitar(delta: float, g: Transform3D) -> void:
 	var sobe := 0.0
 	if _segue:
 		var o := g.origin
-		var e := float(_terreno.altura(o + Vector3(APOIO, 0, 0)))
-		var w := float(_terreno.altura(o - Vector3(APOIO, 0, 0)))
-		var s := float(_terreno.altura(o + Vector3(0, 0, APOIO)))
-		var t := float(_terreno.altura(o - Vector3(0, 0, APOIO)))
+		var e := Efeitos.altura_chao(_terreno, o + Vector3(APOIO, 0, 0))
+		var w := Efeitos.altura_chao(_terreno, o - Vector3(APOIO, 0, 0))
+		var s := Efeitos.altura_chao(_terreno, o + Vector3(0, 0, APOIO))
+		var t := Efeitos.altura_chao(_terreno, o - Vector3(0, 0, APOIO))
 		n = Vector3((w - e) / (2.0 * APOIO), 1.0, (t - s) / (2.0 * APOIO)).normalized()
 		var ang := Vector3.UP.angle_to(n)
 		if ang > LADEIRA_MAX:

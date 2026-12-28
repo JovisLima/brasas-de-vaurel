@@ -307,7 +307,13 @@ func _vale(p: Pes) -> bool:
 	var longe := float(_n["longe"]) * (2.0 if p.colosso != "" else 1.0)
 	if cam != null and cam.global_position.distance_to(q.global_position) > longe + 10.0:
 		return false
-	return absf(q.global_position.y - float(main.altura(q.global_position))) < 0.6
+	return absf(q.global_position.y - float(main.altura(q.global_position))) < 0.6 or _ponte(p, q.global_position) != null
+
+
+## A ponte de magia (ponte_magica.gd) em que este colosso está pisando em `pos`, ou null.
+func _ponte(p: Pes, pos: Vector3) -> Node3D:
+	var ponte = p.quem.get("_ponte") if p.colosso != "" else null
+	return ponte if ponte != null and is_instance_valid(ponte) and ponte.altura_em(pos) > float(main.altura(pos)) else null
 
 
 ## Velocidade e metros andados. Sem pés no esqueleto (ou se o passo se perdeu num quadro lento),
@@ -408,12 +414,17 @@ func _pata(onde: Vector3, qual: int, id: int) -> void:
 	var p: Pes = _pes.get(id)
 	if p == null or not is_instance_valid(p.quem) or not _vale(p):
 		return
-	if _t - p.pancada > 0.55:
+	var forte := _t - p.pancada > 0.55
+	if forte:
 		p.pancada = _t
 		VfxGolpes.passo(main, p.colosso, onde)
 	elif _t - p.toque > 0.09:
 		p.toque = _t
 		VfxGolpes.toque(main, p.colosso, onde)
+	var ponte := _ponte(p, onde)
+	if ponte != null:
+		ponte.pisada(onde, 1.0 if forte else 0.5)  # na laje não fica marca: ela acende
+		return
 	var tipo := tipo_em(onde, true)
 	if tipo < 0:
 		return
@@ -450,6 +461,10 @@ func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> 
 	var colosso := p.colosso != ""
 	if colosso:
 		VfxGolpes.passo(main, p.colosso, pos)
+		var ponte := _ponte(p, pos)
+		if ponte != null:
+			ponte.pisada(pos)  # na laje não fica marca: ela acende
+			return
 	var tipo := tipo_em(pos, colosso)
 	if tipo < 0:
 		return

@@ -125,6 +125,16 @@ static func _terreno(raiz: Node) -> Node:
 	return null
 
 
+## A ponte do colosso que está de pé (ponte_magica.gd se põe aqui): em cima dela, o chão dos efeitos e dos avisos é o tampo.
+static var ponte: Node3D
+
+
+## Altura do chão para desenhar em `p`: o relevo ou, se for mais alto, o tampo da ponte.
+static func altura_chao(terreno: Node, p: Vector3) -> float:
+	var h := float(terreno.altura(p))
+	return h if ponte == null else maxf(h, ponte.altura_em(p))
+
+
 ## Grade quadrada de lado 2·raio que segue o chão. Devolve [malha, altura da base]; a malha fica em
 ## coordenadas relativas a (pos.x, base, pos.z). Fora do relevo (ou em cima de construção) fica plana.
 static func malha_chao(raiz: Node, pos: Vector3, raio: float) -> Array:
@@ -132,7 +142,7 @@ static func malha_chao(raiz: Node, pos: Vector3, raio: float) -> Array:
 	var base := pos.y
 	var segue := false
 	if t != null:
-		var h0: float = t.altura(pos)
+		var h0 := altura_chao(t, pos)
 		segue = absf(pos.y - h0) < 1.2
 		if segue:
 			base = h0
@@ -147,7 +157,7 @@ static func malha_chao(raiz: Node, pos: Vector3, raio: float) -> Array:
 			var z := (v - 0.5) * 2.0 * raio
 			var y := 0.12
 			if segue:
-				y += float(t.altura(Vector3(pos.x + x, 0, pos.z + z))) - base
+				y += altura_chao(t, Vector3(pos.x + x, 0, pos.z + z)) - base
 			st.set_uv(Vector2(u, v))
 			st.set_normal(Vector3.UP)
 			st.add_vertex(Vector3(x, y, z))

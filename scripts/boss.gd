@@ -70,6 +70,7 @@ var rota: Array = []
 ## Ponte de magia sobre o mar (ponte_magica.gd) que ele está atravessando agora, e quando olhar de novo.
 var _ponte: Node3D = null
 var _ponte_cd := 0.0
+var _olhou_o_mar := false
 var marco: Node3D
 var _facho: ShaderMaterial
 var quedas := 0
@@ -456,7 +457,7 @@ func _exit_tree() -> void:
 	if luta != null:
 		VfxGolpes.cancela(luta._preparo)
 	if _ponte != null and is_instance_valid(_ponte):
-		_ponte.desfazer()
+		_ponte.desfazer(8.0 if health <= 0.5 else 0.0)  # morto, o corpo dele ainda se desfaz em cima dela
 	if is_instance_valid(marco):
 		marco.queue_free()
 	if kind == "silencio":
@@ -485,10 +486,11 @@ func _saltar(passo: float) -> void:
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
-## Roda no anfitrião e nos convidados (só depende da posição do colosso).
+## Só onde ele pensa (anfitrião ou solo): o convidado recebe as pontas em aplicar_rede e monta a dele. O guardião da Arena
+## fica fora: ela é debaixo do mapa, e o mar que há por cima não é caminho dele.
 func _ponte_no_mar(delta: float) -> void:
 	_ponte_cd -= delta
-	if _ponte_cd > 0.0 or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
+	if _ponte_cd > 0.0 or has_meta("arena") or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
 		return
 	_ponte_cd = 0.25
 	var relevo = main.relevo
@@ -502,7 +504,10 @@ func _ponte_no_mar(delta: float) -> void:
 			_ponte.desfazer()
 			_ponte = null
 		return
-	if relevo.no_mar(global_position):
+	# partida retomada no meio da travessia: ele nasce em cima do mar, e a ponte já está de pé
+	var no_meio: bool = relevo.no_mar(global_position) and not _olhou_o_mar
+	_olhou_o_mar = true
+	if relevo.no_mar(global_position) and not no_meio:
 		return
 	# para onde ele vai: o próximo ponto da rota, ou o Sino
 	var alvo_r: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position
@@ -513,34 +518,45 @@ func _ponte_no_mar(delta: float) -> void:
 	dir = dir.normalized()
 	var s: float = KINDS[kind]["escala"]
 	var olhar := 2.5 + 1.2 * s
-	if not relevo.no_mar(global_position + dir * olhar):
+	if not no_meio and not relevo.no_mar(global_position + dir * olhar):
 		return
-	# acha onde a terra volta (três metros seguidos fora do mar)
-	var inicio := global_position + dir * maxf(0.5, olhar - 2.5)
-	var t := olhar
-	var seco := 0
-	while t < 320.0:
-		if relevo.no_mar(global_position + dir * t):
-			seco = 0
-		else:
-			seco += 1
-			if seco >= 3:
-				break
-		t += 1.0
-	if t >= 320.0:
+	var t := _terra_firme(dir, 0.0 if no_meio else olhar)
+	var atras := _terra_firme(-dir, 0.0) + 0.5 if no_meio else -maxf(0.5, olhar - 2.5)
+	if t < 0.0 or (no_meio and atras < 0.5):
 		return
+	var inicio := global_position - dir * atras
 	var fim := global_position + dir * (t + 2.0)
 	inicio.y = main.altura(inicio)
 	fim.y = main.altura(fim)
 	var base := RelevoScriptBoss.MAR_NIVEL + 0.9
-	inicio.y = maxf(inicio.y, base) - PonteMagica.ESPESSURA * 0.5
-	fim.y = maxf(fim.y, base) - PonteMagica.ESPESSURA * 0.5
-	var p = PonteMagica.new()
-	p.de = inicio
-	p.ate = fim
-	p.cor = Color(KINDS[kind].get("cor", Color(1.0, 0.5, 0.2))).lerp(Color(1.0, 0.55, 0.2), 0.5)
-	main.add_child(p)
-	_ponte = p
+	inicio.y = maxf(inicio.y, base)
+	fim.y = maxf(fim.y, base)
+	_conjurar_ponte(inicio, fim, 60.0 if no_meio else 0.0)
+	if no_meio:
+		global_position.y = _ponte.altura_em(global_position) + 0.1
+		velocity = Vector3.ZERO
+
+
+## A quantos metros dele, para `dir`, a terra volta (três metros seguidos fora do mar); -1 se não volta. Olha a partir de `de`.
+func _terra_firme(dir: Vector3, de: float) -> float:
+	var t := de
+	var seco := 0
+	while t < 320.0:
+		seco = 0 if main.relevo.no_mar(global_position + dir * t) else seco + 1
+		if seco >= 3:
+			return t
+		t += 1.0
+	return -1.0
+
+
+## `idade`: segundos que ela já tem (0 = sobe agora).
+func _conjurar_ponte(de: Vector3, ate: Vector3, idade: float) -> void:
+	_ponte = PonteMagica.new()
+	_ponte.de = de
+	_ponte.ate = ate
+	_ponte.pal = VfxColossos.paleta(kind_fx())
+	_ponte.idade = idade
+	main.add_child(_ponte)
 
 
 func _physics_process(delta: float) -> void:
@@ -651,6 +667,13 @@ func aplicar_rede(info: Dictionary) -> void:
 		_virar_fase()
 	shell_hp = shell_max if concha else 0.0
 	_visual_estado()
+	# a ponte sobre o mar: as mesmas pontas; quem entrou no meio da travessia já a encontra de pé
+	var pontas: Array = info.get("ponte", [])
+	if _ponte != null and (pontas.is_empty() or not (pontas[0] as Vector3).is_equal_approx(_ponte.de)):
+		_ponte.desfazer()
+		_ponte = null
+	if _ponte == null and not pontas.is_empty():
+		_conjurar_ponte(pontas[0], pontas[1], pontas[2] if float(pontas[2]) > 1.5 else 0.0)
 
 
 ## Para o salvamento: os fios-âncora (ou Sinos Mudos) que ainda estão de pé.
@@ -973,7 +996,10 @@ func boss_status() -> String:
 func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
-	return {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	var info := {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	if _ponte != null:
+		info["ponte"] = [_ponte.de, _ponte.ate, _ponte.idade]
+	return info
 
 
 # ---------------------------------------------------------------- O Silêncio (chefe final)
