@@ -263,6 +263,20 @@ def _sino_cai(g):
     gi = malha.vertex_groups["sino"].index
     pele = [v.co.copy() for v in malha.data.vertices if any(x.group == gi and x.weight > 0.5 for x in v.groups)]
 
+    def deitado(locais):
+        """De lado no chão, a boca para o lado e um pouco para a frente, apoiado na beira da boca e no ombro."""
+        meio_y = sum(v.y for v in locais) / len(locais)  # y vai de onde ele pendura até a boca
+        a, b = -0.2, 0.9
+        for _ in range(24):
+            k = (a + b) / 2
+            q = Vector((0, 1, 0)).rotation_difference(Vector((0.85, -0.5, k)))
+            z = [(v.y > meio_y, (q @ v).z) for v in locais]
+            if min(z_ for boca, z_ in z if boca) < min(z_ for boca, z_ in z if not boca):
+                a = k  # só a boca encosta: ergue a boca
+            else:
+                b = k
+        return q
+
     def depois(esq, po, f):
         M = esq.fk(po)
         if f <= SINO_SOLTA:
@@ -272,9 +286,7 @@ def _sino_cai(g):
         meio = sum(locais, Vector()) / len(locais)
         q0, c0 = g.sino_de.to_quaternion(), g.sino_de @ meio
         c1 = Vector((0.06, -0.62, 0.0))
-        # deitado: a boca (ponta do osso) para o lado e um pouco para a frente
-        deita = Vector((0, 1, 0)).rotation_difference(Vector((0.85, -0.5, -0.12)))
-        d = deita @ q0.inverted()
+        d = deitado(locais) @ q0.inverted()
         eixo, ang = d.to_axis_angle()
         if eixo.x < 0:  # a volta que tomba para a frente
             eixo, ang = -eixo, TAU - ang

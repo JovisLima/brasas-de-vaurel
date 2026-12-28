@@ -400,7 +400,8 @@ static func _terra(raiz: Node, pos: Vector3, pal: Dictionary) -> Color:
 ## Parede de ar, poeira ou som que corre rente ao chão, de `de` até `ate` m de `pos`, em arco de ± `meio_ang` rad em volta
 ## de `rumo` (PI = a volta inteira). `ate` menor que `de` = puxada para dentro.
 ## op: "vel" (24 m/s), "altura" (2,4 m), "tomba" (0,55), "dentes" (1: crista rasgada; 0: lisa), "faixas" (0; 3 = onda de
-##   som), "corpo" (0,85), "fio" (1), "rabo" (1,5 vezes a altura: o pó que fica para trás), "cor" (Color do pó).
+##   som), "corpo" (0,85), "fio" (1), "rabo" (1,5 vezes a altura: o pó que fica para trás), "cor" (Color do pó),
+##   "macia" (0; 1 = pé esgarçado, para neve e névoa).
 static func onda(raiz: Node, pos: Vector3, rumo: Vector3, de: float, ate: float, meio_ang: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -412,7 +413,7 @@ static func onda(raiz: Node, pos: Vector3, rumo: Vector3, de: float, ate: float,
 	m.set_shader_parameter("vel", vel)
 	m.set_shader_parameter("meio_ang", meio_ang)
 	m.set_shader_parameter("altura", altura)
-	for k in ["tomba", "dentes", "faixas", "corpo", "fio", "rabo"]:
+	for k in ["tomba", "dentes", "faixas", "corpo", "fio", "rabo", "macia"]:
 		if op.has(k):
 			m.set_shader_parameter(k, float(op[k]))
 	var po: Color = op.get("cor", _terra(raiz, pos, pal).lightened(0.12))
