@@ -462,7 +462,8 @@ static func linhas(raiz: Node, onde, lista: Array, pal: Dictionary, op: Dictiona
 ## Pontos de uma hélice em pé: sobe `altura` m em `voltas`, com raio de `r0` a `r1`, a partir do ângulo `a0`.
 static func helice(r0: float, r1: float, altura: float, voltas: float, a0: float = 0.0, y0: float = 0.05) -> Array:
 	var r: Array = []
-	var n := int(ceilf(absf(voltas) * 16.0)) + 2
+	# volta larga leva mais pontos: com 16 num raio de 4 m, o fio aparece quebrado em retas
+	var n := int(ceilf(absf(voltas) * clampf(14.0 * sqrt(maxf(r0, r1)), 16.0, 40.0))) + 2
 	for i in n + 1:
 		var k := float(i) / n
 		var a := a0 + voltas * TAU * k
