@@ -450,7 +450,7 @@ func _run() -> void:
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
 	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
-	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
+	check(await ate(func(): return main.caravana.estado == "chegando" and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "a barca do Tobias aparece no mar para o convidado")
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
 	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
 	if botoes.size() > 1:
