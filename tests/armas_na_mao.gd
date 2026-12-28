@@ -152,7 +152,8 @@ func _run() -> void:
 			var frente := 9.0
 			for b in bonecos:
 				if b["corpo"] == corpo:
-					if b["pior"] < pior:
+					# a manopla veste a mão e o arco fica na esquerda: não há cabo em pé na direita para conferir
+					if b["pior"] < pior and not b["c"].pulso_reto():
 						pior = b["pior"]
 						qual = b["id"]
 					if b["c"].tipo == "machado":

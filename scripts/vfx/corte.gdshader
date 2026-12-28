@@ -76,7 +76,7 @@ void fragment() {
 	// some em fios: primeiro a cauda e a parte de dentro, o fio de fora por último
 	float corte = morre * 1.62 - k * 0.38 - (modo == 2 ? 0.0 : u * 0.18);
 	float vivo = smoothstep(corte - 0.14, corte + 0.07, risco * 0.62 + largo * 0.38);
-	a *= vivo * step(0.0, v_idade) * (1.0 - smoothstep(0.92, 1.0, morre)) * forca;
+	a *= vivo * smoothstep(0.0, 0.014, v_idade) * (1.0 - smoothstep(0.92, 1.0, morre)) * forca;
 	// de perfil a folha vira um risco duro: apaga
 	vec3 nv = cross(dFdx(VERTEX), dFdy(VERTEX));
 	a *= smoothstep(0.02, 0.22, abs(dot(nv, VIEW)) / max(length(nv), 1e-9));

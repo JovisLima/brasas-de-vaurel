@@ -1,7 +1,7 @@
 ## Coreografia dos golpes do jogador: o movimento próprio de cada golpe das armas e de cada habilidade.
 ## É um SkeletonModifier3D que roda depois das camadas de pose (corpo.gd, camada_golpes.gd) e antes do suaviza_corpo.gd.
 ## Os movimentos são escritos em quadros-chave (movimentos.gd): quadril, tronco, cabeça, mão direita, direção da arma,
-## mão esquerda, pés, giro do corpo inteiro e salto. Aqui eles viram curvas suaves e a pose sai por IK:
+## mão esquerda (e a arma dela, se houver), pés, giro do corpo inteiro e salto. Aqui eles viram curvas suaves e a pose sai por IK:
 ## - o quadril anda um pouco na frente do tronco, o tronco na frente da mão e a arma chega por último (o "chicote");
 ## - o fio da arma acompanha sozinho o plano do corte;
 ## - parado, o corpo inteiro faz o golpe; andando, só do tronco para cima (as pernas seguem no andar);
@@ -14,11 +14,12 @@ const Combos = preload("res://scripts/combos.gd")
 
 ## Canais de cada quadro-chave, na ordem da tabela compilada. Ver movimentos.gd para o que cada um quer dizer.
 enum {QX, QY, QZ, Q_GIRO, Q_INCL, Q_LADO, T_GIRO, T_INCL, T_LADO, C_GIRO, C_INCL, M_AZ, M_EL, M_R, A_AZ, A_EL, G_ROLA,
-	E_X, E_Y, E_Z, CABO, SOLTA, PE_X, PE_Z, PE_Y, PE_G, PD_X, PD_Z, PD_Y, PD_G, GIRO, SALTO, N_CANAIS}
+	E_X, E_Y, E_Z, CABO, SOLTA, PE_X, PE_Z, PE_Y, PE_G, PD_X, PD_Z, PD_Y, PD_G, GIRO, SALTO, B_AZ, B_EL, B_ROLA, CORDA, N_CANAIS}
 ## Nome no quadro-chave -> primeiro canal e quantos números ele leva.
 const CHAVES := {"q": [QX, 3], "qg": [Q_GIRO, 1], "qi": [Q_INCL, 1], "ql": [Q_LADO, 1], "tg": [T_GIRO, 1], "ti": [T_INCL, 1], "tl": [T_LADO, 1],
 	"cg": [C_GIRO, 1], "ci": [C_INCL, 1], "m": [M_AZ, 3], "a": [A_AZ, 2], "r": [G_ROLA, 1], "e": [E_X, 3], "cabo": [CABO, 1], "solta": [SOLTA, 1],
-	"pe": [PE_X, 4], "pd": [PD_X, 4], "giro": [GIRO, 1], "salto": [SALTO, 1]}
+	"pe": [PE_X, 4], "pd": [PD_X, 4], "giro": [GIRO, 1], "salto": [SALTO, 1],
+	"b": [B_AZ, 2], "br": [B_ROLA, 1], "corda": [CORDA, 1]}
 ## Quanto cada parte adianta (+) ou atrasa (-) no tempo, em segundos: é o que dá peso e solta o movimento.
 const ADIANTA := {"quadril": 0.030, "tronco": 0.014, "mao": 0.0, "arma": -0.012, "esquerda": -0.02, "cabeca": -0.03, "pes": 0.02}
 ## Mistura de volta para a pose de baixo (s) quando o jogador anda no meio da volta, e quanto as pernas demoram para
@@ -52,8 +53,11 @@ var _tremor := 0.0
 var mao_esq := false
 ## Torção do antebraço e dobra do pulso em cada mão no quadro anterior (lado -> [radianos, rotação]).
 var _pulsos := {}
-## Giro da arma dentro da mão direita.
+## Giro da arma dentro da mão direita e, nas armas que usam as duas (corpo.arma_na_esq), dentro da esquerda.
 var _na_mao := Quaternion.IDENTITY
+var _na_mao_e := Quaternion.IDENTITY
+## Quanto a mão direita puxa a corda do arco (0 = solta; arco_jogador.gd).
+var corda := 0.0
 ## Passagem da pose que estava na tela até este movimento (ver _lembrar): quanto falta (1 = tudo), quanto dura, a pose
 ## guardada e as diferenças medidas no primeiro quadro.
 var _nova := false
@@ -68,6 +72,7 @@ var _volta := {}
 
 
 static func prender(quem, sk: Skeleton3D) -> Node:
+	Movimentos.nomes()  # monta a tabela já no carregamento: ela lê os arquivos das armas e travaria o primeiro golpe
 	var c = load("res://scripts/coreografia.gd").new()
 	c.name = "Coreografia"
 	c.corpo = quem
@@ -165,6 +170,12 @@ static func _compilar(mv: Dictionary) -> Dictionary:
 		var b := _direcao_em(curvas, float(r["acerto"]) + 0.015)
 		var e := a.cross(b)
 		r["eixo"] = e.normalized() if e.length() > 0.02 else Vector3.RIGHT
+	# o mesmo para a lâmina da mão esquerda
+	if not (ts[B_AZ] as PackedFloat32Array).is_empty() and not r.has("eixo_b"):
+		var a := esfera(_valor(curvas[B_AZ], float(r["acerto"]) - 0.055), _valor(curvas[B_EL], float(r["acerto"]) - 0.055))
+		var b := esfera(_valor(curvas[B_AZ], float(r["acerto"]) + 0.015), _valor(curvas[B_EL], float(r["acerto"]) + 0.015))
+		var e := a.cross(b)
+		r["eixo_b"] = e.normalized() if e.length() > 0.02 else r["eixo"]
 	return r
 
 
@@ -226,8 +237,13 @@ static func _direcao_em(curvas: Array, t: float) -> Vector3:
 
 ## Mão (onde segura) e ponta da arma no espaço do modelo, sem esqueleto: para desenhar o corte no plano certo.
 ## O peito é aproximado pelo quadril e pela inclinação do tronco.
-static func arma_em(golpe: String, t: float, comprimento: float) -> Array:
+## Nos golpes da mão esquerda ("mao": "esq") é a arma dela; `lado` pede uma das duas.
+static func arma_em(golpe: String, t: float, comprimento: float, lado: String = "") -> Array:
 	var f := feito(golpe)
+	if (lado if lado != "" else String(f.get("mao", ""))) == "esq":
+		var cs: Array = f["curvas"]
+		var pega := livre_em(golpe, t)
+		return [pega, pega + Basis(Vector3.UP, deg_to_rad(_valor(cs[GIRO], t))) * esfera(_valor(cs[B_AZ], t), _valor(cs[B_EL], t)) * comprimento]
 	var c: Array = f["curvas"]
 	var r := Basis(Vector3.UP, deg_to_rad(_valor(c[GIRO], t)))
 	var incl := deg_to_rad(_valor(c[T_INCL], t))
@@ -328,7 +344,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		_peso = 0.0
 		_nova = false
 		_falta = 0.0
+		corda = 0.0
 		corpo.no_ar = false
+		if _na_mao_e != Quaternion.IDENTITY:
+			_por_na_mao_esq(_na_mao_e.slerp(Quaternion.IDENTITY, clampf(dt * 18.0, 0.0, 1.0)) if _na_mao_e.get_angle() > 0.02 else Quaternion.IDENTITY)
 		if _na_mao != Quaternion.IDENTITY:
 			# cortado no meio (esquiva): a arma volta à pegada normal
 			_por_na_mao(_na_mao.slerp(Quaternion.IDENTITY, clampf(dt * 18.0, 0.0, 1.0)) if _na_mao.get_angle() > 0.02 else Quaternion.IDENTITY)
@@ -341,6 +360,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var andando: bool = (corpo.vel > VEL_ANDA and (preparando or float(f.get("anda", 1.0)) > 0.0)) or corpo.caindo()
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if andando else 1.0, dt * (PERNAS_SAI if andando else PERNAS_ENTRA))
 	_pose(sk, f["curvas"], f, dt)
+	corda = _valor(f["curvas"][CORDA], _t) * _peso
 	if golpeando:
 		_soltar_eventos()
 
@@ -455,14 +475,14 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 	# ---- braço direito e arma. As duas pontas do golpe (sair da pose anterior e voltar à guarda) são feitas na mão e na
 	# arma, não nas juntas: a mão contorna o peito e a arma gira direto de uma posição para a outra.
 	var centro: Vector3 = ((corpo._pos("LeftArm") as Vector3) + (corpo._pos("RightArm") as Vector3)) * 0.5
-	var segura := centro + gira * esfera(_valor(c[M_AZ], tm), _valor(c[M_EL], tm)) * _valor(c[M_R], tm) * (0.94 if corpo.tipo == "soco" else 1.0) + tremor
+	var segura := centro + gira * esfera(_valor(c[M_AZ], tm), _valor(c[M_EL], tm)) * _valor(c[M_R], tm) * (0.94 if corpo.pulso_reto() else 1.0) + tremor
 	segura = _caminho(segura, centro, "Right", guarda_d, peito.z)
 	var polo := _polo("Right", segura, guarda_d)
 	_ombro("Right", segura)
 	_assentar(sk, "RightShoulder", antes, _peso)
 	var fim := 1.0 - smoothstep(0.45, 1.0, 1.0 - _peso)  # no fim da volta as juntas também entram na pose de baixo
-	if corpo.tipo == "soco":
-		# mãos nuas: punho reto no antebraço
+	if corpo.pulso_reto():
+		# mãos nuas, luvas e a mão da corda do arco: punho reto no antebraço
 		corpo._braco("Right", segura, polo, null)
 		for n in ["RightArm", "RightForeArm", "RightHand"]:
 			_assentar(sk, n, antes, fim)
@@ -479,7 +499,7 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 		if _falta > 0.0:
 			mao = _sair("arma", _saiu["Right"]["mao"], mao)
 		mao = _fora_do_chao(mao, segura, float(f.get("crava", NO_CHAO)))
-		_segurar("Right", segura, Basis(mao), polo, corpo.tipo in ["lamina", "machado"], dt)
+		_segurar("Right", segura, Basis(mao), polo, corpo.tipo in ["lamina", "machado", "gemeas", "montante", "foice"], dt)
 		for n in ["RightArm", "RightForeArm", "RightHand"]:
 			_assentar(sk, n, antes, fim)
 		_por_na_mao(((corpo._base("RightHand") as Basis).get_rotation_quaternion().inverse() * mao).normalized())
@@ -491,23 +511,47 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 	# o cabo na volta (presa nele, ela cruzava o peito e só soltava no último instante, de uma vez)
 	solta = lerpf(1.0 - corpo.influence if corpo.duas_maos() else 1.0, solta, _peso)
 	mao_esq = solta < 0.5
+	var arma_e = null
 	if solta >= 1.0:
 		var alvo_l := _mao_solta(c, te, gira)
 		alvo_l = _caminho(alvo_l, corpo._pos("LeftArm"), "Left", guarda_e, peito.z)
 		_ombro("Left", alvo_l)
 		_assentar(sk, "LeftShoulder", antes, _peso)
-		corpo._braco("Left", alvo_l, _polo("Left", alvo_l, guarda_e), null)
+		if corpo.arma_na_esq() and not (c[B_AZ][0] as PackedFloat32Array).is_empty():
+			arma_e = _arma_esquerda(c, f, ta, gira, alvo_l, guarda_e, dt)
+		else:
+			corpo._braco("Left", alvo_l, _polo("Left", alvo_l, guarda_e), null)
 	else:
 		var onde := _valor(c[CABO], ta)
 		if _peso < 1.0:
-			onde = lerpf(corpo.LANCA_MAO_ESQ_GENTE if corpo.tipo == "lanca" else float(corpo.MAO_ESQ.get(corpo.tipo, 0.0)), onde, _peso)
+			onde = lerpf(corpo.LANCA_MAO_ESQ_GENTE if corpo.familia() == "lanca" else float(corpo.MAO_ESQ.get(corpo.tipo, 0.0)), onde, _peso)
 		if _falta > 0.0 and _saiu.has("onde"):
 			onde = lerpf(onde, _saiu["onde"], _falta)
 		var livre := _caminho(_mao_solta(c, te, gira), corpo._pos("LeftArm"), "Left", guarda_e, peito.z)
 		_mao_no_cabo(sk, antes, onde, solta, livre, guarda_e, dt)
 	for n in ["LeftArm", "LeftForeArm", "LeftHand"]:
 		_assentar(sk, n, antes, fim)
+	if corpo.arma_na_esq():
+		_por_na_mao_esq(((corpo._base("LeftHand") as Basis).get_rotation_quaternion().inverse() * (arma_e as Quaternion)).normalized() if arma_e != null
+			else _na_mao_e.slerp(Quaternion.IDENTITY, clampf(dt * 18.0, 0.0, 1.0)))
 	_nova = false
+
+
+## Braço esquerdo com a arma dele: o canal "b" diz para onde ela aponta. Devolve a mão que a deixaria assim com a pegada normal.
+func _arma_esquerda(c: Array, f: Dictionary, ta: float, gira: Basis, onde: Vector3, guarda: Dictionary, dt: float) -> Quaternion:
+	var dir := gira * esfera(_valor(c[B_AZ], ta), _valor(c[B_EL], ta))
+	var fio := (gira * (f["eixo_b"] as Vector3)).cross(dir)
+	if fio.length() < 0.05:
+		fio = gira * Vector3(0, 0, 1)
+	fio = Basis(dir.normalized(), deg_to_rad(_valor(c[B_ROLA], ta))) * fio.normalized()
+	var mao := (corpo._base_da_mao_esq(dir, fio) as Basis).get_rotation_quaternion()
+	if _peso < 1.0:
+		mao = _voltar("arma_e", guarda["mao"], mao, _peso)
+	if _falta > 0.0:
+		mao = _sair("arma_e", _saiu["Left"]["mao"], mao)
+	mao = _fora_do_chao(mao, onde, float(f.get("crava", NO_CHAO)), corpo.punho_esq_base)
+	_segurar("Left", onde, Basis(mao), _polo("Left", onde, guarda), corpo.tipo == "gemeas", dt)
+	return mao
 
 
 func _mao_solta(c: Array, te: float, gira: Basis) -> Vector3:
@@ -534,10 +578,10 @@ func _lembrar(sk: Skeleton3D) -> void:
 		agora.append(sk.get_bone_pose_rotation(i))
 		sk.set_bone_pose_rotation(i, s._saida[i])
 	sk.set_bone_pose_position(hip, s._saida_quadril)
-	_saiu = {"giros": s._saida.duplicate(), "quadril": s._saida_quadril, "Right": _ler_braco(sk, "Right", _na_mao), "Left": _ler_braco(sk, "Left", Quaternion.IDENTITY)}
+	_saiu = {"giros": s._saida.duplicate(), "quadril": s._saida_quadril, "Right": _ler_braco(sk, "Right", _na_mao), "Left": _ler_braco(sk, "Left", _na_mao_e)}
 	for lado in ["Right", "Left"]:
 		_pulsos[lado] = _saiu[lado]["pulso"]
-	if corpo.punho != null and corpo.tipo != "soco":
+	if corpo.punho != null and corpo.duas_maos():
 		var cabo := (Basis(_saiu["Right"]["mao"]) * (corpo.pegada() as Basis)).y.normalized()
 		var v := (_saiu["Left"]["pega"] as Vector3) - (_saiu["Right"]["pega"] as Vector3)
 		if (v - cabo * v.dot(cabo)).length() < 0.09:
@@ -574,7 +618,9 @@ func _ler_braco(sk: Skeleton3D, lado: String, na_mao: Quaternion) -> Dictionary:
 
 ## Do pulso até onde a mão segura (eixos do osso da mão).
 func _pega(lado: String) -> Vector3:
-	if corpo.punho == null or corpo.tipo == "soco":
+	if lado == "Left" and corpo.arma_na_esq():
+		return (corpo.punho_esq as Node3D).position
+	if corpo.punho == null or corpo.pulso_reto():
 		return Vector3.ZERO
 	if lado == "Right":
 		return (corpo.punho as Node3D).position
@@ -595,10 +641,10 @@ func _voltar(chave: String, baixo: Quaternion, q: Quaternion, peso: float) -> Qu
 
 ## Rotação `q` do golpe com o que ainda falta para sair da que estava na tela.
 func _sair(chave: String, tela: Quaternion, q: Quaternion) -> Quaternion:
-	if _nova:
+	if _nova or not _dif.has(chave):  # trocar da luva para uma arma no meio da passagem traz juntas que ela não tinha
 		var d := (tela * q.inverse()).normalized()
 		_dif[chave] = d if d.w >= 0.0 else -d
-		if chave == "arma":
+		if chave.begins_with("arma"):
 			# a arma tem muito chão pela frente: a passagem estica um pouco para ela não chicotear
 			_passagem = maxf(_passagem, minf((_dif[chave] as Quaternion).get_angle() / GIRO_PASSAGEM, _teto_passagem))
 	return (Quaternion.IDENTITY.slerp(_dif[chave], _falta) * q).normalized()
@@ -699,7 +745,8 @@ func _cotovelo(lado: String, alvo: Vector3) -> Vector3:
 ## possível.
 func _segurar(lado: String, segura: Vector3, mao: Basis, polo: Vector3, exata: bool, dt: float) -> void:
 	var pega := _pega(lado)
-	var cabo_na_mao: Vector3 = (corpo.punho_base as Basis).orthonormalized().y if lado == "Right" else _cabo_na_esq()
+	var cabo_na_mao: Vector3 = (corpo.punho_base as Basis).orthonormalized().y if lado == "Right" \
+			else ((corpo.punho_esq_base as Basis).orthonormalized().y if corpo.arma_na_esq() else _cabo_na_esq())
 	var antes: Array = _pulsos.get(lado, [])
 	var feita := mao
 	var torce := 0.0
@@ -760,8 +807,8 @@ static func _no_maximo(q: Quaternion, limite: float) -> Quaternion:
 
 
 ## A arma não atravessa o chão: gira para cima até a ponta encostar nele.
-func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float) -> Quaternion:
-	var d := (Basis(mao) * (corpo.pegada() as Basis)).y.normalized()
+func _fora_do_chao(mao: Quaternion, segura: Vector3, fundo: float, pegada = null) -> Quaternion:
+	var d := (Basis(mao) * ((pegada if pegada != null else corpo.pegada()) as Basis)).y.normalized()
 	var comprido: float = maxf(corpo.comprimento, 0.1)
 	if segura.y + d.y * comprido >= -fundo:
 		return mao
@@ -778,6 +825,12 @@ func _por_na_mao(q: Quaternion) -> void:
 	var p := corpo.punho as Node3D
 	if p != null:
 		p.basis = Basis(q) * (corpo.pegada() as Basis)
+
+
+func _por_na_mao_esq(q: Quaternion) -> void:
+	_na_mao_e = q
+	if corpo.punho_esq != null:
+		(corpo.punho_esq as Node3D).basis = Basis(q) * (corpo.punho_esq_base as Basis)
 
 
 ## Mão esquerda no cabo, a `onde` metros da direita. Se o braço não alcança, a arma vem inteira para perto do corpo, em

@@ -174,7 +174,8 @@ func _arma(guardada: bool) -> void:
 		_arma_costas.visible = guardada
 	# pescando ou martelando, a mão está com a ferramenta (camada_acoes.gd): a arma só volta quando ela sair
 	var livre: bool = corpo.acoes == null or corpo.acao == "" or String(corpo.acoes.ACOES[corpo.acao].get("usa", "arma")) == "arma"
-	(corpo.punho as Node3D).visible = not guardada and livre and not corpo.morto
+	var mostra: bool = not guardada and livre and not corpo.morto
+	corpo.mostrar_armas(mostra, mostra)
 	var mf = get_skeleton().get_node_or_null("MaoFechada") if get_skeleton() != null else null
 	if mf != null and (guardada or mf.gesto == "harpa"):
 		mf.gesto = "harpa" if guardada else ""
