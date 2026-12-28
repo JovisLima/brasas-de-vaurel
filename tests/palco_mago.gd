@@ -15,7 +15,6 @@ var _nos := {}
 class DonoMago extends Dono:
 	var mago := Mago.new(self)
 	var oficio := "mago"
-	var peer_id := 1
 	var mods := {}
 
 	func talento(k: String) -> float:

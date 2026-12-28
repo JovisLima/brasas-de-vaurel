@@ -3889,7 +3889,11 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var nivel: int = oficinas[dono]
 	var options: Array = []
 	if modo == "arma":
-		for id in Game.WEAPONS:
+		# comuns, raras e lendárias, nesta ordem
+		var armas: Array = []
+		for rar in ["comum", "raro", "lendario"]:
+			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar)
+		for id in armas:
 			if Game.WEAPONS[id].get("oculta", false):
 				continue
 			var o_a := _opcao_arma(who, id, nivel)
@@ -5354,6 +5358,13 @@ func _apply_save(data: Dictionary) -> void:
 	Game.unlocks = {}
 	for r in data.get("recompensas", []):
 		Game.unlocks[r] = true
+	# temporada salva quando o Eco e a Sentinela ainda não deixavam arma
+	for t in TERRAS:
+		var reliquia := arma_do_chefe(String(t["chefe"]))
+		if reliquia != "" and Game.unlocks.has("arena:" + String(t["id"])):
+			Game.unlocks["arma:" + reliquia] = true
+	if Game.unlocks.has("pedra_eco"):
+		Game.unlocks["arma:" + arma_do_chefe("eco")] = true
 	Game.stock_changed.emit()
 	hud.ganhos.zerar(Game.stock)
 	bell.level = int(data.get("sino_nivel", 1))
@@ -6919,8 +6930,10 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
 			if d.size() > 30 and armas_valem:
-				p.arma_cd = float(d[29])
-				p.furia = int(d[30])
+				if p != player or p.arma_rede <= 0.0 or float(d[29]) > 0.0:
+					p.arma_cd = float(d[29])
+				if p != player or p.arma_rede <= 0.0 or int(d[30]) == 0:
+					p.furia = int(d[30])
 				if d.size() > 39:
 					p.arma_b_cd = float(d[38])
 					p.furia_b = int(d[39])

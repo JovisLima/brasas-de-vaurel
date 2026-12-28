@@ -126,6 +126,29 @@ static func punho(modelo: Node3D) -> Node3D:
 				p.transform = Transform3D(rest.basis.orthonormalized().inverse() * desejo, Vector3(0, 0.08, 0.02))
 			MaoFechada.prender(sk)
 		mao.add_child(p)
+	p.set_meta("modelo", modelo)
+	return p
+
+
+## Empunhadura na mão esquerda, com os mesmos eixos da direita: só existe para as armas que usam as duas mãos separadas
+## (NA_ESQ). null nos corpos sem dedos.
+static func punho_esq(modelo: Node3D) -> Node3D:
+	var mao := anexo(modelo, "LeftHand")
+	if mao == null:
+		return null
+	var p := mao.get_node_or_null("PunhoEsq") as Node3D
+	if p == null:
+		var ba := mao.get_parent() as BoneAttachment3D
+		var sk := ba.get_parent() as Skeleton3D if ba != null else null
+		if sk == null or String(ba.bone_name) == "LeftHand":
+			return null
+		var feito := _punho_na_palma(modelo, sk, String(ba.bone_name))
+		if feito == Transform3D():
+			return null
+		p = Node3D.new()
+		p.name = "PunhoEsq"
+		p.transform = feito
+		mao.add_child(p)
 	return p
 
 
@@ -134,20 +157,21 @@ static func punho(modelo: Node3D) -> Node3D:
 ## polegar), um pouco inclinado para o pulso como numa pegada de verdade; o fio fica para o lado dos nós.
 ## Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
 static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) -> Transform3D:
-	var pre := osso_mao.trim_suffix("RightHand")
+	var lado := "Left" if osso_mao.ends_with("LeftHand") else "Right"
+	var pre := osso_mao.trim_suffix(lado + "Hand")
 	var ids := {}
-	for o in ["RightHand", "RightHandMiddle1", "RightHandIndex1", "RightHandPinky1", "Hips"]:
+	for o in [lado + "Hand", lado + "HandMiddle1", lado + "HandIndex1", lado + "HandPinky1", "Hips"]:
 		var i := sk.find_bone(pre + o)
 		if i < 0:
 			return Transform3D()
 		ids[o] = i
 	var em := func(o: String) -> Vector3: return sk.get_bone_global_rest(ids[o]).origin
-	var mao: Vector3 = em.call("RightHand")
-	var meio: Vector3 = em.call("RightHandMiddle1")
+	var mao: Vector3 = em.call(lado + "Hand")
+	var meio: Vector3 = em.call(lado + "HandMiddle1")
 	var dedos: Vector3 = (meio - mao).normalized()
-	var palma := MaoFechada.palma(sk, pre, "Right")
+	var palma := MaoFechada.palma(sk, pre, lado)
 	# cabo: do mindinho para o indicador, de través na mão, puxado um pouco para o pulso
-	var cabo: Vector3 = (em.call("RightHandIndex1") as Vector3) - (em.call("RightHandPinky1") as Vector3)
+	var cabo: Vector3 = (em.call(lado + "HandIndex1") as Vector3) - (em.call(lado + "HandPinky1") as Vector3)
 	cabo = (cabo - dedos * cabo.dot(dedos)).normalized()
 	cabo = (cabo - dedos * PEGADA_INCLINA).normalized()
 	var fio := (dedos - cabo * dedos.dot(cabo)).normalized()
@@ -161,7 +185,7 @@ static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) ->
 		if n is Node3D:
 			esc *= (n as Node3D).scale.x
 		n = n.get_parent()
-	var r := sk.get_bone_global_rest(ids["RightHand"]).basis.orthonormalized().inverse()
+	var r := sk.get_bone_global_rest(ids[lado + "Hand"]).basis.orthonormalized().inverse()
 	return Transform3D(r * desejo, r * (centro - mao) * esc)
 
 
@@ -261,6 +285,13 @@ const ARMA_TRIPO := {
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
+	# elementais (tools/separar_kits_elementais.py); o quarto número é onde o cabo está, em x, a partir do meio da peça (m)
+	"montante_caldeira": [1.62, 0.31, 0.0, 0.0],
+	"foice_nevoa": [1.78, 0.52, 0.0, -0.064],
+	"ancora_mare": [1.5, 0.6, 0.0, 0.0],
+	"presas_eco": [0.86, 0.11, 0.0, -0.02],
+	"punhos_rocha": [0.36, 0.24, 0.0, 0.0],
+	"arco_sentinela": [1.42, 0.625, 0.0, -0.115],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -268,17 +299,95 @@ const BRILHO_TRIPO := {
 	"lamina_sino": Color(1.0, 0.55, 0.15), "tenaz_carapacu": Color(1.0, 0.6, 0.25), "malho_lodo": Color(1.0, 0.55, 0.15),
 	"fuso_cinza": Color(0.75, 0.55, 1.0), "badalo_arauto": Color(1.0, 0.85, 0.4), "maca_fonte": Color(0.45, 1.0, 0.8),
 	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2), "cetro_brasa_negra": Color(0.6, 0.3, 0.88),
+	"montante_caldeira": Color(1.0, 0.42, 0.12), "foice_nevoa": Color(0.62, 0.36, 0.95), "ancora_mare": Color(0.3, 0.85, 0.95),
+	"presas_eco": Color(0.55, 0.75, 1.0), "punhos_rocha": Color(1.0, 0.66, 0.25),
 }
 ## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
 const MODELO_EMPRESTADO := {}
 
 
-## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
+## Armas que ocupam a mão esquerda também: "par" = uma lâmina em cada mão; "luva" = veste as duas mãos; "arco" = só na
+## esquerda (a direita puxa a corda, ver arco_jogador.gd).
+const NA_ESQ := {"presas_eco": "par", "punhos_rocha": "luva", "arco_sentinela": "arco"}
+## Luva na mão, nos eixos da empunhadura: quanto o meio do punho de pedra fica à frente de onde a mão seguraria (m).
+const LUVA_FRENTE := 0.02
+const LUVA_FORRO := 0.06
+
+
+## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`, ou um nó solto para mostrar a arma sozinha).
 static func arma(p: Node3D, id: String) -> void:
 	limpar(p)
 	MaoFechada.segurar(p, id != "maos" and id != "")
+	var modelo = p.get_meta("modelo") if p.has_meta("modelo") else null
+	var na_mao: bool = modelo != null and is_instance_valid(modelo)
+	var jeito := String(NA_ESQ.get(id, ""))
+	var esq: Node3D = null
+	if na_mao:
+		if jeito != "":
+			esq = punho_esq(modelo)
+		else:
+			for velho in (modelo as Node3D).find_children("PunhoEsq", "Node3D", true, false):
+				limpar(velho)
+		limpar(esq)
 	if id == "maos":
 		return
+	match jeito:
+		"par":
+			_uma_arma(p, id)
+			if esq != null:
+				_uma_arma(esq, id)
+			elif not na_mao:
+				_uma_arma(_solto(p, Transform3D(Basis(Vector3.BACK, 0.62), Vector3(-0.1, 0.05, 0.06))), id)
+		"luva":
+			_uma_arma(_solto(p, _luva_na_mao(1.0) if na_mao else Transform3D(Basis.IDENTITY, Vector3(0.17, 0, 0))), id)
+			if na_mao:
+				_forro(p)
+			if esq != null:
+				_uma_arma(_solto(esq, _luva_na_mao(-1.0)), id)
+				_forro(esq)
+			elif not na_mao:
+				_uma_arma(_solto(p, Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3(-0.17, 0, 0))), id)
+		"arco":
+			var a = load("res://scripts/arco_jogador.gd").new()
+			(esq if esq != null else p).add_child(a)
+			a.montar(id, p if esq != null else null)
+		_:
+			_uma_arma(p, id)
+
+
+static func _solto(p: Node3D, t: Transform3D) -> Node3D:
+	var n := Node3D.new()
+	n.transform = t
+	p.add_child(n)
+	return n
+
+
+## Da empunhadura para a luva: no arquivo os nós dos dedos olham para +Y, as costas da mão para +Z e o polegar para +X.
+## `s` = 1 na direita, -1 na esquerda (espelhada).
+static func _luva_na_mao(s: float) -> Transform3D:
+	return Transform3D(Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, s)), Vector3(LUVA_FRENTE, 0, 0))
+
+
+## O escuro de dentro da luva: sem ele, com a palma para a câmera, os dedos do personagem apareciam no fundo.
+static func _forro(p: Node3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Forro"
+	var bola := SphereMesh.new()
+	bola.radius = LUVA_FORRO
+	bola.height = LUVA_FORRO * 2.0
+	bola.radial_segments = 12
+	bola.rings = 6
+	mi.mesh = bola
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.035, 0.028)
+	mat.roughness = 1.0
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+
+
+## Uma peça só, com o brilho dela.
+static func _uma_arma(p: Node3D, id: String) -> void:
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
 	var cor_r: Color = COR_RARIDADE[raridade]
 	var emp: Array = MODELO_EMPRESTADO.get(id, [id, Color.WHITE])
@@ -288,6 +397,8 @@ static func arma(p: Node3D, id: String) -> void:
 		var comp: float = t[0]
 		var m := Tripo.objeto(p, "arm_" + mod, Vector3(0, comp, 0), float(t[2]))
 		m.position.y -= float(t[1])
+		if t.size() > 3:
+			m.position.x -= float(t[3])
 		# na mão, a arma fica quase sempre de lado para a luz e escurecia: um pouco da própria cor acesa
 		# deixa a pintura legível de cima, sem brilhar
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
@@ -303,9 +414,11 @@ static func arma(p: Node3D, id: String) -> void:
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento
 			var topo := Vector3(0, comp * 0.82 - float(t[1]), 0)
-			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
+			# uma em cada mão: metade para cada, e o par não brilha o dobro das outras
+			var meia := 0.5 if String(NA_ESQ.get(id, "")) in ["par", "luva"] else 1.0
+			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, int((10 if raridade == "lendario" else 6) * meia))
 			if raridade == "lendario":
-				_luz(p, cor, topo, 2.2, 0.7)
+				_luz(p, cor, topo, 2.2, 0.7 * meia)
 		if id.begins_with("cajado_"):
 			load("res://scripts/vfx_mago.gd").orbe(p, id)
 		return
@@ -393,6 +506,28 @@ static func arma(p: Node3D, id: String) -> void:
 			_brilho(p, Util.sphere(0.05), Color(0.7, 1.0, 0.9), Vector3(0, 0.9, 0), 3.0)
 			faiscas(p, Vector3(0, 0.7, 0), Color(0.45, 1.0, 0.8), 0.25, 12)
 			_luz(p, Color(0.4, 1.0, 0.8), Vector3(0, 0.7, 0))
+		"montante_caldeira":
+			_cabo(p, 0.44, Color(0.2, 0.13, 0.1), 0.026, -0.31)
+			Util.mesh(p, Util.box(Vector3(0.42, 0.06, 0.09)), Color(0.2, 0.18, 0.18), Vector3(0, 0.15, 0))
+			Util.mesh(p, Util.box(Vector3(0.2, 1.05, 0.045)), Color(0.16, 0.14, 0.15), Vector3(0, 0.7, 0))
+			_brilho(p, Util.box(Vector3(0.05, 0.95, 0.05)), Color(1.0, 0.42, 0.1), Vector3(0, 0.68, 0), 3.0)
+		"foice_nevoa":
+			_cabo(p, 1.75, Color(0.18, 0.14, 0.16), 0.026, -0.52)
+			for i in 6:
+				var f := Util.mesh(p, Util.box(Vector3(0.17, 0.13 - 0.018 * i, 0.03)), Color(0.24, 0.16, 0.32), Vector3(0.09 + 0.13 * i, 1.2 - 0.03 * i * i * 0.6, 0))
+				f.rotation.z = -0.12 * i
+		"ancora_mare":
+			_cabo(p, 1.3, Color(0.3, 0.42, 0.4), 0.04, -0.33)
+			for s: float in [-1.0, 1.0]:
+				var g := Util.mesh(p, Util.box(Vector3(0.36, 0.09, 0.09)), Color(0.25, 0.5, 0.48), Vector3(0.16 * s, 0.93, 0))
+				g.rotation.z = -0.5 * s
+		"presas_eco":
+			_cabo(p, 0.22, Color(0.2, 0.15, 0.13), 0.024, -0.11)
+			var fio := _brilho(p, Util.box(Vector3(0.07, 0.6, 0.025)), Color(0.5, 0.72, 1.0), Vector3(0.02, 0.42, 0), 0.8)
+			fio.rotation.z = -0.12
+		"punhos_rocha":
+			Util.mesh(p, Util.box(Vector3(0.2, 0.17, 0.19)), Color(0.42, 0.36, 0.3), Vector3(0, 0.05, 0))
+			Util.mesh(p, Util.cyl(0.085, 0.11, 0.26, 8), Color(0.36, 0.31, 0.27), Vector3(0, -0.16, 0))
 		"lanca_vigia":
 			_cabo(p, 1.9, Color(0.45, 0.32, 0.2), 0.03, -0.6)
 			Util.mesh(p, Util.cyl(0.0, 0.07, 0.3, 6), Color(0.75, 0.75, 0.8), Vector3(0, 1.45, 0))
@@ -417,50 +552,73 @@ const COSTAS_DA_HASTE := {"cetro_brasa_negra": 0.135, "fuso_cinza": 0.23}
 const COSTAS_CABO := [211.0, Vector2(-0.31, 0.35), 0.15]  # as espadas: o cabo por cima do ombro
 const COSTAS_CABECA := [35.0, Vector2(-0.3, 0.36), 0.85]  # as outras: a cabeça da arma por cima dele, longe do quadril
 const COSTAS_HASTE := [29.0, Vector2(-0.12, 0.03), 0.5]
+## Tipos com lugar próprio; os outros vão por COSTAS_HASTE (mais de 1,3 m) ou COSTAS_CABECA.
+const COSTAS_DO_TIPO := {
+	"lamina": COSTAS_CABO, "montante": COSTAS_CABO, "gemeas": COSTAS_CABO,
+	"ancora": [211.0, Vector2(-0.31, 0.35), 0.1],  # os braços da âncora no quadril: em cima, bateriam na cabeça
+	"arco": [29.0, Vector2(0.0, 0.0), 0.5],
+	"manopla": [180.0, Vector2(-0.12, 0.14), 0.0],  # lado a lado, dedos para baixo; no cinto, a capa as atravessava
+}
 const COSTAS_CRUZA := 0.05  # o quanto a segunda fica por cima da primeira, para uma não atravessar a outra (m)
 
 
 ## Arma presa às costas, de chapa contra elas: no lobby (`vitrine`), a única, no ombro direito e por cima da capa; na
 ## partida, a do cinto, no esquerdo, porque o direito é da arma da mão, que passa por ele em quase todo golpe (e o
 ## martelo descansa nele). `espelha`: no outro ombro, cruzando por cima da que já estiver ali (a da mão, na escalada).
+## Das que são um par (lâminas gêmeas, luvas) vai uma de cada lado, a segunda por cima da primeira.
 static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false, vitrine: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
 	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
 		return null
-	var p := Node3D.new()
-	arma(p, id)  # antes de entrar no esqueleto: a mão direita não se fecha por causa dela
-	pintar(p, pintura)
-	if not vitrine:
-		for n in p.find_children("*", "", true, false):
-			if n is CPUParticles3D or n is Light3D:
-				n.queue_free()
 	var tipo := String(corpo.TIPO_ARMA.get(id, "machado"))
+	var par: bool = NA_ESQ.get(id, "") in ["par", "luva"]
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
-	var lugar := COSTAS_CABO if tipo == "lamina" else COSTAS_CABECA
-	var recuo := COSTAS_PERTO + COSTAS_GROSSA * caixa(p).size.z * 0.5
-	if tipo != "lamina" and float(t[0]) > 1.3:  # de haste: lança, cetro, cajado
-		lugar = COSTAS_HASTE
-		recuo = COSTAS_DA_HASTE.get(id, COSTAS_HASTES)
-	# na partida conta sempre com armadura e capa, que trocam sem mexer na arma
-	if not vitrine or corpo.modelo.find_child("Capa", true, false) != null or not sk.find_children("Pele_*", "", false, false).is_empty():
-		recuo += COSTAS_COBERTAS
-	if espelha:
-		for g in guardadas(sk):
-			recuo = maxf(recuo, float(g.get_meta("recuo")) + COSTAS_CRUZA)
-	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
-	var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
-	var z := Vector3(0, 0, 1 if tipo == "machado" and lado < 0.0 else -1)  # o fio do machado olha para fora
-	var ponto := Vector3(lugar[1].x * lado, lugar[1].y, -recuo) - y * (float(t[0]) * float(lugar[2]) - float(t[1]))
-	var tr := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse() * Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + ponto)
-	# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
-	p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+	var de_haste: bool = not COSTAS_DO_TIPO.has(tipo) and float(t[0]) > 1.3  # lança, foice, cetro, cajado
+	var lugar: Array = COSTAS_DO_TIPO.get(tipo, COSTAS_HASTE if de_haste else COSTAS_CABECA)
+	var onde := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse()
 	var ba := BoneAttachment3D.new()
 	ba.name = "ArmaGuardada"
+	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
+	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
 	ba.set_meta("arma", id)
 	ba.set_meta("lado", lado)
-	ba.set_meta("recuo", recuo)
-	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
-	ba.add_child(p)
+	var recuo := 0.0
+	for n_da_vez in (2 if par else 1):
+		var p := Node3D.new()
+		if par:
+			_uma_arma(p, id)
+		else:
+			arma(p, id)  # antes de entrar no esqueleto: a mão direita não se fecha por causa dela
+		pintar(p, pintura)
+		if not vitrine:
+			for n in p.find_children("*", "", true, false):
+				if n is CPUParticles3D or n is Light3D:
+					n.queue_free()
+		if n_da_vez == 0:
+			recuo = COSTAS_DA_HASTE.get(id, COSTAS_HASTES) if de_haste else COSTAS_PERTO + COSTAS_GROSSA * caixa(p).size.z * 0.5
+			# na partida conta sempre com armadura e capa, que trocam sem mexer na arma
+			if not vitrine or corpo.modelo.find_child("Capa", true, false) != null or not sk.find_children("Pele_*", "", false, false).is_empty():
+				recuo += COSTAS_COBERTAS
+			if espelha:
+				for g in guardadas(sk):
+					recuo = maxf(recuo, float(g.get_meta("recuo")) + COSTAS_CRUZA)
+		else:
+			lado = -lado
+			if tipo == "gemeas":
+				recuo += COSTAS_CRUZA * 0.6
+		var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
+		# o fio do machado e da foice e a curva do arco olham para fora: para dentro, a foice encostava na cabeça
+		var z := Vector3(0, 0, 1 if tipo in ["machado", "foice", "arco"] and lado < 0.0 else -1)
+		var b := Basis(y.cross(z), y, z)
+		if par and lado < 0.0:
+			b.x = -b.x  # espelhada: o fio (ou o polegar) das duas olha para o mesmo lado do corpo
+		var ponto := Vector3(lugar[1].x * lado, lugar[1].y, -recuo) - y * (float(t[0]) * float(lugar[2]) - float(t[1]))
+		var tr := onde * Transform3D(b, (corpo._p("Spine2") as Vector3) + ponto)
+		# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
+		p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+		ba.add_child(p)
+	# as luvas são grossas por inteiro, não só na ponta: o que vai por cima (escudo, harpa) fica mais para fora
+	ba.set_meta("recuo", recuo + (0.06 if tipo == "manopla" else 0.0))
 	sk.add_child(ba)
 	return ba
 
@@ -472,13 +630,13 @@ static func guardadas(sk: Skeleton3D, escondidas: bool = false) -> Array:
 
 
 ## Lugar, nos eixos do tronco, de uma peça que vai nas costas por cima das armas guardadas (escudo, harpa): virada para
-## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo na mão, que
-## descansa no ombro direito. Sem arma ali, fica em `sozinha`.
+## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo, um espadão ou
+## a âncora na mão, que descansam no ombro direito. Sem arma ali, fica em `sozinha`.
 static func sobre_a_arma(corpo, onde: Vector3, giro: float, sozinha: Transform3D) -> Transform3D:
 	var armas: Array = guardadas(corpo._sk) if corpo != null else []
 	if armas.is_empty():
 		return sozinha
-	var lado: float = 1.0 if corpo.tipo == "martelo" else armas[0].get_meta("lado")
+	var lado: float = 1.0 if corpo.familia() == "martelo" else armas[0].get_meta("lado")
 	var recuo: float = armas.map(func(g): return g.get_meta("recuo")).max()
 	return Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), onde * Vector3(lado, 1, 1) - Vector3(0, 0, recuo))
 
@@ -1038,9 +1196,15 @@ static func pintar(p: Node3D, id: String) -> void:
 	if not Game.PINTURAS.has(id):
 		return
 	var c: Dictionary = Game.PINTURAS[id]
-	var cor: Color = c["cor"]
-	for n in p.find_children("*", "MeshInstance3D", true, false):
+	var malhas := p.find_children("*", "MeshInstance3D", true, false)
+	# a arma da mão esquerda (NA_ESQ) fica noutro osso e leva a mesma pintura
+	if p.has_meta("modelo") and is_instance_valid(p.get_meta("modelo")):
+		for esq in (p.get_meta("modelo") as Node3D).find_children("PunhoEsq", "Node3D", true, false):
+			malhas.append_array(esq.find_children("*", "MeshInstance3D", true, false))
+	for n in malhas:
 		var mi := n as MeshInstance3D
+		if mi.name == "Forro":
+			continue
 		if mi.material_override is StandardMaterial3D:
 			mi.material_override = _pintado(mi.material_override, c)
 		elif mi.mesh != null:
