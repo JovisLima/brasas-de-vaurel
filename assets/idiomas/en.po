@@ -2169,11 +2169,11 @@ msgstr "While there are anchor threads it feels no pain. Break the anchors first
 msgid "Arauto de Ferrugem"
 msgstr "Rust Herald"
 
-msgid "Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto."
-msgstr "It carries an out-of-tune bell. Its sound scrambles the head of anyone who gets close."
+msgid "Uma armadura vazia, com um sino rachado no lugar do peito, uma fornalha nas costas e um leque de trombetas acesas. O som dele embaralha a cabeça de quem chega perto."
+msgstr "An empty suit of armor with a cracked bell for a chest, a furnace on its back and a fan of glowing horns. Its sound scrambles the head of anyone who gets close."
 
-msgid "Perto dele os controles se invertem. Toque o Sino-Brasa (%s) para afinar o som e deixá-lo vulnerável."
-msgstr "Near it the controls are reversed. Ring the Emberbell (%s) to tune the sound and leave it vulnerable."
+msgid "Perto dele os controles se invertem. Toque o Sino-Brasa (%s) para afinar o som e deixá-lo vulnerável. A fornalha das costas é o ponto fraco (+50% de dano)."
+msgstr "Near it the controls are reversed. Ring the Emberbell (%s) to tune the sound and leave it vulnerable. The furnace on its back is the weak spot (+50% damage)."
 
 msgid "O Silêncio"
 msgstr "The Silence"

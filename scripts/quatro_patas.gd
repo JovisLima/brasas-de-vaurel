@@ -38,6 +38,7 @@ static func prender_fera(esq: Skeleton3D, solas: Array) -> SkeletonModifier3D:
 		m.free()
 		return null
 	m._cola = 5.0
+	m._rente = 0.0
 	m._raio = esq.get_bone_global_rest(m.pes[0].c).origin.length() * 14.0
 	esq.add_child(m)
 	return m

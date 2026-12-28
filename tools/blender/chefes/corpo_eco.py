@@ -10,7 +10,6 @@ from oficina import *  # noqa: E402,F403
 from lajes import *  # noqa: E402,F403
 from lajeado import *  # noqa: E402,F403
 from juntas_eco import *  # noqa: E402,F403
-from mathutils.kdtree import KDTree  # noqa: E402
 
 FERRAMENTAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MOD = os.path.join(FERRAMENTAS, "..", "..", "assets", "modelos", "tripo")
@@ -68,24 +67,6 @@ passo("%d pedras" % len(set(dono)))
 
 
 # --- a pintura: brasa na espiral do peito, nos olhos e nas rachaduras --------------------------------------------
-def fogo(t):
-    t = np.clip(t, 0, 1)
-    return np.stack([np.interp(t, (0, .3, .65, 1), v) for v in ((.26, .74, .98, 1.0), (.045, .15, .40, .74), (.012, .012, .035, .21))], -1)
-
-
-def onde_fica(o, lado):
-    """Para cada ponto da textura, o lugar dele no corpo (-9 fora das peças)."""
-    m = bpy.data.materials.new("lugar"); m.use_nodes = True
-    img = bpy.data.images.new("lugar", lado, lado, alpha=False, float_buffer=True); img.colorspace_settings.name = "Non-Color"
-    img.pixels.foreach_set(np.full(lado * lado * 4, -9, np.float32))
-    n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; m.node_tree.nodes.active = n
-    o.data.materials.clear(); o.data.materials.append(m)
-    cena.render.engine = "CYCLES"; cena.cycles.device = "CPU"; cena.cycles.samples = 1
-    so(o); bpy.ops.object.bake(type="POSITION", use_clear=False, margin=3)
-    px = np.empty(lado * lado * 4, np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img)
-    return px.reshape(lado, lado, 4)[:, :, :3]
-
-
 ESPIRAL = np.array([(450, 432), (462, 385), (500, 364), (560, 369), (606, 400), (629, 450), (616, 512), (560, 560), (470, 589), (378, 574), (326, 520), (306, 455),
                     (301, 395), (320, 332), (378, 240), (470, 203), (572, 186), (640, 233), (722, 287), (778, 330), (818, 388), (862, 462), (816, 514), (770, 592),
                     (700, 681), (612, 742), (538, 792)], float)   # lida numa foto de frente
@@ -181,25 +162,6 @@ def tirar(nome):
     return o
 
 
-def fechar(bm):
-    tampa = bm.faces.layers.int.get("tampa") or bm.faces.layers.int.new("tampa")
-    abertas = {e for e in bm.edges if e.is_boundary}
-    while abertas:
-        fila, anel = [abertas.pop()], []
-        while fila:
-            e = fila.pop(); anel.append(e)
-            for v in e.verts:
-                for f in v.link_edges:
-                    if f in abertas:
-                        abertas.discard(f); fila.append(f)
-        vs = {v for e in anel for v in e.verts}
-        c = bm.verts.new(sum((v.co for v in vs), Vector()) / len(vs))
-        for e in anel:
-            l = e.link_loops[0]
-            f = bm.faces.new((l.link_loop_next.vert, l.vert, c)); f[tampa] = 1
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-
-
 def vestir(o, por_cima=False):
     luz_propria(o, img, por_cima=por_cima)
     o.data.materials.append(miolo())
@@ -207,21 +169,6 @@ def vestir(o, por_cima=False):
     if "tampa" in o.data.attributes:
         o.data.attributes["tampa"].data.foreach_get("value", t)
     o.data.polygons.foreach_set("material_index", t)
-
-
-def beira(o):
-    """Distância de cada ponto ao corte mais perto."""
-    t = np.zeros(len(o.data.polygons), np.int32); o.data.attributes["tampa"].data.foreach_get("value", t)
-    vs = {v for f in np.flatnonzero(t) for v in o.data.polygons[f].vertices}
-    arv = KDTree(max(1, len(vs)))
-    for v in vs:
-        arv.insert(o.data.vertices[v].co, v)
-    arv.balance()
-    return np.array([arv.find(v.co)[2] or 9 for v in o.data.vertices])
-
-
-def crescer(o, k, pivo):
-    o.data.transform(Matrix.Translation(pivo) @ Matrix.Scale(k, 4) @ Matrix.Translation(-pivo))
 
 
 pedras = {n: tirar(n) for n in PECAS_ECO[:19] if n != "queixo"}
@@ -422,20 +369,6 @@ for i, (l, sg) in enumerate(LADOS):
     bola(junta("quadril", l), .070, s + 3, .8, "coxa_" + l, 300)
     bola(junta("joelho", l), .058, s + 4, 1.0, "canela_" + l, 340)
     bola(junta("tornozelo", l), .058, s + 5, .9, "pe_" + l, 300)
-
-
-
-def descolar(lista, folga=.0005):
-    """Ponto de duas pedras no mesmo lugar (a linha da boca, o pé da verga) prenderia uma na outra: quem exporta junta os pesos dos
-    pontos coincidentes. A segunda recua um fio para dentro dela mesma."""
-    ja = {}
-    for o, n in lista:
-        p = coords(o); k = np.round(p / 1e-4).astype(np.int64)
-        meio = (p.min(0) + p.max(0)) / 2
-        for i, c in enumerate(map(tuple, k)):
-            if ja.setdefault(c, n) != n:
-                p[i] += (meio - p[i]) / np.linalg.norm(meio - p[i]) * folga
-        o.data.vertices.foreach_set("co", p.astype(np.float32).ravel())
 
 
 descolar([(pedras[n], n) for n in PECAS_ECO[:19]] + [(o, n) for o, n, _ in extras])

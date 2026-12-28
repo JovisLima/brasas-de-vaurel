@@ -15,15 +15,16 @@ const Golpes = preload("res://scripts/golpes_colossos.gd")
 const Util = preload("res://scripts/util.gd")
 const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
 ## Quanto dura a tomada da morte de cada um (s); os outros, 7,6.
-const QUEDA := {"tecelao": 9.4, "eco": 14.2}
+const QUEDA := {"tecelao": 9.4, "eco": 14.2, "arauto": 10.6}
 ## Quantas vezes mais longe e mais alto a câmera fica para quem é maior que o Carapaçu.
-const PORTE := {"eco": 1.32}
+const PORTE := {"eco": 1.32, "mae_lodo": 1.35, "arauto": 1.3}
 ## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus, hora do dia], em trilha aberta
 ## do bioma dele. Sem a hora, ou com "hora=" no comando, vale a do comando.
 const LUGARES := {
 	"carapacu": [-143.0, -411.0, -22.0],  # Geleira, com o navio preso no gelo ao fundo
 	"tecelao": [-379.2, 171.4, -100.0],  # Campo de Cinzas, de cara para o sol; em -395,168.6,80 o vulcão fica ao fundo, contra a luz
 	"eco": [132.7, 448.7, -75.0, 0.35],  # Cânion Ecoante, entre os paredões; de manhã, porque no fim da tarde tudo ali fica da cor dele
+	"mae_lodo": [426.7, -162.9, -90.0, 0.35],  # Charco dos Sinos Afogados, no tablado à beira do lago
 }
 ## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
 const PERTO := {
@@ -41,6 +42,16 @@ const PERTO := {
 		["perto_cara", false, [14.0, 5.5, 3.6, 1.5, 0.0, 8.6, 40.0], [11.0, -1.5, 7.2, 1.0, 0.0, 9.0, 36.0], 3.4],
 		["perto_arco", false, [12.0, -7.0, 8.5, -1.0, 0.0, 11.0, 40.0], [9.5, 4.5, 15.0, -1.0, 0.0, 11.6, 38.0], 3.4],
 		["perto_costas", true, [16.0, -3.0, 4.0, 2.0, 0.0, 7.0, 46.0], [13.5, 5.0, 8.5, 1.5, 0.0, 8.4, 42.0], 3.4],
+	],
+	"mae_lodo": [
+		["perto_cara", false, [17.0, 6.5, 2.4, 4.6, 0.6, 5.2, 42.0], [14.5, -2.5, 4.8, 4.8, 0.0, 5.8, 38.0], 3.4],
+		["perto_bolsas", false, [7.0, 13.0, 8.5, -0.8, 0.0, 7.4, 42.0], [-3.0, 11.0, 13.0, -1.2, 0.0, 7.4, 40.0], 3.4],
+		["perto_costas", true, [17.0, -4.5, 3.6, 2.5, 0.0, 5.6, 46.0], [15.0, 5.0, 8.5, 1.5, 0.0, 6.4, 42.0], 3.4],
+	],
+	"arauto": [
+		["perto_cara", false, [11.0, 5.0, 4.6, 0.6, 0.0, 9.0, 42.0], [9.4, -2.2, 9.4, 0.4, 0.0, 9.9, 40.0], 3.4],
+		["perto_sino", false, [10.0, -6.0, 6.4, 0.4, 0.0, 6.6, 42.0], [11.0, 3.6, 3.2, 0.6, 1.0, 5.0, 44.0], 3.4],
+		["perto_costas", true, [15.5, -4.5, 4.0, 1.5, 0.0, 7.2, 46.0], [13.0, 5.0, 9.0, 1.0, 0.0, 8.8, 44.0], 3.4],
 	],
 }
 ## A que distância fica o jogador em cada golpe (m, fora o passo do chefe). Os outros: 4.

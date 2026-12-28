@@ -11,8 +11,8 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
-           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py"):
+           "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
+           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py", "chefes/rig_arauto.py", "golpes_arauto.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -176,7 +176,6 @@ CRIATURAS["ini_vulto"]["anim"] = anim_no_ar(anim_vulto, [Mola(["fumaca_c", "fuma
 # de anim_criaturas.py, no mesmo tempo (o jogo conta com ele), agora com os pés presos.
 GIGANTES = {
     "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.1, (46, 0.62, 0.17, 0.04)),
-    "col_arauto": (anim_arauto, 0.6, 0.0, 0.14, (48, 0.62, 0.17, 0.04)),
 }
 
 
@@ -241,9 +240,7 @@ GOLPES_ANDANDO = {"soco_d": (38, soco_andando("d")), "soco_e": (38, soco_andando
 def anim_gigante(nome):
     antiga, peso, curvado, bal, andar = GIGANTES[nome]
     golpes = dict(GOLPES_ANDANDO)
-    if nome == "col_arauto":
-        golpes["varrer"] = (42, varrida_andando("e"))  # a maça está na mão esquerda
-    molas = [Mola(["mao_e"], 1.5, 0.35, 0.5)] if nome == "col_arauto" else []  # pedra e ferro não balançam; a maça do Arauto pesa no pulso
+    molas = []  # pedra não balança
 
     def fn(arm):
         velhos = colher(antiga, arm)
@@ -292,7 +289,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
 
 CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao_novo, 3, (44, 0.66, 0.085, 0.055), [], socos_tecelao())
-ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_mae_lodo", "col_carapacu", "col_tecelao", "col_silencio"]
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_mae_lodo", "col_arauto", "col_carapacu", "col_tecelao", "col_silencio"]
 
 
 def soltar_esqueleto(m):
@@ -312,7 +309,7 @@ def endireitar(m, graus):
 
 
 # Já saem inteiros da oficina (tools/blender/chefes/), com o nome do osso de cada peça anotado no peso.
-DA_OFICINA = ("col_eco", "col_mae_lodo")
+DA_OFICINA = ("col_eco", "col_mae_lodo", "col_arauto")
 
 
 def construir_antigo(nome, origem, destino, voxel=0.01):

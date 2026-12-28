@@ -48,7 +48,7 @@ const CORRENDO := 5.4
 ## do lado]. O Silêncio flutua e não deixa marca.
 const COLOSSOS := {
 	"eco": [PE_COLOSSO, Vector2(0.62, 0.78), 0.75, 0.22],
-	"arauto": [PE_COLOSSO, Vector2(0.52, 0.7), 0.75, 0.2],
+	"arauto": [BOTA, Vector2(0.52, 0.6), 0.75, 0.2],
 	"sentinela": [PE_COLOSSO, Vector2(0.55, 0.72), 0.75, 0.2],
 	"mae_lodo": [PATA, Vector2(0.45, 0.45), 0.6, 0.25],
 	"carapacu": [FUROS, Vector2(0.75, 0.75), 0.4, 0.5],

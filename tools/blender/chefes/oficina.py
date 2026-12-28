@@ -188,6 +188,73 @@ def claridade(o, img):  # quanto a textura é clara em cada ponto da malha (a ne
     return np.bincount(v, c, len(o.data.vertices)) / np.maximum(1, np.bincount(v, minlength=len(o.data.vertices)))
 
 
+def fogo(t):
+    """Cor da brasa dos chefes, de quase apagada (0) a amarela de calor (1)."""
+    t = np.clip(t, 0, 1)
+    return np.stack([np.interp(t, (0, .3, .65, 1), v) for v in ((.26, .74, .98, 1.0), (.045, .15, .40, .74), (.012, .012, .035, .21))], -1)
+
+
+def onde_fica(o, lado):
+    """Para cada ponto da textura, o lugar dele no corpo (-9 fora das peças)."""
+    m = bpy.data.materials.new("lugar"); m.use_nodes = True
+    img = bpy.data.images.new("lugar", lado, lado, alpha=False, float_buffer=True); img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(np.full(lado * lado * 4, -9, np.float32))
+    n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; m.node_tree.nodes.active = n
+    o.data.materials.clear(); o.data.materials.append(m)
+    cena.render.engine = "CYCLES"; cena.cycles.device = "CPU"; cena.cycles.samples = 1
+    so(o); bpy.ops.object.bake(type="POSITION", use_clear=False, margin=3)
+    px = np.empty(lado * lado * 4, np.float32); img.pixels.foreach_get(px); bpy.data.images.remove(img)
+    return px.reshape(lado, lado, 4)[:, :, :3]
+
+
+def fechar(bm):
+    """Tampa cada buraco da peça com um leque até o meio dele; as faces novas ficam marcadas em "tampa"."""
+    tampa = bm.faces.layers.int.get("tampa") or bm.faces.layers.int.new("tampa")
+    abertas = {e for e in bm.edges if e.is_boundary}
+    while abertas:
+        fila, anel = [abertas.pop()], []
+        while fila:
+            e = fila.pop(); anel.append(e)
+            for v in e.verts:
+                for f in v.link_edges:
+                    if f in abertas:
+                        abertas.discard(f); fila.append(f)
+        vs = {v for e in anel for v in e.verts}
+        c = bm.verts.new(sum((v.co for v in vs), Vector()) / len(vs))
+        for e in anel:
+            l = e.link_loops[0]
+            f = bm.faces.new((l.link_loop_next.vert, l.vert, c)); f[tampa] = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+
+def beira(o):
+    """Distância de cada ponto ao corte mais perto."""
+    t = np.zeros(len(o.data.polygons), np.int32); o.data.attributes["tampa"].data.foreach_get("value", t)
+    vs = {v for f in np.flatnonzero(t) for v in o.data.polygons[f].vertices}
+    arv = KDTree(max(1, len(vs)))
+    for v in vs:
+        arv.insert(o.data.vertices[v].co, v)
+    arv.balance()
+    return np.array([arv.find(v.co)[2] or 9 for v in o.data.vertices])
+
+
+def crescer(o, k, pivo):
+    o.data.transform(Matrix.Translation(pivo) @ Matrix.Scale(k, 4) @ Matrix.Translation(-pivo))
+
+
+def descolar(lista, folga=.0005):
+    """Ponto de duas pedras no mesmo lugar (a linha da boca, o pé da verga) prenderia uma na outra: quem exporta junta os pesos dos
+    pontos coincidentes. A segunda recua um fio para dentro dela mesma."""
+    ja = {}
+    for o, n in lista:
+        p = coords(o); k = np.round(p / 1e-4).astype(np.int64)
+        meio = (p.min(0) + p.max(0)) / 2
+        for i, c in enumerate(map(tuple, k)):
+            if ja.setdefault(c, n) != n:
+                p[i] += (meio - p[i]) / np.linalg.norm(meio - p[i]) * folga
+        o.data.vertices.foreach_set("co", p.astype(np.float32).ravel())
+
+
 def carvao(centro, raio, semente, quente=1.0):
     """Um bloco de brasa: crosta escura e cinza, partida em placas, com o fogo nas frestas."""
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0)

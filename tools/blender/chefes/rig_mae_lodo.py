@@ -28,24 +28,6 @@ def junta_mae(nome, l="d"):
     return Vector((x if l == "d" else -x, y, z))
 
 
-def _marca_mae(m):
-    """(número da peça, valor) de cada ponto, da segunda UV."""
-    n = len(m.data.loops)
-    uv, de = np.empty(n * 2, np.float32), np.empty(n, np.int32)
-    m.data.uv_layers[1].data.foreach_get("uv", uv)
-    m.data.loops.foreach_get("vertex_index", de)
-    uv = uv.reshape(-1, 2)
-    peca, valor = np.zeros(len(m.data.vertices), int), np.zeros(len(m.data.vertices))
-    peca[de], valor[de] = np.clip((uv[:, 0] * 64).astype(int), 0, len(_LODO["PECAS_LODO"]) - 1), np.clip(uv[:, 1], 0, 1)
-    return peca, valor
-
-
-def _pontos(m):
-    co = np.empty(len(m.data.vertices) * 3, np.float32)
-    m.data.vertices.foreach_get("co", co)
-    return co.reshape(-1, 3).astype(float)
-
-
 def rig_mae_lodo_novo(m, g):
     j = junta_mae
     ossos = [
@@ -72,8 +54,8 @@ def rig_mae_lodo_novo(m, g):
     for n, (a, b) in BOLSAS_MAE.items():
         ossos.append({"nome": n, "cabeca": a, "cauda": b, "pai": "coluna"})
     # o musgo: o osso nasce no meio de onde os fios nascem
-    peca, valor = _marca_mae(m)
-    p = _pontos(m)
+    peca, valor = marca_das_pecas(m, len(_LODO["PECAS_LODO"]))
+    p = pontos_da_malha(m)
     p[:, 2] += valor * FIO_MAE
     for n in MUSGO_MAE:
         k = peca == _LODO["PECAS_LODO"].index(n)
@@ -147,9 +129,9 @@ def pesos_do_lugar(p):
 
 
 def pesos_mae_lodo(m, arm):
-    peca, valor = _marca_mae(m)
     nomes = _LODO["PECAS_LODO"]
-    p = _pontos(m)
+    peca, valor = marca_das_pecas(m, len(nomes))
+    p = pontos_da_malha(m)
     ossos = [b.name for b in arm.data.bones]
     W = np.zeros((len(p), len(ossos)))
 
@@ -179,17 +161,7 @@ def pesos_mae_lodo(m, arm):
                 W[k, ossos.index("cabeca" if n != "barba" else "mandibula")] += 1 - v
             else:
                 do_lugar(k, onde, 1 - v)
-    # no máximo quatro ossos por ponto
-    corte = np.sort(W, 1)[:, -4][:, None]
-    W = np.where(W >= np.maximum(corte, 1e-3), W, 0)
-    W /= W.sum(1, keepdims=True)
-    m.vertex_groups.clear()
-    for i, o in enumerate(ossos):
-        vg = m.vertex_groups.new(name=o)
-        for j_ in np.nonzero(W[:, i])[0]:
-            vg.add([int(j_)], float(W[j_, i]), 'REPLACE')
-    conta = {o: int((W.argmax(1) == i).sum()) for i, o in enumerate(ossos)}
-    print("PESOS mae_lodo:", conta)
+    print("PESOS mae_lodo:", por_pesos(m, ossos, W))
 
 
 CRIATURAS["col_mae_lodo"]["rig"] = rig_mae_lodo_novo
