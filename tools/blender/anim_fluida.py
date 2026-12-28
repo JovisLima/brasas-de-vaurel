@@ -160,7 +160,7 @@ class Pernas:
     """Os pés de um bicho: ossos de cada perna, onde o pé pisa e em que eixos cada junta dobra."""
 
     def __init__(self, esq):
-        self.esq, self.pes, self.pele, self.arrasta = esq, {}, None, False
+        self.esq, self.pes, self.pele, self.arrasta, self.garra = esq, {}, None, False, False
 
     def por(self, nome, ossos, eixos, pisa=None, sola=None):
         p = esq_ponta_repouso(self.esq, ossos[-1])
@@ -249,6 +249,17 @@ class Pernas:
                 M[s_] = self.esq.matriz(po, s_, M)
                 quer = Quaternion(X, ang) @ self.esq.rep[s_].to_quaternion()
                 self.esq.gira_mundo(po, M, s_, quer @ M[s_].to_quaternion().inverted())
+            elif self.garra:
+                self.travar(po, M, pe["ossos"][-1])
+
+    def travar(self, po, M, o):
+        """Pata apoiada: a perna varre para trás e a garra girava com ela. O último osso torce em volta dele mesmo, sem sair do
+        joelho nem da ponta, até a garra ficar virada como no repouso."""
+        q = M[o].to_quaternion() @ self.esq.rep[o].to_quaternion().inverted()
+        giro = (2 * math.atan2(q.z, q.w) + math.pi) % TAU - math.pi
+        eixo = (self.esq.ponta(M, o) - M[o].translation).normalized()
+        if abs(eixo.z) > 0.3:
+            self.esq.gira_mundo(po, M, o, Quaternion(eixo, max(-0.7, min(0.7, -giro / eixo.z))))
 
     def resolver_clipe(self, poses, alvos, laco):
         """Prende os pés no clipe inteiro sem o joelho virar de lado entre dois quadros: cada quadro parte da perna
@@ -804,6 +815,7 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
 # ================================================================ seis patas em volta do corpo
 def pernas_volta(esq, P_, juntas=2):
     pn = Pernas(esq)
+    pn.garra = True
     for p in P_:
         a, *resto = p.ossos[:juntas]
         # os três eixos na raiz: só com erguer e virar, a pata que passa embaixo do corpo dava meia-volta num quadro
