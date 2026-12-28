@@ -484,8 +484,7 @@ func _custos(custo: Dictionary, com_estoque: bool) -> HBoxContainer:
 		par.add_theme_constant_override("separation", 3)
 		par.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(par)
-		var nome_k: String = "peixe" if k == "enguia" else k
-		var ic := Tema.icone(nome_k)
+		var ic := Tema.icone(k)
 		if ic != null:
 			var tr := TextureRect.new()
 			tr.texture = ic

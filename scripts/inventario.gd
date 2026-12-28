@@ -308,7 +308,7 @@ static func _info(k: String) -> Array:
 	for r in Hud.RECURSOS:
 		if r[0] == k:
 			return r
-	return [k, String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), Color(0.8, 0.75, 0.7), "brasa"]
+	return [k, String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), Color(0.8, 0.75, 0.7)]
 
 
 func _quadradinho(k: String, n: int, lado: String) -> Button:
@@ -330,8 +330,6 @@ func _quadradinho(k: String, n: int, lado: String) -> Button:
 	for sinal in [b.focus_entered, b.mouse_entered]:
 		sinal.connect(func(): nome_foco.text = "%s: %d" % [r[1], n])
 	var ic := Tema.icone(k)
-	if ic == null:
-		ic = Tema.icone(String(r[3]))
 	if ic != null:
 		var tr := TextureRect.new()
 		tr.texture = ic
@@ -343,8 +341,6 @@ func _quadradinho(k: String, n: int, lado: String) -> Button:
 		tr.offset_right = -9
 		tr.offset_bottom = -14
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if ic != Tema.icone(k):
-			tr.modulate = Color(r[2]).lightened(0.2)
 		b.add_child(tr)
 	else:
 		var cr := ColorRect.new()

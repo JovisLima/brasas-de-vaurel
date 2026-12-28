@@ -3874,14 +3874,8 @@ func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHI
 ## Ícone de uma coisa do estoque ("" se não houver).
 static func icone_de(custo: Dictionary) -> String:
 	for k in custo:
-		if k in ["madeira", "pedra", "sal", "brasa", "peixe", "escama", "fio"]:
+		if Tema.icone(k) != null:
 			return k
-		if k == "cinza" or k == "enxofre":
-			return "brasa"
-		if k == "gelo":
-			return "sal"
-		if k == "enguia":
-			return "peixe"
 	return ""
 
 
@@ -4721,7 +4715,7 @@ func observar_ganhos() -> void:
 	var mochila: Dictionary = Game.mochila(null)
 	for r in hud.RECURSOS:
 		if r[0] in hud.Ganhos.MATERIAIS and int(mochila.get(r[0], 0)) > 0:
-			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0] if Tema.icone(r[0]) != null else r[3]}
+			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0]}
 	for id in mascotes.donos():
 		tem["mascote:" + String(id)] = {"tipo": "Mascote novo", "nome": mascotes.MASCOTES[id]["nome"], "icone": "coracao", "raridade": "lendario"}
 	hud.ganhos.observar(tem, delta)

@@ -19,30 +19,30 @@ const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Bardo = preload("res://scripts/bardo.gd")
 const Encaixe = preload("res://scripts/encaixe.gd")
 
-## [id, nome, cor, ícone]
+## [id, nome, cor]. O ícone de cada um é assets/interface/icones/<id>.png.
 const RECURSOS := [
-	["madeira", "Madeira", Color(0.72, 0.5, 0.3), "madeira"],
-	["pedra", "Pedra", Color(0.65, 0.67, 0.72), "pedra"],
-	["sal", "Sal", Color(0.95, 0.85, 0.92), "sal"],
-	["brasa", "Brasa", Color(1.0, 0.55, 0.2), "brasa"],
-	["peixe", "Peixe", Color(0.55, 0.8, 0.95), "peixe"],
-	["enguia", "Enguia", Color(0.5, 0.95, 0.75), "peixe"],
-	["escama", "Escama", Color(0.6, 0.85, 1.0), "escama"],
-	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2), "fio"],
-	["cinza", "Cinza-viva", Color(0.75, 0.6, 0.95), "brasa"],
-	["gelo", "Gelo", Color(0.7, 0.9, 1.0), "sal"],
-	["carne", "Carne", Color(0.85, 0.4, 0.35), "peixe"],
-	["la", "Lã", Color(0.95, 0.93, 0.85), "fio"],
-	["ambar", "Âmbar", Color(1.0, 0.7, 0.2), "brasa"],
-	["couro", "Couro", Color(0.6, 0.4, 0.25), "madeira"],
-	["cristal_eco", "Cristal de eco", Color(0.8, 0.6, 1.0), "sal"],
-	["ferro", "Ferro", Color(0.55, 0.5, 0.5), "pedra"],
-	["obsidiana", "Obsidiana", Color(0.3, 0.25, 0.35), "pedra"],
-	["enxofre", "Enxofre", Color(0.95, 0.9, 0.3), "sal"],
-	["cristal_sal", "Cristal de sal", Color(0.85, 0.95, 1.0), "sal"],
-	["pele_neve", "Pele da neve", Color(0.9, 0.95, 1.0), "escama"],
-	["junco", "Junco", Color(0.55, 0.65, 0.35), "madeira"],
-	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2), "sal"],
+	["madeira", "Madeira", Color(0.72, 0.5, 0.3)],
+	["pedra", "Pedra", Color(0.65, 0.67, 0.72)],
+	["sal", "Sal", Color(0.95, 0.85, 0.92)],
+	["brasa", "Brasa", Color(1.0, 0.55, 0.2)],
+	["peixe", "Peixe", Color(0.55, 0.8, 0.95)],
+	["enguia", "Enguia", Color(0.5, 0.95, 0.75)],
+	["escama", "Escama", Color(0.6, 0.85, 1.0)],
+	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2)],
+	["cinza", "Cinza-viva", Color(0.75, 0.6, 0.95)],
+	["gelo", "Gelo", Color(0.7, 0.9, 1.0)],
+	["carne", "Carne", Color(0.85, 0.4, 0.35)],
+	["la", "Lã", Color(0.95, 0.93, 0.85)],
+	["ambar", "Âmbar", Color(1.0, 0.7, 0.2)],
+	["couro", "Couro", Color(0.6, 0.4, 0.25)],
+	["cristal_eco", "Cristal de eco", Color(0.8, 0.6, 1.0)],
+	["ferro", "Ferro", Color(0.55, 0.5, 0.5)],
+	["obsidiana", "Obsidiana", Color(0.3, 0.25, 0.35)],
+	["enxofre", "Enxofre", Color(0.95, 0.9, 0.3)],
+	["cristal_sal", "Cristal de sal", Color(0.85, 0.95, 1.0)],
+	["pele_neve", "Pele da neve", Color(0.9, 0.95, 1.0)],
+	["junco", "Junco", Color(0.55, 0.65, 0.35)],
+	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2)],
 ]
 
 ## Cor de cada colosso no retrato do topo.
@@ -297,10 +297,8 @@ func _montar_mapa() -> void:
 		item.add_theme_constant_override("separation", 4)
 		item.tooltip_text = r[1]
 		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# ícone próprio do material (icones/<id>.png) quando a arte existir; senão, o parecido
+		# sem ícone fica a cor do material: o desenho de outro faria dois materiais parecerem o mesmo
 		var ic := Tema.icone(r[0])
-		if ic == null:
-			ic = Tema.icone(r[3])
 		if ic != null:
 			var tr := TextureRect.new()
 			tr.texture = ic
@@ -308,14 +306,6 @@ func _montar_mapa() -> void:
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.custom_minimum_size = Vector2(26, 26)
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if r[0] == "enguia":
-				tr.modulate = Color(0.7, 1.0, 0.8)
-			elif r[0] == "gelo":
-				tr.modulate = Color(0.7, 0.9, 1.2)
-			elif r[0] == "enxofre":
-				tr.modulate = Color(1.2, 1.1, 0.4)
-			elif r[0] == "cinza":
-				tr.modulate = Color(0.8, 0.65, 1.2)
 			item.add_child(tr)
 		else:
 			var cor := ColorRect.new()
