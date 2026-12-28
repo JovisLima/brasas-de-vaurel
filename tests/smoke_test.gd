@@ -2572,15 +2572,19 @@ func _run() -> void:
 	# munição (o resto está em municao_teste.tscn): o F abre a tela da torre e, sem munição, ela não atira
 	check(main._nearest_station(p) == tor_n and tor_n.municao == 30, "o F pega a torre, que nasce com 30 tiros")
 	Game.add("mun_gelo", 20)
-	await wait(0.1)
+	main.menu.close()
+	for i in 4:  # o F não vale nos dois quadros depois de fechar um menu
+		await get_tree().process_frame
+	p.global_position = tor_n.global_position + Vector3(0, 0.4, 1.6)
 	main.interact(p)
 	check(main.menu.is_open and main.menu.title_label.text == "Torre-brasa" and _press("Carregar: Munição de gelo"), "pôr munição de gelo na torre")
 	check(tor_n.mun_tipo == "gelo" and tor_n.municao == 20 and Game.total("mun_comum") == 30, "a munição entra na torre e a que estava volta para o baú")
 	main.menu.close()
 	tor_n.definir_municao("comum", 0)
 	var en_seco = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 9.0))
-	await wait(1.2)
-	check(is_instance_valid(en_seco) and en_seco.health == en_seco.max_health, "torre sem munição não atira")
+	tor_n.fire_cd = 0.0
+	tor_n._physics_process(0.1)
+	check(tor_n.fire_cd <= 0.0 and tor_n.municao == 0, "torre sem munição não atira")  # a vida dele não serve de prova: a vila também luta
 	en_seco._remove()
 	tor_n.definir_municao("comum", 100)
 	# conserto da torre com material, na mesma tela
