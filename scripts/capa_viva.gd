@@ -643,7 +643,7 @@ func _relevo() -> PackedFloat32Array:
 	r.resize(RELEVO * RELEVO)
 	if _apertam[1] == 0:
 		return r
-	var chave := [_corpo, _armadura.mesh.get_rid()]
+	var chave := [_corpo, _armadura.mesh.get_instance_id()]
 	if _relevos.has(chave):
 		return _relevos[chave]
 	var para := (_sk_local * _sk.get_bone_global_rest(_costas) * _pecas).affine_inverse() * _sk_local * _armadura.transform
@@ -694,15 +694,17 @@ func _dados_do_molde() -> PackedByteArray:
 		for i in COLUNAS:
 			var k := (j * COLUNAS + i) * 3
 			var q := Vector3(p[k], p[k + 1], p[k + 2])
+			var casa := Vector2i((Vector2(q.x, q.y) - RELEVO_DE) / RELEVO_CASA).clamp(Vector2i.ZERO, Vector2i.ONE * (RELEVO - 1))
+			var armadura := -relevo[casa.y * RELEVO + casa.x]
 			if j == 0:
 				# a borda presa não se mexe sozinha: sai já daqui da frente da beira da armadura, sem largar a gola
-				var casa := Vector2i((Vector2(q.x, q.y) - RELEVO_DE) / RELEVO_CASA).clamp(Vector2i.ZERO, Vector2i.ONE * (RELEVO - 1))
-				q.z = clampf(-relevo[casa.y * RELEVO + casa.x], q.z - 0.015, q.z)
+				q.z = clampf(armadura, q.z - 0.015, q.z)
 			var preso := folga
 			if com_escudo:
 				var e := escudo.affine_inverse() * q
 				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y:
 					q = escudo * Vector3(e.x, e.y, minf(e.z, fundo))
+					q.z = minf(q.z, armadura)  # sem ela aparecer por entre as cordas da harpa
 					preso = 0.008
 			var solto := q.z
 			for arma in armas if j > 0 else []:
