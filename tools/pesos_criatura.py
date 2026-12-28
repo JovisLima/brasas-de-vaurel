@@ -2,7 +2,8 @@
 # O defeito é peso de osso no lugar errado: a ponta fica presa em dois ossos que se afastam.
 # Uso:  python3 tools/pesos_criatura.py medir     assets/modelos/tripo/kit_*.glb
 #       python3 tools/pesos_criatura.py consertar assets/modelos/tripo/kit_corcel.glb   (regrava só os pesos, no próprio arquivo)
-#       python3 tools/pesos_criatura.py barriga assets/modelos/tripo/kit_javali_gelo.glb   (quatro patas: solta a barriga da coxa e conserta)
+#       python3 tools/pesos_criatura.py barriga assets/modelos/tripo/kit_javali_gelo.glb   (solta das patas a barriga e o casco, e conserta)
+#       python3 tools/pesos_criatura.py casco assets/modelos/tripo/kit_besouro_gelo.glb   (bicho de casco duro: cada pata começa na dobra)
 # Rode de novo depois de refazer um .glb no Blender ou de soldar emenda: a exportação traz os pesos velhos de volta.
 # "extra" é quanto a pior aresta cresce além do tamanho dela parada, em % da altura do bicho (até uns 8% não se nota).
 # "frestas" são os pontos de emenda aberta que se afastam na animação. A barriga nem sempre ganha: confira na corrida antes de guardar.
@@ -18,6 +19,7 @@ TIPO = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np
 LARG = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 QUADROS = 20            # poses medidas em cada clipe
 RAIOS = (.02, .035, .05, .07, .1)       # até onde a transição nova se espalha (partes da altura)
+COXA_FORA = ('kit_caranguejo.glb', 'kit_besouro_gelo.glb')     # modo casco: a primeira peça da pata também aparece fora do casco
 
 
 def matriz(t, q, e):
@@ -47,7 +49,7 @@ class Criatura:
 		s.no = connected_components(sp.coo_matrix((np.ones(len(par)), (par[:, 0], par[:, 1])), (len(v),)*2), directed=False)[1]
 		s.n = s.no.max()+1; c = np.bincount(s.no)[:, None]; junta = lambda a: np.stack([np.bincount(s.no, a[:, k], s.n) for k in range(a.shape[1])], 1)/c
 		s.v = junta(v); s.P = junta(parado); s.W = junta(s.W0)
-		I = s.no[s.ler(prim['indices']).astype(int).reshape(-1, 3)]
+		I = s.F = s.no[s.ler(prim['indices']).astype(int).reshape(-1, 3)]
 		e = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1); e, q = np.unique(e[e[:, 0] != e[:, 1]], axis=0, return_counts=True)
 		s.E = e; s.l0 = np.linalg.norm(s.P[e[:, 0]]-s.P[e[:, 1]], axis=1)
 		s.poses = [s.ossos(a, f/QUADROS) for a in s.j['animations'] for f in range(QUADROS)]
@@ -143,25 +145,59 @@ class Criatura:
 		return ruim[lab]
 
 	def soltar_barriga(s):
-		"""o que está preso na coxa mas longe do osso dela (barriga, placa do ombro) passa a seguir o tronco na mesma altura do corpo"""
+		"""o que está preso na coxa mas longe do osso dela (barriga, placa do ombro, casco) passa a seguir o tronco na mesma altura do corpo"""
 		nome = [s.nos[k].get('name', '') for k in s.juntas]; ix = {n: b for b, n in enumerate(nome)}
-		tronco = [b for b, n in enumerate(nome) if not re.match(r'pata|pe\d|orelha|galho|chifre|sela|asa', n)]
+		tronco = [b for b, n in enumerate(nome) if not re.match(r'pata|pe\d|orelha|galho|chifre|sela|asa|pinca|antena', n)]
 		pos = [(np.r_[m, [[0, 0, 0, 1]]]@np.linalg.inv(i))[:3, 3] for m, i in zip(s.ossos(None, 0), s.ibm)]
 		def longe(a, b): t = np.clip((s.P-pos[a])@(pos[b]-pos[a])/((pos[b]-pos[a])@(pos[b]-pos[a])), 0, 1); return np.linalg.norm(s.P-pos[a]-t[:, None]*(pos[b]-pos[a]), axis=1), t
-		W = s.W.copy(); tirou = np.zeros(s.n)
+		W = s.W.copy(); tirou = np.zeros(s.n); dono = s.W.argmax(1)
 		for n, a in ix.items():
 			m = re.fullmatch(r'pata(\d_[de])_a', n)
 			b, c = (ix.get(f'pata{m[1]}_{k}') if m else None for k in 'bc')
-			if b is None or c is None: continue
+			if b is None or not (dono == b).any(): continue
+			if c is None:          # pata de dois ossos (besouro, caranguejo): o segundo vai até a ponta dela
+				c = len(pos); pos.append(max(s.P[dono == b], key=lambda p: np.linalg.norm(p-pos[b])))
 			d, t = longe(b, c); q = (s.W[:, b] > .6) & (t > .1) & (t < .9); grosso = 1.55*(np.percentile(d[q], 80) if q.sum() > 8 else .06*s.alt)
 			f = np.clip((longe(a, b)[0]/grosso-1.15)/.75, 0, 1); f = f*f*(3-2*f); x = W[:, a]*f; tirou += x; W[:, a] -= x
 			outro = np.clip(-np.sign(pos[a][0])*s.P[:, 0]/(.03*s.alt), 0, 1)          # a perna de um lado não puxa o outro
 			for k in (a, b): x = W[:, k]*outro; tirou += x; W[:, k] -= x
 		bom = np.where(s.W[:, tronco].sum(1) > .88)[0]; T = s.W[bom][:, tronco]; T /= T.sum(1, keepdims=True)
-		eixo = np.array([.15, .25, 1.]); d, j = cKDTree(s.P[bom]*eixo).query(s.P*eixo, k=24); w = 1/(d+.01*s.alt)**2
+		eixo = np.array([.15, .25, 1.]); d, j = cKDTree(s.P[bom]*eixo).query(s.P*eixo, k=min(24, len(bom))); w = 1/(d+.01*s.alt)**2
 		W[:, tronco] += np.einsum('ij,ijk->ik', w/w.sum(1, keepdims=True), T[j])*tirou[:, None]
 		s.W = s.limpa(W); mudou = tirou > .02
 		if mudou.any() and not mudou.all(): s.W = s.refazer(s.perto(mudou, .03) & s.perto(~mudou, .03))
+
+	def soltar_casco(s):
+		"""casco duro (caranguejo, besouro): cada pata, pinça ou chifre começa na dobra onde sai do corpo, e o resto segue só o osso
+		do corpo. As sementes (ponta do membro, alto do casco) espalham-se pelas faces e quase não passam de dobra para dentro."""
+		nome = [s.nos[k].get('name', '') for k in s.juntas]; corpo = nome.index('corpo'); membro = {}
+		for b, n in enumerate(nome):
+			m = re.match(r'(pata\d_[de]|pinca_[de]|chifre)_', n)
+			if m: membro.setdefault(m[1], []).append(b)
+		F = s.F[(s.F[:, 0] != s.F[:, 1]) & (s.F[:, 1] != s.F[:, 2]) & (s.F[:, 2] != s.F[:, 0])]; meio = s.P[F].mean(1); W = s.W[F].mean(1)
+		nor = np.cross(s.P[F[:, 1]]-s.P[F[:, 0]], s.P[F[:, 2]]-s.P[F[:, 0]]); nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12)
+		e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); f = np.tile(np.arange(len(F)), 3); o = np.lexsort((e[:, 1], e[:, 0])); e, f = e[o], f[o]
+		v = np.where((e[1:] == e[:-1]).all(1))[0]; a, b = f[v], f[v+1]; d = meio[b]-meio[a]; l = np.maximum(np.linalg.norm(d, axis=1), 1e-4*s.alt)
+		dentro = ((d*nor[a]).sum(1)-(d*nor[b]).sum(1))/l          # > 0: dobra para dentro, a junta de um membro com o corpo
+		g = np.linalg.norm(s.P[e[v, 0]]-s.P[e[v, 1]], axis=1)/l*np.exp(-6*np.clip(dentro, 0, 1.2))+1e-6
+		G = sp.coo_matrix((np.r_[g, g], (np.r_[a, b], np.r_[b, a])), (len(F),)*2).tocsr(); L = (sp.diags(np.asarray(G.sum(1)).ravel())-G).tocsr()
+		dono = np.full(len(F), -1); pos = [(np.r_[m, [[0, 0, 0, 1]]]@np.linalg.inv(i))[:3, 3] for m, i in zip(s.ossos(None, 0), s.ibm)]
+		for k, ossos in enumerate(membro.values()):
+			a, b, *_ = ossos = sorted(ossos, key=lambda b: nome[b]); perto = W[:, ossos[1:]].sum(1) > .6
+			if s.caminho.endswith(COXA_FORA):
+				osso = pos[b]-pos[a]; t = (meio-pos[a])@osso/(osso@osso)
+				perto |= (W[:, a] > .6) & (t > .35) & (np.linalg.norm(meio-pos[a]-np.clip(t, 0, 1)[:, None]*osso, axis=1) < .13*s.alt)
+			dono[perto] = k
+		dono[(dono < 0) & (meio[:, 1] > s.P[:, 1].min()+.72*s.alt)] = len(membro)
+		livre = np.where(dono < 0)[0]; preso = np.where(dono >= 0)[0]; S = np.eye(len(membro)+1)[dono[preso]]
+		dono[livre] = np.asarray(spl.spsolve((L[livre][:, livre]+1e-9*sp.eye(len(livre))).tocsc(), -(L[livre][:, preso]@S))).reshape(len(livre), -1).argmax(1)
+		novo = np.zeros((s.n, s.nb)); parte = np.zeros((s.n, len(membro)+1)); np.add.at(parte, F.ravel(), np.eye(len(membro)+1)[np.repeat(dono, 3)]); parte /= np.maximum(parte.sum(1, keepdims=True), 1e-9)
+		for k, ossos in enumerate(membro.values()):
+			raiz = min(ossos, key=lambda b: nome[b]); w = s.W[:, ossos]; t = w.sum(1, keepdims=True)
+			q = np.where(t > .05, w/np.maximum(t, 1e-9), np.eye(s.nb)[raiz][ossos]); novo[:, ossos] += parte[:, [k]]*q
+		novo[:, corpo] += parte[:, -1]; solto = parte.sum(1) < .5; novo[solto] = s.W[solto]
+		s.W = s.limpa(novo); corte = np.zeros(s.n, bool); x = parte.argmax(1); r = x[s.E[:, 0]] != x[s.E[:, 1]]; corte[s.E[r].ravel()] = True
+		if corte.any(): s.W = s.refazer(s.perto(corte, .025))
 
 	def consertar(s):
 		nota = s.nota(); o = s.vazados()
@@ -190,14 +226,14 @@ class Criatura:
 
 
 if __name__ == '__main__':
-	if len(sys.argv) < 3 or sys.argv[1] not in ('medir', 'consertar', 'barriga'): sys.exit('uso: pesos_criatura.py medir|consertar|barriga arquivo.glb [...]')
+	if len(sys.argv) < 3 or sys.argv[1] not in ('medir', 'consertar', 'barriga', 'casco'): sys.exit('uso: pesos_criatura.py medir|consertar|barriga|casco arquivo.glb [...]')
 	for f in sys.argv[2:]:
 		nome = f.split('/')[-1]
 		try: c = Criatura(f)
 		except (ValueError, KeyError) as e: print(f'{nome:28s} pulado: {e}'); continue
 		a = c.nota(); g = c.frestas(); fim = ''
-		if sys.argv[1] == 'barriga':
-			c.soltar_barriga(); n = c.consertar()
+		if sys.argv[1] in ('barriga', 'casco'):
+			c.soltar_barriga() if sys.argv[1] == 'barriga' else c.soltar_casco(); n = c.consertar()
 			fim = f' -> {n[0]:4d} arestas, {n[1]:4.1f}%, {c.frestas()} frestas ({c.gravar()} vértices)'
 		if sys.argv[1] == 'consertar' and a[0]:
 			n = c.consertar()

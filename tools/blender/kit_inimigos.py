@@ -51,7 +51,7 @@ MARCHA_QUATRO.update({
     "tatu": ("cabecada", 0.8, 0.4, (18, 0.62, 0.08, 0.045), (13, 0.42, 0.12, 0.06), FASES_GALOPE),
     "salamandra": ("mordida", 0.5, 0.25, (20, 0.6, 0.08, 0.045), (14, 0.45, 0.11, 0.055), FASES_TROTE),
     "tigre": ("bote", 0.4, 0.7, (20, 0.62, 0.12, 0.05), (17, 0.31, 0.19, 0.09), FASES_GALOPE),
-    "jacare": ("mordida", 0.8, 0.1, (20, 0.62, 0.06, 0.035), (13, 0.5, 0.075, 0.045), FASES_TROTE),
+    "jacare": ("mordida", 0.8, 0.1, (20, 0.62, 0.045, 0.03), (13, 0.5, 0.05, 0.035), FASES_TROTE),
 })
 GESTOS_QUATRO["tigre"] = ("farejar",)
 
@@ -63,6 +63,7 @@ def de_costas(P, acao, t):
 
 
 EXTRA_QUATRO["jacare"] = de_costas
+RENTES["jacare"] = {"rabo_a": 0.0, "pescoco": 0.0}
 
 # quem voa: corpo (fim do rabo, cintura, peito, nuca, focinho); asas, cada uma (lado d, lado e) da base para a
 # ponta; pernas: ponta de cada uma, traçada na malha até o corpo. rabo_z: quanto virar o abdome para trás.
@@ -421,7 +422,8 @@ for _n in SERPENTES:
     registrar(_n, rig_serpente(_n), anim_serpente(_n))
 for _n in PLANTAS_KIT:
     registrar(_n, rig_planta(_n), anim_planta(_n))
-registrar("kit_aranha_musgo", rig_aranha, anim_volta_fluida("kit_aranha_musgo", (20, 0.58, 0.08, 0.06), (13, 0.5, 0.12, 0.07), extras_aranha, False, n=4, juntas=3))
+registrar("kit_aranha_musgo", rig_aranha, anim_volta_fluida("kit_aranha_musgo", (20, 0.58, 0.08, 0.06), (13, 0.5, 0.12, 0.07), extras_aranha, False, n=4, juntas=3,
+                                                                   baixa=0.035, empina=-0.06))
 
 
 def endireitar(nome):
