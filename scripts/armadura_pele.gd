@@ -52,9 +52,27 @@ static func dados(mi: MeshInstance3D, para_corpo: Transform3D) -> Dictionary:
 				melhor = k
 		var b := bs[i * por + melhor]
 		dom[i] = String(nomes[b]) if b < nomes.size() else ""
-	var d := {"pos": pos, "nor": nor, "ossos": bs, "pesos": ws, "por": por, "dom": dom, "tri": arr[Mesh.ARRAY_INDEX], "grades": {}}
+	var d := {"pos": pos, "nor": _normais_para_fora(pos, nor, arr[Mesh.ARRAY_INDEX]), "ossos": bs, "pesos": ws, "por": por, "dom": dom, "tri": arr[Mesh.ARRAY_INDEX], "grades": {}}
 	_corpos[chave] = d
 	return d
+
+
+## Lascas de pele dobradas para dentro, que não aparecem, deixam pontos no mesmo lugar dos da pele com a normal ao contrário
+## (têmpora e nuca do lado esquerdo do corpo masculino): o cabelo que caía num deles era empurrado para dentro da cabeça e
+## rasgava. Eles ficam com a normal da pele ali: a soma das normais do lugar, cada uma pesando a área dos seus triângulos.
+static func _normais_para_fora(pos: PackedVector3Array, nor: PackedVector3Array, tri: PackedInt32Array) -> PackedVector3Array:
+	var soma := {}
+	for t in range(0, tri.size(), 3):
+		var area := (pos[tri[t + 1]] - pos[tri[t]]).cross(pos[tri[t + 2]] - pos[tri[t]]).length()
+		for i in [tri[t], tri[t + 1], tri[t + 2]]:
+			var k := Vector3i((pos[i] * 20000.0).round())
+			soma[k] = soma.get(k, Vector3.ZERO) + nor[i] * area
+	var certas := nor.duplicate()
+	for i in pos.size():
+		var n: Vector3 = (soma.get(Vector3i((pos[i] * 20000.0).round()), Vector3.ZERO) as Vector3).normalized()
+		if n != Vector3.ZERO and nor[i].dot(n) < 0.5:
+			certas[i] = n
+	return certas
 
 
 ## Índices dos vértices cujo osso principal está em `ossos` (nomes sem o prefixo mixamorig).
