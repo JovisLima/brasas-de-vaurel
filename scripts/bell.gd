@@ -323,6 +323,9 @@ static func _e_bronze(n: int, p: Vector3) -> bool:
 	return raio < (0.775 if y < 3.05 else (0.62 if y < 3.2 else (0.5 if y < 3.3 else 0.4)))
 
 
+## Altura (m) em que a corrente do sino caído se partiu: dali para cima os elos vêm com lascas da trave que os prendia.
+const ELO_PARTIDO := 3.74
+
 ## O sino de outra vila, caído e meio enterrado (Ruína do Sino Velho): só o bronze do modelo do nível 1, azinhavrado.
 static func caido(pai: Node3D) -> Node3D:
 	var inteiro := Tripo.objeto(pai, "vil_sino_n1", Vector3(0, ALTURA_NIVEL[0], 0))
@@ -333,8 +336,16 @@ static func caido(pai: Node3D) -> Node3D:
 	var sino := Node3D.new()
 	pai.add_child(sino)
 	var bronze := MeshInstance3D.new()
+	var dados := (_partes[1][1] as ArrayMesh).surface_get_arrays(0)
+	var pontos: PackedVector3Array = no_pai * (dados[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var indices := PackedInt32Array()
+	for i in range(0, (dados[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 3):
+		var tri := (dados[Mesh.ARRAY_INDEX] as PackedInt32Array).slice(i, i + 3)
+		if maxf(pontos[tri[0]].y, maxf(pontos[tri[1]].y, pontos[tri[2]].y)) < ELO_PARTIDO:
+			indices.append_array(tri)
+	dados[Mesh.ARRAY_INDEX] = indices
 	var so_ele := SurfaceTool.new()
-	so_ele.create_from(_partes[1][1], 0)
+	so_ele.create_from_arrays(dados)
 	so_ele.deindex()
 	so_ele.index()  # joga fora os vértices da armação, que esticavam a caixa da peça
 	bronze.mesh = so_ele.commit()

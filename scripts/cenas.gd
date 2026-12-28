@@ -48,7 +48,9 @@ func _ready() -> void:
 	_legenda.add_theme_constant_override("outline_size", 10)
 	add_child(_legenda)
 	_dica = Label.new()
-	_dica.text = "Espaço ou Esc: pular"
+	var por_dica := func(): _dica.text = Game.com_teclas("{avancar} ou {ui_cancel}: pular")
+	por_dica.call()
+	Game.teclas_mudaram.connect(por_dica)
 	_dica.add_theme_font_size_override("font_size", 14)
 	_dica.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7, 0.7))
 	add_child(_dica)

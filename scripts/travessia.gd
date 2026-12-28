@@ -208,7 +208,7 @@ func interagir(who, n) -> void:
 				])
 				return
 			if not bote and not who.montado:
-				main.menu.open("Cais da balsa", "A balsa é pesada demais para ir no remo. Venha montado num bicho domado (%s) que ele puxa a corda até o outro lado." % Game.tecla("montar"), [main._opt("Entendi", true, Callable())])
+				main.menu.open("Cais da balsa", "A balsa é pesada demais para ir no remo. Venha montado num bicho domado ({montar}) que ele puxa a corda até o outro lado.", [main._opt("Entendi", true, Callable())])
 				return
 			main.menu.open("Cais do bote" if bote else "Cais da balsa", "Atravessar o braço de mar %s?" % ("até %s" % nome if ida else "de volta"), [
 				main._opt("Atravessar", true, atravessar.bind(who, id, ida), Color(0.7, 0.85, 1.0)),

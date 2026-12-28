@@ -146,7 +146,7 @@ const SEM_FIM_DANO := 0.06
 const BOSS_REWARDS := {
 	"carapacu": ["carapaca", "Receita nova com a Nena: Armadura de Carapaça."],
 	"mae_lodo": ["resina", "Resina de fundição: as torres-brasa causam +50% de dano."],
-	"tecelao": ["gancho", "Gancho de escalada: o rolamento (Shift) vai mais longe e recarrega mais rápido."],
+	"tecelao": ["gancho", "Gancho de escalada: o rolamento ({dash}) vai mais longe e recarrega mais rápido."],
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
@@ -1504,7 +1504,11 @@ func _trilha(de: Vector3, ate: Vector3, tr: Dictionary) -> void:
 			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
 			var e := rng.randf_range(0.9, 1.3)
 			var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
-			pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
+			# na beira da passarela o chão vira parede: ali a laje ficava presa por uma ponta, com o resto no ar
+			if relevo.desnivel(pos, 0.7 * e) < 0.8 * e:
+				var n: Vector3 = relevo.normal(pos)
+				deitada = Basis(Quaternion(Vector3.UP, n)) * deitada
+				pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + n * (0.143 * e - 0.08)))
 		k += rng.randf_range(3.0, 6.0)
 	# a laje vem cor de telha (parecia carne crua na trilha): a textura é desbotada (Modelos.DESBOTAR)
 	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.8, 0.76, 0.7, 0.6), 400)
@@ -2810,7 +2814,7 @@ func _process(delta: float) -> void:
 	if Rede.cliente():
 		_process_convidado(delta)
 		return
-	if Input.is_action_just_pressed("restart") and not menu.is_open and state != "playing":
+	if Input.is_action_just_pressed("restart") and not menu.is_open and not menu.just_closed() and state != "playing":
 		_restart()
 		return
 	if state != "playing":
@@ -2887,7 +2891,7 @@ func _start_night() -> void:
 			g.definir_aberto(false)
 			fechados += 1
 	if fechados > 0:
-		aviso_para_todos("Os vigias fecharam os portões para a noite. F abre de novo.", false)
+		aviso_para_todos("Os vigias fecharam os portões para a noite. {interact} abre de novo.", false)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
 	_sortear_evento("noite")
@@ -3240,7 +3244,7 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 ## Aviso da Noite Final, quando o Silêncio sobe da névoa (anfitrião e convidados).
 func texto_chegada_silencio() -> String:
 	var onde: String = NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"
-	var sino := "Toque o sino reforjado (F no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+	var sino := "Toque o sino reforjado ({interact} no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
 	return "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s" % [day, onde, rumo(Vector3.ZERO, colossus.global_position), sino]
 
 
@@ -3332,7 +3336,7 @@ func _on_enemy_died(e) -> void:
 		Game.unlocks["arma:" + arma_id] = true
 		_soltar_arma(arma_id, e.global_position)
 		if oficinas["ivo"] >= 3:
-			drop = "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+			drop = "\nDeixou cair uma arma lendária: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 		else:
 			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
@@ -3870,14 +3874,8 @@ func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHI
 ## Ícone de uma coisa do estoque ("" se não houver).
 static func icone_de(custo: Dictionary) -> String:
 	for k in custo:
-		if k in ["madeira", "pedra", "sal", "brasa", "peixe", "escama", "fio"]:
+		if Tema.icone(k) != null:
 			return k
-		if k == "cinza" or k == "enxofre":
-			return "brasa"
-		if k == "gelo":
-			return "sal"
-		if k == "enguia":
-			return "peixe"
 	return ""
 
 
@@ -3917,16 +3915,17 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var titulo := _com_raridade(a["nome"], rar)
 			var o_ar: Dictionary
 			if who.armor_id == id:
-				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor)
 			elif int(a.get("oficina", 1)) > nivel:
-				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor)
 			elif not tem_receita(id):
-				o_ar = _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor)
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
 					label += "\n      " + String(a["habilidade"])
-				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura")
+				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor)
+			o_ar["icone"] = icone_armadura(id)
 			_ficha_armadura(o_ar, who, id, nivel)
 			options.append(o_ar)
 	var niveis: Array = Game.OFICINAS[dono]
@@ -3954,7 +3953,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 	options.append(o_fechar)
 	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
 	if modo == "arma":
-		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça." % [oficina, Game.tecla("trocar_arma")], options)
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. {trocar_arma} troca as duas. Armas que você já teve voltam de graça." % oficina, options)
 	else:
 		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
 
@@ -3988,8 +3987,8 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		var h := String(w["habilidade"]).split(" · ", true, 1)
 		texto.append([h[0], h[1] if h.size() > 1 else h[0]])
 	if w.has("especial"):
-		texto.append(["%s · %s" % [Game.tecla("arma_especial"), w["especial"]["nome"]], w["especial"]["desc"]])
-		texto.append(["%s · %s" % [Game.tecla("arma_suprema"), w["suprema"]["nome"]], w["suprema"]["desc"]])
+		texto.append(["{arma_especial} · %s" % w["especial"]["nome"], w["especial"]["desc"]])
+		texto.append(["{arma_suprema} · %s" % w["suprema"]["nome"], w["suprema"]["desc"]])
 	var tipo := "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
 	if w.has("tipo"):
 		tipo += "  ·  %s" % ("dano" if w["tipo"] == "dano" else "suporte")
@@ -4002,7 +4001,7 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		f["nota"] = "É a arma que você está usando."
 	elif who.arma_b == id:
 		o["estado"] = "no cinto"
-		f["nota"] = "É a sua outra arma: %s troca as duas a qualquer hora." % Game.tecla("trocar_arma")
+		f["nota"] = "É a sua outra arma: {trocar_arma} troca as duas a qualquer hora."
 	elif w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
 		o["estado"] = "forja nível 3"
 		f["aviso"] = "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."
@@ -4124,7 +4123,7 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 	var titulo := _com_raridade(w["nome"], rar)
 	var hab: String = ("\n      " + String(w["habilidade"])) if w.has("habilidade") else ""
 	if w.has("especial"):
-		hab += "\n      %s · %s: %s\n      %s · %s: %s" % [Game.tecla("arma_especial"), w["especial"]["nome"], w["especial"]["desc"], Game.tecla("arma_suprema"), w["suprema"]["nome"], w["suprema"]["desc"]]
+		hab += "\n      {arma_especial} · %s: %s\n      {arma_suprema} · %s: %s" % [w["especial"]["nome"], w["especial"]["desc"], w["suprema"]["nome"], w["suprema"]["desc"]]
 	if w.has("tipo"):
 		hab += "  (%s)" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if who.weapon_id == id:
@@ -4218,7 +4217,7 @@ func _open_vigias(v = null) -> void:
 		o_v["nome"] = "Treinar: %s" % prox["nome"]
 		o_v["estado"] = "nível %d" % (n + 1)
 		o_v["custo"] = custo_vila(prox["custo"])
-		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], n + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino só de %s (ou V perto dele)" % v.nome,
+		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], n + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino só de %s (ou {melhorar} perto dele)" % v.nome,
 			"stats": [["Vida", float(prox["vida"]), float(info["vida"]), false, ""], ["Dano", float(prox["dano"]), float(info["dano"]), false, ""]],
 			"texto": [["Equipamento", prox["desc"]]]}
 		options.append(o_v)
@@ -4311,10 +4310,7 @@ func _info_melhoria(n) -> Dictionary:
 		return {"nome": "a oficina do Ivo" if dono == "ivo" else "o curtume da Nena", "nivel": o, "max": lista.size(), "prox": lista[o] if o < lista.size() else {}}
 	if n == bell:
 		var b: int = int(bell.level)
-		var prox_b: Dictionary = Game.BELL_LEVELS[b].duplicate() if b < Game.BELL_LEVELS.size() else {}
-		if not prox_b.is_empty():
-			prox_b["nome"] = "Sino-Brasa nível %d" % (b + 1)
-		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": prox_b}
+		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": Game.BELL_LEVELS[b] if b < Game.BELL_LEVELS.size() else {}}
 	return {}
 
 
@@ -4328,7 +4324,9 @@ func texto_melhoria(who) -> String:
 	if prox.is_empty():
 		return "%s: nível máximo (%d)" % [String(inf["nome"]).capitalize() if String(inf["nome"]).begins_with("esta") else inf["nome"], int(inf["max"])]
 	var falta := colossos_para_oficina(prox)
-	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox.get("nome", "nível %d" % (int(inf["nivel"]) + 1)), int(inf["nivel"]) + 1]
+	# o sino não tem um nome para cada nível: sem isto o aviso dizia o nível duas vezes
+	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox["nome"], int(inf["nivel"]) + 1] if prox.has("nome") \
+		else "V: melhorar %s → nível %d" % [inf["nome"], int(inf["nivel"]) + 1]
 	if falta > 0:
 		return rot + "  ·  depois do %dº fragmento do Sino" % int(prox["colossos"])
 	return rot + "  ·  " + Game.cost_str(prox["custo"])
@@ -4341,7 +4339,7 @@ func melhorar(who) -> void:
 	var n := alvo_de_melhoria(who)
 	var inf := info_melhoria(n)
 	if inf.is_empty():
-		hud.toast("Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte V para melhorar.")
+		hud.toast("Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte {melhorar} para melhorar.")
 		return
 	var prox: Dictionary = inf["prox"]
 	if prox.is_empty():
@@ -4680,6 +4678,11 @@ func icone_arma(id: String) -> String:
 	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
 
 
+## Ícone da armadura: o dela (assets/interface/icones/armadura_<id>.png) ou, sem arte própria, o de todas.
+func icone_armadura(id: String) -> String:
+	return "armadura_" + id if Tema.icone("armadura_" + id) != null else "armadura"
+
+
 func _texto_arma_hud() -> String:
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	if not w.has("especial"):
@@ -4712,13 +4715,13 @@ func observar_ganhos() -> void:
 	if player.armor_id != "nenhuma" and Game.ARMORS.has(player.armor_id):
 		var a: Dictionary = Game.ARMORS[player.armor_id]
 		var rar_a := String(a.get("raridade", "comum"))
-		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": "armadura", "raridade": rar_a}
+		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": icone_armadura(player.armor_id), "raridade": rar_a}
 	if Game.TRAJES.has(player.traje):
 		tem["traje:" + player.traje] = {"tipo": "Traje novo", "nome": Game.TRAJES[player.traje]["nome"], "icone": "fio" if "brasa" in player.traje else "escama", "raridade": "raro"}
 	var mochila: Dictionary = Game.mochila(null)
 	for r in hud.RECURSOS:
 		if r[0] in hud.Ganhos.MATERIAIS and int(mochila.get(r[0], 0)) > 0:
-			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0] if Tema.icone(r[0]) != null else r[3]}
+			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0]}
 	for id in mascotes.donos():
 		tem["mascote:" + String(id)] = {"tipo": "Mascote novo", "nome": mascotes.MASCOTES[id]["nome"], "icone": "coracao", "raridade": "lendario"}
 	hud.ganhos.observar(tem, delta)
@@ -4733,7 +4736,11 @@ func _update_hud() -> void:
 			st = ivo
 	st_perto = st
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
-	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
+	if player.dead:
+		var falta := maxi(1, ceili(player.respawn_left))
+		hud.set_prompt("Você caiu  ·  volta em %d s" % falta if Rede.solo() \
+			else "Você caiu  ·  volta no Sino em %d s, ou um aliado levanta você" % falta)
+	elif player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
 		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure F: levantar %s" % player.reviver_alvo.nome_lobby)
 	elif doma.ativa():
@@ -4761,7 +4768,7 @@ func _update_hud() -> void:
 			else:
 				var estado := "  (%d%%)" % int(100.0 * st.health / st.max_health)
 				if avisos_obras.estragado(st):
-					estado += "\nPrecisa de conserto: aperte F num trecho do muro"
+					estado += "\nPrecisa de conserto: aperte {interact} num trecho do muro"
 				hud.set_prompt(("F: fechar %s" if st.aberto else "F: abrir %s") % st.nome + estado)
 		else:
 			hud.set_prompt("F: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
@@ -4874,8 +4881,10 @@ func _update_hud() -> void:
 		"nome": player.nome_lobby if not Rede.solo() else "",
 		"oficio_id": player.oficio, "nivel": player.nivel, "xp": ProgressaoScript.barra(xp_of),
 		"armadura": String(Game.ARMORS.get(player.armor_id, {}).get("nome", "")) if player.armor_id != "nenhuma" else "",
+		"armadura_icone": icone_armadura(player.armor_id),
 		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
 		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
+		"refeicao_icone": "comida_" + player.refeicao if player.refeicao != "" else "peixe",
 		"pontos": livres,
 		"objetivo": _objetivo_da_vez(), "aos_poucos": guiada.novato(),
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
@@ -4919,7 +4928,7 @@ func _objetivo_da_vez() -> Array:
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
 	var arena: String = exploracao.terra_da_arena(player.global_position) if exploracao != null else ""
 	if arena != "" and not exploracao.arena_vencida(arena):
-		return ["Vença o guardião", "%s guarda esta Arena. Para desistir, use a saída na beira dela (F)." % exploracao._nome_chefe(arena)]
+		return ["Vença o guardião", "%s guarda esta Arena. Para desistir, use a saída na beira dela ({interact})." % exploracao._nome_chefe(arena)]
 	var guia: Array = guiada.objetivo() if guiada != null else []
 	if is_night:
 		# na guiada, a etapa "sobreviva à primeira noite" continua na tela
@@ -4938,12 +4947,12 @@ func _objetivo_da_vez() -> Array:
 func _objetivo_normal() -> Array:
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
 	if livres > 0:
-		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte K." % [livres, "s" if livres > 1 else ""]]
+		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte {arvore}." % [livres, "s" if livres > 1 else ""]]
 	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level].duplicate() if bell.level < Game.BELL_LEVELS.size() else {}
 	if not prox_sino.is_empty():
 		prox_sino["custo"] = custo_vila(prox_sino["custo"])
 	if not prox_sino.is_empty() and Game.can_pay(prox_sino["custo"]):
-		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino (F)." % (bell.level + 1)]
+		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino ({interact})." % (bell.level + 1)]
 	var falta_colosso := -1
 	for d in range(day, day + 12):
 		if chefe_da_noite(d) != "":
@@ -4994,7 +5003,7 @@ func _objetivo_exploracao() -> Array:
 		if achadas < 3:
 			return ["Ache as peças do artefato", "%s: %d de 3 peças. Uma fica no acampamento grande." % [nome, achadas]]
 		if not exploracao.portal_aberto(id):
-			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe (F)." % nome]
+			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe ({interact})." % nome]
 		return ["Vença o guardião", "%s: o portal está aberto. Desça à Arena e vença o chefe." % nome]
 	return []
 
@@ -5007,21 +5016,26 @@ const PLACA_PERTO := 2.8
 ## O que o F usa agora (a placa dele ganha o "(F)").
 var st_perto: Node3D = null
 const PLACA_LONGE := 5.0
+## O que as placas mostram agora depois do nome: muda com a tecla de interagir e com o controle.
+var _tecla_da_placa := "  (F)"
+
 
 func _atualizar_placas() -> void:
 	if player == null:
 		return
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
+	var tecla := "  (%s)" % Game.tecla("interact")
+	var sem_placas: bool = (camera_cena and cenas.ativo) or camera_foto or (menu.is_open and menu.em_conversa)
 	for l in get_tree().get_nodes_in_group("placas"):
-		if (camera_cena and cenas.ativo) or camera_foto or (menu.is_open and menu.em_conversa):
+		if sem_placas:
 			# cenas: sem placas no mundo
 			l.visible = false
 			continue
-		# o "(F)" só aparece no que o F vai usar agora (o mais perto); nos outros fica só o nome
-		var base: String = l.text.replace("  (F)", "")
+		# o "(F)" (a tecla de interagir) só aparece no que ela vai usar agora (o mais perto); nos outros fica só o nome
+		var base: String = l.text.replace("  (F)", "").trim_suffix(_tecla_da_placa)
 		var deste: bool = st_perto != null and is_instance_valid(st_perto) and (st_perto == l.get_parent() or st_perto.is_ancestor_of(l))
-		var quer: String = base + "  (F)" if deste else base
+		var quer: String = base + tecla if deste else base
 		if l.text != quer:
 			l.text = quer
 		var a := 1.0
@@ -5031,6 +5045,8 @@ func _atualizar_placas() -> void:
 			a = clampf((float(l.get_meta("longe", PLACA_LONGE)) - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
 		l.transparency = 1.0 - a
 		l.visible = a > 0.01
+	if not sem_placas:
+		_tecla_da_placa = tecla
 
 
 ## Recomeçar joga fora a partida inteira: um clique sem querer no menu de pausa não basta.
@@ -5075,7 +5091,7 @@ func _open_title() -> void:
 func _open_pause() -> void:
 	var options: Array = [
 		_opt("Continuar", true, Callable()),
-		_opt("Bestiário (%d/%d)  ·  L" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
+		_opt("Bestiário (%d/%d)  ·  {bestiario}" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
 		_opt("Gráficos (qualidade %s)" % Qualidade.nome(), true, _open_graficos.bind(_open_pause)),
 	]
@@ -5091,7 +5107,8 @@ func _open_pause() -> void:
 	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
 	if TesteDevScript.liberado() and not Rede.cliente():
 		options.append(_opt("Menu de teste (F1)", true, func(): teste_dev.abrir.call_deferred()))
-	options.append(_opt("Sair do jogo", true, fechar_jogo))
+	var fecha_sala := "  (a sala fecha)" if Rede.host() else ""
+	options.append(_opt("Sair do jogo" if Rede.cliente() or desafio.ativo else "Salvar e sair do jogo" + fecha_sala, true, _sair_do_jogo))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
@@ -5233,9 +5250,25 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
-	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa." % controle, ops, false)
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo ({ui_cancel} cancela). Se outra ação usava a tecla, as duas trocam.\nÀ direita, o botão do controle (%s), que não muda. Start pausa, R3 mostra o que ajuda ou atrapalha você e o analógico direito mira. LB e RB sozinhos erguem torre e muro quando você solta." % controle, ops, false)
+	for i in Game.NOMES_ACOES.size():
+		_botao_ao_lado(menu.list.get_child(i), Game.botao_do_controle(Game.NOMES_ACOES[i][0]))
 	if foco > 0 and foco < menu.list.get_child_count():
 		menu.list.get_child(foco).call_deferred("grab_focus")
+
+
+## O botão do controle, à direita da tecla.
+func _botao_ao_lado(linha: Control, botao: String) -> void:
+	var l := Label.new()
+	l.text = botao
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_right = -26.0
+	linha.add_child(l)
 
 
 func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
@@ -5243,13 +5276,12 @@ func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
 	for row in Game.NOMES_ACOES:
 		if row[0] == action:
 			nome = row[1]
-	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\nEsc cancela." % nome, [], false)
+	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\n{ui_cancel} cancela." % nome, [], false)
 	Game.capturar(action, _open_controles.bind(back, foco))
 
 
 func _restaurar_teclas(back: Callable) -> void:
 	Game.restaurar_teclas()
-	hud.atualizar_ajuda()
 	Fx.play("bau")
 	_open_controles(back)
 
@@ -5568,6 +5600,16 @@ func _salvar_meio_se_der() -> bool:
 	return true
 
 
+## Sair do jogo pela pausa: salva como o X da janela. Só pergunta quando a partida não tem como ser salva.
+func _sair_do_jogo() -> void:
+	if _salvar_meio_se_der():
+		fechar_jogo()
+		return
+	menu.open("Sair do jogo?", "O Desafio da Semana não fica salvo: esta tentativa termina aqui." if desafio.ativo \
+		else "A partida continua com o grupo. Para voltar, entre de novo com o convite.",
+		[_opt("Voltar", true, _open_pause), _opt("Sair do jogo", true, fechar_jogo)])
+
+
 func _salvar_e_sair() -> void:
 	if _salvar_meio_se_der():
 		Game.recado_lobby = "Temporada salva no dia %d. Para seguir, escolha \"Continuar\"." % day
@@ -5777,7 +5819,7 @@ const DICAS_PIPA := [
 	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com X!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com {montar}!",
 ]
 
 
@@ -5900,7 +5942,7 @@ func _bless() -> void:
 func _open_caravan(greet: bool = true) -> void:
 	var text := ""
 	if greet:
-		text = Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
+		text = "\"%s\"" % Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
 	var options: Array = []
 	for t in Dialogos.TRADES:
 		var give: Dictionary = t[0]
@@ -6097,7 +6139,7 @@ func _open_muralha() -> void:
 	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
 	var portoes_de_pe := get_tree().get_nodes_in_group("portoes").filter(func(g): return not g.caido()).size()
 	text += "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres." % [portoes_de_pe, get_tree().get_nodes_in_group("portoes").size()]
-	text += "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte V."
+	text += "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte {melhorar}."
 	var options: Array = []
 	if muralha_nivel < Game.MURALHA.size():
 		var prox: Dictionary = Game.MURALHA[muralha_nivel]
@@ -6219,7 +6261,7 @@ func _esperar_sala(delta: float) -> void:
 	var faltam := Rede.montando()
 	if not faltam.is_empty() and _espera_sala < ESPERA_SALA and not (_espera_sala > 1.0 and Input.is_action_just_pressed("ui_accept")):
 		if carregando != null:
-			carregando.esperar(tr("Esperando %s...") % Rede.sala.nomes(faltam), "Enter: começar sem esperar. Quem faltar entra com a partida andando.")
+			carregando.esperar(tr("Esperando %s...") % Rede.sala.nomes(faltam), "{ui_accept}: começar sem esperar. Quem faltar entra com a partida andando.")
 		return
 	if String(Game.partida["tipo"]) == "continuar":
 		var dados := Dictionary(Game.partida.get("dados", {}))
@@ -6614,6 +6656,7 @@ func _aviso_para_rede(texto: String, grande: bool, duracao: float) -> void:
 # ---- convidado: menus que o anfitrião abre
 
 func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: bool) -> void:
+	fechar_telas()  # o inventário fica na frente dos menus e taparia a votação
 	var opcoes: Array = []
 	for i in dados.size():
 		var d: Array = dados[i]
@@ -6625,6 +6668,8 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 			o_rede.merge(d[5], true)
 		opcoes.append(o_rede)
 	hud.visible = true
+	if titulo == votacao.TITULO:
+		votacao.resta = 0.0 if fechavel else votacao.TEMPO  # a que se fecha é a do resultado
 	menu.open(titulo, texto, opcoes, fechavel)
 
 

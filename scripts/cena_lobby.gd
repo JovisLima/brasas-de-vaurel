@@ -459,7 +459,9 @@ func _proxima_tentativa() -> void:
 	if Rede.entrar(ip, porta) != OK:
 		_nao_conectou("")
 		return
-	menu.open("Entrando na sala...", "Procurando o anfitrião.", [_opt("Cancelar", true, sair_da_sala)], false)
+	var cancela := _opt("Cancelar", true, sair_da_sala)
+	cancela["volta"] = true  # Esc desiste
+	menu.open("Entrando na sala...", "Procurando o anfitrião.", [cancela], false)
 
 
 ## Um endereço que não responde passa a vez ao próximo; o último espera a resposta da rede por mais tempo.

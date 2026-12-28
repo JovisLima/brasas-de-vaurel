@@ -86,7 +86,7 @@ static func icone_item(id: String) -> String:
 	if it.has("arma"):
 		return "arma_" + String(it["arma"])
 	if it.has("armadura"):
-		return "armadura"
+		return "armadura_" + String(it["armadura"])
 	if it.has("muralha"):
 		return "escudo"
 	return String(Dictionary(it.get("estoque", {"madeira": 1})).keys()[0])

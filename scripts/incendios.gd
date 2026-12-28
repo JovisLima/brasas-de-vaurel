@@ -185,7 +185,7 @@ func _cuidar_da_vila(delta: float, f: float) -> void:
 		while vila.size() < VILA_INICIO and _novo_foco("casa"):
 			pass
 		if not vila.is_empty():
-			main.aviso_para_todos("O enxofre pegou fogo na vila! Chegue perto e aperte F para apagar.", false)
+			main.aviso_para_todos("O enxofre pegou fogo na vila! Chegue perto e aperte {interact} para apagar.", false)
 	if not main.is_night:
 		_nova_t -= delta
 		if _nova_t <= 0.0:

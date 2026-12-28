@@ -9,10 +9,10 @@ const Elementos = preload("res://scripts/elementos.gd")
 const PAGINAS := [
 	["enfumado", "Enfumado",
 		"Fumaça da Névoa Funda que aprendeu a ter forma. Ninguém sabe se já foi gente; os velhos de Vaurel juram que eles cantarolam baixinho as cantigas do porto antes de atacar.",
-		"Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento (Shift) quando ele se encolher para o golpe.", 8],
+		"Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento ({dash}) quando ele se encolher para o golpe.", 8],
 	["rastejante", "Rastejante",
 		"Pequeno, baixo e rápido como caranguejo de pedra. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás.",
-		"Morre com dois golpes, mas chega primeiro. Armadilhas (G) nos portões da muralha cuidam deles antes de você.", 8],
+		"Morre com dois golpes, mas chega primeiro. Armadilhas ({build_trap}) nos portões da muralha cuidam deles antes de você.", 8],
 	["cuspidor", "Cuspidor",
 		"Tem uma bolsa de brasa inchada na garganta e cospe de longe. Os pescadores contam que dá para ouvir o borbulhar dele no meio da névoa.",
 		"Ele para antes de cuspir. Feche a distância nesse instante; de perto ele quase não se defende. A funda do Batedor também alcança.", 8],
@@ -27,7 +27,7 @@ const PAGINAS := [
 		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo.", 6],
 	["vulto", "Vulto",
 		"Um Enfumado que aprendeu a se desfazer. Some num sopro de névoa e volta a ter forma onde ninguém está olhando: atrás de você.",
-		"Quando ele some, role (Shift) para o lado e vire-se. Ele chega sem defesa, e de perto cai rápido. Lute de costas para um muro.", 6],
+		"Quando ele some, role ({dash}) para o lado e vire-se. Ele chega sem defesa, e de perto cai rápido. Lute de costas para um muro.", 6],
 	["asa", "Asa-Fuligem",
 		"Morcego de fuligem que sobe das chaminés da névoa. Não liga para muros nem portões: passa por cima e vai direto no Sino.",
 		"É frágil: um golpe derruba. Deixe alguém de guarda no Sino e ponha torres-brasa perto dele, porque a muralha não segura as Asas.", 8],
@@ -141,7 +141,7 @@ const PAGINAS := [
 		"Pica e deixa lento, sempre em três. É muito frágil: derrube antes que os outros cheguem.", 8],
 	["guardiao", "Guardião da Fenda",
 		"Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá.",
-		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (E) para o Guardião.", 2],
+		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade ({skill}) para o Guardião.", 2],
 	["besouro_raiz", "Besouro-Raiz",
 		"Chefe da Fenda na Ilha do Bosque. Carrega nas costas um bolo de raízes velhas e pedra com musgo, e no meio dele bate um coração de cristal lilás.",
 		"As raízes aguentam muito pela frente. Dê a volta e bata no cristal das costas; ele é lento para girar.", 2],
@@ -171,10 +171,10 @@ const PAGINAS := [
 		"Enquanto houver fios-âncora ele não sente dor. Quebre as âncoras primeiro, de preferência com o grupo dividido. Deixa Fios de Brasa para o traje do Ivo.", 2],
 	["arauto", "Arauto de Ferrugem",
 		"Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto.",
-		"Perto dele os controles se invertem. Toque o Sino-Brasa (F) para afinar o som e deixá-lo vulnerável.", 2],
+		"Perto dele os controles se invertem. Toque o Sino-Brasa ({interact}) para afinar o som e deixá-lo vulnerável.", 2],
 	["silencio", "O Silêncio",
 		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
-		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (F); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
+		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado ({interact}); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
 ]
 
 ## As feras que existem em mais de um bioma dividem a página (e a contagem) da família.
@@ -236,12 +236,12 @@ func registrar(kind: String) -> void:
 	if n == 1:
 		Save.save_account()
 		if main != null and main.hud != null:
-			main.hud.toast("Bestiário: nova página, %s. Aperte L para ler." % p[1])
+			main.hud.toast("Bestiário: nova página, %s. Aperte {bestiario} para ler." % p[1])
 			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
 	elif n == int(p[4]):
 		Save.save_account()
 		if main != null and main.hud != null:
-			main.hud.toast("Bestiário: dica nova sobre %s (L). Agora você bate %d%% mais forte nele." % [p[1], int(round((BONUS_DOMINADO - 1.0) * 100.0))])
+			main.hud.toast("Bestiário: dica nova sobre %s ({bestiario}). Agora você bate %d%% mais forte nele." % [p[1], int(round((BONUS_DOMINADO - 1.0) * 100.0))])
 			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
 
 
@@ -286,6 +286,7 @@ func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
 		texto += "\n\nDica: derrote mais %d para descobrir." % (int(p[4]) - n)
 	var volta: Dictionary = main._opt("Voltar ao bestiário", true, abrir.bind(voltar))
 	volta["previa"] = {"criatura": _modelo(id)}
+	volta["volta"] = true
 	main.menu.open(p[1], texto, [volta], true)
 
 

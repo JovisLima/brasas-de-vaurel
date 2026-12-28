@@ -38,6 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if main.menu.is_open:
 			main.menu.close()
 		else:
+			main.fechar_telas()
 			abrir()
 
 

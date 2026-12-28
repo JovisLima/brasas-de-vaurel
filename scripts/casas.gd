@@ -231,7 +231,7 @@ func texto_prompt(who) -> String:
 	if not ATIVO:
 		return ""
 	if posicionando != "":
-		return ("F: confirmar aqui  ·  Esc: cancelar" if _fantasma_ok else "Lugar ruim: ande um pouco  ·  Esc: cancelar")
+		return ("F: confirmar aqui  ·  {pause}: cancelar" if _fantasma_ok else "Lugar ruim: ande um pouco  ·  {pause}: cancelar")
 	if perto_prancheta(who):
 		return "F: Prancheta de Obras (casas e móveis)"
 	match perto_da_minha(who):
@@ -271,7 +271,7 @@ func abrir_casa() -> void:
 	if not d["moveis"].is_empty():
 		ops.append(main._opt("Recolher o último móvel (devolve o material)", true, func(): pedir("recolher_movel", [])))
 	ops.append(main._opt("Fechar", true, Callable()))
-	main.menu.open("Sua casa", txt + "\nEscolha um móvel e posicione com o corpo; confirme com F.", ops)
+	main.menu.open("Sua casa", txt + "\nEscolha um móvel e posicione com o corpo; confirme com {interact}.", ops)
 
 
 func abrir_bau() -> void:
@@ -321,7 +321,7 @@ func comecar(o_que: String) -> void:
 	else:
 		_montar_movel(fantasma, o_que.trim_prefix("movel:"))
 	_transparente(fantasma)
-	main.hud.toast("Posicione com o corpo e confirme com F (Esc cancela).")
+	main.hud.toast("Posicione com o corpo e confirme com {interact} ({pause} cancela).")
 
 
 func cancelar() -> void:

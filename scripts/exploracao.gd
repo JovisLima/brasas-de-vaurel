@@ -132,6 +132,8 @@ var ilhotas: Array = []
 var chefes := {}
 ## Passagem de cada forte, que fica livre de pedra e árvore (pedras.gd e acampamento_solido.gd): [de dentro, de fora].
 var entradas: Array = []
+## Poças dos acampamentos do lodo: [posição, raio]. O chão as pinta junto com os cantos (cantos.gd).
+var pocas: Array = []
 var _vazia := {}
 ## Último estado mostrado ("?" = nada ainda: a primeira passada tem de apagar o fogo dos pilares e os véus).
 const NUNCA := "?"
@@ -258,32 +260,19 @@ func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
 	return Vector3.INF
 
 
-## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
-func desnivel(p: Vector3, raio: float) -> float:
-	var h: float = main.altura(p)
-	var baixo := h
-	var alto := h
-	for f in [0.5, 1.0]:
-		for k in 8:
-			h = main.altura(p + Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0)) * raio * f)
-			baixo = minf(baixo, h)
-			alto = maxf(alto, h)
-	return alto - baixo
-
-
 ## O lugar sorteado olha só a inclinação no meio: na beira de um barranco, metade do portal ficava no ar, com o
 ## destaque escorrendo pela encosta. Procura o chão plano mais perto (até 40 m), sem sortear nada, para não
 ## mudar o resto do mapa; se não houver, fica no menos torto.
 func _no_plano(terra: Dictionary, pos: Vector3, raio: float, folga: float, usados: Array) -> Vector3:
 	var melhor := pos
-	var menor := desnivel(pos, raio)
+	var menor: float = main.relevo.desnivel(pos, raio)
 	if menor <= folga:
 		return pos
 	var ocupados: Array = main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados()
 	for anel in range(1, 21):
 		for k in 16:
 			var p := pos + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * anel * 2.0
-			var t := desnivel(p, raio)
+			var t: float = main.relevo.desnivel(p, raio)
 			if t >= menor or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.dist_terra(p, terra) > -10.0:
 				continue
 			if main.em_lago(p, 5.0) or main.dist_trilha(p) < 6.5 + raio * 0.5:
@@ -765,7 +754,7 @@ func _chefe_caiu(e, id: String) -> void:
 			a.arma = arma_id
 			main.add_child(a)
 			a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-			txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
+			txt += "\nDeixou cair uma arma lendária: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
 		else:
 			txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
 	if d["chefe"] != "sentinela":
@@ -1123,28 +1112,29 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_luz(raiz, Color(0.65, 0.5, 1.0), 2.0, 11.0)
 			_estacas(raiz, rng, 2 + n_tam, 9.0, 11.0)
 		"brasa":
-			# árvores queimadas e buracos de brasa acesa
+			# árvores queimadas e fogueiras em roda de pedras, a do meio maior (eram discos lisos acesos, que de longe
+			# viravam pratos brancos)
 			for i in 3 + n_tam:
 				var a := rng.randf() * TAU
 				Tripo.objeto(raiz, "nat_arvore_queimada", Vector3(0, rng.randf_range(4.0, 6.5), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(6.0, 10.0)
 			for i in 1 + n_tam:
 				var a := TAU * i / float(1 + n_tam) + 0.4
-				var p := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 3.5)
-				Util.mesh(raiz, Util.cyl(1.0, 1.2, 0.2, 10), Color(0.15, 0.08, 0.05), p + Vector3(0, 0.05, 0))
-				var b := Util.mesh(raiz, Util.cyl(0.8, 0.9, 0.12, 10), Color(1.0, 0.42, 0.1), p + Vector3(0, 0.14, 0), 2.5)
-				b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var largo := 2.6 if i == 0 else 1.7
+				# pedras e chama num nó só: cada filho da raiz pousa no relevo do lugar dele
+				var fogueira := Node3D.new()
+				raiz.add_child(fogueira)
+				fogueira.position = Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 3.5)
+				Tripo.objeto(fogueira, "cz_fogueira", Vector3(largo, 0, 0), a * 2.0)
+				Fx.fogo(fogueira, Vector3(0, largo * 0.12, 0), largo * 0.58, false, 6.0, Color(1.0, 0.5, 0.15))
 			_luz(raiz, Color(1.0, 0.45, 0.15), 2.2, 12.0)
 		"lodo":
-			# poça de lodo verde com troncos podres e cogumelos
-			# poças pequenas de lodo, de tamanhos diferentes, no lugar de uma placa só
+			# poças de lodo de tamanhos diferentes, com troncos podres e cogumelos. Quem pinta as poças é o próprio chão
+			# (cantos.gd), como no resto do Charco: eram discos lisos por cima da terra
 			for i in 2 + n_tam:
 				var a := TAU * i / float(2 + n_tam) + rng.randf_range(-0.4, 0.4)
 				var r := rng.randf_range(1.2, 2.2)
-				var pp := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else rng.randf_range(2.5, 4.5))
-				var poca := Util.mesh(raiz, Util.cyl(r, r + 0.3, 0.1, 14), Color(0.17, 0.22, 0.08), pp + Vector3(0, 0.03, 0))
-				poca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var brilho := Util.mesh(raiz, Util.cyl(r * 0.6, r * 0.6, 0.02, 12), Color(0.45, 0.7, 0.2), pp + Vector3(0.2, 0.09, 0.1), 0.5)
-				brilho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var pp := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else rng.randf_range(2.5, 4.5) * float(ABRE[tam]))
+				pocas.append([raiz.to_global(pp), r])
 			for i in 3 + n_tam:
 				var a := rng.randf() * TAU
 				Tripo.objeto(raiz, "nat_tronco", Vector3(0, 0.9, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(5.5, 8.0)

@@ -19,30 +19,30 @@ const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Bardo = preload("res://scripts/bardo.gd")
 const Encaixe = preload("res://scripts/encaixe.gd")
 
-## [id, nome, cor, ícone]
+## [id, nome, cor]. O ícone de cada um é assets/interface/icones/<id>.png.
 const RECURSOS := [
-	["madeira", "Madeira", Color(0.72, 0.5, 0.3), "madeira"],
-	["pedra", "Pedra", Color(0.65, 0.67, 0.72), "pedra"],
-	["sal", "Sal", Color(0.95, 0.85, 0.92), "sal"],
-	["brasa", "Brasa", Color(1.0, 0.55, 0.2), "brasa"],
-	["peixe", "Peixe", Color(0.55, 0.8, 0.95), "peixe"],
-	["enguia", "Enguia", Color(0.5, 0.95, 0.75), "peixe"],
-	["escama", "Escama", Color(0.6, 0.85, 1.0), "escama"],
-	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2), "fio"],
-	["cinza", "Cinza-viva", Color(0.75, 0.6, 0.95), "brasa"],
-	["gelo", "Gelo", Color(0.7, 0.9, 1.0), "sal"],
-	["carne", "Carne", Color(0.85, 0.4, 0.35), "peixe"],
-	["la", "Lã", Color(0.95, 0.93, 0.85), "fio"],
-	["ambar", "Âmbar", Color(1.0, 0.7, 0.2), "brasa"],
-	["couro", "Couro", Color(0.6, 0.4, 0.25), "madeira"],
-	["cristal_eco", "Cristal de eco", Color(0.8, 0.6, 1.0), "sal"],
-	["ferro", "Ferro", Color(0.55, 0.5, 0.5), "pedra"],
-	["obsidiana", "Obsidiana", Color(0.3, 0.25, 0.35), "pedra"],
-	["enxofre", "Enxofre", Color(0.95, 0.9, 0.3), "sal"],
-	["cristal_sal", "Cristal de sal", Color(0.85, 0.95, 1.0), "sal"],
-	["pele_neve", "Pele da neve", Color(0.9, 0.95, 1.0), "escama"],
-	["junco", "Junco", Color(0.55, 0.65, 0.35), "madeira"],
-	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2), "sal"],
+	["madeira", "Madeira", Color(0.72, 0.5, 0.3)],
+	["pedra", "Pedra", Color(0.65, 0.67, 0.72)],
+	["sal", "Sal", Color(0.95, 0.85, 0.92)],
+	["brasa", "Brasa", Color(1.0, 0.55, 0.2)],
+	["peixe", "Peixe", Color(0.55, 0.8, 0.95)],
+	["enguia", "Enguia", Color(0.5, 0.95, 0.75)],
+	["escama", "Escama", Color(0.6, 0.85, 1.0)],
+	["fio", "Fio de brasa", Color(1.0, 0.45, 0.2)],
+	["cinza", "Cinza-viva", Color(0.75, 0.6, 0.95)],
+	["gelo", "Gelo", Color(0.7, 0.9, 1.0)],
+	["carne", "Carne", Color(0.85, 0.4, 0.35)],
+	["la", "Lã", Color(0.95, 0.93, 0.85)],
+	["ambar", "Âmbar", Color(1.0, 0.7, 0.2)],
+	["couro", "Couro", Color(0.6, 0.4, 0.25)],
+	["cristal_eco", "Cristal de eco", Color(0.8, 0.6, 1.0)],
+	["ferro", "Ferro", Color(0.55, 0.5, 0.5)],
+	["obsidiana", "Obsidiana", Color(0.3, 0.25, 0.35)],
+	["enxofre", "Enxofre", Color(0.95, 0.9, 0.3)],
+	["cristal_sal", "Cristal de sal", Color(0.85, 0.95, 1.0)],
+	["pele_neve", "Pele da neve", Color(0.9, 0.95, 1.0)],
+	["junco", "Junco", Color(0.55, 0.65, 0.35)],
+	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2)],
 ]
 
 ## Cor de cada colosso no retrato do topo.
@@ -111,6 +111,8 @@ var objetivo_titulo: Label
 var objetivo: Label
 var objetivo_padrao: Label
 var _objetivo_titulo_pedido := ""
+## O texto pedido como veio, com as marcas de tecla.
+var _objetivo_pedido := ""
 # colosso
 var boss_box: Control
 var boss_card: PanelContainer
@@ -213,12 +215,12 @@ func _ready() -> void:
 	help.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	help.visible = false
 	baixo.add_child(help)
-	atualizar_ajuda()
 
 	ganhos = Ganhos.new()
 	add_child(ganhos)
 	Game.stock_changed.connect(_refresh_stock)
-	_refresh_stock()
+	Game.teclas_mudaram.connect(_teclas_novas)
+	_teclas_novas()
 	get_viewport().size_changed.connect(_caber)
 	_caber()
 
@@ -295,10 +297,8 @@ func _montar_mapa() -> void:
 		item.add_theme_constant_override("separation", 4)
 		item.tooltip_text = r[1]
 		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# ícone próprio do material (icones/<id>.png) quando a arte existir; senão, o parecido
+		# sem ícone fica a cor do material: o desenho de outro faria dois materiais parecerem o mesmo
 		var ic := Tema.icone(r[0])
-		if ic == null:
-			ic = Tema.icone(r[3])
 		if ic != null:
 			var tr := TextureRect.new()
 			tr.texture = ic
@@ -306,14 +306,6 @@ func _montar_mapa() -> void:
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.custom_minimum_size = Vector2(26, 26)
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if r[0] == "enguia":
-				tr.modulate = Color(0.7, 1.0, 0.8)
-			elif r[0] == "gelo":
-				tr.modulate = Color(0.7, 0.9, 1.2)
-			elif r[0] == "enxofre":
-				tr.modulate = Color(1.2, 1.1, 0.4)
-			elif r[0] == "cinza":
-				tr.modulate = Color(0.8, 0.65, 1.2)
 			item.add_child(tr)
 		else:
 			var cor := ColorRect.new()
@@ -712,7 +704,6 @@ func _montar_voce() -> void:
 	bloco.add_child(faixa_efeitos)
 	# dica dos controles, no canto, com um fundo leve: em cima da grama e da neve o texto sozinho sumia
 	help_dica = _label(16, baixo, 4)
-	help_dica.text = "%s: controles" % Game.tecla("ajuda")
 	help_dica.add_theme_color_override("font_color", Tema.TEXTO.lerp(Tema.TEXTO_APAGADO, 0.25))
 	help_dica.add_theme_stylebox_override("normal", Tema.caixa(Color(PEDRA, 0.6), Color.TRANSPARENT, 0, 6, Vector2(8, 2)))
 	help_dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
@@ -856,7 +847,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
 		atualizar_ajuda()
-		help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
+
+
+## Trocou de teclado para controle, ou de tecla nas Opções: o que já está na tela acompanha.
+func _teclas_novas() -> void:
+	atualizar_ajuda()
+	_refresh_stock()
+	set_objetivo(_objetivo_pedido, _objetivo_titulo_pedido)
 
 
 ## Canto de cima: o que está na mochila deste jogador (o baú da vila se vê no próprio baú e no inventário).
@@ -892,9 +889,9 @@ func _pulsar(n: Control) -> void:
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, chips ([[texto, cor]]), skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
-## arma, arma_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
+## arma, arma_icone, armadura_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
 ## efeitos (de efeitos_ativos.gd),
-## armadura, traje, refeicao ([nome, segundos]), pontos (da árvore) e objetivo (o da vez).
+## armadura, traje, refeicao ([nome, segundos]), refeicao_icone, pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
 	tempo_label.text = String(d["tempo"])
@@ -969,6 +966,7 @@ func set_estado(d: Dictionary) -> void:
 	skill_label.text = "%s  ·  %s" % [Game.tecla("skill"), "pronto" if d["skill_pronto"] else "%ds" % int(d["skill"])]
 	# o que veste e come
 	slot_armadura.dica = String(d.get("armadura", ""))
+	slot_armadura.icone = Tema.icone(String(d.get("armadura_icone", "armadura")))
 	slot_armadura.travado = slot_armadura.dica == ""
 	slot_armadura.atualizar(0.0)
 	var traje := String(d.get("traje", ""))
@@ -978,6 +976,7 @@ func set_estado(d: Dictionary) -> void:
 	slot_traje.atualizar(0.0)
 	var ref: Array = d.get("refeicao", [])
 	slot_comida.dica = String(ref[0]) if ref.size() > 0 else ""
+	slot_comida.icone = Tema.icone(String(d.get("refeicao_icone", "peixe")))
 	slot_comida.travado = ref.is_empty()
 	slot_comida.atualizar(0.0, ("%ds" % int(ref[1])) if ref.size() > 1 else "")
 	var pts := int(d.get("pontos", 0))
@@ -990,7 +989,7 @@ func set_estado(d: Dictionary) -> void:
 	})
 	# objetivo da vez (quando nenhum texto foi pedido)
 	var padrao: Array = d.get("objetivo", [])
-	objetivo_padrao.text = String(padrao[1]) if padrao.size() > 1 else ""
+	objetivo_padrao.text = Game.com_teclas(String(padrao[1])) if padrao.size() > 1 else ""
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
 
 
@@ -1047,34 +1046,32 @@ func _atualizar_objetivo(titulo_padrao: String = "") -> void:
 
 
 func set_prompt(text: String) -> void:
-	# as teclas podem ter sido trocadas (ou o jogador está no controle): mostra a de verdade
-	var f := Game.tecla("interact")
-	if f != "F" and text != "":
-		text = text.replace("F:", f + ":").replace("Segure F", "Segure " + f)
-	var v := Game.tecla("melhorar")
-	if v != "V" and text != "":
-		text = text.replace("V:", v + ":")
+	# escritos com o F e o V de fábrica: sai a tecla de verdade, ou o botão do controle
+	if text != "":
+		text = Game.com_teclas(text.replace("F:", "{interact}:").replace("Segure F", "Segure {interact}").replace("V:", "{melhorar}:"))
 	_escrever(prompt_label, text, baixo.size.x - 60.0)
 
 
 ## Lista de controles (H), com as teclas atuais ou os botões do controle.
 func atualizar_ajuda() -> void:
+	help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s/%s/%s/%s: emotes  ·  %s: marcar no mapa  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
+	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
 		mover, t.call("attack"), t.call("ataque_pesado"), t.call("trocar_arma"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
-		t.call("montar"), t.call("emote_1"), t.call("emote_2"), t.call("emote_3"), t.call("emote_4"), t.call("ping"), t.call("bestiario"), t.call("modo_foto"), "Start" if Game.usando_controle else "Esc",
+		t.call("montar"), Game.teclas_dos_emotes(), t.call("ping"), t.call("mapa"), t.call("bestiario"), t.call("modo_foto"), t.call("pause"),
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
 	if slot_acorde != null and slot_acorde.visible:
 		help.text += "\n" + Bardo.explica()
 	if Game.usando_controle:
-		help.text += "\n%s: ver o que está ajudando ou atrapalhando você" % t.call("efeitos")
+		help.text += "\n%s: ver o que está ajudando ou atrapalhando você\nAnalógico direito: mirar" % t.call("efeitos")
 
 
 ## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.
 func set_objetivo(text: String, titulo: String = "") -> void:
-	objetivo.text = text
+	_objetivo_pedido = text
+	objetivo.text = Game.com_teclas(text)
 	_objetivo_titulo_pedido = titulo
 	_atualizar_objetivo()
 
@@ -1159,6 +1156,7 @@ func show_message(text: String, duration: float = 4.0, na_frente: bool = false) 
 	if desvio.is_valid():
 		desvio.call(text, true, duration)
 		return
+	text = Game.com_teclas(text)
 	if text == "" or duration <= 0.0:
 		_fila.clear()
 	elif message.text != "" and message_left > 0.0 and _message_ha < _tempo_de_leitura(message.text):
@@ -1194,7 +1192,7 @@ func toast(text: String, duration: float = 2.5) -> void:
 	if desvio.is_valid():
 		desvio.call(text, false, 0.0)
 		return
-	_escrever(toast_label, text, baixo.size.x - 60.0)
+	_escrever(toast_label, Game.com_teclas(text), baixo.size.x - 60.0)
 	toast_left = duration
 	if text != "" and not toast_box.visible:
 		Movimento.entrar(toast_box, 0.92)
@@ -1478,7 +1476,8 @@ class Slot extends Control:
 			fb.set_corner_radius_all(5)
 			draw_style_box(fb, rb)
 			draw_texture_rect(reserva, rb.grow(-3.0), false, Color(1, 1, 1, 0.92))
-			_texto(tr(Game.tecla("trocar_arma")).left(5), Vector2(8.0, size.y + 17.0), 11, Color(0.96, 0.91, 0.83))
+			var troca := tr(Game.tecla_curta("trocar_arma"))
+			_texto(troca, Vector2(8.0, size.y + 17.0), _letra(troca, 11), Color(0.96, 0.91, 0.83))
 		if selo != null:
 			draw_texture_rect(selo, Rect2(Vector2(size.x - 23.0, 1.0), Vector2(22, 22)), false)
 		if canto != "":
@@ -1487,10 +1486,9 @@ class Slot extends Control:
 			Harmonias.desenhar_nota(self, Vector2(size.x - 9.0, size.y - 9.0), 10.0, nota, 1.0 if nota_pronta else 0.0)
 		if acao != "":
 			var tecla := tr(Game.tecla_curta(acao))
-			if tecla.length() > 5:
-				tecla = tecla.substr(0, 5)
 			var fonte := get_theme_default_font()
-			var w := fonte.get_string_size(tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var tam := _letra(tecla, 12)
+			var w := fonte.get_string_size(tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 			var caixa := Rect2(Vector2(size.x / 2.0 - w / 2.0 - 5.0, -9.0), Vector2(w + 10.0, 17.0))
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.16, 0.12, 0.1)
@@ -1498,7 +1496,13 @@ class Slot extends Control:
 			sb.set_border_width_all(1)
 			sb.set_corner_radius_all(4)
 			draw_style_box(sb, caixa)
-			draw_string(fonte, Vector2(caixa.position.x + 5.0, 4.0), tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.91, 0.83))
+			draw_string(fonte, Vector2(caixa.position.x + 5.0, 4.0), tecla, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0.96, 0.91, 0.83))
+
+	## Nome comprido de tecla (Select, Page Down) sai em letra menor, inteiro, em vez de cortado.
+	func _letra(t: String, tam: int) -> int:
+		while tam > 8 and get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > size.x - 8.0:
+			tam -= 1
+		return tam
 
 	func _texto(t: String, pos: Vector2, tam: int, cor: Color, direita: bool = false) -> void:
 		t = tr(t)

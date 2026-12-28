@@ -2,7 +2,8 @@
 ## 1. nada de pedra saindo do chão no meio das estradas nem na reta por onde o colosso vem: a que invade
 ##    encolhe até sair do caminho e, se não der, some; o mesmo em cima do que abre portais e locais
 ##    (main.destaques: pilares, peças, portais, lumes, cais), que ficava coberto por rochedos;
-## 2. toda pedra que chega à altura da perna segura o jogador, com a forma da própria pedra (o contorno
+## 2. nenhuma com o pé no ar: na encosta ela desce até o lado mais solto encostar no chão e, na parede, entra no barranco;
+## 3. toda pedra que chega à altura da perna segura o jogador, com a forma da própria pedra (o contorno
 ##    convexo da malha, na escala de cada cópia), e não mais um cilindro no meio dela.
 ## Vale para qualquer pedra posta por Modelos.multi (Modelos.eh_pedra) e para os paredões (lajes.gd): cada
 ## MultiMeshInstance3D de pedra guarda em "copias" os transforms dela (sem tela a Godot não os devolve).
@@ -28,6 +29,12 @@ const ALTURA_MIN := 0.55
 const LARGURA_MIN := 0.7
 ## Tentativas de encolher a pedra que invade o caminho.
 const ENCOLHE := [0.8, 0.6, 0.45]
+## Quanto a pedra pode descer para o pé encostar no chão (fração da altura dela): mais que isso ela sumia no barranco.
+const DESCE_ATE := 0.45
+## Vão (m) que ainda conta como pedra pendurada depois de descer.
+const PENDE := 0.4
+## Forro dos paredões (lajes.gd) e quinas do penhasco da vila: ficam na parede de propósito, com o pé enterrado nela.
+const FORRO := ["/pen_", "/cliff_"]
 const BLOCO := 64.0
 ## Pedras vazadas ou de copa larga: o contorno convexo delas viraria uma parede invisível, então a colisão é
 ## a própria malha.
@@ -42,6 +49,7 @@ var mexidas: Array = []
 
 static var _cascos := {}
 static var _pontos := {}
+static var _pes := {}
 static var _amostras := {}
 static var _faces := {}
 static var _malhas_tri := {}
@@ -239,6 +247,66 @@ static func cobre(c: Dictionary, lugares: Dictionary) -> float:
 	return sai
 
 
+## O ponto mais baixo da pedra em cada oitavo da volta (na malha): por onde o pé dela toca o chão. `cima` é o lado da
+## malha virado para o céu (há pedra deitada de lado no arquivo).
+static func pe(malha: Mesh, cima: Vector3) -> PackedVector3Array:
+	var e := cima.abs().max_axis_index()
+	var chave := [malha, e, cima[e] > 0.0]
+	if not _pes.has(chave):
+		var caixa := malha.get_aabb()
+		var meio := caixa.get_center()
+		var x := (e + 1) % 3
+		var z := (e + 2) % 3
+		var baixo := {}
+		for v in pontos(malha):
+			var d := Vector2(v[x] - meio[x], v[z] - meio[z])
+			if d.length() < minf(caixa.size[x], caixa.size[z]) * 0.12:
+				continue  # rente ao meio não diz de que lado é
+			var k := int(fposmod(d.angle(), TAU) / TAU * 8.0) % 8
+			if not baixo.has(k) or v[e] * signf(cima[e]) < (baixo[k] as Vector3)[e] * signf(cima[e]):
+				baixo[k] = v
+		_pes[chave] = PackedVector3Array(baixo.values())
+	return _pes[chave]
+
+
+## Maior vão (m) entre o pé da pedra e o chão em volta dela, e para que lado ela está solta: [vão, direção].
+static func vao(main: Node, c: Dictionary) -> Array:
+	var t: Transform3D = c["t"]
+	var pontos_pe := pe(c["malha"], t.basis.inverse() * Vector3.UP)
+	var meio := Vector3.ZERO
+	for v in pontos_pe:
+		meio += t * v / pontos_pe.size()
+	var maior := 0.0
+	var lado := Vector3.ZERO
+	for v in pontos_pe:
+		var p := t * v
+		var ar: float = p.y - main.altura(p)
+		if ar > 0.05:
+			maior = maxf(maior, ar)
+			lado += Vector3(p.x - meio.x, 0, p.z - meio.z).normalized() * ar
+	return [maior, lado.normalized()]
+
+
+## Põe o pé da pedra no chão: ela desce até o lado mais solto encostar. Na parede e na beira do penhasco isso não basta
+## (a pedra pendia sobre o vazio, oca por baixo): ela entra no barranco até o pé sumir nele. Devolve se mexeu.
+static func assentar(main: Node, c: Dictionary) -> bool:
+	var solto := vao(main, c)
+	if solto[0] <= 0.05:
+		return false
+	var t: Transform3D = c["t"]
+	var caixa: AABB = t * (c["malha"] as Mesh).get_aabb()
+	t.origin.y -= minf(solto[0], caixa.size.y * DESCE_ATE)
+	c["t"] = t
+	var passo := minf(caixa.size.x, caixa.size.z) * 0.1
+	for k in 10:
+		solto = vao(main, c)
+		if solto[0] < PENDE:
+			break
+		t.origin -= solto[1] * passo
+		c["t"] = t
+	return true
+
+
 ## A pedra é alta e larga o bastante para segurar o jogador?
 static func segura(main: Node, c: Dictionary) -> bool:
 	var t: Transform3D = c["t"]
@@ -276,6 +344,9 @@ func montar(main: Node) -> void:
 			main._andou(float(feitas) / todas.size())
 		feitas += 1
 		var t: Transform3D = c["t"]
+		if not FORRO.any(func(n): return String(c["modelo"]).contains(n)) and assentar(main, c):
+			t = c["t"]
+			_trocar(c, t)
 		var id: int = de_coleta[c["mms"][0]].get(c["i"], -1) if de_coleta.has(c["mms"][0]) else -1
 		var col: CollisionShape3D = itens[id]["col"] if id >= 0 else null
 		var sai := maxf(invade(main, c, caminhos), cobre(c, a_vista))
