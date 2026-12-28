@@ -3415,6 +3415,7 @@ func _run() -> void:
 	main.cenas.forcar = false
 	var mem_sf: int = main.ProgressaoScript.xp_de(p.oficio)
 	var col_sf = main.colossus
+	main.bencaos.pop_back()  # sobra sempre uma bênção: a votação da queda dele não pode abrir com o Sino já no chão
 	col_sf.health = 0.0
 	main._on_enemy_died(col_sf)
 	check(main.sem_fim_chefes == 1 and main.state == "playing", "colosso do Sem Fim cai e a noite segue")
@@ -3423,6 +3424,7 @@ func _run() -> void:
 	check(main.state == "lost" and int(Save.account.get("recorde_sem_fim", 0)) == 22 and main.ProgressaoScript.xp_de(p.oficio) > mem_sf, "fim do Sem Fim guarda o recorde e dá XP")
 	# acabada a temporada, a pausa traz a tela do fim (é nela que se joga de novo ou se vai ao lobby), e o Enter é dela
 	await wait(0.2)
+	check(not main.votacao.ativa() and not main.menu.is_open, "Sino e colosso caem juntos: a votação de bênção não cobre o fim da temporada")
 	for i in 3:  # a tecla que fechou um menu não abre outro nos dois quadros seguintes (menu.just_closed), e aqui um quadro pode ser longo
 		await get_tree().process_frame
 	Input.parse_input_event(ev_pular)

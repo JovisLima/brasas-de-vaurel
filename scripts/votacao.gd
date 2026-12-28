@@ -23,6 +23,9 @@ func ativa() -> bool:
 
 ## Sorteia três bênçãos que o grupo ainda não tem e abre o menu para todos.
 func abrir() -> void:
+	# o Sino pode ter caído no mesmo instante que o colosso: a bênção vale para o resto da temporada, e ela acabou
+	if main.state != "playing":
+		return
 	var livres: Array = []
 	for id in Game.BENCAOS:
 		if not main.bencaos.has(id):
