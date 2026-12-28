@@ -667,8 +667,8 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
 	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
-		if mi.has_meta("com_pes"):  # e a bota, os pés
-			mi.mesh = mi.get_meta("com_pes")
+		if mi.has_meta("malha_inteira"):  # e a bota e a luva, os pés e as mãos
+			mi.mesh = mi.get_meta("malha_inteira")
 	Adornos.com_armadura(modelo, false, "")
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
@@ -792,17 +792,22 @@ const KIT_PADRAO := {
 }
 ## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). Cada kit traz a luva numa pose:
 ## "dedos" e "palma" dizem para onde apontam no arquivo, e a luva é girada para ficar de dedos para baixo
-## e palma virada para a coxa.
+## e palma virada para a coxa ("trocar" false: este kit traz a luva esquerda). "cobre": a roupa e a pele furavam as faces
+## grandes da peça (_fazer_kit_na_pele).
 const KIT_TRIPO := {
-	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0)}},
+	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0), "trocar": false}, "peitoral": {"cobre": true}},
 	"gibao_la": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}},
+	"couraca_ferro": {"peitoral": {"cobre": true}},
 	"couraca_pedra": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	# "cobre": o crânio furava as faces grandes do capuz; "queixo": o fecho do capuz ficava em cima da boca (_fazer_kit_na_pele)
-	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95}, "elmo": {"cobre": true}},
-	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9}, "elmo": {"queixo": 0.075}},
-	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}},
-	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
+	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95, "cobre": true}, "elmo": {"cobre": true}},
+	# "queixo": o fecho do capuz ficava em cima da boca (_fazer_kit_na_pele)
+	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9, "cobre": true},
+		"cinto": {"cobre": true}, "bota": {"cobre": true}, "elmo": {"queixo": 0.075}},
+	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
+	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
+	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}},
+	"traje_geada": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}},
+	"traje_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
 }
 
 
@@ -819,6 +824,10 @@ const NA_PELE := {
 	"luva": ["LeftHand", "LeftForeArm"],
 	"bota": ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"],
 }
+## Os ossos vizinhos cuja pele a borda da peça também tampa ("cobre" em KIT_TRIPO).
+const PELE_DA_BORDA := {"peitoral": ["LeftArm", "RightArm"], "cinto": ["LeftUpLeg", "RightUpLeg"]}
+## Quanto a pele pode sair da face para a peça ir atrás dela (m): mais que isso, o pano solto virava aba.
+const FURO_DA_PECA := 0.015
 
 
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
@@ -960,10 +969,11 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
 	var tem_peitoral := false
-	var tem_bota := false
+	var tampam: Array = []  # as peças que escondem a pele de baixo
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
-		tem_bota = tem_bota or peca == "bota"
+		if peca in ArmaduraPele.SOB_A_PECA and not peca in tampam:
+			tampam.append(peca)
 		tem_elmo = tem_elmo or peca == "elmo"
 		tem_peitoral = tem_peitoral or peca == "peitoral"
 		var fonte := Modelos.malha(kit.find_child(peca, true, false))
@@ -974,12 +984,12 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 			mi.set_surface_override_material(s, m)
 	feitas.append(mi)
 	kit.free()
-	# cabelo some debaixo do elmo, e os pés dentro da bota
+	# cabelo some debaixo do elmo, e os pés e as mãos dentro da bota e da luva
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = not tem_elmo
-	if tem_bota:
-		corpo_mi.set_meta("com_pes", corpo_mi.mesh)
-		corpo_mi.mesh = ArmaduraPele.sem_pes(corpo_mi.mesh, corpo_mi.skin)
+	if not tampam.is_empty():
+		corpo_mi.set_meta("malha_inteira", corpo_mi.mesh)
+		corpo_mi.mesh = ArmaduraPele.sem_pele(corpo_mi.mesh, corpo_mi.skin, tampam)
 	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral else "")
 	return true
 
@@ -1041,7 +1051,11 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 			if lado == "Right":
 				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * local
 				pele = pele.map(func(o): return String(o).replace("Left", "Right"))
-			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo, ArmaduraPele.FOLGA, 0.06, Callable(), molda, cobre)
+			var furo := ArmaduraPele.FURO_MAX
+			if dd.has("cobre") and nome != "elmo":
+				cobre = ArmaduraPele.regiao(d, pele + PELE_DA_BORDA.get(nome, []))
+				furo = FURO_DA_PECA
+			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo, ArmaduraPele.FOLGA, 0.06, Callable(), molda, cobre, furo)
 			if m == null:
 				continue
 			for s in m.get_surface_count():
