@@ -86,11 +86,11 @@ func _run() -> void:
 	if main.menu.is_open:
 		main.menu.close()
 	main.phase_left = 5000.0  # dia comprido: nada de noite no meio do teste
-	main.teste_dev.imortal = true
 	var partes: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return not String(a).contains("="))
 	for parte in ["caminhos", "andar", "viagem", "sino", "acasos", "seguro"]:
 		if partes.is_empty() or parte in partes:
 			print("== ", parte)
+			main.teste_dev.imortal = not parte in ["acasos", "seguro"]  # nesses dois o golpe tem de doer
 			p.max_health = 5000.0
 			p.health = 5000.0
 			await limpar()

@@ -368,7 +368,7 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	corpo.collision_mask = 0
 	n.add_child(corpo)
 	var y := nivel + TABLADO
-	_laje(corpo, Vector3(0, y, 0.6), Vector3(0, y, -7.3))
+	_laje(corpo, Vector3(0, y, 0.6), Vector3(0, y, -7.6))
 	# margem mais alta que o tablado: a rampa sobe por cima do barranco, com a menor subida que passa dele
 	var sobe := 0.0
 	var topo := 0.0
@@ -923,7 +923,7 @@ func piso(p: Vector3) -> float:
 	var melhor := -INF
 	for n in _celulas.get(Vector2i(floori(p.x / CELULA), floori(p.z / CELULA)), []):
 		var l: Vector3 = n.global_transform.affine_inverse() * p
-		if absf(l.x) < 1.45 and l.z > -7.3 and l.z < 0.6:
+		if absf(l.x) < 1.45 and l.z > -7.6 and l.z < 0.6:
 			melhor = RelevoScript.MAR_NIVEL + TABLADO
 	for id in _ordem:
 		var b: Node3D = ilhas[id]["barca"]
@@ -988,14 +988,22 @@ func _prender(p) -> void:
 		return
 	e["em"] = onde
 	if perto > 0.0:
-		# quem a partida pegou na prancha é puxado para dentro em vez de saltar
+		# quem a partida pegou na prancha é puxado para dentro em vez de saltar; os outros param na beira, por mais forte
+		# que seja o empurrão
 		var passo := (alvo - pos) * Vector3(1, 0, 1)
-		pos += passo.limit_length(0.12) if perto > 0.6 else passo
+		var lb: Vector3 = b.global_transform.affine_inverse() * pos
+		var na_prancha: bool = onde == "barca" and not aberta and Barca.PASSAGEM.grow(0.3).has_point(Vector2(lb.x, lb.z))
+		pos += passo.limit_length(0.12) if na_prancha and perto > 0.6 else passo
 	if onde == "barca" and not p.get("montado") == true:
 		var l: Vector3 = b.global_transform.affine_inverse() * pos
 		var chao: float = b.piso(l)
 		if l.y < maxf(chao, Barca.CONVES_Y) - 0.05:
 			pos.y = b.position.y + maxf(chao, Barca.CONVES_Y)
+			p.velocity.y = 0.0
+	elif onde != "barca" and not p.get("montado") == true and pos.y < RelevoScript.MAR_NIVEL + TABLADO - 0.25:
+		# empurrado para fora da ponta: volta para cima do tablado, não para debaixo dele
+		if c[onde].to_local(pos).z < 0.4:
+			pos.y = RelevoScript.MAR_NIVEL + TABLADO
 			p.velocity.y = 0.0
 	p.global_position = pos
 

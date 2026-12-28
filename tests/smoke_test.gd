@@ -798,7 +798,10 @@ func _run() -> void:
 		car._process(0.5)
 		passos_c += 1
 	check(car.a_caminho() and main.tobias.visible and Util.flat_dist(main.tobias.global_position, Vector3.ZERO) > 60.0, "Tobias desembarca no Cais do Sal (%d passos)" % passos_c)
-	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_guard and Util.flat_dist(e.global_position, main.tobias.global_position) < 15.0)
+	# esperam terra adentro, no começo da trilha: ao passar por elas, vão nele
+	var embosc: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.emboscada and Util.flat_dist(e.global_position, main.tobias.global_position) < 40.0)
+	if not embosc.is_empty():
+		embosc[0].global_position = main.tobias.global_position - car.traco.para_agua * 8.0
 	check(embosc.size() >= 2 and embosc[0]._pick_target() == main.tobias, "emboscada mira o Tobias")
 	passos_c = 0
 	while car.estado == "caminho" and passos_c < 800:
@@ -2825,7 +2828,7 @@ func _run() -> void:
 		p.velocity.z = rumo_mar.z * 8.0
 		p.move_and_slide()
 		await get_tree().physics_frame
-	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (chão a %.1f)" % main.altura(p.global_position))
+	check(main.relevo.ilha_de(p.global_position) == null and main.altura(p.global_position) > main.RelevoScript.MAR_NIVEL - 0.6, "ninguém entra andando no mar (semente %s, chão a %.1f, em %s do cais, %s)" % [main.semente, main.altura(p.global_position), cais_c.to_local(p.global_position).snapped(Vector3.ONE * 0.1), trv._em.get(p.get_instance_id(), {}).get("em", "solto")])
 	Game.unlocks.erase("balsa:gelo")
 	Game.unlocks.erase("portal:gelo")
 	# sem espera entre encher o baú e pagar: a Serraria e a Pedreira da vila poderiam render no meio da conta
