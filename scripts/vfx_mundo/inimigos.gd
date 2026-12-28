@@ -327,14 +327,16 @@ static func _estrela(raiz: Node, onde: Vector3, tam: float, pal: Dictionary, dur
 		no.global_position = onde
 
 
-## Três riscos finos lado a lado, o do meio maior.
+## Três riscos finos lado a lado, o do meio mais comprido. Eles se afastam no plano do golpe e para fora dele: de qualquer
+## lado que se olhe são três.
 static func _garras(raiz: Node, plano: Transform3D, raio: float, meia_volta: float, vao: float, pal: Dictionary) -> void:
 	for i in 3:
 		var fora := i - 1
 		var t := plano
-		t.origin += plano.basis.y * vao * fora
-		K.arco(raiz, t, raio * (1.0 if fora == 0 else 0.9), -meia_volta * (1.0 if fora == 0 else 0.82), meia_volta * (1.0 if fora == 0 else 0.82), pal,
-				{"pontas": "agulha", "dentes": 0.5, "grosso": 0.46, "fundo": 0.3, "corpo": 1.0, "tempo": 0.06, "segura": 0.05, "some": 0.22, "atraso": 0.012 * i})
+		t.origin += plano.basis.y * vao * 0.7 * fora
+		var volta: float = meia_volta * [0.86, 1.0, 0.74][i]
+		K.arco(raiz, t, raio + vao * 1.15 * fora, -volta, volta, pal,
+				{"pontas": "agulha", "dentes": 0.5, "grosso": 0.27, "fundo": 0.25, "corpo": 1.0, "tempo": 0.06, "segura": 0.05, "some": 0.22, "atraso": 0.012 * i})
 
 
 ## O golpe dele (enemy._strike) alcançou o alvo em `onde`, a `d` m da pele: a marca sai onde os dois se encostam.
