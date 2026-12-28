@@ -2,9 +2,10 @@
 ## elemento e a morte. Precisa de tela ou xvfb. Sem --write-movie só fotografa o começo, o meio e o fim de cada tomada.
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1920x1080 [--write-movie saida.avi] res://tests/filme_colosso.tscn -- <pasta> <cena>[,<cena>...] \
-##     [colosso=carapacu] [lugar=x,z,graus] [hora=0.85]
+##     [colosso=carapacu] [lugar=x,z,graus] [hora=0.85] [limpo=0]
 ## `cena`: chegada, perto, golpes (ou o nome de um golpe do kit), concha (ou outro momento), fase, elementos (ou elemento=fogo),
-## morte; "noite" e "dia" valem para as que vêm depois. A linha FILME diz em que quadros do vídeo cada tomada está.
+## morte; "noite" e "dia" valem para as que vêm depois. limpo=0 deixa as árvores, as pedras e os muros do lugar.
+## A linha FILME diz em que quadros do vídeo cada tomada está.
 ## O mapa inteiro usa uns 13 GB de memória e cada direção de câmera pede mais: poucas cenas por vez e uma corrida de cada vez.
 ## Não grava na conta do jogador.
 extends Node
@@ -22,6 +23,7 @@ var pasta := "/tmp/filme_colosso"
 var cenas: PackedStringArray = ["chegada"]
 var hora := 0.85  # fim de tarde: o sol baixo pega o corpo de lado
 var noite := false
+var limpo := true
 var filme := OS.has_feature("movie")
 var lugar := Vector3(-143, 0, -411)  # Geleira: trilha aberta, com o navio preso no gelo ao fundo
 var frente := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(-22.0))  # para onde ele olha e anda; a câmera fica deste lado
@@ -51,6 +53,8 @@ func _ready() -> void:
 			kind = v
 		elif a.begins_with("hora="):
 			hora = float(v)
+		elif a == "limpo=0":
+			limpo = false
 		elif a.begins_with("lugar="):
 			var n := v.split_floats(",")
 			lugar = Vector3(n[0], 0, n[1])
@@ -210,7 +214,8 @@ func preparar() -> void:
 	for mi in p.find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = null  # a silhueta de quando algo tampa o jogador
 	await _por(0.0, false)
-	_limpar()
+	if limpo:
+		_limpar()
 	await _luz()
 
 
