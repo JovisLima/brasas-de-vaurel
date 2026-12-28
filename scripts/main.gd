@@ -4025,6 +4025,7 @@ static func _topo_de(tabela: Dictionary, conta: Callable) -> float:
 			topo = maxf(topo, float(conta.call(tabela[id])))
 	return topo
 
+
 ## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
 	var v := {"arma": who.weapon_id, "cinto": who.arma_b, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}

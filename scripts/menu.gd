@@ -20,7 +20,7 @@ const CONVERSAS := {
 	"Tito Sola": ["tito", "Tito Sola"],
 	"Bia Erva-Doce": ["bia", "Bia Erva-Doce"],
 	"Combos entre classes": ["pipa", "Pipa Faísca"],
-	# quem anda pelas estradas (encontros.gd): o busto é o próprio modelo
+	# quem anda pelas estradas (encontros.gd)
 	"Caio Estrada": ["ofc_andarilho", "Caio Estrada"],
 	"Mirta das Ervas": ["ofc_curandeira", "Mirta"],
 	"Zé da Viola": ["ofc_bardo", "Zé da Viola"],

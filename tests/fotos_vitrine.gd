@@ -211,9 +211,7 @@ func _ivo(p) -> void:
 			b.grab_focus()
 			await espera(0.08)
 			_anotar("ivo")
-			var rol: ScrollContainer = cena.menu.conversa.f_rol
-			if rol.get_v_scroll_bar().visible:
-				check(false, "a ficha de %s cabe sem rolar" % cena.menu.conversa.f_titulo.text)
+			_conferir_ficha("ivo")
 	await focar("Montante da Caldeira")
 	await foto("ivo_05_montante")
 	await focar("Traje de Geada")
@@ -227,7 +225,17 @@ func estoque(quanto: int) -> void:
 		Game.stock[k] = quanto
 
 
-## Fotografa a tela aberta e confere se a ficha de cada item cabe sem rolar.
+## A ficha à vista cabe sem rolar. Com o texto ampliado nas Opções ela pode rolar, contanto que o rodapé diga como.
+func _conferir_ficha(onde: String) -> void:
+	var cv = cena.menu.conversa
+	if not cv.f_rol.get_v_scroll_bar().visible:
+		return
+	if int(Game.settings.get("texto", 100)) > 100 and cv.dica.text.contains("resto da ficha"):
+		return
+	check(false, "%s: a ficha de %s cabe sem rolar, ou o rodapé diz como" % [onde, cv.f_titulo.text])
+
+
+## Fotografa a tela aberta e confere a ficha de cada item.
 func tela(nome: String, foco := "") -> void:
 	await espera(0.4)
 	var cv = cena.menu.conversa
@@ -240,8 +248,7 @@ func tela(nome: String, foco := "") -> void:
 			b.grab_focus()
 			await espera(0.08)
 			_anotar(nome)
-			if cv.f_rol.get_v_scroll_bar().visible:
-				check(false, "%s: a ficha de %s cabe sem rolar" % [nome, cv.f_titulo.text])
+			_conferir_ficha(nome)
 	if foco != "":
 		await focar(foco)
 	elif comeco != null:
