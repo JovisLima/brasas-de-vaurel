@@ -21,7 +21,7 @@ const CONVES := Rect2(-1.2, -2.9, 2.75, 7.2)
 const PASSAGEM := Rect2(-0.6, 4.1, 1.42, 3.9)
 ## O casco inteiro visto de cima (meia largura, até a proa, até a popa).
 const CASCO := Vector3(2.7, -7.5, 5.7)
-const BARQUEIRO := Vector3(0.35, 0.72, -4.25)
+const BARQUEIRO := Vector3(1.4, 0.72, -4.25)
 const BARQUEIRO_ALTURA := 1.8
 ## Segundos para a prancha levantar ou descer, e o ângulo dela de pé.
 const PRANCHA_DUR := 0.9
@@ -162,7 +162,7 @@ func passo(delta: float) -> void:
 	if _pose.batidas != _batidas:
 		_batidas = _pose.batidas
 		if remando:
-			var p := to_global(BARQUEIRO + Vector3(2.1, 0, -1.3))
+			var p := to_global(BARQUEIRO + Vector3(1.9, 0, -1.3))
 			p.y = RelevoScript.MAR_NIVEL
 			Agua.respingo(main, p, 0.55)
 			Fx.play_perto("agua", p, -14.0, 0.12, 1.1)
@@ -204,23 +204,44 @@ func _mover_prancha() -> void:
 ## A névoa que fecha em volta da barca no meio do caminho (visual).
 func enevoar(sim: bool) -> void:
 	if sim and _veu == null:
-		_veu = C.emissor(self, "fumaca", false, 6.5, C.n(34), 5.0)
+		_veu = C.emissor(self, "fumaca", false, 8.0, C.n(46), 6.0)
+		# rolos macios e deitados sobre a água: de pé, ela os cortava em linha reta
+		var malha: QuadMesh = _veu.mesh.duplicate()
+		var mat: BaseMaterial3D = malha.material.duplicate()
+		mat.proximity_fade_enabled = true
+		mat.proximity_fade_distance = 2.2
+		mat.render_priority = 1
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		malha.orientation = PlaneMesh.FACE_Y
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)])
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		mat.albedo_texture = tex
+		malha.material = mat
+		_veu.mesh = malha
+		_veu.preprocess = 1.5
 		_veu.one_shot = false
 		_veu.explosiveness = 0.0
 		_veu.color_ramp = C.rampa(0.75, true)
-		_veu.position = Vector3(0, 0.9, 0)
+		_veu.position = Vector3(0, 1.7, 0)
 		_veu.local_coords = false
 		_veu.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 		_veu.emission_ring_axis = Vector3.UP
-		_veu.emission_ring_radius = 17.0
-		_veu.emission_ring_inner_radius = 6.5
+		_veu.emission_ring_radius = 14.0
+		_veu.emission_ring_inner_radius = 6.0
 		_veu.emission_ring_height = 1.2
 		_veu.direction = Vector3(1, 0.1, 0.3)
 		_veu.spread = 40.0
 		_veu.gravity = Vector3.ZERO
 		_veu.initial_velocity_min = 0.3
 		_veu.initial_velocity_max = 0.9
-		_veu.color = Color(0.72, 0.78, 0.82, 0.6)
+		_veu.color = Color(0.8, 0.85, 0.88, 0.75)
 	if _veu != null:
 		_veu.emitting = sim
 

@@ -123,10 +123,11 @@ func _visita() -> void:
 	main._update_caravan()
 	r = await seguir(func(): return car.estado == "saindo", 15.0)
 	ver(r[0] >= 0.0, "de manhã junta a carga em %.0f s" % r[0])
+	var estava: bool = portao.aberto  # os vigias abrem os portões de manhã
 	r = await seguir(func(): return car.estado == "mar", 220.0)
 	ver(r[0] > 0.0, "voltou ao cais a pé em %.0f s" % r[0])
 	ver(r[1].is_empty(), "sem passar por dentro de nada %s" % [r[1]])
-	ver(not portao.aberto, "o portão se fechou de novo")
+	ver(portao.aberto == estava, "o portão ficou como estava (%s)" % ("aberto" if estava else "fechado"))
 	var de: Vector3 = tob.global_position
 	t = await ate(func(): return car.estado == "longe", 60.0)
 	ver(t > 0.0 and not tob.visible and not car.barca.visible, "sumiu no mar em %.0f s, a %.0f m do cais" % [t, Util.flat_dist(tob.global_position, de)])

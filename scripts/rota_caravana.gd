@@ -16,7 +16,7 @@ const LONGE := [22.0, 28.0, 34.0, 40.0, 48.0]
 ## Chão mais íngreme que isto (0 = plano, 1 = parede) ele não atravessa entre o cais e a trilha.
 const INGREME := 0.22
 ## Largura do corredor em volta da trilha em que ele procura passagem, lado das células e folga até os obstáculos (m).
-const CORREDOR := 9
+const CORREDORES := [9, 16, 26]
 const GRADE := 1.0
 const CORPO := 0.75
 ## Procura em volta da ilha inteira (_pela_costa): até onde vai e o lado das células (m).
@@ -334,12 +334,20 @@ func a_pe(volta: bool, de: Vector3) -> Array[Vector3]:
 		linha = linha.slice(k)
 	if linha.is_empty() or Util.flat_dist(linha[0], de) > 1.0:
 		linha.push_front(de)
-	var solido := _medir(linha)
-	var a: AStarGrid2D = solido
+	# se o corredor da trilha estiver fechado (rocha, mata), procura mais longe dela
+	var a: AStarGrid2D
+	var celulas: Array = []
+	for largura in CORREDORES:
+		a = _medir(linha, largura)
+		celulas = Array(a.get_id_path(_livre(a, linha[0]), _livre(a, linha[-1])))
+		if not celulas.is_empty():
+			break
+	if celulas.is_empty():
+		push_warning("Caravana: sem passagem entre o cais e a vila; o Tobias segue reto pela trilha")
+		linha.remove_at(0)
+		return linha
 	var r: Array[Vector3] = []
-	var ini := _livre(a, linha[0])
-	var fim := _livre(a, linha[-1])
-	for c in a.get_id_path(ini, fim, true):
+	for c in celulas:
 		r.append(Vector3(c.x * GRADE, 0, c.y * GRADE))
 	# corta as quinas da grade onde a reta está livre
 	var reto: Array[Vector3] = []
@@ -354,11 +362,11 @@ func a_pe(volta: bool, de: Vector3) -> Array[Vector3]:
 	return reto
 
 
-func _medir(linha: Array) -> AStarGrid2D:
+func _medir(linha: Array, largura: int) -> AStarGrid2D:
 	var caixa := Rect2(linha[0].x, linha[0].z, 0, 0)
 	for p in linha:
 		caixa = caixa.expand(Vector2(p.x, p.z))
-	caixa = caixa.grow(CORREDOR + 2.0)
+	caixa = caixa.grow(largura + 2.0)
 	var a := AStarGrid2D.new()
 	a.region = Rect2i(Vector2i(floor(caixa.position)), Vector2i(ceil(caixa.size)) + Vector2i.ONE)
 	a.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -378,26 +386,33 @@ func _medir(linha: Array) -> AStarGrid2D:
 			fora.append(g.get_rid())
 	q.exclude = fora
 	var esp: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
-	var visto := {}
+	var visto := {}  # célula -> distância até a trilha
+	var ladeira := {}
 	for i in linha.size():
 		var de: Vector3 = linha[i]
 		var ate: Vector3 = linha[mini(i + 1, linha.size() - 1)]
 		var n := maxi(1, int(Util.flat_dist(de, ate) / 3.0))
 		for k in n:
 			var m := de.lerp(ate, float(k) / n)
-			for dz in range(-CORREDOR, CORREDOR + 1):
-				for dx in range(-CORREDOR, CORREDOR + 1):
+			for dz in range(-largura, largura + 1):
+				for dx in range(-largura, largura + 1):
 					var c := Vector2i(roundi(m.x) + dx, roundi(m.z) + dz)
 					var longe := Vector2(c.x - m.x, c.y - m.z).length()
-					if longe > CORREDOR or not a.is_in_boundsv(c):
+					if longe > largura or not a.is_in_boundsv(c):
 						continue
 					if not visto.has(c):
 						var p := Vector3(c.x, 0, c.y)
 						p.y = main.altura(p)
 						q.transform.origin = p + Vector3(0, 1.25, 0)
-						# o chão íngreme e o raso não servem; o cais e a passarela, sim (a altura já conta com eles)
-						visto[c] = p.y > RelevoScript.MAR_NIVEL + 0.2 and (main.relevo.inclinacao(p) < INGREME * 1.4 or longe < 1.6) and esp.intersect_shape(q, 1).is_empty()
-						a.set_point_solid(c, not visto[c])
+						if p.y < RelevoScript.MAR_NIVEL + 0.2 or not esp.intersect_shape(q, 1).is_empty():
+							visto[c] = -1.0  # água ou coisa sólida
+							continue
+						visto[c] = INF
+						ladeira[c] = main.relevo.inclinacao(p) > INGREME * 1.4
+					if longe < visto[c]:
+						visto[c] = longe
+						# o barranco também não serve, a não ser na própria trilha (e na ponte)
+						a.set_point_solid(c, ladeira[c] and longe >= 1.6)
 						a.set_point_weight_scale(c, 1.0 + longe * 0.12)
 	return a
 

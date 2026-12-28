@@ -30,12 +30,18 @@ func _ready() -> void:
 		var tr := Travessia.new()
 		tr.main = mapa
 		var linha := ""
-		var rotas: Array = tr.planejar()
+		var ini := Time.get_ticks_msec()
+		tr.preparar()
+		var rotas: Array = tr.rotas
+		linha += "  (%d ms)" % (Time.get_ticks_msec() - ini)
 		for r in rotas:
 			var ruim: bool = r["raso"] > 0.0
 			ruins += 1 if ruim else 0
 			var alto := maxf(mapa.relevo.altura(r["de"]), mapa.relevo.altura(r["ate"])) - Relevo.MAR_NIVEL
-			linha += "  %s %.0f m, vao %.0f%s%s" % [r["id"], r["caminho"][0].get_baked_length(), Vector2(r["de"].x - r["ate"].x, r["de"].z - r["ate"].z).length() - 29.0, " RASPA %.1f" % r["raso"] if ruim else "", " ALTO %.1f" % alto if alto > 1.2 else ""]
+			var fora: Vector3 = ((r["ate"] - r["de"]) * Vector3(1, 0, 1)).normalized()
+			var sobe := maxf(tr.ladeira(r["de"], -fora), tr.ladeira(r["ate"], fora))
+			ruins += 1 if sobe > 1.1 else 0
+			linha += "  %s %.0f m, vao %.0f%s%s" % [r["id"], r["caminho"][0].get_baked_length(), Vector2(r["de"].x - r["ate"].x, r["de"].z - r["ate"].z).length() - 29.0, " RASPA %.1f" % r["raso"] if ruim else "", (" ALTO %.1f" % alto if alto > 1.2 else "") + (" LADEIRA %.2f" % sobe if sobe > 0.75 else "")]
 		print("mapa ", semente, ": ", rotas.size(), " de ", mapa.relevo.ilhas.size() + mapa.relevo.ilhotas.size(), linha)
 		var rc := RotaCaravana.new(mapa, tr)
 		var t0 := Time.get_ticks_msec()

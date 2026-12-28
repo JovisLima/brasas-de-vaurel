@@ -77,6 +77,8 @@ var _em := {}
 const CELULA := 16.0
 var _celulas := {}
 var _mar: Node
+## As rotas de planejar(), guardadas por preparar().
+var rotas: Array = []
 ## O caminho da Caravana (rota_caravana.gd), ou null.
 var _sal
 var _na_agua := 0.0
@@ -95,8 +97,16 @@ func _init() -> void:
 
 # ---------------------------------------------------------------- montagem
 
+## Escolhe as rotas e abre no barranco a saída de cada cais. Chamado por main com o relevo pronto e o chão ainda por montar.
+func preparar() -> void:
+	rotas = planejar()
+	for r in rotas:
+		var dir: Vector3 = ((r["ate"] - r["de"]) * Vector3(1, 0, 1)).normalized()
+		main.relevo.abrir_saida(r["de"], -dir)
+		main.relevo.abrir_saida(r["ate"], dir)
+
+
 func montar() -> void:
-	var rotas := planejar()
 	for r in rotas:
 		_criar_barca(r["id"], r["dados"], r["de"], r["ate"], r["caminho"])
 	# o cais por onde a Caravana do Sal chega e vai embora
@@ -153,7 +163,7 @@ func planejar() -> Array:
 	for il in main.relevo.ilhotas:
 		var rota := {"id": String(il["id"]), "dados": {"nome": il["nome"], "bote": true}, "raso": INF}
 		for e in _rotas_da_ilhota(il["centro"], float(il["raio"])):
-			_melhor_rota(rota, _beira(il["centro"], e[0], float(e[2]) - 3.0, 1.0), _beira(il["centro"], e[0], float(e[1]) + 3.0, -1.0))
+			_melhor_rota(rota, _beira(e[4], e[0], float(e[2]) - 3.0, 1.0), _beira(e[4], e[0], float(e[1]) + 3.0, -1.0))
 			if rota["raso"] == 0.0:
 				break
 		if rota.has("de"):
@@ -171,37 +181,42 @@ func _melhor_rota(rota: Dictionary, p_c: Vector3, p_i: Vector3) -> void:
 		rota.merge({"raso": t[0], "caminho": t[1], "de": p_c, "ate": p_i}, true)
 
 
-## As travessias possíveis da ilhota até uma terra, da melhor para a pior: [direção, onde começa a água, onde volta a terra].
-## Vale a mais curta com praia baixa dos dois lados (cada metro de barranco no cais conta como 12 m de água).
+## As travessias possíveis da ilhota até uma terra, da melhor para a pior: [direção, onde começa a água, onde volta a terra,
+## custo, de onde sai a linha]. Vale a mais curta com praia baixa e fácil de andar dos dois lados (cada metro de barranco no
+## cais conta como 12 m de água).
 func _rotas_da_ilhota(centro: Vector3, raio: float) -> Array:
 	var relevo = main.relevo
 	var achadas: Array = []
 	for k in 72:
 		var a := TAU * k / 72.0
 		var dir := Vector3(cos(a), 0, sin(a))
-		var agua := -1.0
-		var terra := -1.0
-		var t := 2.0
-		while t < raio + 260.0:
-			var p := centro + dir * t
-			if Vector2(p.x, p.z).length() > main.MAPA_RAIO - 6.0:
-				break
-			if relevo.no_mar(p):
-				if agua < 0.0:
-					agua = t
-			elif agua > 0.0 and relevo.dist_terra(p, relevo.terra_de(p)) < 0.0:
-				# chegou numa das cinco terras (outra ilhota no caminho não conta)
-				terra = t
-				break
-			t += 1.0
-		if agua < 0.0 or terra < 0.0:
-			continue
-		var custo_rota := terra - agua
-		for p in [centro + dir * (agua - 6.0), centro + dir * (terra + 6.0)]:
-			custo_rota += 12.0 * maxf(0.0, relevo.altura(p) - RelevoScript.MAR_NIVEL - 1.8)
-		achadas.append([dir, agua, terra, custo_rota])
+		for q in [0.0, -0.45, 0.45]:
+			var origem: Vector3 = centro + Vector3(-dir.z, 0, dir.x) * raio * q
+			var agua := -1.0
+			var terra := -1.0
+			var t := 2.0
+			while t < raio + 260.0:
+				var p := origem + dir * t
+				if Vector2(p.x, p.z).length() > main.MAPA_RAIO - 6.0:
+					break
+				if relevo.no_mar(p):
+					if agua < 0.0:
+						agua = t
+				elif agua > 0.0 and relevo.dist_terra(p, relevo.terra_de(p)) < 0.0:
+					# chegou numa das cinco terras (outra ilhota no caminho não conta)
+					terra = t
+					break
+				t += 1.0 if agua < 0.0 else 2.0
+			if agua < 0.0 or terra < 0.0:
+				continue
+			var custo_rota := terra - agua
+			for p in [origem + dir * (agua - 6.0), origem + dir * (terra + 6.0)]:
+				custo_rota += 12.0 * maxf(0.0, relevo.altura(p) - RelevoScript.MAR_NIVEL - 1.8)
+			for sobe in [ladeira(_beira(origem, dir, terra - 3.0, 1.0), dir), ladeira(_beira(origem, dir, agua + 3.0, -1.0), -dir)]:
+				custo_rota += 150.0 * maxf(0.0, sobe - 0.5) + 600.0 * maxf(0.0, sobe - 0.9)
+			achadas.append([dir, agua, terra, custo_rota, origem])
 	achadas.sort_custom(func(x, y): return x[3] < y[3])
-	return achadas.slice(0, 12)
+	return achadas.slice(0, 20)
 
 
 ## Anda pela trilha a partir de `k` (para trás se sentido < 0) até achar chão seco logo acima da água.
@@ -212,6 +227,20 @@ func _beira(origem: Vector3, dir: Vector3, k: float, sentido: float) -> Vector3:
 			return p
 		p += dir * sentido * 0.5
 	return p
+
+
+## A maior ladeira (subida por metro andado) na saída de um cais em `p` para o lado `para_terra`. Poça de mar no caminho
+## conta como paredão: a barreira da água passa por ela.
+func ladeira(p: Vector3, para_terra: Vector3) -> float:
+	var pior := 0.0
+	var lado := Vector3(-para_terra.z, 0, para_terra.x)
+	for q in [-1.6, 0.0, 1.6]:
+		var antes: float = main.relevo.altura(p + lado * q)
+		for k in range(1, 11):
+			var h: float = main.relevo.altura(p + lado * q + para_terra * float(k))
+			pior = maxf(pior, 1.5 if h < RelevoScript.MAR_NIVEL + 0.35 else absf(h - antes))
+			antes = h
+	return pior
 
 
 ## Os dois cais, um de frente para o outro, a barca e os dois caminhos dela.
@@ -340,7 +369,20 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	n.add_child(corpo)
 	var y := nivel + TABLADO
 	_laje(corpo, Vector3(0, y, 0.6), Vector3(0, y, -7.3))
-	_laje(corpo, Vector3(0, y - 0.8, 2.6), Vector3(0, y, 0.5))
+	# margem mais alta que o tablado: a rampa sobe por cima do barranco, com a menor subida que passa dele
+	var sobe := 0.0
+	var topo := 0.0
+	for k in 12:
+		var z := -2.0 + k * 0.5
+		var s: float = (main.relevo.altura(n.to_global(Vector3(0, 0, z))) - pos.y - y) / (z + 2.5)
+		if s > sobe:
+			sobe = s
+			topo = z
+	if sobe > 0.12:
+		# acaba onde encosta no chão: mais longe, a ponta ficaria no ar e fecharia a passagem
+		_laje(corpo, Vector3(0, y + sobe * (topo + 2.7) + 0.03, topo + 0.2), Vector3(0, y, -2.5))
+	else:
+		_laje(corpo, Vector3(0, y - 0.8, 2.6), Vector3(0, y, 0.5))
 	n.set_meta("cais", true)
 	_guardar(n)
 	if id == "sal":
@@ -357,6 +399,23 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	var placa := Util.sign_label(n, "Cais da barca", Vector3(0, 2.4, 1.0))
 	placa.modulate = Color(0.75, 0.88, 1.0)
 	return n
+
+
+## Pontos do tablado e da saída de cada cais, que nenhuma rocha pode cobrir (pedras.gd).
+func chao_livre() -> Array:
+	var r: Array = []
+	for cel in _celulas:
+		for n in _celulas[cel]:
+			if Vector2i(floori(n.global_position.x / CELULA), floori(n.global_position.z / CELULA)) != cel:
+				continue
+			var z := -7.2
+			while z < 7.5:
+				for x in [-1.3, -0.65, 0.0, 0.65, 1.3]:
+					var p: Vector3 = n.to_global(Vector3(x, 0, z))
+					p.y = maxf(main.relevo.altura(p), RelevoScript.MAR_NIVEL + TABLADO) if z < 0.6 else main.relevo.altura(p)
+					r.append(p)
+				z += 0.6
+	return r
 
 
 func _guardar(n: Node3D) -> void:
@@ -415,6 +474,10 @@ func pontos_ocupados() -> Array:
 		for k in ["cais_c", "cais_i", "portal_ilha", "portal_vila"]:
 			if c.has(k):
 				r.append(c[k].global_position)
+			if k.begins_with("cais"):
+				# a saída para a terra também: no barranco, uma rocha ali fechava o cais
+				for m in [3.5, 7.0]:
+					r.append(c[k].global_position + c[k].get_meta("terra") * m)
 		for i in 2:
 			r.append(_berco(id, i).origin)
 			var curva: Curve3D = c["caminho"][i]
@@ -953,7 +1016,9 @@ func _bicho_a_bordo(n, delta: float) -> void:
 	var q := Vector3(clampf(l.x, r.position.x, r.end.x), l.y, clampf(l.z, r.position.y, r.end.y))
 	if ilhas[id]["viaja"] or absf(l.x) < 2.6 and l.z < 8.0:
 		if l.distance_to(q) > 0.01:
-			l = l.move_toward(q, delta * (6.0 if l.distance_to(q) < 6.0 else 60.0))
+			var longe := l.distance_to(q)
+			# na beira ele para ali mesmo; de mais longe, vem andando
+			l = q if longe < 0.5 else l.move_toward(q, delta * (6.0 if longe < 6.0 else 60.0))
 		if l.z < 5.0:
 			l.y = lerpf(l.y, maxf(b.piso(l), Barca.CONVES_Y), clampf(delta * 10.0, 0.0, 1.0))
 		n.global_position = b.global_transform * l

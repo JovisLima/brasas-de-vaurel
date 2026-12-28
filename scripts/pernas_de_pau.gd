@@ -159,7 +159,7 @@ func _process_modification() -> void:
 
 ## A vara deitada no ombro do lado `s`, com a ponta para trás e para cima.
 func _no_ombro(s: float) -> Transform3D:
-	var eixo := Vector3(s * 0.08, 0.42, 0.9).normalized()
+	var eixo := Vector3(s * 0.1, 0.2, 0.95).normalized()
 	var x := (Vector3.RIGHT - eixo * eixo.x).normalized()
 	return Transform3D(Basis(x, eixo, x.cross(eixo)), Vector3(s * 0.13 * altura, 0.83 * altura, 0) - eixo * ALTO * 0.5)
 

@@ -154,7 +154,7 @@ func _barca(p) -> void:
 	var montado: bool = p.montado
 	p.ir_para(trv.entrada(c["cais_c"]))
 	await wait(1.0)
-	p.global_position = b.to_global(Vector3(0.35, 0.6, -2.6))
+	p.global_position = b.to_global(Vector3(0.9, 0.6, -2.7))
 	p.velocity = Vector3.ZERO
 	check(await ate(func(): return trv.bordo_de(p) == "gelo", 5.0), "o convidado sobe na barca")
 	await wait(1.0)

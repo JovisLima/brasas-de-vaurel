@@ -2835,13 +2835,26 @@ func _run() -> void:
 	Game.stock["brasa"] = 100
 	trv.consertar("gelo")
 	check(trv.balsa_pronta("gelo") and Game.stock["madeira"] == 75 and Game.stock["pedra"] == 90, "consertar a barca custa madeira e pedra")
+	# a pé e sem nível nenhum: o sino, o barqueiro que avisa, a viagem e a chegada
 	p.set_montado(false)
-	trv.interagir(p, il_g["cais_c"])
-	check(main.menu.is_open and main.menu.info.text.contains("montado"), "a balsa só atravessa com um bicho puxando (montado)")
+	check(trv.texto_prompt(il_g["cais_i"]).contains("sino") and trv.texto_prompt(il_g["cais_c"]).contains("barqueiro"), "do lado sem barca, o sino chama por ela")
+	p.ir_para(il_g["barca"].to_global(Vector3(0.2, 0.6, 0.0)))
+	await wait(0.4)
+	check(trv.bordo_de(p) == "gelo", "o jogador sobe na barca a pé")
+	trv._falar(p, "gelo")
+	check(main.menu.is_open and main.menu.title_label.text == "Barqueiro" and not main.menu.info.text.contains("montado"), "o barqueiro leva sem pedir montaria")
 	main.menu.close()
-	trv.atravessar(p, "gelo", true)
-	await wait(0.2)
-	check(main.relevo.ilha_de(p.global_position) != null, "a balsa leva até a ilha da Geleira")
+	Game.unlocks["barca:gelo"] = true
+	trv.zarpar("gelo")
+	il_g["acaso"] = ""
+	for _i in 400:
+		await wait(0.1)
+		if not il_g["viaja"]:
+			break
+	check(trv.bordo_de(p) == "gelo" and int(il_g["lado"]) == 1, "a barca atravessa com ele a bordo")
+	p.ir_para(trv.entrada(il_g["cais_i"]))
+	await wait(0.3)
+	check(main.relevo.ilha_de(p.global_position) != null, "a barca leva até a ilha da Geleira")
 	check(main.travessia.texto_prompt(il_g["portal_vila"]).begins_with("Portal apagado"), "o portal da vila começa apagado")
 	trv.acender("gelo")
 	trv.teleportar_portal(p, "gelo", false)
@@ -2853,7 +2866,7 @@ func _run() -> void:
 	p.global_position = Vector3(0, 1, 6)
 	await wait(0.1)
 	# cinco terras separadas pelo mar, no máximo dois biomas cada
-	check(main.relevo.terras.size() == 5 and trv.ilhas.size() == 4 + main.relevo.ilhotas.size(), "5 terras: a do Sino e 4 ilhas, cada uma com balsa (e um bote por ilhota)")
+	check(main.relevo.terras.size() == 5 and trv.ilhas.size() == 4 + main.relevo.ilhotas.size(), "5 terras: a do Sino e 4 ilhas, cada uma com barca (e uma por ilhota)")
 	# ilhotas: de 4 a 6, fora d'água, com um de cada tipo e o cais do bote dos dois lados
 	var tipos_i := {}
 	var ilhotas_ok := true

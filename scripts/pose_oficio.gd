@@ -385,7 +385,7 @@ func _tocha(sk: Skeleton3D, k: float) -> Transform3D:
 
 ## A vara da barca, do lado direito dele, até a água (k = 0 fincada na frente, 1 lá atrás). As duas mãos nela, a direita em cima.
 func _remar(sk: Skeleton3D, k: float, ergue: float) -> Transform3D:
-	var pe := Vector3(_lado * 2.1, -2.1 + 0.9 * ergue, lerpf(-1.9, 1.1, k))
+	var pe := Vector3(_lado * 2.4, -2.1 + 0.9 * ergue, lerpf(-1.9, 0.6, k))
 	var topo := _v(0.17, 0.83 - 0.05 * k, 0.24 - 0.14 * k)
 	var d := (pe - topo).normalized()
 	var alta := _segurar(sk, "Right", topo, -d, Vector3(_lado, -0.5, 0.4)).origin

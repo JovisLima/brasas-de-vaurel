@@ -578,7 +578,7 @@ func _por_a_barca() -> void:
 			var d1 := MAR_VISTO / VEL_MAR
 			var u := clampf(tempo_mar / d1, 0.0, 1.0)
 			# chega embalada e freia no fim
-			var s := lerpf(_inicio_no_mar(), comp, u if u < 0.7 else 0.7 + 0.3 * (1.0 - pow(1.0 - (u - 0.7) / 0.3, 1.6)))
+			var s := lerpf(_inicio_no_mar(), comp, u if u < 0.7 else 0.7 + 0.3 * (1.0 - pow(maxf(0.0, 1.0 - (u - 0.7) / 0.3), 1.6)))
 			t = _na_curva(traco.entra, s)
 			var giro := lerp_angle(t.basis.get_euler().y, traco.berco.basis.get_euler().y, smoothstep(d1 - 1.5, d1 + VIRA, tempo_mar))
 			var p: Vector3 = t.origin.lerp(traco.berco.origin, smoothstep(d1 + VIRA * 0.7, d1 + VIRA + ENCOSTA, tempo_mar))

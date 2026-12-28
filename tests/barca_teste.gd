@@ -61,6 +61,13 @@ func andar(alvo: Vector3, limite := 12.0, perto := 0.5) -> bool:
 		Input.action_press("move_up", maxf(-d.z, 0.0)) if d.z < 0.0 else Input.action_release("move_up"))
 	for a in ["move_right", "move_left", "move_down", "move_up"]:
 		Input.action_release(a)
+	if ok < 0.0 and limite > 1.0:
+		var bate: Array = []
+		for i in p.get_slide_collision_count():
+			var k = p.get_slide_collision(i).get_collider()
+			if k != null and not k.name in bate:
+				bate.append(k.name)
+		print("     travou em %s, encostado em %s, morto %s, menu %s, vida %.0f" % [p.global_position.snapped(Vector3.ONE * 0.1), bate, p.dead, main.menu.is_open, p.health])
 	return ok >= 0.0
 
 
@@ -79,6 +86,7 @@ func _run() -> void:
 	if main.menu.is_open:
 		main.menu.close()
 	main.phase_left = 5000.0  # dia comprido: nada de noite no meio do teste
+	main.teste_dev.imortal = true
 	var partes: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return not String(a).contains("="))
 	for parte in ["caminhos", "andar", "viagem", "sino", "acasos", "seguro"]:
 		if partes.is_empty() or parte in partes:
@@ -140,11 +148,15 @@ func _caminhos() -> void:
 
 ## Da terra ao convés e de volta, nos dois cais de cada barca.
 func _andar() -> void:
-	for id in tr._ordem:
+	# so=ilhota: só os cais das ilhotas
+	var so := ""
+	for a in OS.get_cmdline_user_args():
+		so = a.trim_prefix("so=") if a.begins_with("so=") else so
+	for id in tr._ordem.filter(func(i): return so == "" or so in i):
 		for lado in 2:
 			await pronta(id, lado)
 			var cais: Node3D = tr.ilhas[id]["cais_i" if lado == 1 else "cais_c"]
-			var de: Vector3 = cais.global_position + cais.get_meta("terra") * 6.0
+			var de: Vector3 = cais.global_position + cais.get_meta("terra") * 9.0
 			de.y = main.altura(de) + 0.5
 			p.ir_para(de)
 			main.camera.global_position = de + main.CAMERA_OFFSET

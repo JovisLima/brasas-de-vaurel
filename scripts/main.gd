@@ -675,8 +675,6 @@ func _ready() -> void:
 	pira = PiraScript.new()
 	pira.main = self
 	add_child(pira)
-	travessia = TravessiaScript.new()
-	travessia.main = self
 	add_child(travessia)
 	travessia.montar()
 	_carregou(0.37, "", 0.45)
@@ -1853,6 +1851,9 @@ func _build_world() -> void:
 	relevo = RelevoScript.new(self, semente)
 	_carregou(0.01, "Erguendo as chapadas...", 0.115)
 	relevo.montar(trilhas, specs_lagos)
+	travessia = TravessiaScript.new()
+	travessia.main = self
+	travessia.preparar()
 	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
 	ArteFosca.assar_mapa(self)
 	_carregou(0.14, "", 0.205)

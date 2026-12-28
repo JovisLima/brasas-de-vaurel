@@ -100,8 +100,11 @@ func _run() -> void:
 		await cena("barca_pronta")
 		cam(cais.global_position + ld * 13.0 + terra * 3.0 + Vector3(0, 5, 0), cais.to_global(Vector3(0, 0, -7)), 50.0)
 		await cena("barca_pronta_lado")
-		cam(cais.to_global(Vector3(2.5, 2.6, 5.5)), cais.to_global(Vector3(-0.6, 1.0, -4)), 55.0)
+		cam(cais.to_global(Vector3(3.2, 3.4, 3.5)), cais.to_global(Vector3(-0.8, 1.6, -3.5)), 55.0)
 		await cena("barca_pronta_sino")
+		# a subida aberta no barranco, do lado da terra
+		await perto(cais.to_global(Vector3(0, 0, 6)), 1.3)
+		await cena("barca_pronta_subida")
 	if _quer("bordo"):
 		await por(0)
 		await perto(b.global_position)

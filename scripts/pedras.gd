@@ -330,7 +330,7 @@ func montar(main: Node) -> void:
 				de_coleta[r[0]] = {}
 			de_coleta[r[0]][int(r[1])] = id
 	var caminhos := Caminhos.new(main)
-	var a_vista := _grade(main.destaques.chao_livre() + load("res://scripts/acampamento_solido.gd").chao_livre(main))
+	var a_vista := _grade(main.destaques.chao_livre() + load("res://scripts/acampamento_solido.gd").chao_livre(main) + main.travessia.chao_livre())
 	# baús, recursos e pontos de interesse não podem ficar dentro de uma colisão nova
 	var soltos: Array = []
 	for n in main.get_tree().get_nodes_in_group("hittable") + main.chests:
