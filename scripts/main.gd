@@ -1572,7 +1572,7 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 	_no_relevo.add_child(no)
 	no.position = Vector3(centro.x, nivel, centro.z)
 	var agua := MeshInstance3D.new()
-	agua.mesh = _disco_irregular(raio + 0.6, centro)
+	agua.mesh = _disco_irregular(raio + 0.6, centro, nivel)
 	agua.material_override = ChaoScript.material_agua()
 	agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(agua)
@@ -1679,14 +1679,15 @@ func _lagoa_sino(centro: Vector3, raio: float, nivel: float) -> void:
 		na_margem.call(a_pier - 1.2 - i * 0.6, raio + rng.randf_range(3.0, 5.0), "lg_arbusto", Vector3(0, rng.randf_range(1.2, 1.7), 0), rng.randf() * TAU, 0.05)
 
 
-## Disco de água com a beira ondulada (some por baixo da margem).
-func _disco_irregular(raio: float, semente_pos: Vector3) -> ArrayMesh:
+## Disco de água com a beira ondulada. O anel de fora mergulha por baixo do chão: do lado em que o terreno desce, ele
+## passava da margem e a água ficava boiando em cima da grama.
+func _disco_irregular(raio: float, centro: Vector3, nivel: float) -> ArrayMesh:
 	# (auditoria 3, 20/12) mais lados e uma faixa de beira: o anel de fora tem COLOR.r = 0 e o shader da
 	# água (agua.gdshader) some e vira lama rasa ali, em vez da beira reta de 40 facetas
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lados := 96
-	var fase := semente_pos.x * 0.13 + semente_pos.z * 0.07
+	var fase := centro.x * 0.13 + centro.z * 0.07
 	st.set_normal(Vector3.UP)
 	st.set_color(Color.WHITE)
 	st.add_vertex(Vector3.ZERO)
@@ -1699,7 +1700,8 @@ func _disco_irregular(raio: float, semente_pos: Vector3) -> ArrayMesh:
 		st.add_vertex(Vector3(cos(a), 0, sin(a)) * (raio - 1.0) * f)
 		st.set_normal(Vector3.UP)
 		st.set_color(Color.BLACK)
-		st.add_vertex(Vector3(cos(a), 0, sin(a)) * fora * f)
+		var borda := Vector3(cos(a), 0, sin(a)) * fora * f
+		st.add_vertex(borda + Vector3.UP * (minf(relevo.altura_malha(centro + borda) - nivel, 0.0) - 0.2))
 	for k in lados:
 		var i0 := 1 + k * 2
 		var i1 := i0 + 2
