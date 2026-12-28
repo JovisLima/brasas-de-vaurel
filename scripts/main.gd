@@ -3383,7 +3383,7 @@ func _material_do_chefe(kind: String) -> String:
 	var qtd := 2 * maxi(1, get_tree().get_nodes_in_group("players").size())
 	Game.add(mat, qtd)
 	var traje := "Traje de Geada" if mat == "escama" else "Traje de Brasa"
-	return " Deixou %d %s: leve ao Ivo para forjar o %s." % [qtd, Game.NOMES_ESTOQUE[mat], traje]
+	return " Deixou %s ×%d: leve ao Ivo para forjar o %s." % [Game.NOMES_ESTOQUE[mat], qtd, traje]
 
 
 # ---- Modo Sem Fim
@@ -3557,7 +3557,7 @@ func _on_bell_destroyed() -> void:
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1, not desafio.ativo)
 		diario.fechar(false, day, colossos_caidos() + 1 + sem_fim_chefes)
-		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
+		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s\n%s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
@@ -5740,7 +5740,7 @@ func _update_caravan() -> void:
 func portao_caiu(g) -> void:
 	var quem: Array = []
 	for n in defesa.lutadores():
-		quem.append(n.npc_name().split(" ")[0])
+		quem.append(n.npc_name().trim_prefix("Dona ").split(" ")[0])
 	var texto := "%s desabou!" % g.nome
 	if not quem.is_empty():
 		if quem.size() == 1:

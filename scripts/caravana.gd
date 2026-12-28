@@ -289,7 +289,7 @@ func nome_oferta(o: Dictionary) -> String:
 	match String(o["tipo"]):
 		"receita":
 			var t: Dictionary = Game.WEAPONS.get(o["id"], Game.ARMORS.get(o["id"], {"nome": o["id"]}))
-			return "Receita: %s (para o %s)" % [t["nome"], "Ivo" if Game.WEAPONS.has(o["id"]) else "Nena"]
+			return "Receita: %s (%s)" % [t["nome"], "para o Ivo" if Game.WEAPONS.has(o["id"]) else "para a Nena"]
 		"arma":
 			return Game.WEAPONS[o["id"]]["nome"]
 		"armadura":

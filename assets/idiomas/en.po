@@ -2793,6 +2793,19 @@ msgstr "Stone forge"
 msgid "Libera as armas raras."
 msgstr "Unlocks rare weapons."
 
+# a ficha da oficina mostra "Libera" como título e o resto ao lado
+msgid "as armas raras"
+msgstr "rare weapons"
+
+msgid "as lendárias: a Lâmina do Primeiro Sino, a Maça da Fonte Morna, o Cetro de Brasa Negra, a Âncora da Maré Funda e as relíquias dos colossos"
+msgstr "the legendaries: the Blade of the First Bell, the Warm Spring Mace, the Blackember Scepter, the Deep Tide Anchor and the colossus relics"
+
+msgid "o Manto de Sal, a Couraça de Ferro e a Capa do Charco"
+msgstr "the Salt Mantle, the Iron Cuirass and the Marsh Cloak"
+
+msgid "a Armadura de Eco e a Couraça Brasa-Viva (esta com a receita da Caravana)"
+msgstr "the Echo Armor and the Living Ember Cuirass (the latter needs the Caravan's recipe)"
+
 msgid "Forja de brasa viva"
 msgstr "Living ember forge"
 
@@ -2887,13 +2900,13 @@ msgid "Esmagar"
 msgstr "Crush"
 
 msgid "Armadilheiro ou Caçador prende, Fundidor esmaga: dano x2."
-msgstr "Trapper or Hunter snares, Smelter crushes: damage x2."
+msgstr "Trapper or Hunter snares, Smelter crushes: x2 damage."
 
 msgid "Sal na Ferida"
 msgstr "Salt in the Wound"
 
 msgid "Armadilheiro ou Caçador prende, Curandeira bate: dano x1,5 e ela recupera 12 de vida."
-msgstr "Trapper or Hunter snares, Healer strikes: damage x1.5 and she recovers 12 health."
+msgstr "Trapper or Hunter snares, Healer hits: x1.5 damage and she recovers 12 health."
 
 msgid "Tiro Certeiro"
 msgstr "True Shot"
@@ -2905,19 +2918,19 @@ msgid "Badalada"
 msgstr "Toll"
 
 msgid "Batedor marca, Sineiro bate: dano x1,5 e o eco fere quem está em volta."
-msgstr "Scout marks, Bellringer strikes: damage x1.5 and the echo hurts those around."
+msgstr "Scout marks, Bellringer hits: x1.5 damage and the echo hurts those around."
 
 msgid "Emboscada"
 msgstr "Ambush"
 
 msgid "Batedor marca, Armadilheiro bate: dano x1,75."
-msgstr "Scout marks, Trapper strikes: damage x1.75."
+msgstr "Scout marks, Trapper hits: x1.75 damage."
 
 msgid "Rasteira de Névoa"
 msgstr "Mist Trip"
 
 msgid "Curandeira prende no sal, Andarilho bate: dano x1,75 e derruba (atordoa)."
-msgstr "Healer pins in salt, Wayfarer strikes: damage x1.75 and knocks down (stuns)."
+msgstr "Healer pins in salt, Wayfarer hits: x1.75 damage and knocks down (stuns)."
 
 msgid "Contraponto"
 msgstr "Counterpoint"
@@ -2929,7 +2942,7 @@ msgid "Abate Certo"
 msgstr "Clean Kill"
 
 msgid "Curandeira prende no sal, Caçador bate: dano x1,5 (e ainda soma o bônus de presa)."
-msgstr "Healer pins in salt, Hunter strikes: damage x1.5 (and still adds the prey bonus)."
+msgstr "Healer pins in salt, Hunter hits: x1.5 damage (and still adds the prey bonus)."
 
 msgid "Colheita Farta"
 msgstr "Bountiful Harvest"
@@ -3453,8 +3466,8 @@ msgstr "%s fell! Bell Fragment %d/4."
 msgid "%s caiu! Ele não guardava fragmento, mas deixou a pedra dele."
 msgstr "%s fell! It held no fragment, but it left its stone."
 
-msgid " Deixou %d %s: leve ao Ivo para forjar o %s."
-msgstr " It left %d %s: take it to Ivo to forge the %s."
+msgid " Deixou %s ×%d: leve ao Ivo para forjar o %s."
+msgstr " It left %s ×%d: take it to Ivo to forge the %s."
 
 msgid "Dia %d  ·  Modo Sem Fim"
 msgstr "Day %d  ·  Endless Mode"
@@ -3495,8 +3508,8 @@ msgstr "You already have: %s."
 msgid "Você pegou: %s. %s"
 msgstr "You got: %s. %s"
 
-msgid "O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada."
-msgstr "The Emberbell went out on night %d of Endless Mode.\n%s %s\nPress %s for a new season."
+msgid "O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s\n%s\nAperte %s para uma nova temporada."
+msgstr "The Emberbell went out on night %d of Endless Mode.\n%s\n%s\nPress %s for a new season."
 
 msgid "Novo recorde!"
 msgstr "New record!"
@@ -3635,6 +3648,19 @@ msgstr "Gathering"
 
 msgid "Arma %s"
 msgstr "%s weapon"
+
+msgid "Arma comum"
+msgstr "Common weapon"
+
+msgid "Armadura comum"
+msgstr "Common armor"
+
+# atributo igual ao da peça em uso, na ficha da loja
+msgid "igual"
+msgstr "same"
+
+msgid "vestindo"
+msgstr "wearing"
 
 msgid "na mão"
 msgstr "in hand"
@@ -5420,8 +5446,14 @@ msgstr "Tobias dropped his load and fled back into the mist.\nNo Salt Caravan to
 msgid "A Caravana do Sal chegou à vila!\nTobias trouxe itens raros para vender."
 msgstr "The Salt Caravan has arrived at the village!\nTobias brought rare items to sell."
 
-msgid "Receita: %s (para o %s)"
-msgstr "Recipe: %s (for %s)"
+msgid "Receita: %s (%s)"
+msgstr "Recipe: %s (%s)"
+
+msgid "para o Ivo"
+msgstr "for Ivo"
+
+msgid "para a Nena"
+msgstr "for Nena"
 
 msgid "Pedra-Portal"
 msgstr "Portal Stone"
@@ -9126,3 +9158,50 @@ msgstr "Lord of the Three"
 
 msgid "você causa 30% mais dano em inimigos congelados ou tontos, e cada um que derruba assim adianta a Conjunção em 2 s"
 msgstr "you deal 30% more damage to frozen or stunned enemies, and each one you bring down this way speeds up Conjunction by 2 s"
+
+# Diário da temporada: o que cada um fez ("abates 187")
+msgid "dano"
+msgstr "damage"
+
+msgid "suporte"
+msgstr "support"
+
+msgid "abates"
+msgstr "kills"
+
+msgid "coleta"
+msgstr "gathered"
+
+msgid "obras"
+msgstr "built"
+
+msgid "levantou"
+msgstr "revived"
+
+msgid "caiu"
+msgstr "fell"
+
+# avisos montados com pedaços
+msgid "Já dá para ativar: %s."
+msgstr "You can now activate: %s."
+
+msgid "Novo: "
+msgstr "New: "
+
+msgid "A bênção da pira se apagou: %s."
+msgstr "The pyre blessing has gone out: %s."
+
+msgid "%s  ·  guardada: pego na forja nível %d%s"
+msgstr "%s  ·  stored: I'll hand it over at the level %d forge%s"
+
+msgid "%d de %d colossos"
+msgstr "%d of %d colossi"
+
+msgid "Fenda"
+msgstr "Rift"
+
+msgid "Caravana"
+msgstr "Caravan"
+
+msgid "Esta Torre"
+msgstr "This Tower"
