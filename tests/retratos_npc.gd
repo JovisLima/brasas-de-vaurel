@@ -1,13 +1,16 @@
 ## Renders dos NPCs para os retratos da tela de conversa (busto, de frente, fundo transparente, 1024x1024).
 ## Precisa de tela ou xvfb:
-## godot --path . res://tests/retratos_npc.tscn -- <pasta de saída> [passes]
+## godot --path . res://tests/retratos_npc.tscn -- <pasta de saída> [passes [kind ...]]
 ## Sem "passes": um render só, com a luz da prévia (referência de aparência para gerar arte).
 ## Com "passes": dois renders por NPC, para tools/pintar_retratos.py montar o retrato pintado:
 ##   cor_<kind>.png = cor da textura sem luz;  luz_<kind>.png = só a luz (modelo branco), na mesma pose.
 extends Control
 
 const Previa3D = preload("res://scripts/previa_3d.gd")
-const KINDS := ["nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia", "ivo"]
+const KINDS := ["nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia", "ivo",
+	"ofc_andarilho", "ofc_curandeira", "ofc_bardo", "ofc_cacador", "ofc_batedor"]
+## Quem sairia pequeno no quadro do busto: [quanto a lente fecha, quanto o olhar desce (m)].
+const DE_PERTO := {"ofc_andarilho": [0.7, 0.07], "ofc_curandeira": [0.9, 0.06], "ofc_bardo": [0.8, 0.07], "ofc_cacador": [0.68, 0.07], "ofc_batedor": [0.68, 0.06]}
 
 var pasta := "user://"
 var passes := false
@@ -33,9 +36,15 @@ func _run() -> void:
 	add_child(previa)
 	previa.vp.size = Vector2i(1024, 1024)
 	previa.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for kind in KINDS:
+	var quais := OS.get_cmdline_user_args().slice(2)
+	for kind in (KINDS if quais.is_empty() else Array(quais)):
 		previa.mostrar_npc(kind)
 		previa.giro = 0.0
+		for i in 5:  # a prévia ainda acerta a câmera nos primeiros quadros
+			await get_tree().process_frame
+		var perto: Array = DE_PERTO.get(kind, [1.0, 0.0])
+		previa.camera.fov *= perto[0]
+		previa.camera.v_offset = -perto[1]
 		if not passes:
 			await _salvar(previa, "ref_%s.png" % kind)
 			print("ref: ", kind)

@@ -42,6 +42,8 @@ const RUA := 8.5
 const ESTRADA := 6.0
 ## Meia grossura da portaria com o corpo dele (m): virar antes disto raspa no batente.
 const GROSSURA := 1.6
+## O corpo de cada nível de treino (também na ficha de _open_vigias, pela prévia 3D).
+const MODELOS := ["npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"]
 ## Lá fora: quem anda este tempo (s) e não sai do lugar (m) está preso, e por quanto tempo (s) ele desvia de lado.
 const PRESO_TEMPO := 1.6
 const PRESO_ANDOU := 0.6
@@ -663,6 +665,10 @@ func levantar() -> void:
 		Obra.levanta(main, self)
 
 
+static func lanca_do_nivel(n: int) -> String:
+	return "lanca_vigia_brasa" if n >= 3 else "lanca_vigia"
+
+
 ## Treino dos vigias (1 a 3): mais vida e dano, e equipamento novo à vista.
 func set_nivel(n: int) -> void:
 	var antes := max_health
@@ -674,7 +680,7 @@ func set_nivel(n: int) -> void:
 	dano = float(info["dano"]) * forca
 	if not dead:
 		health = minf(max_health, health + (max_health - antes))
-	var arquivo: String = ["npc_vigia_recruta", "npc_vigia_veterano", "npc_vigia_guarda_sino"][clampi(n, 1, 3) - 1]
+	var arquivo: String = MODELOS[clampi(n, 1, 3) - 1]
 	if modelo == null or String(modelo.get_meta("arquivo", "")) != arquivo:
 		if modelo != null:
 			guardar_arco()
@@ -690,7 +696,7 @@ func set_nivel(n: int) -> void:
 		VidaNpc.armar(modelo)
 		if n >= 3:
 			load("res://scripts/capa_viva.gd").vestir_guarda(modelo)  # capa de tecido que se mexe
-	Equipamento.arma(lanca, "lanca_vigia_brasa" if n >= 3 else "lanca_vigia")
+	Equipamento.arma(lanca, lanca_do_nivel(n))
 	# a roupa de cada nível já vem no modelo do Tripo: sem peças de armadura por cima
 	for p in pecas:
 		if is_instance_valid(p):
