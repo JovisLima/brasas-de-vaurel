@@ -108,7 +108,7 @@ func abrir() -> void:
 		var rotulo := "Oferecer %d %s" % [qtd if qtd > 0 else int(LOTE[k]), Game.NOMES_ESTOQUE.get(k, k)]
 		var o: Dictionary = main._opt(rotulo, qtd > 0 and aceita(), oferecer.bind(k, qtd), Color.WHITE, k)
 		var da := (qtd if qtd > 0 else int(LOTE[k])) * int(VALOR[k])
-		o.merge({"nome": String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), "forma": "quadro", "estado": "+%d" % da, "verbo": "Oferecer", "grupo": "Oferendas", "grupo_nota": "brasa vale o dobro",
+		o.merge({"nome": Game.nome_material(k), "forma": "quadro", "estado": "+%d" % da, "verbo": "Oferecer", "grupo": "Oferendas", "grupo_nota": "brasa vale o dobro",
 			"custo": {k: qtd if qtd > 0 else int(LOTE[k])},
 			"ficha": {"titulo": rotulo, "tipo": "Oferenda para a pira", "stats": [["Pira", pontos + da, pontos, false, " / %d" % meta(), meta()]],
 				"nota": "Quando encher, a equipe toda ganha uma Bênção do Sino.",

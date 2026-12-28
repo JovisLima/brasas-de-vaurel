@@ -494,8 +494,8 @@ msgstr "Offer what is left over. When the pyre fills up, the whole team gains a 
 msgid "Pontos: %d de %d  ·  madeira, pedra e sal valem 1; brasa vale 2."
 msgstr "Points: %d of %d  ·  wood, stone and salt are worth 1; ember is worth 2."
 
-msgid "Acesa agora: %s."
-msgstr "Lit now: %s."
+msgid "Acesas agora"
+msgstr "Lit now"
 
 msgid "até o próximo amanhecer"
 msgstr "until the next dawn"
@@ -3797,8 +3797,8 @@ msgstr "Train only %s (or %s near them)"
 msgid "Equipamento"
 msgstr "Equipment"
 
-msgid "%s já está no treino máximo"
-msgstr "%s is already at max training"
+msgid "%s já está no treino máximo."
+msgstr "%s is already at max training."
 
 msgid "%s está caído. Espere ele levantar para treinar."
 msgstr "%s is down. Wait for them to get up before training."
@@ -3857,8 +3857,8 @@ msgstr "Level %d  ·  health %d/%d."
 msgid "Subir para o nível %d  ·  %s\n    %s"
 msgstr "Go up to level %d  ·  %s\n    %s"
 
-msgid "\n    Libera a %s: ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela."
-msgstr "\n    Unlocks the %s: once activated with materials, it yields %d %s every %d s with a rescued villager working there."
+msgid "ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela."
+msgstr "once activated with materials, it yields %d %s every %d s with a rescued villager working there."
 
 msgid " O sino está no nível máximo."
 msgstr " The bell is at max level."
@@ -4460,8 +4460,8 @@ msgstr "Pipa Faísca"
 msgid "Combos entre classes"
 msgstr "Combos between classes"
 
-msgid "\"Uma classe prepara, outra aproveita. Cada combo também rende +1 brasa.\"\n\n"
-msgstr "\"One class sets up, another takes advantage. Each combo also yields +1 ember.\"\n\n"
+msgid "\"Uma classe prepara, outra aproveita. Junte o grupo e tente!\""
+msgstr "\"One class sets up, another takes advantage. Gather the group and try it!\""
 
 msgid "\"Primeira vez em Vaurel? Posso te mostrar o básico antes de tocar o sino. Leva um minutinho.\""
 msgstr "\"First time in Vaurel? I can show you the basics before you ring the bell. It takes a minute.\""
@@ -4481,8 +4481,8 @@ msgstr "See you, Master."
 msgid "Pedir a bênção do Eco (+25% de dano até o amanhecer)"
 msgstr "Ask for the Echo's blessing (+25% damage until dawn)"
 
-msgid "\n\nVocê já recebeu a bênção hoje."
-msgstr "\n\nYou already received the blessing today."
+msgid "ativa até o amanhecer"
+msgstr "active until dawn"
 
 msgid "Ir embora"
 msgstr "Leave"
@@ -4508,26 +4508,17 @@ msgstr "Trade with Tobias"
 msgid "Troca com a Dona Fia"
 msgstr "Trade with Old Fia"
 
-msgid "Você entrega o custo e recebe %s."
-msgstr "You hand over the cost and receive %s."
-
 msgid "Contrato: entregar %s e receber %s"
 msgstr "Contract: deliver %s and receive %s"
 
-msgid "Contrato: receber %s"
-msgstr "Contract: receive %s"
-
-msgid "1 por visita"
-msgstr "1 per visit"
+msgid "um por visita"
+msgstr "one per visit"
 
 msgid "Contrato da Caravana"
 msgstr "Caravan Contract"
 
 msgid "Só um por visita do Tobias."
 msgstr "Only one per Tobias visit."
-
-msgid "Recebe"
-msgstr "Receives"
 
 msgid "Contrato desta visita já cumprido"
 msgstr "This visit's contract already fulfilled"
@@ -4556,20 +4547,14 @@ msgstr "%s: %s (level %d)  ·  %s\n      %s"
 msgid "Serraria e Pedreira: %s."
 msgstr "Sawmill and Quarry: %s."
 
-msgid "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d"
-msgstr "%s (level %d of %d).\nFallen sections: %d  ·  damaged: %d"
+msgid "%s (nível %d de %d)  ·  trechos caídos: %d  ·  danificados: %d  ·  portões de pé: %d de %d."
+msgstr "%s (level %d of %d)  ·  fallen sections: %d  ·  damaged: %d  ·  gates standing: %d of %d."
 
-msgid "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres."
-msgstr "\nGates standing: %d of %d. Monsters only attack gates and towers."
-
-msgid "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte %s."
-msgstr "\nEach gate, tower and guard upgrades on its own: get close and press %s."
+msgid "Os monstros só batem nos portões e nas torres. Cada portão, torre e vigia sobe sozinho: chegue perto e aperte %s."
+msgstr "Monsters only attack gates and towers. Each gate, tower and guard upgrades on its own: get close and press %s."
 
 msgid "Reforçar: %s (nível %d)  ·  %s"
 msgstr "Reinforce: %s (level %d)  ·  %s"
-
-msgid "A muralha já está no nível máximo"
-msgstr "The wall is already at max level"
 
 msgid "Consertar tudo e reerguer trechos caídos  ·  %s"
 msgstr "Repair everything and raise fallen sections  ·  %s"
@@ -4577,8 +4562,8 @@ msgstr "Repair everything and raise fallen sections  ·  %s"
 msgid "Serraria e Pedreira"
 msgstr "Sawmill and Quarry"
 
-msgid "\nSerraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha."
-msgstr "\nSawmill and Quarry: %s.\nThe walls you raise get stronger along with the village wall."
+msgid "Os muros que vocês erguem ficam mais fortes junto com a muralha."
+msgstr "The walls you raise get stronger along with the village wall."
 
 msgid "Muralha da vila"
 msgstr "Village wall"
@@ -5359,8 +5344,8 @@ msgstr "No requests yet. Every dawn someone from the village pins one here."
 msgid "Pedido de hoje cumprido! Amanhã tem outro."
 msgstr "Today's request fulfilled! There'll be another tomorrow."
 
-msgid "%s pede:\n%s\n\nRecompensa: %s. Vale até o próximo amanhecer."
-msgstr "%s asks:\n%s\n\nReward: %s. Valid until the next dawn."
+msgid "Pedido de %s. Vale até o próximo amanhecer."
+msgstr "%s's request. Valid until the next dawn."
 
 msgid "Entregar %s"
 msgstr "Deliver %s"
@@ -9205,3 +9190,310 @@ msgstr "Caravan"
 
 msgid "Esta Torre"
 msgstr "This Tower"
+
+# vitrine dos NPCs e das melhorias (conversa.gd)
+msgid "Golpes por segundo"
+msgstr "Hits per second"
+
+msgid "Comuns"
+msgstr "Common"
+
+msgid "Raras"
+msgstr "Rare"
+
+msgid "Lendárias"
+msgstr "Legendary"
+
+msgid "Trajes de clima"
+msgstr "Weather suits"
+
+msgid "abrem na forja nível %d"
+msgstr "unlock at forge level %d"
+
+msgid "Forjar"
+msgstr "Forge"
+
+msgid "Costurar"
+msgstr "Sew"
+
+msgid "Pôr na mão"
+msgstr "Equip"
+
+msgid "Pegar de volta"
+msgstr "Take back"
+
+msgid "Vestir"
+msgstr "Wear"
+
+msgid "Tirar"
+msgstr "Take off"
+
+msgid "Melhorar"
+msgstr "Upgrade"
+
+msgid "Comparado com o que você usa: %s"
+msgstr "Compared to what you use: %s"
+
+msgid "Arraste para girar"
+msgstr "Drag to rotate"
+
+msgid "%s: resto da ficha"
+msgstr "%s: rest of the sheet"
+
+msgid "receita"
+msgstr "recipe"
+
+msgid "Precisa da receita, que a Caravana do Sal traz."
+msgstr "Needs the recipe, which the Salt Caravan brings."
+
+msgid "vai para o nível %d"
+msgstr "goes to level %d"
+
+msgid "após o %dº fragmento do Sino"
+msgstr "after Bell fragment #%d"
+
+msgid "+%d%% contra"
+msgstr "+%d%% vs."
+
+msgid "−%d%% contra"
+msgstr "−%d%% vs."
+
+msgid "Você recebe"
+msgstr "You receive"
+
+msgid "já passou"
+msgstr "done"
+
+msgid "nível atual"
+msgstr "current level"
+
+msgid "Antes vem o nível %d."
+msgstr "Level %d comes first."
+
+msgid "Treino de %s"
+msgstr "%s's training"
+
+msgid "Treinar"
+msgstr "Train"
+
+msgid "Níveis do Sino"
+msgstr "Bell levels"
+
+msgid "vida %d"
+msgstr "health %d"
+
+msgid "Ao subir"
+msgstr "On upgrade"
+
+msgid "Libera a %s"
+msgstr "Unlocks the %s"
+
+msgid "Sino-Brasa (nível %d de %d)"
+msgstr "Emberbell (level %d of %d)"
+
+msgid "Vale para a vila toda"
+msgstr "For the whole village"
+
+msgid "É o coração da vila: se ele quebrar, a temporada acaba."
+msgstr "It is the heart of the village: if it breaks, the season ends."
+
+msgid "Reforçar"
+msgstr "Reinforce"
+
+msgid "Vale para a muralha inteira"
+msgstr "For the whole wall"
+
+msgid "Vida de cada trecho"
+msgstr "Health per section"
+
+msgid "Obras"
+msgstr "Works"
+
+msgid "Consertar tudo"
+msgstr "Repair everything"
+
+msgid "Consertar"
+msgstr "Repair"
+
+msgid "nada quebrado agora"
+msgstr "nothing broken now"
+
+msgid "%d caídos  ·  %d danificados"
+msgstr "%d fallen  ·  %d damaged"
+
+msgid "Muralha e portões"
+msgstr "Wall and gates"
+
+msgid "Trechos caídos"
+msgstr "Fallen sections"
+
+msgid "Danificados"
+msgstr "Damaged"
+
+msgid "Reergue os trechos e os portões caídos e devolve a vida aos danificados."
+msgstr "Raises fallen sections and gates and restores the health of damaged ones."
+
+msgid "Cada uma rende"
+msgstr "Each one yields"
+
+msgid "A cada"
+msgstr "Every"
+
+msgid "Cada uma só rende com um morador resgatado trabalhando nela."
+msgstr "Each one only yields with a rescued villager working there."
+
+msgid "Pedir a bênção"
+msgstr "Ask for the blessing"
+
+msgid "uma por dia, de graça"
+msgstr "one per day, free"
+
+msgid "Vale só para você, até o amanhecer"
+msgstr "Only for you, until dawn"
+
+msgid "Peça de novo a cada dia."
+msgstr "Ask again each day."
+
+msgid "Quem fecha o combo: %s"
+msgstr "Who finishes the combo: %s"
+
+msgid "Como fazer"
+msgstr "How to do it"
+
+msgid "Cada combo também rende +1 brasa."
+msgstr "Each combo also yields +1 ember."
+
+msgid "Raridades desta visita"
+msgstr "This visit's rarities"
+
+msgid "Trocas"
+msgstr "Trades"
+
+msgid "Contrato"
+msgstr "Contract"
+
+msgid "cumprido"
+msgstr "fulfilled"
+
+msgid "Entregar"
+msgstr "Deliver"
+
+msgid "Comprar"
+msgstr "Buy"
+
+msgid "Trocar"
+msgstr "Trade"
+
+msgid "Cura o Sino-Brasa"
+msgstr "Heals the Emberbell"
+
+msgid "Vida do Sino"
+msgstr "Bell health"
+
+msgid "É só a receita: com ela, o Ivo passa a forjar esta arma na forja nível %d."
+msgstr "This is only the recipe: with it, Ivo can forge this weapon at forge level %d."
+
+msgid "É só a receita: com ela, a Nena passa a costurar esta armadura no curtume nível %d."
+msgstr "This is only the recipe: with it, Nena can sew this armor at tannery level %d."
+
+msgid "É o que fica no estoque depois da troca."
+msgstr "This is what stays in the stockpile after the trade."
+
+msgid "Banca de trocas"
+msgstr "Trading stall"
+
+msgid "Torres-brasa reguladas"
+msgstr "Tuned ember towers"
+
+msgid "Dano das torres"
+msgstr "Tower damage"
+
+msgid "Botas de couro de Enfumado"
+msgstr "Smokeborn leather boots"
+
+msgid "Chá de raiz-de-névoa"
+msgstr "Mistroot tea"
+
+msgid "Vida máxima"
+msgstr "Max health"
+
+msgid "Bônus da vila, vale para todos"
+msgstr "Village bonus, for everyone"
+
+msgid "Fica ativo enquanto %s morar na vila."
+msgstr "Active as long as %s lives in the village."
+
+msgid "ativo"
+msgstr "active"
+
+msgid "Pratos"
+msgstr "Dishes"
+
+msgid "Cozinhar"
+msgstr "Cook"
+
+msgid "Vale para todo o grupo"
+msgstr "For the whole group"
+
+msgid "Efeito"
+msgstr "Effect"
+
+msgid "Vida por segundo"
+msgstr "Health per second"
+
+msgid "Duração"
+msgstr "Duration"
+
+msgid "Uma refeição nova substitui a anterior."
+msgstr "A new meal replaces the previous one."
+
+msgid "Oferendas"
+msgstr "Offerings"
+
+msgid "brasa vale o dobro"
+msgstr "ember is worth double"
+
+msgid "Oferecer"
+msgstr "Offer"
+
+msgid "Oferenda para a pira"
+msgstr "Offering for the pyre"
+
+msgid "Pira"
+msgstr "Pyre"
+
+msgid "Quando encher, a equipe toda ganha uma Bênção do Sino."
+msgstr "When it fills up, the whole team gains a Bell Blessing."
+
+msgid "Bênção da pira, vale para a equipe toda"
+msgstr "Pyre blessing, for the whole team"
+
+msgid "Pedidos"
+msgstr "Requests"
+
+msgid "Pedido de %s"
+msgstr "%s's request"
+
+msgid "em andamento"
+msgstr "in progress"
+
+msgid "Feito"
+msgstr "Done"
+
+msgid "Couro de cervo"
+msgstr "Deer leather"
+
+msgid "Minério de ferro"
+msgstr "Iron ore"
+
+msgid "Lã de carneiro"
+msgstr "Sheep's wool"
+
+msgid "Escama de geada"
+msgstr "Frost scale"
+
+msgid "Pele de cabra-da-neve"
+msgstr "Snow goat pelt"
+
+msgid "Carne de caça"
+msgstr "Game meat"

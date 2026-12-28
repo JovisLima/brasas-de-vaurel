@@ -41,9 +41,12 @@ const VERDE := Quadro.VERDE
 const VERMELHO := Quadro.VERMELHO
 ## Quanto o mouse precisa parar num quadro para a ficha mostrar o item (s): passar por cima não troca a prévia a cada um.
 const PARADA := 0.09
-## Altura do palco da ficha, e até onde ele cede para um texto comprido.
+## Quanto a ficha rola por segundo com a tecla apertada (px).
+const ROLA_POR_S := 700.0
+## Altura do palco da ficha, e até onde ele cede para um texto comprido (com os elementos embaixo do nome, cede menos).
 const PALCO_ALTO := 226.0
-const PALCO_MINIMO := 174.0
+const PALCO_MINIMO := 150.0
+const PALCO_MINIMO_ELEMENTO := 174.0
 ## Altura do que não muda na janela: molduras, risco, folgas e o pé.
 const SOBRA := 152.0
 const LETRAS_POR_LINHA := 68.0
@@ -100,6 +103,9 @@ var _olhando := {}
 var _arrumar_janela := false
 var _arrumar_palco := false
 var _parou := 0.0
+## A ficha não coube inteira (texto ampliado nas Opções): sem o mouse, ela rola pelo teclado ou pelo analógico direito.
+var _ficha_rola := false
+var _rolado := 0.0
 ## Depois de fazer uma coisa a tela costuma reabrir: volta no mesmo item. [kind, nome, rolagem, quando (ms)]
 var _volta_em: Array = []
 var _kind := ""
@@ -520,7 +526,7 @@ func _encher_bolsa(options: Array) -> void:
 	for k in mostra.slice(0, BOLSA_MAX):
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", Tema.caixa(Color(0.03, 0.025, 0.03, 0.6), Color(Tema.BORDA, 0.5), 1, 12, Vector2(7, 1)))
-		chip.tooltip_text = String(Game.NOMES_ESTOQUE.get(k, k)).capitalize()
+		chip.tooltip_text = Game.nome_material(k)
 		var par := HBoxContainer.new()
 		par.add_theme_constant_override("separation", 4)
 		par.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -579,7 +585,7 @@ static func nome_de(opt: Dictionary) -> String:
 
 
 func mostrar_rodape(texto: String) -> void:
-	dica.text = Game.com_teclas(texto)
+	dica.text = Game.com_teclas(texto + ("  ·  {rolar}: resto da ficha" if _ficha_rola and texto != "" else ""))
 
 
 ## O que o rótulo tem além do nome (para quem não tem ficha).
@@ -655,6 +661,11 @@ func _process(delta: float) -> void:
 	if visible and _arrumar_palco:
 		_arrumar_palco = false
 		_folgar_ficha()
+	if visible and _ficha_rola:
+		var rumo := Input.get_axis("ui_page_up", "ui_page_down") + Input.get_axis("mira_cima", "mira_baixo")
+		_rolado += rumo * ROLA_POR_S * delta
+		f_rol.scroll_vertical += int(_rolado)
+		_rolado -= int(_rolado)
 	# o mouse parou num quadro: a ficha mostra o item dele até o mouse sair
 	if _olhando.is_empty() or _parou < 0.0 or not is_visible_in_tree():
 		return
@@ -858,9 +869,13 @@ func _mostrar_ficha(opt: Dictionary) -> void:
 ## Uma lendária de texto comprido passa da ficha: o palco cede a altura que falta, para ninguém precisar rolar.
 func _folgar_ficha() -> void:
 	var tudo := f_palco.custom_minimum_size.y + f_rol.size.y
-	var palco := clampf(tudo - f_info.get_combined_minimum_size().y, PALCO_MINIMO, PALCO_ALTO)
+	var palco := clampf(tudo - f_info.get_combined_minimum_size().y, PALCO_MINIMO_ELEMENTO if f_elemento.visible else PALCO_MINIMO, PALCO_ALTO)
 	if not is_equal_approx(palco, f_palco.custom_minimum_size.y):
 		f_palco.custom_minimum_size.y = palco
+	var rola := f_info.get_combined_minimum_size().y > tudo - palco + 1.0
+	if rola != _ficha_rola:
+		_ficha_rola = rola
+		mostrar_rodape(menu._rodape)
 
 
 static func _esvaziar(n: Node) -> void:

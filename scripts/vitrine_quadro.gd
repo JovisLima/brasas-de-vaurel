@@ -209,6 +209,7 @@ static func quadro(opt: Dictionary) -> Button:
 ## Um nível de quem melhora por etapas.
 static func degrau(opt: Dictionary, nome: String) -> Button:
 	var b := _moldura(opt, "degrau")
+	b.custom_minimum_size.y = 176
 	var feito := String(opt.get("selo", "")) != ""
 	var trancado: bool = b.disabled and not feito and (opt.get("custo", {}) as Dictionary).is_empty()
 	var halo := _cheio(b, figura(luz(), 0), Vector4(8, 8, 8, 40)) as TextureRect
@@ -229,7 +230,7 @@ static func degrau(opt: Dictionary, nome: String) -> Button:
 		var t := Label.new()
 		t.text = l[0]
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t.clip_text = true
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.add_theme_font_size_override("font_size", l[1])
 		t.add_theme_color_override("font_color", l[2])
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE

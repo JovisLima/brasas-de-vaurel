@@ -6182,7 +6182,7 @@ func opcao_troca(titulo: String, paga: Dictionary, recebe: Dictionary, acao: Cal
 		for lado in [[recebe, 1], [paga, -1]]:
 			for k in lado[0]:
 				var tem := Game.total(k)
-				stats.append([String(Game.NOMES_ESTOQUE.get(k, k)).capitalize(), tem + int(lado[0][k]) * int(lado[1]), tem, false, ""])
+				stats.append([Game.nome_material(k), tem + int(lado[0][k]) * int(lado[1]), tem, false, ""])
 	o.merge({"nome": "Receber %s" % ganho, "forma": "troca", "custo": paga, "recebe": recebe, "verbo": "Trocar",
 		"ficha": {"titulo": "Receber %s" % ganho, "tipo": titulo, "stats": stats, "nota": "É o que fica no estoque depois da troca." if pode else ""}})
 	return o

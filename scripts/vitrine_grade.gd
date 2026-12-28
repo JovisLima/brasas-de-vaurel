@@ -4,8 +4,9 @@
 ## Tudo fica como filho direto daqui, na ordem das opções: é assim que o foco do teclado, o coop e os testes acham os botões.
 extends Container
 
-## Menor largura de cada forma e a altura para um de largura (0 = a altura que o conteúdo pedir).
-const FORMAS := {"quadro": [100.0, 1.08], "degrau": [186.0, 1.0], "troca": [186.0, 0.0]}
+## Menor largura de cada forma, a altura para um de largura (0 = a altura que o conteúdo pedir) e quantos cabem no máximo
+## numa linha (0 = os que couberem). Os degraus são três e ficam sempre lado a lado, mesmo com o texto ampliado.
+const FORMAS := {"quadro": [100.0, 1.08, 0], "degrau": [120.0, 1.0, 3], "troca": [186.0, 0.0, 0]}
 const VAO := 8.0
 
 var _alto := 0.0
@@ -51,7 +52,8 @@ func _arrumar() -> void:
 
 
 func _por_linha(forma: String) -> int:
-	return maxi(1, int((size.x + VAO) / (float(FORMAS[forma][0]) + VAO)))
+	var cabem := maxi(1, int((size.x + VAO) / (float(FORMAS[forma][0]) + VAO)))
+	return cabem if FORMAS[forma][2] == 0 else mini(cabem, FORMAS[forma][2])
 
 
 ## Põe uma linha de quadros em `y` e devolve onde começa a próxima.

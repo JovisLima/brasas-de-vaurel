@@ -1,9 +1,12 @@
 ## Fotos das telas dos NPCs em vitrine (scripts/conversa.gd) sem montar o mapa: a cena do lobby abre as mesmas telas em
 ## menos de um minuto. Confere também o que o mouse, o teclado e a reabertura fazem.
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
-##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena ...]
+##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena moradores obras lugares jeito] [texto=150] [idioma=en]
+## Em inglês, escreve em <pasta>/textos.txt cada texto das telas com a tradução dele, e diz os que ficaram em português.
 ## Não grava nada na conta do jogador.
 extends Node
+
+const IdiomaTeste = preload("res://tests/idioma.gd")
 
 
 ## O mínimo de jogador que as lojas olham.
@@ -34,6 +37,12 @@ class Sino:
 	var health := 430.0
 	var max_health := 600.0
 
+	func upgrade(custo: Dictionary) -> bool:
+		if not Game.pay_cost(custo):
+			return false
+		level += 1
+		return true
+
 
 class Vigia:
 	var nome := "Bastião"
@@ -50,6 +59,8 @@ var cena
 var pasta := ""
 var filtros: Array = []
 var falhas := 0
+## Texto da tela -> [como ficou em inglês, onde apareceu].
+var textos := {}
 
 
 func _ready() -> void:
@@ -60,7 +71,13 @@ func _ready() -> void:
 	Game.settings["qualidade"] = "alta"
 	var args := OS.get_cmdline_user_args()
 	pasta = args[0]
-	filtros = Array(args.slice(1))
+	for a in args.slice(1):
+		if a.contains("="):
+			var v := a.get_slice("=", 1)
+			Game.settings[a.get_slice("=", 0)] = int(v) if v.is_valid_int() else v
+		else:
+			filtros.append(a)
+	Game.apply_settings()
 	DirAccess.make_dir_recursive_absolute(pasta)
 	cena = load("res://scenes/lobby.tscn").instantiate()
 	add_child(cena)
@@ -125,8 +142,35 @@ func _run() -> void:
 		await _lugares(p)
 	if quer("jeito"):
 		await _jeito(p)
+	_conferir_idioma()
 	print("fim: %d falhas" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
+
+
+# ---------------------------------------------------------------- inglês
+
+## Guarda os textos à vista na tela aberta, se o jogo está em inglês.
+func _anotar(onde: String) -> void:
+	if Game.settings.get("idioma", "pt") != "en":
+		return
+	for no in cena.menu.conversa.find_children("*", "Control", true, false):
+		if not no.is_visible_in_tree():
+			continue
+		for t in [no.text if no is Label or no is Button or no is RichTextLabel else "", no.tooltip_text]:
+			if t != "" and t.to_lower() != t.to_upper() and not textos.has(t):
+				textos[t] = [no.atr(t), onde]
+
+
+func _conferir_idioma() -> void:
+	if textos.is_empty():
+		return
+	var leitor := IdiomaTeste.new()
+	var f := FileAccess.open(pasta.path_join("textos.txt"), FileAccess.WRITE)
+	for t in textos:
+		var en: String = textos[t][0]
+		var ficou: bool = en == t or leitor._parece_pt(en)
+		f.store_line("%s%s\n    %s\n    %s" % ["?? " if ficou else "", textos[t][1], t.replace("\n", "⏎"), en.replace("\n", "⏎")])
+	leitor.free()
 
 
 func _ivo(p) -> void:
@@ -152,11 +196,21 @@ func _ivo(p) -> void:
 	await foto("ivo_07_ficha_mais_longa")
 	await focar("Âncora da Maré Funda")
 	await foto("ivo_08_ficha_longa_com_custo")
+	var cv = cena.menu.conversa
+	if cv._ficha_rola:  # texto ampliado: a ficha não cabe, e sem mouse dá para ler o resto
+		check(cv.dica.text.contains("resto da ficha"), "o rodapé diz como rolar a ficha")
+		for acao in ["ui_page_down", "mira_baixo"]:
+			cv.f_rol.scroll_vertical = 0
+			Input.action_press(acao)
+			await espera(0.3)
+			Input.action_release(acao)
+			check(cv.f_rol.scroll_vertical > 20, "%s rola a ficha" % acao)
 	# a ficha inteira de cada arma cabe sem rolar
 	for b in cena.menu.list.get_children():
 		if b is Button and b.get_meta("forma") == "quadro":
 			b.grab_focus()
 			await espera(0.08)
+			_anotar("ivo")
 			var rol: ScrollContainer = cena.menu.conversa.f_rol
 			if rol.get_v_scroll_bar().visible:
 				check(false, "a ficha de %s cabe sem rolar" % cena.menu.conversa.f_titulo.text)
@@ -180,10 +234,12 @@ func tela(nome: String, foco := "") -> void:
 	var comeco := get_viewport().gui_get_focus_owner()
 	check(comeco != null, "%s: a tela abre com o cursor em algum lugar" % nome)
 	check(not cv.col_opcoes.get_v_scroll_bar().visible, "%s: os quadros cabem sem rolar" % nome)
+	_anotar(nome)
 	for b in cena.menu.list.get_children():
 		if b is Button and b.has_meta("forma") and b.is_visible_in_tree():
 			b.grab_focus()
 			await espera(0.08)
+			_anotar(nome)
 			if cv.f_rol.get_v_scroll_bar().visible:
 				check(false, "%s: a ficha de %s cabe sem rolar" % [nome, cv.f_titulo.text])
 	if foco != "":
@@ -302,7 +358,7 @@ func _mouse(onde: Vector2, aperta: int = -1, duplo := false) -> void:
 		ev = b
 	ev.position = onde
 	ev.global_position = onde
-	get_viewport().push_input(ev)
+	get_viewport().push_input(ev, true)
 
 
 func _clicar(c: Control, duplo := false) -> void:
@@ -367,3 +423,65 @@ func _jeito(p) -> void:
 	await _clicar(cv.adeus)
 	await espera(0.3)
 	check(not cena.menu.is_open, "a despedida fecha a tela")
+	# os níveis lado a lado: quem sobe um segue para o próximo
+	estoque(400)
+	Game.stock["cinza"] = 10
+	cena.bell = Sino.new()
+	cena._open_bell()
+	await espera(0.3)
+	check(cv.f_titulo.text.contains("nível 2"), "a tela do Sino abre no próximo nível")
+	await _tecla("ui_accept")
+	await espera(0.3)
+	check(cena.bell.level == 2 and cena.menu.is_open and cv.f_titulo.text.contains("nível 3"), "Enter sobe o Sino, e o cursor vai para o nível seguinte")
+	await _clicar(quadro("(nível 1)"))
+	check(cena.bell.level == 2 and cv.f_titulo.text.contains("nível 1") and not cv.f_fazer.visible, "um nível que já passou só mostra a ficha")
+	await _clicar(quadro("nível 3"))
+	await _clicar(cv.f_fazer)
+	await espera(0.3)
+	check(cena.bell.level == 3 and cv.f_titulo.text.contains("nível 3") and not cv.f_fazer.visible, "no último nível não há mais o que fazer")
+	await _tecla("ui_cancel")
+	await espera(0.3)
+	check(not cena.menu.is_open, "Esc fecha a tela")
+	# uma coisa só a fazer: o cursor começa no botão dela
+	p.blessing_day = -1
+	cena._talk_voz()
+	await espera(0.3)
+	check(cv.sozinha and get_viewport().gui_get_focus_owner() == cv.f_fazer, "com uma coisa só a fazer, o cursor começa no botão dela")
+	await _tecla("ui_down")
+	check(get_viewport().gui_get_focus_owner() == cv.adeus, "a seta desce do botão para a despedida")
+	await _tecla("ui_up")
+	check(get_viewport().gui_get_focus_owner() == cv.f_fazer, "e volta para o botão")
+	await _tecla("ui_accept")
+	await espera(0.3)
+	check(p.blessing_day == cena.day, "Enter pede a bênção")
+	cena.menu.close()
+	cena._talk_voz()
+	await espera(0.3)
+	check(get_viewport().gui_get_focus_owner() == cv.adeus and not cv.f_fazer.visible, "já pedida, o cursor começa na despedida")
+	await _tecla("ui_accept")
+	await espera(0.3)
+	check(not cena.menu.is_open, "e Enter sai da conversa")
+	# no controle: o direcional escolhe, A faz e B sai
+	Game.unlocks.erase("arma:martelo_pedra")
+	cena._open_forge(p, "arma")
+	await espera(0.3)
+	quadro("Machado de Pedra").grab_focus()
+	await _controle(JOY_BUTTON_DPAD_RIGHT)
+	check(cv.f_titulo.text == "Martelo-Brasa", "o direcional do controle anda para o quadro do lado")
+	check(cv.dica.text.begins_with("Direcional"), "o rodapé troca para os botões do controle")
+	await _controle(JOY_BUTTON_A)
+	await espera(0.3)
+	check(p.weapon_id == "martelo_pedra" and cv.f_titulo.text == "Martelo-Brasa", "A compra o escolhido")
+	await foto("jeito_no_controle")
+	await _controle(JOY_BUTTON_B)
+	await espera(0.3)
+	check(not cena.menu.is_open, "B fecha a tela")
+
+
+func _controle(botao: int) -> void:
+	for aperta in [true, false]:
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = botao
+		ev.pressed = aperta
+		Input.parse_input_event(ev)
+		await espera(0.06)
