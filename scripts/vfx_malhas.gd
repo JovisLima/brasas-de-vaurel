@@ -785,7 +785,8 @@ static func rolantes(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary =
 ##   "atraso" (s), "vem" (Vector3, m: de onde chega; padrão: de baixo do chão), "entra" (s; 0,13), "queda" (true: chega
 ##   acelerando, como quem despenca), "fica" (s; 0,8),
 ##   "balanca" (Vector3: para onde vai entortando enquanto fica, m por m de altura, com o pé da coluna em "pos"),
-##   "fim": "afunda" (padrão) · "tomba" (cai inteira para "rumo", em "cai" s) · "solta" (voa com "vel" e para no chão) · "some" (encolhe em "cai" s; 0,03 = estoura)
+##   "fim": "afunda" (padrão) · "tomba" (cai inteira para "rumo", em "cai" s) · "solta" (voa com "vel", bate, tomba até deitar, descansa por
+##   "descansa" s (0,7) e afunda) · "some" (encolhe em "cai" s; 0,03 = estoura)
 ## op: "calor" (0: esquenta os veios), "esfria" (0,8 s), "sombra" (true), "lisa" (false: sino, gota e garra são lisas).
 static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}) -> Pecas:
 	if not C.ok(raiz) or lista.is_empty():
@@ -825,7 +826,14 @@ static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 					"vem": e.get("vem", Vector3(0, -(acima + esc.y * 1.1 + 0.1), 0)), "entra": maxf(0.01, float(e.get("entra", 0.13))), "fica": float(e.get("fica", 0.8)),
 					"queda": bool(e.get("queda", false)),
 					"balanca": e.get("balanca", Vector3.ZERO), "fim": String(e.get("fim", "afunda")), "rumo": rumo.normalized(), "cai": float(e.get("cai", 0.35 if String(e.get("fim", "")) == "some" else 0.45)),
-					"v": e.get("vel", Vector3.ZERO), "meia": minf(esc.x, minf(esc.y, esc.z)) * 0.5, "eixo": Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized(), "roda": randf_range(1.0, 3.2)})
+					"v": e.get("vel", Vector3.ZERO), "meia": minf(esc.x, minf(esc.y, esc.z)) * 0.5, "descansa": float(e.get("descansa", 0.7)),
+					"w": Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized() * randf_range(1.0, 3.2)})
+			if no.lista[-1]["fim"] == "solta":
+				var pontas := _pontas(nome)
+				for k in pontas.size():
+					pontas[k] *= esc
+				no.lista[-1]["pontas"] = pontas
+				no.lista[-1]["meio"] = _malha(nome).get_aabb().get_center() * esc
 		var mi := _no_multi(no, mm, m, AABB(Vector3.ONE * -26.0, Vector3.ONE * 52.0))
 		if bool(op.get("sombra", true)) and not C.baixa():
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -1393,6 +1401,26 @@ static func _malha(nome: String) -> Mesh:
 	return _cache[k]
 
 
+## Os pontos mais saídos da malha em 26 direções (tamanho 1): é com eles que uma peça solta toca o chão e se deita.
+static func _pontas(nome: String) -> PackedVector3Array:
+	var k := "p|" + nome
+	if not _cache.has(k):
+		var r := PackedVector3Array()
+		var todos: PackedVector3Array = _malha(nome).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for i in 27:
+			var d := Vector3(i % 3 - 1, (i / 3) % 3 - 1, i / 9 - 1)
+			var longe := -INF
+			var ponta := Vector3.ZERO
+			for v in todos:
+				if v.dot(d) > longe:
+					longe = v.dot(d)
+					ponta = v
+			if d != Vector3.ZERO and not r.has(ponta):
+				r.append(ponta)
+		_cache[k] = r
+	return (_cache[k] as PackedVector3Array).duplicate()
+
+
 ## Textura de cálculo com mipmap feito aqui: os .import não vão para o git, e sem mipmap ela chuvisca de longe.
 static func _tex(nome: String, mip: bool = true) -> Texture2D:
 	var k := "t|" + nome
@@ -1718,7 +1746,7 @@ class Pecas extends Node3D:
 								p["x"] = x
 								p["v"] += Vector3(pende.x, 0, pende.z) * (x.origin.y - p["chao"].y) * 1.6
 							x = _solta(p, delta)
-							resta = resta or not p.has("parou") or _t - p["parou"] < 1.4
+							resta = resta or not p.has("parou") or _t - p["parou"] < p["descansa"] + 0.7
 						"some":
 							some = 1.0 - clampf(tau / p["cai"], 0.0, 1.0)
 							resta = resta or tau < p["cai"]
@@ -1741,32 +1769,63 @@ class Pecas extends Node3D:
 		x.origin.y -= maxf(0.0, tau - p["cai"] - 0.75) * p["meia"] * 3.6
 		return x
 
+	## Voa, quica e, no chão, tomba em volta do ponto que tocou até ficar deitada nos dela; descansa e afunda.
 	func _solta(p: Dictionary, delta: float) -> Transform3D:
 		var x: Transform3D = p["x"]
-		var v: Vector3 = p["v"]
 		if p.has("parou"):
-			if _t - p["parou"] > 0.7:
-				x.origin.y -= delta * p["meia"] * 4.0
-				p["x"] = x
+			var ja: float = _t - p["parou"] - p["descansa"]
+			if ja > 0.0:
+				x.origin.y -= p["alto"] * 1.1 * pow(minf(ja / 0.7, 1.0), 1.6)
 			return x
+		var v: Vector3 = p["v"]
+		var w: Vector3 = p["w"]
 		v.y -= 24.0 * delta
 		x.origin += v * delta
-		x.basis = (Basis(p["eixo"], p["roda"] * delta) * x.basis).orthonormalized()
+		if w.length_squared() > 0.0001:
+			x.basis = (Basis(w.normalized(), w.length() * delta) * x.basis).orthonormalized()
+		var qual := _mais_baixa(p, x.basis)
+		var toca: Vector3 = x.basis * p["pontas"][qual]  # da origem ao ponto apoiado
 		var chao: float = p["chao"].y
 		if terreno != null:
-			chao = Efeitos.altura_chao(terreno, global_position + x.origin) - global_position.y
-		# o centro da peça: bloco e gota nascem pelo meio; as outras, pelo pé
-		if x.origin.y < chao + p["meia"]:
-			x.origin.y = chao + p["meia"]
+			chao = Efeitos.altura_chao(terreno, global_position + x.origin + toca) - global_position.y
+		if x.origin.y + toca.y < chao:
+			x.origin.y = chao - toca.y
 			if v.y < -4.0:
 				v = Vector3(v.x * 0.55, -v.y * 0.24, v.z * 0.55)
-				p["roda"] *= 0.45
+				w *= 0.45
 			else:
-				p["parou"] = _t
-				v = Vector3.ZERO
+				# o peso puxa o meio da peça para baixo, em volta do ponto apoiado
+				var r: Vector3 = x.basis * (p["meio"] as Vector3) - toca
+				var puxa := Vector3.UP.cross(Vector3(r.x, 0, r.z)) * (24.0 / maxf(0.05, r.length_squared() * 1.33))
+				if qual != p.get("qual", qual) and w.dot(puxa) < 0.0:
+					# passou para um ponto do outro lado: a batida come o giro, e é assim que ela para
+					w *= 0.35
+					if w.length() < 0.5:
+						p["parou"] = _t
+				p["qual"] = qual
+				w = (w + puxa * delta) * Vector3(1.0, exp(-8.0 * delta), 1.0)
+				# o ponto apoiado fica onde está: quem anda é a origem
+				x.origin += toca - Basis(w.normalized(), w.length() * delta) * toca if w.length_squared() > 0.0001 else Vector3.ZERO
+				v = Vector3(v.x, 0.0, v.z) * exp(-9.0 * delta)
+				p["deita"] = float(p.get("deita", 0.0)) + delta
+				if p["deita"] > 1.6:
+					p["parou"] = _t
+				if p.has("parou"):
+					p["alto"] = (x.basis * (p["pontas"][_mais_baixa(p, x.basis.scaled(-Vector3.ONE))] as Vector3)).y - toca.y
 		p["v"] = v
+		p["w"] = w
 		p["x"] = x
 		return x
+
+	## Qual das pontas da peça fica mais baixa na pose `b`.
+	func _mais_baixa(p: Dictionary, b: Basis) -> int:
+		var pontas: PackedVector3Array = p["pontas"]
+		var alto := Vector3(b.x.y, b.y.y, b.z.y)
+		var r := 0
+		for i in pontas.size():
+			if pontas[i].dot(alto) < pontas[r].dot(alto):
+				r = i
+		return r
 
 
 class Projetil extends Node3D:

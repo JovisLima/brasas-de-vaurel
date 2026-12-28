@@ -14,6 +14,8 @@ const BossScript = preload("res://scripts/boss.gd")
 const Golpes = preload("res://scripts/golpes_colossos.gd")
 const Util = preload("res://scripts/util.gd")
 const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
+## Quanto dura a tomada da morte de cada um (s); os outros, 7,6.
+const QUEDA := {"tecelao": 9.4}
 ## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus], em trilha aberta do bioma dele.
 const LUGARES := {
 	"carapacu": [-143.0, -411.0, -22.0],  # Geleira, com o navio preso no gelo ao fundo
@@ -279,7 +281,7 @@ func cena(c: String) -> void:
 			elif Golpes.kit(kind).has(c):
 				await _golpe(c)
 			else:
-				await _momento(c, {"fase": 5.0, "morte": 7.6}.get(c, 3.6))
+				await _momento(c, {"fase": 5.0, "morte": QUEDA.get(kind, 7.6)}.get(c, 3.6))
 
 
 ## Ele vem andando para a câmera, que espera baixa, atrás de quem o encara.
