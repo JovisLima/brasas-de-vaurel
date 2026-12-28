@@ -25,6 +25,7 @@ const LUGARES := {
 	"tecelao": [-379.2, 171.4, -100.0],  # Campo de Cinzas, de cara para o sol; em -395,168.6,80 o vulcão fica ao fundo, contra a luz
 	"eco": [132.7, 448.7, -75.0, 0.35],  # Cânion Ecoante, entre os paredões; de manhã, porque no fim da tarde tudo ali fica da cor dele
 	"mae_lodo": [426.7, -162.9, -90.0, 0.35],  # Charco dos Sinos Afogados, no tablado à beira do lago
+	"arauto": [205.0, -199.0, 250.0, 0.35],  # Ruína do Sino Velho, na trilha entre as colunas; em 193.5,-158.2,-4 há neve ao fundo
 }
 ## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
 const PERTO := {
@@ -55,11 +56,13 @@ const PERTO := {
 	],
 }
 ## A que distância fica o jogador em cada golpe (m, fora o passo do chefe). Os outros: 4.
-const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0, "fissura": 7.0, "palmas": 8.0, "pedregulho": 11.0, "rugido": 9.0}
+const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0, "fissura": 7.0, "palmas": 8.0, "pedregulho": 11.0, "rugido": 9.0,
+	"barrigada": 6.5, "cuspe": 10.0, "geiser": 8.0, "onda": 11.0, "dobre": 9.0, "pregao": 11.0, "sinos": 9.0}
 ## Quanto a câmera olha para a frente dele (m), nos golpes que caem longe: cabem ele e o lugar da queda. Os outros: 0.
-const ADIANTE := {"pedregulho": 5.0}
+const ADIANTE := {"pedregulho": 5.0, "cuspe": 4.0, "geiser": 3.0, "onda": 4.5, "pregao": 5.0, "sinos": 3.5}
 ## Quanto a tomada segue depois da pancada (s). Os outros: 1,7.
-const SOBRA := {"pedregulho": 2.6, "rugido": 2.4, "soco": 2.1}
+const SOBRA := {"pedregulho": 2.6, "rugido": 2.4, "soco": 2.1, "barrigada": 2.8, "cuspe": 2.8, "geiser": 3.2, "onda": 2.4, "dividir": 2.2,
+	"dobre": 3.6, "pregao": 2.0, "sinos": 2.8}
 
 var main
 var p
