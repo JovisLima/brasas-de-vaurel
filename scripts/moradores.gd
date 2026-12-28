@@ -310,7 +310,9 @@ func _montar_postos() -> void:
 	var consertos: Array = []
 	for g in get_tree().get_nodes_in_group("portoes"):
 		var dir: Vector3 = g.dir
-		consertos.append([dir * (main.MURO_RAIO - 1.9) + dir.cross(Vector3.UP).normalized() * 1.55, dir * main.MURO_RAIO + dir.cross(Vector3.UP).normalized() * 1.55])
+		# de frente para a torre da direita, à distância em que o martelo alcança a parede dela
+		var torre: Vector3 = dir * main.MURO_RAIO + dir.cross(Vector3.UP).normalized() * 2.45
+		consertos.append([torre - dir * 1.66, torre])
 	postos["conserto"] = consertos
 	# roda da festa em volta do sino
 	var roda: Array = []
