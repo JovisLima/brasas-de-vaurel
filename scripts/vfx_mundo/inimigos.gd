@@ -832,6 +832,26 @@ static func brasas_de_chefe(visual: Node3D, s: float) -> void:
 	visual.add_child(p)
 
 
+## Veterano das terras distantes (perigo.gd): fagulhas e névoa na cor do elemento e uma caveirinha em cima da cabeça.
+static func veterano(e, el: String, s: float) -> void:
+	var pal := Elementos.paleta(el)
+	Fx.embers(e.visual, Vector3(0, 0.9 * s, 0), 0.55 * s, C.n(10)).color = Elementos.cor(el)
+	var p := nevoa_do_corpo(pal["borda"], 0.5 * s, 0.8 * s, C.n(7), 0.6, 0.35)
+	p.position = Vector3(0, 0.3 * s, 0)
+	e.visual.add_child(p)
+	if DisplayServer.get_name() == "headless":
+		return
+	var sel := Sprite3D.new()
+	sel.name = "Caveira"
+	sel.texture = load("res://assets/interface/mapa/caveira.png")
+	sel.pixel_size = 0.42 / 48.0
+	sel.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sel.modulate = Color.WHITE.lerp(Elementos.cor(el), 0.35)
+	sel.render_priority = 2
+	sel.position = Vector3(0, 2.15 * s + 0.62, 0)  # logo acima da barra de vida
+	e.add_child(sel)
+
+
 # ---------------------------------------------------------------- ajudantes
 
 static func _raiz(e) -> Node:

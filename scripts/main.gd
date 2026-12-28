@@ -110,6 +110,8 @@ const MarcosScript = preload("res://scripts/marcos.gd")
 const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
+const Perigo = preload("res://scripts/perigo.gd")
+const GolpesTerraScript = preload("res://scripts/golpes_terra.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
@@ -394,6 +396,8 @@ var modo_foto
 var teste_dev
 ## Pedregulhos do Eco-de-Pedra e a Chuva de Brasas (impactos.gd).
 var impactos
+## Golpe próprio de cada terra, dos veteranos e dos grandes (golpes_terra.gd).
+var golpes_terra
 ## Cenário da vila no estilo da arte (praça, casas, torres da muralha, estrada do portão principal).
 var vila_arte
 var bestiario
@@ -920,6 +924,9 @@ func _ready() -> void:
 	impactos = ImpactosScript.new()
 	impactos.main = self
 	add_child(impactos)
+	golpes_terra = GolpesTerraScript.new()
+	golpes_terra.main = self
+	add_child(golpes_terra)
 	teste_dev = TesteDevScript.new()
 	teste_dev.main = self
 	add_child(teste_dev)
@@ -1905,7 +1912,7 @@ func _build_world() -> void:
 			Tripo.peca(sign_node, "kit_estaca_placa", 1.8, Vector3.ZERO, Util.yaw_for(dir))  # estaca com placa (kit do Meshy)
 		# baú no lado de lá da região
 		var chest = ChestScript.new()
-		chest.loot = r["loot"]
+		chest.loot = Perigo.achados(r["loot"], Perigo.grau(r["bioma"]))
 		add_child(chest)
 		chest.global_position = center + dir * (float(r["raio"]) * 0.55)
 		chest.rotation.y = Util.yaw_for(-dir)
@@ -2694,6 +2701,7 @@ func _populate_camps() -> void:
 	for g in guards:
 		if is_instance_valid(g["no"]):
 			alive.append(g)
+			Perigo.amanhecer(self, g["no"])
 	guards = alive
 	for i in regioes.size():
 		var area: Dictionary = regioes[i]
@@ -2706,8 +2714,7 @@ func _populate_camps() -> void:
 		for j in range(have, wanted.size()):
 			var ang := rng.randf() * TAU
 			var pos := center + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(2.0, 6.0)
-			var e = _make_enemy(wanted[j], pos + Vector3(0, 0.3, 0))
-			e.is_guard = true
+			var e = novo_guarda(wanted[j], pos + Vector3(0, 0.3, 0))
 			e.home = pos
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
 	if exploracao != null:
@@ -3157,10 +3164,25 @@ func _wave_kind() -> String:
 	return "enfumado"
 
 
-func _make_enemy(kind: String, pos: Vector3):
+## Morador de uma terra (guarda de acampamento, bando, fera, ruína, Fenda): a força, o prêmio e a chance de ser veterano
+## vêm do lugar e do dia (perigo.gd).
+func novo_guarda(kind: String, pos: Vector3):
+	var bioma: String = Perigo.bioma_em(self, pos)
+	var vet := ""
+	if Perigo.pode_veterano(EnemyScript.KINDS[kind]) and randf() < Perigo.chance_veterano(Perigo.grau(bioma), day):
+		vet = String(Perigo.ELEMENTO.get(bioma, ""))
+	var e = _make_enemy(kind, pos, vet)
+	e.is_guard = true
+	e.home = pos
+	Perigo.fortalecer(self, e, bioma)
+	return e
+
+
+func _make_enemy(kind: String, pos: Vector3, veterano: String = ""):
 	var e = EnemyScript.new()
 	e.main = self
 	e.kind = kind
+	e.veterano = veterano
 	add_child(e)
 	if masmorra == null or not masmorra.dentro(pos):
 		pos.y = maxf(pos.y, altura(pos) + 0.3)
@@ -5087,7 +5109,13 @@ func _update_hud() -> void:
 		if melhora != "":
 			var atual: String = hud.prompt_label.text
 			hud.set_prompt(atual + ("\n" if atual != "" else "") + melhora)
-	hud.set_area(nome_do_lugar(player.global_position))
+	var arena_aqui: bool = exploracao != null and exploracao.terra_da_arena(player.global_position) != ""
+	var perigo_aqui: int = 0 if arena_aqui else Perigo.caveiras(Perigo.bioma_em(self, player.global_position), day)
+	hud.set_area(nome_do_lugar(player.global_position), perigo_aqui)
+	if perigo_aqui > 0 and state == "playing" and not is_night and not menu.is_open and not bool(Save.account.get("aula_caveiras", false)):
+		Save.account["aula_caveiras"] = true
+		Save.save_account()
+		hud.toast("As caveiras ao lado do nome do lugar dizem o perigo dele: quanto mais, mais fortes os monstros e melhor o que eles deixam. O mapa ({mapa}) mostra as de todas as terras.")
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
@@ -7153,9 +7181,10 @@ func foto_rapida() -> Dictionary:
 		if not visivel:
 			continue
 		var ei := [e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0]
-		if e.ardido > 0.0 or (e is BossScript and e.variante != ""):
+		if e.ardido > 0.0 or e.veterano != "" or (e is BossScript and e.variante != ""):
 			ei.append(e.variante if e is BossScript else "")
 			ei.append(e.ardido)
+			ei.append(e.veterano)
 		ini.append(ei)
 	for id in _mortos.keys():
 		if int(_mortos[id]) < Time.get_ticks_msec():
@@ -7478,6 +7507,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 			e.kind = kind
 			if d.size() > 7 and String(d[7]) != "":
 				e.variante = String(d[7])
+			e.veterano = String(d[9]) if d.size() > 9 else ""
 			add_child(e)
 			e.global_position = d[2]
 			e.set_physics_process(false)

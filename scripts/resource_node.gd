@@ -6,6 +6,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
+const Perigo = preload("res://scripts/perigo.gd")
 
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
@@ -244,7 +245,7 @@ func _material_do_bioma(from) -> void:
 	if pl == null:
 		return
 	var mat := Game.material_do_bioma(String(pl["bioma"]), kind)
-	if mat == "" or randf() > Game.CHANCE_MATERIAL:
+	if mat == "" or randf() > Perigo.chance_material(from.main, global_position):
 		return
 	Game.coletar(from, mat, 1)
 	Fx.float_text(global_position + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))

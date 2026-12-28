@@ -5491,14 +5491,14 @@ msgstr "F: repair the ferry (%s)"
 msgid "\"Suba, suba. Levo você até %s num instante. Pode andar pelo convés, e o bicho vai junto.\""
 msgstr "\"Come aboard. I'll have you at %s in no time. Walk the deck all you like, and your animal comes along.\""
 
-msgid "\"Lá os bichos são mais fortes que você. Eu levo, mas fique perto do cais.\""
-msgstr "\"The beasts over there are stronger than you. I'll take you, but stay close to the pier.\""
+msgid "\"Lá os bichos são mais fortes que você. Se um deles tiver uma caveira em cima da cabeça, saia de onde o chão acender. Eu levo, mas fique perto do cais.\""
+msgstr "\"The beasts over there are stronger than you. If one has a skull over its head, get off any ground that lights up. I'll take you, but stay close to the pier.\""
 
 msgid "\"Sem o %s, %s mata devagar: não vá longe da praia.\""
 msgstr "\"Without the %s, %s kills slowly: don't stray far from the beach.\""
 
-msgid "\"Lá os bichos são mais fortes que você. Eu levo, mas fique perto do cais. Sem o %s, %s mata devagar: não vá longe da praia.\""
-msgstr "\"The beasts over there are stronger than you. I'll take you, but stay close to the pier. Without the %s, %s kills slowly: don't stray far from the beach.\""
+msgid "\"Lá os bichos são mais fortes que você. Se um deles tiver uma caveira em cima da cabeça, saia de onde o chão acender. Eu levo, mas fique perto do cais. Sem o %s, %s mata devagar: não vá longe da praia.\""
+msgstr "\"The beasts over there are stronger than you. If one has a skull over its head, get off any ground that lights up. I'll take you, but stay close to the pier. Without the %s, %s kills slowly: don't stray far from the beach.\""
 
 msgid "o frio"
 msgstr "the cold"
@@ -10211,6 +10211,18 @@ msgstr "\"The load is packed, friend. The tide waits for no one. I'll be back be
 
 msgid "Boa viagem, Tobias."
 msgstr "Safe travels, Tobias."
+
+msgid "Perigo de lá hoje: %d de %d caveiras."
+msgstr "Danger there today: %d of %d skulls."
+
+msgid "Perigo da terra"
+msgstr "Land danger"
+
+msgid "Um inimigo de %s deixou cair uma arma rara: %s!"
+msgstr "An enemy in %s dropped a rare weapon: %s!"
+
+msgid "As caveiras ao lado do nome do lugar dizem o perigo dele: quanto mais, mais fortes os monstros e melhor o que eles deixam. O mapa (%s) mostra as de todas as terras."
+msgstr "The skulls next to a place's name show how dangerous it is: the more skulls, the stronger the monsters and the better their loot. The map (%s) shows them for every land."
 
 msgid "Um sino tocou, longe, para os lados do mar. Não era o nosso."
 msgstr "A bell rang, far off, out toward the sea. It wasn't ours."
