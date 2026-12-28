@@ -255,9 +255,18 @@ def plantar(chefe, nome):
     janela = np.arange(-3, 4)
     viz = lambda v: v[np.clip(np.arange(len(v))[:, None] + janela, 0, len(v) - 1)]
     peso = np.exp(-0.5 * (janela / 1.5) ** 2)
-    desce = viz(viz(falta).max(1)) @ peso / peso.sum()
+    peso /= peso.sum()
+    desce = viz(viz(falta).max(1)) @ peso
+    # o joelho continua para onde ia, puxado para a frente e sem mudar de lado de um quadro para o outro
+    joelhos = np.zeros_like(pes)
     for f in range(len(tempos)):
         quadril_em(f, np.array([0.0, -desce[f], 0.0]))
+        for i, l in enumerate("de"):
+            h, j = (onde(poses[f], f"perna_{l}_{x}", {})[0] for x in "ab")
+            reta = (alvos[f, i] - h) / np.linalg.norm(alvos[f, i] - h)
+            joelhos[f, i] = (j - h - reta * ((j - h) @ reta)) / np.linalg.norm(j - h) + [0, 0, 0.35]
+    joelhos = np.einsum("fjik,j->fik", viz(joelhos), peso)
+    for f in range(len(tempos)):
         for i, l in enumerate("de"):
             a, b, pe = (c[n] for n in (f"perna_{l}_a", f"perna_{l}_b", f"pe_{l}"))
             g = {}
@@ -265,8 +274,7 @@ def plantar(chefe, nome):
             coxa, canela, reta = np.linalg.norm(j - h), np.linalg.norm(t - j), alvos[f, i] - h
             d = min(np.linalg.norm(reta), 0.999 * (coxa + canela))
             reta = reta / np.linalg.norm(reta)
-            dobra = j - h + np.array([0.0, 0.0, 0.1 * coxa])  # o joelho continua para onde ia, um pouco mais para a frente
-            dobra -= reta * (dobra @ reta)
+            dobra = joelhos[f, i] - reta * (joelhos[f, i] @ reta)
             x = (coxa ** 2 - canela ** 2 + d ** 2) / (2 * d)
             joelho = h + reta * x + dobra / np.linalg.norm(dobra) * np.sqrt(max(0.0, coxa ** 2 - x ** 2))
             ra, rb = entre(j - h, joelho - h) @ ra, entre(t - j, h + reta * d - joelho) @ rb

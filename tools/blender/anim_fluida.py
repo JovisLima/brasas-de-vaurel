@@ -54,17 +54,15 @@ class Esqueleto:
         base = ((M[p] @ self.loc[n]) if p else self.loc[n]).to_quaternion()
         po[n][0] = (base.inverted() @ q @ base @ po[n][0]).normalized()
 
-    def alcancar(self, po, M, ossos, alvo, eixos, voltas=30, arrasta=False):
+    def alcancar(self, po, M, ossos, alvo, eixos, voltas=30):
         """Leva a ponta do último osso até o alvo, mexendo o mínimo a partir da pose dada."""
         # alvo além do alcance: a perna estica até quase reta e para ali, em vez de tremer em volta do limite
         raiz = M[ossos[0]].translation.copy()
         elos = [M[o].translation for o in ossos] + [self.ponta(M, ossos[-1])]
-        cheio = 0.985 * sum((b - a).length for a, b in zip(elos, elos[1:]))
+        cheio = sum((b - a).length for a, b in zip(elos, elos[1:]))
         ate = Vector(alvo) - raiz
-        if ate.length > cheio:
-            if arrasta:  # pata no chão: o corpo a arrasta, em vez de tirá-la dele
-                ate.xy = ate.xy * (math.sqrt(max(0.0, cheio ** 2 - ate.z ** 2)) / max(ate.xy.length, 1e-6))
-            alvo = raiz + ate * min(1.0, cheio / ate.length)
+        if ate.length > 0.985 * cheio:
+            alvo = raiz + ate * (0.985 * cheio / ate.length)
         for _ in range(voltas):
             tip = self.ponta(M, ossos[-1])
             erro = Vector(alvo) - tip
@@ -160,7 +158,7 @@ class Pernas:
     """Os pés de um bicho: ossos de cada perna, onde o pé pisa e em que eixos cada junta dobra."""
 
     def __init__(self, esq):
-        self.esq, self.pes, self.pele, self.arrasta, self.garra = esq, {}, None, False, False
+        self.esq, self.pes, self.pele, self.garra = esq, {}, None, False
 
     def por(self, nome, ossos, eixos, pisa=None, sola=None):
         p = esq_ponta_repouso(self.esq, ossos[-1])
@@ -243,7 +241,7 @@ class Pernas:
             ang = (solas or {}).get(nome, 0.0)
             if pe["sola"]:
                 d = d + self.rolar(nome, ang)
-            self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"], arrasta=self.arrasta)
+            self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"])
             if pe["sola"]:  # o pé do bípede fica paralelo ao chão, mais a inclinação pedida
                 s_ = pe["sola"]
                 M[s_] = self.esq.matriz(po, s_, M)
@@ -260,6 +258,30 @@ class Pernas:
         eixo = (self.esq.ponta(M, o) - M[o].translation).normalized()
         if abs(eixo.z) > 0.3:
             self.esq.gira_mundo(po, M, o, Quaternion(eixo, max(-0.7, min(0.7, -giro / eixo.z))))
+
+    def ceder(self, arm, poses, alvos, laco):
+        """Onde uma perna apoiada não chega ao chão, o corpo desce o que falta (até um vigésimo da altura), com os quadros
+        vizinhos começando antes: sem isso o quadril puxava o pé, que escorregava ou saía do chão de repente."""
+        import numpy as np
+        raiz, n = self.esq.ordem[0], len(poses) - 1 if laco else len(poses)
+        falta = np.zeros(n)
+        for f in range(n):
+            M = self.esq.fk(poses[f])
+            chao = {nome: d for nome, d in alvos[f][0].items() if d is not None and d.z < 1e-3}
+            if len(chao) <= len(self.pes) // 2 > 1:  # bote, com metade das patas no ar: as outras soltam o chão, não seguram o salto
+                continue
+            for nome, d in chao.items():
+                pe = self.pes[nome]
+                elos = [M[o].translation for o in pe["ossos"]] + [self.esq.ponta(M, pe["ossos"][-1])]
+                cheio = 0.98 * sum((b - a).length for a, b in zip(elos, elos[1:]))
+                ate = pe["pisa"] + d - elos[0]
+                if pe["sola"]:
+                    ate += self.rolar(nome, alvos[f][1].get(nome, 0.0))
+                falta[f] = max(falta[f], min(0.05, -ate.z - math.sqrt(max(0.0, cheio ** 2 - ate.xy.length_squared))))
+        for po, dz in zip(poses, sem_tranco(falta, laco)):
+            po[raiz][1] = po[raiz][1] + l_arm(arm.pose.bones[raiz], (0, 0, -dz))
+        if laco:
+            poses[n][raiz] = [poses[0][raiz][0].copy(), poses[0][raiz][1].copy()]
 
     def resolver_clipe(self, poses, alvos, laco):
         """Prende os pés no clipe inteiro sem o joelho virar de lado entre dois quadros: cada quadro parte da perna
@@ -283,7 +305,7 @@ class Pernas:
         for volta in range(24):
             feito = [{o: poses[f][o][0].copy() for o in soltas[f]} for f in range(n)]
             pior = max(2 * math.acos(min(1.0, abs(feito[f][o].dot(feito[f - 1][o])))) for f in range(0 if laco else 1, n) for o in feito[f])
-            if volta >= 3 and pior < 0.7:  # 40 graus num quadro
+            if volta >= 8 and pior < 0.5:  # 30 graus num quadro
                 break
             for f in range(n):
                 a, b = (f - 1) % n if laco else max(0, f - 1), (f + 1) % n if laco else min(n - 1, f + 1)
@@ -432,8 +454,9 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
             antes(po, t)
         poses.append(po)
     if pernas is not None:
-        pernas.arrasta = nome not in ("andar", "correr")
         alvos = [pes(0.0 if laco and f == quadros else f / quadros) if pes else ({n: Vector() for n in pernas.pes}, {}) for f in range(quadros + 1)]
+        if nome not in ("andar", "correr"):
+            pernas.ceder(arm, poses, alvos, laco)
         pernas.resolver_clipe(poses, alvos, laco)
         if rente:
             erguer(arm, esq, Pele(arm, esq), pernas, poses, alvos, laco, chao or ())
@@ -654,6 +677,9 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             P.gira("rabo_a", X, -0.35 * prep + 0.2 * vai)
             return fim(P, "atacar", t)
 
+        # quem tem perna curta levanta menos a pata no golpe: a perna dobrava inteira e o cotovelo virava de lado
+        ergue = min(0.09, 0.5 * (esq.rep["pata1_d_a"].translation - pn.pes["1_d"]["pisa"]).length)
+
         def pes_ataque(t):
             r = {}
             if ataque == "bote":
@@ -667,7 +693,7 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             for i, l in enumerate("de"):
                 a, b = 0.46 + 0.02 * i, 0.58 + 0.02 * i
                 fr = curva(t, [(0, 0), (a, 0), (b, 1), (0.8 + 0.06 * i, 1), (0.92 + 0.06 * i, 0), (1, 0)])
-                ar = pulso(t, (a + b) / 2, (b - a) / 2) * 0.09 + pulso(t, 0.86 + 0.06 * i, 0.055) * 0.035
+                ar = pulso(t, (a + b) / 2, (b - a) / 2) * ergue + pulso(t, 0.86 + 0.06 * i, 0.055) * 0.035
                 r[f"1_{l}"] = Vector((0, -0.12 * fr, ar))
                 r[f"2_{l}"] = Vector()
             return r, {}
