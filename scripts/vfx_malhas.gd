@@ -400,7 +400,8 @@ static func _terra(raiz: Node, pos: Vector3, pal: Dictionary) -> Color:
 ## Parede de ar, poeira ou som que corre rente ao chão, de `de` até `ate` m de `pos`, em arco de ± `meio_ang` rad em volta
 ## de `rumo` (PI = a volta inteira). `ate` menor que `de` = puxada para dentro.
 ## op: "vel" (24 m/s), "altura" (2,4 m), "tomba" (0,55), "dentes" (1: crista rasgada; 0: lisa), "faixas" (0; 3 = onda de
-##   som), "corpo" (0,85), "fio" (1), "rabo" (1,5 vezes a altura: o pó que fica para trás), "cor" (Color do pó).
+##   som), "corpo" (0,85), "fio" (1), "rabo" (1,5 vezes a altura: o pó que fica para trás), "cor" (Color do pó),
+##   "macia" (0; 1 = pé esgarçado, para neve e névoa).
 static func onda(raiz: Node, pos: Vector3, rumo: Vector3, de: float, ate: float, meio_ang: float, pal: Dictionary, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
@@ -412,7 +413,7 @@ static func onda(raiz: Node, pos: Vector3, rumo: Vector3, de: float, ate: float,
 	m.set_shader_parameter("vel", vel)
 	m.set_shader_parameter("meio_ang", meio_ang)
 	m.set_shader_parameter("altura", altura)
-	for k in ["tomba", "dentes", "faixas", "corpo", "fio", "rabo"]:
+	for k in ["tomba", "dentes", "faixas", "corpo", "fio", "rabo", "macia"]:
 		if op.has(k):
 			m.set_shader_parameter(k, float(op[k]))
 	var po: Color = op.get("cor", _terra(raiz, pos, pal).lightened(0.12))
@@ -649,12 +650,11 @@ static func rastro(raiz: Node, no: Node3D, dentro: Vector3, ponta: Vector3, pal:
 
 
 ## Peça de matéria solta (na mão de um colosso, por exemplo). `forma`: "pedregulho", "bloco", "lasca_0", "cristal_0",
-## "espinho_0"… `tam` em metros. Quem chama cuida de mexer e apagar. `op`: "calor" (0).
+## "espinho_0"… `tam` em metros. Quem chama cuida de mexer e apagar. `op`: "calor" (0), "pintura" (ver _mat_solto: para as
+## "ameia_0" a "ameia_2", pedaços da muralha do Carapaçu).
 static func solta(pai: Node, forma: String, tam: float, pal: Dictionary, op: Dictionary = {}) -> MeshInstance3D:
-	var m := _mat("solto", pal, op)
 	var onde := (pai as Node3D).global_position if pai is Node3D and (pai as Node3D).is_inside_tree() else Vector3.ZERO
-	_por_materia(m, pal, op, pai, onde)
-	m.set_shader_parameter("calor", float(op.get("calor", 0.0)))
+	var m := _mat_solto(pai, onde, pal, op)
 	var mi := MeshInstance3D.new()
 	mi.name = "Solta"
 	mi.mesh = _malha(forma)
@@ -721,9 +721,7 @@ static func suspensas(raiz: Node, pos: Vector3, de: float, ate: float, pal: Dict
 	var tam := float(op.get("tam", 0.7))
 	var terreno := Efeitos._terreno(raiz)
 	no.sobe = float(op.get("sobe", 1.6))
-	var m := _mat("solto", pal, op)
-	_por_materia(m, pal, op, raiz, pos)
-	m.set_shader_parameter("calor", float(op.get("calor", 0.0)))
+	var m := _mat_solto(raiz, pos, pal, op)
 	for v in 3:
 		var n := (qtd + 2 - v) / 3
 		if n <= 0:
@@ -761,9 +759,7 @@ static func rolantes(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary =
 	no.vida = float(op.get("vida", 1.4))
 	var forma: String = op.get("forma", "pedregulho")
 	no.meia = 0.5 if forma == "pedregulho" else 0.4
-	var m := _mat("solto", pal, op)
-	_por_materia(m, pal, op, raiz, no.global_position)
-	m.set_shader_parameter("calor", float(op.get("calor", 0.0)))
+	var m := _mat_solto(raiz, no.global_position, pal, op)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _malha(forma)
@@ -806,9 +802,7 @@ static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 		por_malha[nome] = por_malha.get(nome, []) + [e]
 	for nome: String in por_malha:
 		var minhas: Array = por_malha[nome]
-		var m := _mat("solto", pal, op)
-		_por_materia(m, pal, op, raiz, no.global_position)
-		m.set_shader_parameter("calor", no.calor)
+		var m := _mat_solto(raiz, no.global_position, pal, op)
 		m.set_shader_parameter("facetas", not (nome in ["sino", "fuso", "gota", "garra"] or bool(op.get("lisa", false))))
 		no.mats.append(m)
 		var mm := MultiMesh.new()
@@ -824,7 +818,7 @@ static func pecas(raiz: Node, lista: Array, pal: Dictionary, op: Dictionary = {}
 			var gira := Basis(Vector3.UP, float(e.get("giro", 0.0)))
 			if cima.y < 0.9999:
 				gira = Basis(Vector3.UP.cross(cima).normalized(), Vector3.UP.angle_to(cima)) * gira
-			var acima := float(e.get("acima", 0.0)) + (esc.y * 0.5 if nome in ["bloco", "gota"] else 0.0)
+			var acima := float(e.get("acima", 0.0)) + (esc.y * 0.5 if nome in ["bloco", "gota"] or nome.begins_with("ameia") else 0.0)
 			var rumo: Vector3 = e.get("rumo", Vector3.RIGHT)
 			no.lista.append({"mm": mm, "i": i, "chao": chao, "p": chao + Vector3(0, acima, 0), "b": gira, "esc": esc, "atraso": float(e.get("atraso", 0.0)) + float(op.get("atraso", 0.0)),
 					"vem": e.get("vem", Vector3(0, -(acima + esc.y * 1.1 + 0.1), 0)), "entra": maxf(0.01, float(e.get("entra", 0.13))), "fica": float(e.get("fica", 0.8)),
@@ -1262,6 +1256,21 @@ static func _mat(nome: String, pal: Dictionary, op: Dictionary) -> ShaderMateria
 	m.set_shader_parameter("t", 0.0)
 	if Efeitos.ponte != null:
 		Efeitos.ponte.por_no_chao(m)
+	return m
+
+
+## Material de uma peça solta. Com op "pintura" (o material do corpo de onde ela foi arrancada), a peça leva a pintura dele em
+## vez de matéria; "tinge" 1 = o corpo está com a pele de um elemento.
+static func _mat_solto(raiz: Node, pos: Vector3, pal: Dictionary, op: Dictionary) -> ShaderMaterial:
+	var corpo = op.get("pintura")
+	var m := _mat("solto" if corpo == null else "pedaco", pal, op)
+	if corpo == null:
+		_por_materia(m, pal, op, raiz, pos)
+	else:
+		for nome in ["textura", "relevo", "clarear", "contraluz", "claro", "cor_a", "cor_b"]:
+			m.set_shader_parameter(nome, corpo.get_shader_parameter(nome))
+		m.set_shader_parameter("tinge", float(op.get("tinge", 0.0)))
+	m.set_shader_parameter("calor", float(op.get("calor", 0.0)))
 	return m
 
 

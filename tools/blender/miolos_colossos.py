@@ -21,7 +21,7 @@ QUEM = {
     "sentinela": ("che_sentinela", 2.2),
     "carapacu": ("col_carapacu", 1.5),
 }
-ALTURA = {"eco": 13.0, "sentinela": 12.0, "carapacu": 10.0}
+ALTURA = {"eco": 13.0, "sentinela": 12.0, "carapacu": 10.8}
 MAXIMO = 130
 
 

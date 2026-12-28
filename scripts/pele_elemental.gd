@@ -128,10 +128,92 @@ const FITAS := {
 }
 const ACESAS := [0, 3, 4]
 
+## Arranjo próprio de um colosso, no lugar de PECAS e FITAS. Carapaçu: o elemento nasce em coroa no casco, em volta do pé do
+## castelo ("casco"), e escorre pela beira dele ("beira"); torre, janelas, sino e rombo ficam à mostra. "fecha" = o quanto a
+## garra se dobra para o castelo.
+const PECAS_DE := {
+	"carapacu": {
+		"gelo": [
+			{"forma": "cristal", "onde": "casco", "grupos": 8, "qtd": [4, 6], "tam": [0.2, 0.36], "larg": 0.3, "cima": 0.45, "abre": 0.65},
+			{"forma": "cristal", "onde": "alto", "grupos": 5, "qtd": [2, 4], "tam": [0.06, 0.11], "larg": 0.3, "cima": 0.6, "abre": 0.5},
+			{"forma": "cristal", "onde": "braco", "grupos": 9, "qtd": [2, 4], "tam": [0.05, 0.1], "larg": 0.32, "cima": 0.2, "abre": 0.6},
+			{"forma": "cristal", "onde": "perna", "grupos": 9, "qtd": [2, 3], "tam": [0.05, 0.085], "larg": 0.32, "cima": 0.3, "abre": 0.5},
+			{"forma": "cristal", "onde": "baixo", "grupos": 10, "qtd": [2, 3], "tam": [0.06, 0.12], "larg": 0.18, "cima": -0.9, "abre": 0.1},
+		],
+		"fogo": [
+			{"forma": "espinho", "onde": "casco", "grupos": 8, "qtd": [3, 5], "tam": [0.17, 0.3], "larg": 0.44, "cima": 0.35, "abre": 0.7},
+			{"forma": "espinho", "onde": "alto", "grupos": 4, "qtd": [1, 3], "tam": [0.06, 0.1], "larg": 0.42, "cima": 0.5, "abre": 0.5},
+			{"forma": "espinho", "onde": "braco", "grupos": 9, "qtd": [1, 3], "tam": [0.05, 0.09], "larg": 0.46, "cima": 0.1, "abre": 0.5},
+			{"forma": "espinho", "onde": "perna", "grupos": 8, "qtd": [1, 3], "tam": [0.045, 0.075], "larg": 0.46, "cima": 0.2, "abre": 0.5},
+		],
+		"agua": [
+			{"forma": "galho", "onde": "casco", "grupos": 9, "qtd": [2, 4], "tam": [0.13, 0.22], "larg": 0.085, "cima": 0.45, "abre": 0.8},
+			{"forma": "galho", "onde": "alto", "grupos": 4, "qtd": [1, 2], "tam": [0.06, 0.09], "larg": 0.09, "cima": 0.6, "abre": 0.7},
+			{"forma": "galho", "onde": "braco", "grupos": 6, "qtd": [1, 3], "tam": [0.045, 0.075], "larg": 0.09, "cima": 0.2, "abre": 0.7},
+			{"forma": "galho", "onde": "perna", "grupos": 7, "qtd": [1, 2], "tam": [0.045, 0.07], "larg": 0.09, "cima": 0.3, "abre": 0.7},
+		],
+		"raio": [
+			{"forma": "cristal", "onde": "casco", "grupos": 9, "qtd": [2, 4], "tam": [0.22, 0.42], "larg": 0.15, "cima": 0.55, "abre": 0.5, "pontas": true},
+			{"forma": "cristal", "onde": "alto", "grupos": 5, "qtd": [1, 2], "tam": [0.09, 0.17], "larg": 0.15, "cima": 0.7, "abre": 0.4, "pontas": true},
+			{"forma": "cristal", "onde": "braco", "grupos": 9, "qtd": [2, 3], "tam": [0.06, 0.12], "larg": 0.18, "cima": 0.1, "abre": 0.5, "pontas": true},
+			{"forma": "cristal", "onde": "perna", "grupos": 7, "qtd": [1, 2], "tam": [0.05, 0.09], "larg": 0.18, "cima": 0.3, "abre": 0.5},
+		],
+		"terra": [
+			{"forma": "espinho", "onde": "casco", "grupos": 7, "qtd": [2, 4], "tam": [0.16, 0.3], "larg": 0.62, "cima": 0.4, "abre": 0.6},
+			{"forma": "lasca", "onde": "casco", "grupos": 9, "qtd": [2, 4], "tam": [0.05, 0.1], "larg": 1.5, "cima": 0.2, "abre": 0.4},
+			{"forma": "lasca", "onde": "alto", "grupos": 5, "qtd": [1, 3], "tam": [0.03, 0.055], "larg": 1.4, "cima": 0.3, "abre": 0.4},
+			{"forma": "lasca", "onde": "braco", "grupos": 7, "qtd": [2, 3], "tam": [0.03, 0.05], "larg": 1.3, "cima": 0.0, "abre": 0.4},
+			{"forma": "espinho", "onde": "perna", "grupos": 7, "qtd": [1, 3], "tam": [0.04, 0.07], "larg": 0.55, "cima": 0.2, "abre": 0.5},
+			{"forma": "garra", "onde": "baixo", "grupos": 12, "qtd": [2, 3], "tam": [0.12, 0.26], "larg": 0.055, "cima": -0.8, "abre": 0.5, "fecha": 0.35},
+		],
+		"sombra": [
+			{"forma": "garra", "onde": "casco", "grupos": 9, "qtd": [1, 2], "tam": [0.4, 0.66], "larg": 0.075, "cima": 0.35, "abre": 0.6, "fecha": 1.0},
+			{"forma": "garra", "onde": "casco", "grupos": 7, "qtd": [2, 3], "tam": [0.12, 0.24], "larg": 0.1, "cima": 0.45, "abre": 0.8, "fecha": 0.5},
+			{"forma": "garra", "onde": "alto", "grupos": 4, "qtd": [1, 2], "tam": [0.08, 0.14], "larg": 0.12, "cima": 0.6, "abre": 0.6},
+			{"forma": "garra", "onde": "braco", "grupos": 8, "qtd": [1, 3], "tam": [0.06, 0.11], "larg": 0.14, "cima": 0.0, "abre": 0.5},
+			{"forma": "garra", "onde": "perna", "grupos": 7, "qtd": [1, 2], "tam": [0.05, 0.09], "larg": 0.15, "cima": 0.1, "abre": 0.4},
+		],
+	},
+}
+const FITAS_DE := {
+	"carapacu": {
+		"fogo": [
+			{"jeito": 0, "onde": "casco", "qtd": 20, "comp": [1.6, 3.2], "larg": 0.6},
+			{"jeito": 0, "onde": "alto", "qtd": 7, "comp": [0.9, 1.7], "larg": 0.36},
+			{"jeito": 0, "onde": "braco", "qtd": 8, "comp": [0.8, 1.4], "larg": 0.36},
+			{"jeito": 0, "onde": "perna", "qtd": 6, "comp": [0.7, 1.1], "larg": 0.3},
+		],
+		"gelo": [
+			{"jeito": 2, "onde": "beira", "qtd": 10, "comp": [3.0, 5.0], "larg": 1.0},
+			{"jeito": 2, "onde": "braco", "qtd": 8, "comp": [2.0, 3.5], "larg": 0.8},
+		],
+		"agua": [
+			{"jeito": 1, "onde": "beira", "qtd": 18, "comp": [6.0, 7.0], "larg": 0.42},
+			{"jeito": 1, "onde": "baixo", "qtd": 7, "comp": [4.0, 5.0], "larg": 0.26},
+		],
+		"raio": [
+			{"jeito": 3, "onde": "pontas", "qtd": 18, "comp": [0.7, 1.3], "larg": 0.24},
+			{"jeito": 3, "onde": "pele", "qtd": 10, "comp": [0.4, 0.8], "larg": 0.17},
+		],
+		"terra": [
+			{"jeito": 5, "onde": "baixo", "qtd": 12, "comp": [2.0, 4.0], "larg": 0.2},
+			{"jeito": 5, "onde": "beira", "qtd": 6, "comp": [2.5, 4.0], "larg": 0.22},
+		],
+		"sombra": [
+			{"jeito": 4, "onde": "casco", "qtd": 14, "comp": [2.0, 3.8], "larg": 0.7},
+			{"jeito": 4, "onde": "alto", "qtd": 4, "comp": [1.0, 1.8], "larg": 0.4},
+			{"jeito": 4, "onde": "braco", "qtd": 6, "comp": [1.0, 1.9], "larg": 0.42},
+		],
+	},
+}
+
 ## Ajuste por colosso: "claro" = luminância das partes claras da pintura; "tam" encolhe as peças onde o corpo é fino;
-## "volta" = raio do corpo (fração da altura), para o que gira em volta.
+## "volta" = raio do corpo (fração da altura), para o que gira em volta. "ruidos" = a textura dos veios, se não for a de
+## todos; "teto" = de que altura (fração) para cima nada cresce; "nitido" = corpo de pintura nítida (ver o shader do corpo);
+## "carne" = outras cores de CARNE.
 const CORPOS := {
-	"carapacu": {"claro": 0.12, "tam": 0.9, "volta": 0.3},
+	"carapacu": {"claro": 0.26, "tam": 0.62, "volta": 0.3, "ruidos": "vfx_ruidos_rocha", "teto": 0.84, "nitido": 1.0,
+		"carne": {"terra": {"a": Color(0.11, 0.075, 0.045), "b": Color(0.5, 0.37, 0.24)}, "sombra": {"a": Color(0.028, 0.022, 0.044), "b": Color(0.27, 0.22, 0.37)}}},
 	"tecelao": {"claro": 0.1, "tam": 0.75, "volta": 0.2},
 	"mae_lodo": {"claro": 0.085, "tam": 1.0, "volta": 0.32},
 	"eco": {"claro": 0.17, "tam": 1.0, "volta": 0.33},
@@ -196,27 +278,30 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 	var d: Dictionary = _dados(kind, malha, corpo._d)
 	var metros: float = corpo.altura / float(corpo._d["alt_arq"])
 	var pal := Elementos.paleta(el)
-	var carne: Dictionary = CARNE[el]
+	var carne := cores_da_carne(kind, el)
+	corpo.cor_furia = pal["energia"]
 	# o corpo: mesma cópia do material (quem pisca e prepara o golpe guarda a referência), outro shader
 	malha.mesh = d["malha"]
 	_mat_corpo = malha.material_override
 	_mat_corpo.shader = SH_CORPO
 	_mat_corpo.set_meta("morte", SH_CORPO_MORTE)
-	var valores := {"ruidos": V._tex("vfx_ruidos"), "elemento": ORDEM.find(el), "cor_a": carne["a"], "cor_b": carne["b"],
+	var ruidos: Texture2D = V._tex(CORPOS[kind].get("ruidos", "vfx_ruidos"))
+	var valores := {"ruidos": ruidos, "elemento": ORDEM.find(el), "cor_a": carne["a"], "cor_b": carne["b"],
 			"cor_luz": pal["energia"], "cor_miolo": pal["nucleo"], "cor_acento": pal["acento"],
-			"claro": float(CORPOS[kind]["claro"]), "metros": metros, "fraco": d["fraco"]}
+			"claro": float(CORPOS[kind]["claro"]), "nitido": float(CORPOS[kind].get("nitido", 0.0)), "metros": metros, "fraco": d["fraco"]}
 	for nome in valores:
 		_mat_corpo.set_shader_parameter(nome, valores[nome])
 	var pele: Dictionary = _pele(kind, el)
 	# as peças
 	var mp := ShaderMaterial.new()
 	mp.shader = SH_PECA
-	mp.set_shader_parameter("ruidos", V._tex("vfx_ruidos"))
+	mp.set_shader_parameter("ruidos", ruidos)
 	mp.set_shader_parameter("cor_luz", pal["energia"])
 	mp.set_shader_parameter("cor_miolo", pal["nucleo"])
 	V._por_materia(mp, pal, {}, self, Vector3.INF)
 	mp.set_shader_parameter("metros", metros)
 	mp.set_shader_parameter("calor_base", float(carne["calor"]))
+	mp.set_shader_parameter("nitido", float(CORPOS[kind].get("nitido", 0.0)))
 	if el == "terra":
 		# a rocha do corpo não puxa a cor do chão do lugar: é a mesma em todo bioma
 		mp.set_shader_parameter("cor_a", carne["a"])
@@ -225,7 +310,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 		mp.set_shader_parameter("cor_musgo", pal["acento"] * Color(0.34, 0.42, 0.24))
 	elif el == "agua":
 		mp.set_shader_parameter("cor_ponta", pal["acento"])
-		mp.set_shader_parameter("ponta", 0.9)
+		mp.set_shader_parameter("ponta", 0.9 if not CORPOS[kind].has("nitido") else 0.3)
 		mp.set_shader_parameter("facetas", false)
 	elif el == "raio":
 		mp.set_shader_parameter("cor_ponta", pal["energia"])
@@ -245,6 +330,7 @@ func _montar(kind: String, el: String, corpo: Node3D) -> void:
 		mf.set_shader_parameter("cor_luz", pal["energia"])
 		mf.set_shader_parameter("cor_borda", pal["borda"])
 		mf.set_shader_parameter("cor_fumaca", pal["fumaca"])
+		mf.set_shader_parameter("presa", float(CORPOS[kind].get("nitido", 0.0)))
 		mf.render_priority = 1
 		_mats.append(mf)
 		_mats_fita.append(mf)
@@ -379,9 +465,10 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 			nome = esq.get_bone_name(pele.get_bind_bone(i))
 		ossos.append(nome)
 	var alt := float(d["alt_arq"])
+	var teto := float(CORPOS[kind].get("teto", 9.0)) * alt
 	var fraco: Vector3 = d.get("brasa", Vector3(0, -9, 0))
 	var reg := {"alto": PackedInt32Array(), "costas": PackedInt32Array(), "braco": PackedInt32Array(), "cabeca": PackedInt32Array(),
-		"baixo": PackedInt32Array(), "perna": PackedInt32Array(), "pele": PackedInt32Array()}
+		"baixo": PackedInt32Array(), "perna": PackedInt32Array(), "pele": PackedInt32Array(), "casco": PackedInt32Array(), "beira": PackedInt32Array()}
 	var tronco := -1
 	for i in ossos.size():
 		if ossos[i] == "peito" or (tronco < 0 and ossos[i] == "corpo"):
@@ -401,7 +488,7 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 	for i in v.size():
 		var p := v[i]
 		var ate_fraco := p.distance_squared_to(fraco)
-		if ate_fraco < 0.011:
+		if ate_fraco < 0.011 or p.y > teto:
 			continue  # a brasa das costas fica livre: é onde se bate
 		var maior := 0
 		for j in range(1, 4):
@@ -426,6 +513,12 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 			if nn.y > 0.0 and h > 0.08:
 				reg["perna"].append(i)
 		else:
+			if osso == "corpo" and h > 0.3 and ate_fraco > 0.03 and not (absf(p.x) < 0.11 and p.z > 0.05):
+				# o casco do Carapaçu: a parte de cima, em volta do castelo, e a beira, de onde o que é líquido cai (os olhos ficam livres)
+				if nn.y > 0.2:
+					reg["casco"].append(i)
+				elif nn.y > -0.4:
+					reg["beira"].append(i)
 			var no_rosto := p.distance_squared_to(rosto) < 0.024 and p.z > rosto.z - 0.05
 			if nn.z < -0.35 and h > 0.34 and nn.y > -0.3 and ate_fraco > 0.026:
 				reg["costas"].append(i)
@@ -437,6 +530,11 @@ static func _dados(kind: String, malha: MeshInstance3D, d: Dictionary) -> Dictio
 	return _corpos[kind]
 
 
+## As cores do corpo de um colosso num elemento (também das pedras que se soltam dele).
+static func cores_da_carne(kind: String, el: String) -> Dictionary:
+	return CARNE[el].merged(CORPOS[kind].get("carne", {}).get(el, {}), true)
+
+
 static func _pele(kind: String, el: String) -> Dictionary:
 	var k := kind + "|" + el
 	if _peles.has(k):
@@ -445,14 +543,15 @@ static func _pele(kind: String, el: String) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(k)
 	var mt := Monte.new()
+	mt.pe_fino = CORPOS[kind].has("nitido")
 	var pontas: Array = []
 	var esc := float(CORPOS[kind]["tam"])
-	for g in PECAS[el]:
+	for g in PECAS_DE.get(kind, PECAS)[el]:
 		_grupo(d, g, mt, rng, esc, float(CORPOS[kind]["volta"]), pontas)
 	var acesas := Tiras.new()
 	var foscas := Tiras.new()
-	for f in FITAS[el]:
-		_grupo_fitas(d, f, acesas if int(f["jeito"]) in ACESAS else foscas, rng, float(CORPOS[kind]["volta"]), pontas)
+	for f in FITAS_DE.get(kind, FITAS)[el]:
+		_grupo_fitas(d, f, acesas if int(f["jeito"]) in ACESAS else foscas, rng, float(CORPOS[kind]["volta"]), pontas, 2 if CORPOS[kind].has("nitido") else 1)
 	_peles[k] = {"pecas": mt.malha(), "acesas": acesas.malha(), "fitas": foscas.malha()}
 	return _peles[k]
 
@@ -526,17 +625,22 @@ static func _grupo(d: Dictionary, g: Dictionary, mt: Monte, rng: RandomNumberGen
 				"garra":
 					# curva para fora e volta para a frente, como perna de aranha
 					var fora := Vector3(signf(v[i].x + 0.001) * 0.6, 0.0, 0.15)
-					var ponta := mt.garra(v[i], dir, t, t * larg, (fora - dir * 0.2 + Vector3(0, -0.75, 0.75)) * 0.9, ossos, pesos, rng, 1.0)
+					var puxa := (fora - dir * 0.2 + Vector3(0, -0.75, 0.75)) * 0.9
+					if g.has("fecha"):  # abraça o castelo (ou, para baixo, a barriga): costela em vez de perna
+						puxa = (Vector3(-v[i].x, 0.0, -0.08 - v[i].z).normalized() * 0.8 + Vector3(0, 0.35 * signf(cima), 0)) * float(g["fecha"])
+					var ponta := mt.garra(v[i], dir, t, t * larg, puxa, ossos, pesos, rng, 1.0)
 					pontas.append([ponta, ossos, pesos])
 				"coral":
 					mt.coral(v[i], dir, t, t * larg, ossos, pesos, rng)
+				"galho":
+					mt.galho(v[i] - dir * t * 0.05, dir, t * 0.6, t * larg, ossos, pesos, rng, rng.randf(), 0.0, 2)
 				_:
 					mt.peca(g["forma"], v[i], dir, t, larg * rng.randf_range(0.85, 1.2), ossos, pesos, rng, 0.0)
 					if g.get("pontas", false):
 						pontas.append([v[i] + dir * t * 0.95, ossos, pesos])
 
 
-static func _grupo_fitas(d: Dictionary, f: Dictionary, tr: Tiras, rng: RandomNumberGenerator, volta: float, pontas: Array) -> void:
+static func _grupo_fitas(d: Dictionary, f: Dictionary, tr: Tiras, rng: RandomNumberGenerator, volta: float, pontas: Array, trechos: int) -> void:
 	var v: PackedVector3Array = d["v"]
 	var n: PackedVector3Array = d["n"]
 	var j := int(f["jeito"])
@@ -560,7 +664,7 @@ static func _grupo_fitas(d: Dictionary, f: Dictionary, tr: Tiras, rng: RandomNum
 				if dist > 0.08 and (melhor.is_empty() or dist < a[0].distance_to(melhor[0])):
 					melhor = b
 			if not melhor.is_empty():
-				tr.arco(a, melhor, rng.randf(), comp.call(), larg * rng.randf_range(0.8, 1.2))
+				tr.arco(a, melhor, rng.randf(), comp.call(), larg * rng.randf_range(0.8, 1.2), 12 * trechos)
 		return
 	for i in _pontos(d, f["onde"], qtd, rng, 0.09):
 		var ossos := [d["o"][i * 4], d["o"][i * 4 + 1], d["o"][i * 4 + 2], d["o"][i * 4 + 3]]
@@ -573,10 +677,10 @@ static func _grupo_fitas(d: Dictionary, f: Dictionary, tr: Tiras, rng: RandomNum
 				if dist > 0.1 and dist < 0.22:
 					var o2 := [d["o"][k * 4], d["o"][k * 4 + 1], d["o"][k * 4 + 2], d["o"][k * 4 + 3]]
 					var w2 := [d["w"][k * 4], d["w"][k * 4 + 1], d["w"][k * 4 + 2], d["w"][k * 4 + 3]]
-					tr.arco([v[i] + n[i] * 0.02, ossos, pesos], [v[k] + n[k] * 0.02, o2, w2], rng.randf(), comp.call(), larg)
+					tr.arco([v[i] + n[i] * 0.02, ossos, pesos], [v[k] + n[k] * 0.02, o2, w2], rng.randf(), comp.call(), larg, 12 * trechos)
 					break
 			continue
-		tr.fita(v[i] - n[i] * 0.004, n[i], ossos, pesos, rng.randf(), comp.call(), j, larg * rng.randf_range(0.75, 1.25), 7 if j != 2 else 5)
+		tr.fita(v[i] - n[i] * 0.004, n[i], ossos, pesos, rng.randf(), comp.call(), j, larg * rng.randf_range(0.75, 1.25), (7 if j != 2 else 5) * trechos)
 
 
 ## Junta peças numa malha só, com os ossos do ponto da pele onde cada uma nasce.
@@ -589,22 +693,25 @@ class Monte extends RefCounted:
 	var o := PackedInt32Array()
 	var w := PackedFloat32Array()
 	var i := PackedInt32Array()
+	var pe_fino := false  # a parte enterrada afina: onde a pele faz curva ela aparece, e cortada reta parece encostada, não brotada
 	static var _fontes := {}
 
 	func _fonte(forma: String) -> Dictionary:
-		if not _fontes.has(forma):
+		var chave := forma + "|fino" if pe_fino else forma
+		if not _fontes.has(chave):
 			var a := (load("res://assets/efeitos/malhas/%s.res" % forma) as Mesh).surface_get_arrays(0)
 			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			if forma.begins_with("pedregulho") or forma == "bloco":
+			if forma.begins_with("pedregulho") or forma.begins_with("lasca") or forma == "bloco":
 				# as redondas vêm centradas: viram "pé em −0,35 e topo em 1", como espinho e cristal
 				var meio := 0.9 if forma == "pedregulho" else 0.5
 				for k in vs.size():
 					vs[k] = Vector3(vs[k].x / meio * 0.5, vs[k].y / meio * 0.675 + 0.325, vs[k].z / meio * 0.5)
 			else:
 				for k in vs.size():
-					vs[k] = Vector3(vs[k].x / 0.55, vs[k].y, vs[k].z / 0.55)
-			_fontes[forma] = {"v": vs, "n": a[Mesh.ARRAY_NORMAL], "c": a[Mesh.ARRAY_COLOR], "i": a[Mesh.ARRAY_INDEX]}
-		return _fontes[forma]
+					var l := (0.55 if pe_fino and vs[k].y < 0.0 else 1.0) / 0.55
+					vs[k] = Vector3(vs[k].x * l, vs[k].y, vs[k].z * l)
+			_fontes[chave] = {"v": vs, "n": a[Mesh.ARRAY_NORMAL], "c": a[Mesh.ARRAY_COLOR], "i": a[Mesh.ARRAY_INDEX]}
+		return _fontes[chave]
 
 	## `tam` = altura fora da pele, `larg` = largura pela altura (fração do colosso). `solta` = 2: flutua.
 	func peca(forma: String, p: Vector3, dir: Vector3, tam: float, larg: float, ossos: Array, pesos: Array, rng: RandomNumberGenerator, solta: float) -> void:
@@ -702,6 +809,55 @@ class Monte extends RefCounted:
 			var lado := dir.cross(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))).normalized()
 			tubo(p + dir * comp * k, (dir * 0.6 + lado).normalized(), comp * rng.randf_range(0.3, 0.5), raio * 0.7, dir * 0.8, ossos, pesos, sorte, 0.0, 4, 5, 0.42, k, 1.0)
 
+	## Coral de galhos: cada um engrossa um nada no nó, procura a luz lá em cima, acaba redondo e se abre em outros dois ou três.
+	func galho(p: Vector3, dir: Vector3, comp: float, raio: float, ossos: Array, pesos: Array, rng: RandomNumberGenerator, sorte: float, pe: float, nivel: int) -> void:
+		var de := v.size()
+		var pos := p
+		var rumo := dir
+		var lado := dir.cross(Vector3(0.31, 0.2, 0.93)).normalized()
+		var puxa := Vector3(rng.randf_range(-0.6, 0.6), 0.5, rng.randf_range(-0.6, 0.6))
+		var topo := lerpf(pe, 1.0, 0.45) if nivel > 0 else 1.0
+		var nos: Array = []
+		for s in 6:
+			var k := s / 5.0
+			var frente := lado.cross(rumo).normalized()
+			lado = rumo.cross(frente).normalized()
+			var esp := raio * lerpf(1.0, 0.72, k) * (1.0 + 0.16 * sin(k * 11.0 + sorte * 30.0 + nivel)) * (0.62 if s == 5 else 1.0)
+			for l in 6:
+				var a := TAU * l / 6.0
+				var fora := lado * cos(a) + frente * sin(a)
+				var q := pos + fora * esp
+				v.append(q)
+				n.append((fora + rumo * (0.9 if s == 5 else 0.0)).normalized())
+				c.append(Color(1.0, 0.5, lerpf(pe, topo, k), sorte))
+				u.append(Vector2(lerpf(pe, topo, k), 0.0))
+				_por(q, 0.02, ossos, pesos)
+			nos.append([pos, rumo, lado, frente])
+			if s < 5:
+				pos += rumo * comp / 5.0
+				rumo = (rumo + puxa * 0.16).normalized()
+		for s in 5:
+			for l in 6:
+				var a0 := de + s * 6 + l
+				var a1 := de + s * 6 + (l + 1) % 6
+				i.append_array(PackedInt32Array([a0, a1, a0 + 6, a1, a1 + 6, a0 + 6]))
+		var ponta := v.size()
+		v.append(pos + rumo * raio * 0.42)
+		n.append(rumo)
+		c.append(Color(1.0, 0.5, topo, sorte))
+		u.append(Vector2(topo, 0.0))
+		_por(pos, 0.02, ossos, pesos)
+		for l in 6:
+			i.append_array(PackedInt32Array([de + 30 + l, de + 30 + (l + 1) % 6, ponta]))
+		if nivel <= 0:
+			return
+		var giro := rng.randf() * TAU
+		for g in rng.randi_range(2, 3):
+			var no: Array = nos[mini(2 + g, 5)]
+			var a := giro + g * 2.4
+			var para: Vector3 = (no[2] * cos(a) + no[3] * sin(a)) * rng.randf_range(0.6, 0.95) + no[1]
+			galho(no[0], para.normalized(), comp * rng.randf_range(0.5, 0.75), raio * 0.74, ossos, pesos, rng, sorte, lerpf(pe, topo, (2 + g) / 5.0), nivel - 1)
+
 	func malha() -> ArrayMesh:
 		if v.is_empty():
 			return null
@@ -751,11 +907,11 @@ class Tiras extends RefCounted:
 		_costura(de, segs)
 
 	## De um ponto a outro: os ossos dos dois se misturam no caminho, então o arco acompanha os braços.
-	func arco(a: Array, b: Array, s: float, comp: float, larg: float) -> void:
+	func arco(a: Array, b: Array, s: float, comp: float, larg: float, segs: int) -> void:
 		var de := v.size()
 		var rumo: Vector3 = (b[0] - a[0]).normalized()
-		for k in 13:
-			var t := k / 12.0
+		for k in segs + 1:
+			var t := float(k) / segs
 			var soma := {}
 			for j in 4:
 				soma[a[1][j]] = float(soma.get(a[1][j], 0.0)) + float(a[2][j]) * (1.0 - t)
@@ -772,7 +928,7 @@ class Tiras extends RefCounted:
 			for j in 4:
 				ps[j] = ps[j] / maxf(tot, 0.0001)
 			_linha((a[0] as Vector3).lerp(b[0], t), rumo, t, s, comp, 3, larg, os, ps)
-		_costura(de, 12)
+		_costura(de, segs)
 
 	func malha() -> ArrayMesh:
 		if v.is_empty():

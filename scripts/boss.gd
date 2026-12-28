@@ -772,7 +772,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 				amount *= 2.0
 		"silencio":
 			if shield > 0:
-				_warn("Toque o sino reforjado (F no Sino-Brasa) para romper o Silêncio!")
+				_warn("Toque o sino reforjado ({interact} no Sino-Brasa) para romper o Silêncio!")
 				return
 			if _anchors_alive() > 0:
 				amount *= SINO_MUDO_REDUZ
@@ -928,7 +928,7 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
-	var texto := "O sino desafinado confundiu você! Afine-o no Sino-Brasa (F)."
+	var texto := "O sino desafinado confundiu você! Afine-o no Sino-Brasa ({interact})."
 	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0

@@ -183,7 +183,10 @@ func _pintar() -> void:
 	var px := lado_m / LADO
 	var dados := PackedByteArray()
 	dados.resize(LADO * LADO)
-	for c in cantos:
+	# as poças dos acampamentos do lodo vão na mesma máscara, cheias até o raio delas: [lugar, onde acaba, até onde é cheia]
+	var manchas := cantos.map(func(c): return [c[0], c[1], 0.0])
+	manchas.append_array(main.exploracao.pocas.map(func(q): return [q[0], q[1] * 2.0, q[1]]))
+	for c in manchas:
 		var p: Vector3 = c[0]
 		var r: float = c[1]
 		var ix0 := maxi(0, int((p.x - r - x0) / px))
@@ -194,7 +197,7 @@ func _pintar() -> void:
 			for ix in range(ix0, ix1 + 1):
 				var dx := x0 + (ix + 0.5) * px - p.x
 				var dz := x0 + (iz + 0.5) * px - p.z
-				var v := clampf(1.0 - sqrt(dx * dx + dz * dz) / r, 0.0, 1.0)
+				var v := clampf((r - sqrt(dx * dx + dz * dz)) / (r - float(c[2])), 0.0, 1.0)
 				var i := iz * LADO + ix
 				dados[i] = maxi(dados[i], int(v * 255.0))
 	var img := Image.create_from_data(LADO, LADO, false, Image.FORMAT_R8, dados)

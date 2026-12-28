@@ -3,6 +3,9 @@
 # próprio arquivo, a animação roda de novo e só os quadros-chave são trocados dentro dele.
 #
 #   python3 tools/blender/refazer_clipes.py assets/modelos/tripo/kit_caranguejo.glb [clipes...]    (sem clipes: todos)
+#   ... --pernas                     bicho de quatro patas com pata no ar: a perna desce, e cresce se faltar, até o chão
+#   ... --juntas=pata2_d,pata2_e     estas pernas passam a ter as juntas da receita (mudou "dobra" ou PES nela)
+# As duas mexem também na malha e no repouso, no próprio arquivo.
 #
 # A linha PASSO vai para "marcha" em scripts/inimigo_tripo.gd.
 import json
@@ -17,6 +20,7 @@ _aqui = os.path.dirname(os.path.abspath(__file__))
 _chamado, _alvo = __name__ == "__main__", os.path.splitext(os.path.basename(sys.argv[1]))[0]
 __name__ = "refazer_clipes"
 exec(open(os.path.join(_aqui, "kit_inimigos.py" if _alvo.startswith("kit_") else "antigos.py"), encoding="utf-8").read(), globals())
+from mathutils import kdtree
 
 
 def ler_glb(caminho):
@@ -34,14 +38,23 @@ def pedaco(j, b, i):
     return b[ini:ini + tam * a["count"]]
 
 
-def esqueleto_do_arquivo(j, b, comprimento):
-    """Mesmos ossos do .glb, no mesmo lugar e com os mesmos eixos. comprimento: {osso: m}, que o arquivo não guarda."""
+PARA_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+
+def esqueleto_do_arquivo(j, b, receita, juntas=()):
+    """Mesmos ossos do .glb, no mesmo lugar e com os mesmos eixos. receita: {osso: (comprimento, que o arquivo não guarda, e
+    repouso)}; juntas: pernas em que o repouso vem dela."""
     pele = j["skins"][0]
     ibm = np.frombuffer(pedaco(j, b, pele["inverseBindMatrices"]), np.float32).reshape(-1, 4, 4).transpose(0, 2, 1)
-    para_blender = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
     pai = {c: i for i, n in enumerate(j["nodes"]) for c in n.get("children", [])}
-    M = {no: para_blender @ Matrix(np.linalg.inv(m.astype(float)).tolist()) for no, m in zip(pele["joints"], ibm)}
+    M = {no: PARA_BLENDER @ Matrix(np.linalg.inv(m.astype(float)).tolist()) for no, m in zip(pele["joints"], ibm)}
     nome = {no: j["nodes"][no]["name"] for no in M}
+    M.update({no: receita[n][1] for no, n in nome.items() if n.startswith(tuple(juntas) + tuple(p.replace("pata", "pe") for p in juntas))})
+    comprimento = {n: r[0] for n, r in receita.items()}
+    for no in M:  # osso com filho na ponta: o tamanho é a distância até ele
+        for f in M:
+            if pai.get(f) == no and (v := M[no].inverted() @ M[f].translation).y > 0.98 * v.length > 0:
+                comprimento[nome[no]] = v.length
 
     def fundo(no):
         return 0 if pai.get(no) not in M else 1 + fundo(pai[no])
@@ -107,6 +120,10 @@ def trocar_clipes(destino, novo, clipes):
     for d, k in pedacos:
         d[k] = lugar[d[k]]
     j["bufferViews"], j["buffers"] = vistas, [{"byteLength": len(corpo)}]
+    gravar_glb(destino, j, corpo)
+
+
+def gravar_glb(destino, j, corpo):
     texto = json.dumps(j, separators=(",", ":"), ensure_ascii=False).encode()
     texto += b" " * (-len(texto) % 4)
     with open(destino, "wb") as f:
@@ -114,9 +131,72 @@ def trocar_clipes(destino, novo, clipes):
         f.write(struct.pack("<I4s", len(corpo), b"BIN\0") + corpo)
 
 
-def refazer(caminho, clipes=()):
+def gravar_pernas(caminho, arm, antes, co):
+    """Leva para o arquivo o repouso novo dos ossos, os pesos e a malha que os segue. `antes` e `co`: o repouso e os vértices de
+    quando a malha do Blender ainda estava como a do arquivo."""
+    j, b = ler_glb(caminho)
+    b = bytearray(b)
+    onde = lambda i: j["bufferViews"][j["accessors"][i]["bufferView"]].get("byteOffset", 0) + j["accessors"][i].get("byteOffset", 0)
+    volta = np.linalg.inv(np.array(PARA_BLENDER))
+    pele = j["skins"][0]
+    ossos = [arm.data.bones[j["nodes"][no]["name"]] for no in pele["joints"]]
+    G = {no: volta @ np.array(o.matrix_local) for no, o in zip(pele["joints"], ossos)}
+    anda = np.array([volta @ np.array(o.matrix_local @ antes[o.name].inverted()) @ np.array(PARA_BLENDER) for o in ossos])
+    prim = max((p for m in j["meshes"] for p in m["primitives"] if "JOINTS_0" in p["attributes"]), key=lambda p: j["accessors"][p["attributes"]["POSITION"]]["count"])
+    at = prim["attributes"]
+    tipo = lambda k: {5121: np.uint8, 5123: np.uint16, 5126: np.float32}[j["accessors"][at[k]]["componentType"]]
+    ler = lambda k, n: np.frombuffer(pedaco(j, b, at[k]), tipo(k)).reshape(-1, n)
+
+    def por(k, v):
+        b[onde(at[k]):onde(at[k]) + v.nbytes] = v.tobytes()
+    # pesos da malha do Blender, só os que mudaram (ele pula vértice que nenhuma face usa: acha cada um pelo lugar)
+    malha = Pele(arm, Esqueleto(arm))
+    arvore = kdtree.KDTree(len(co))
+    for i, c in enumerate(co):
+        arvore.insert(c, i)
+    arvore.balance()
+    qual = [arvore.find((x, -z, y))[1] for x, y, z in ler("POSITION", 3)]
+    jo, w = ler("JOINTS_0", 4).copy(), ler("WEIGHTS_0", 4).copy()
+    velho, novo = np.zeros((len(jo), len(ossos))), np.zeros((len(jo), len(ossos)))
+    np.add.at(velho, (np.arange(len(jo))[:, None], jo), w / w.sum(1, keepdims=True).astype(float))
+    for k, n in enumerate(malha.grupos):
+        novo[:, [o.name for o in ossos].index(n)] = malha.W[qual, k]
+    muda = np.abs(novo - velho).max(1) > 1e-3
+    quem = np.argsort(-novo, 1)[:, :4]
+    p = np.take_along_axis(novo, quem, 1)
+    p /= p.sum(1, keepdims=True)
+    if w.dtype != np.float32:
+        cheio = np.iinfo(w.dtype).max
+        p = np.floor(p * cheio)
+        p[:, 0] += cheio - p.sum(1)
+    jo[muda], w[muda] = np.where(p > 0, quem, 0)[muda], p[muda]
+    por("JOINTS_0", jo)
+    por("WEIGHTS_0", w)
+    M = np.einsum("vk,vkij->vij", w / w.sum(1, keepdims=True).astype(float), anda[jo])
+    for k, n in (("POSITION", 3), ("NORMAL", 3), ("TANGENT", 4)):
+        if k in at:
+            v = ler(k, n).astype(float)
+            r = np.einsum("vij,vj->vi", M[:, :3, :3], v[:, :3])
+            r = r + M[:, :3, 3] if k == "POSITION" else r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-9)
+            r = np.concatenate([r, v[:, 3:]], 1).astype(np.float32)
+            por(k, r)
+            if k == "POSITION":
+                j["accessors"][at[k]].update(min=r.min(0).tolist(), max=r.max(0).tolist())
+    i = pele["inverseBindMatrices"]
+    ibm = np.array([np.linalg.inv(G[no]).T for no in pele["joints"]], np.float32)
+    b[onde(i):onde(i) + ibm.nbytes] = ibm.tobytes()
+    for pai in pele["joints"]:
+        for no in set(j["nodes"][pai].get("children", [])) & set(G):
+            t, q, _ = Matrix((np.linalg.inv(G[pai]) @ G[no]).tolist()).decompose()
+            j["nodes"][no].update(translation=list(t), rotation=[q.x, q.y, q.z, q.w])
+    gravar_glb(caminho, j, b)
+    print("PERNAS", _alvo, int(muda.sum()), "pesos")
+
+
+def refazer(caminho, clipes=(), pernas=False, juntas=()):
     j, b = ler_glb(caminho)
     m = importar(caminho)
+    PATA_NO_AR.clear()  # no arquivo ela já desceu
     pesos = {g.name for g in m.vertex_groups}
     # o comprimento da ponta de cada membro só existe na receita: monta o esqueleto dela para medir
     for a in list(bpy.data.actions):
@@ -125,12 +205,17 @@ def refazer(caminho, clipes=()):
     for o in [o for o in bpy.data.objects if o.type == 'ARMATURE']:
         bpy.data.objects.remove(o)
     receita = CRIATURAS[_alvo]["rig"](m, Grafo(m, voxel=VOXEL.get(_alvo, 0.01)))
-    comp = {o.name: o.length for o in receita.data.bones}
+    medidas = {o.name: (o.length, o.matrix_local.copy()) for o in receita.data.bones}
     bpy.data.objects.remove(receita)
-    arm = esqueleto_do_arquivo(j, b, comp)
+    arm = esqueleto_do_arquivo(j, b, medidas, juntas)
     m.parent = arm
     m.modifiers.new("Armature", 'ARMATURE').object = arm
     assert pesos <= {o.name for o in arm.data.bones}
+    if pernas or juntas:
+        antes, co = {o.name: o.matrix_local.copy() for o in arm.data.bones}, [v.co.copy() for v in m.data.vertices]
+        if pernas:
+            apoiar_patas(m, arm)
+        gravar_pernas(caminho, arm, antes, co)
     CRIATURAS[_alvo]["anim"](arm)
     with tempfile.TemporaryDirectory() as pasta:
         exportar(arm, m, os.path.join(pasta, "novo.glb"))
@@ -139,4 +224,4 @@ def refazer(caminho, clipes=()):
 
 
 if _chamado:
-    refazer(sys.argv[1], sys.argv[2:])
+    refazer(sys.argv[1], [c for c in sys.argv[2:] if c[:2] != "--"], "--pernas" in sys.argv, [p for c in sys.argv[2:] if c.startswith("--juntas=") for p in c[9:].split(",")])

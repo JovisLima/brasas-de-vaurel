@@ -250,6 +250,7 @@ var dash_dir := Vector3.FORWARD
 var dash_vel := 0.0
 ## Tempo restante sem levar dano (rolamento).
 var esquiva_left := 0.0
+var _tela_aberta := false  # havia uma tela aberta (menu, inventário, foto, doma) no último passo de física
 var _aviso_esquiva := 0.0
 ## Mira: o mouse mexeu há pouco (golpe vai para o cursor); senão a mira ajuda a achar o inimigo da frente.
 var _mouse_t := -99.0
@@ -821,16 +822,18 @@ func _physics_process(delta: float) -> void:
 	_acima_do_chao()
 	if dead:
 		_corpo_cai(delta)
-		# no convidado quem decide a volta é o anfitrião (chega na fotografia)
-		if not Rede.cliente():
-			respawn_left -= delta
-			if respawn_left <= 0.0:
-				_respawn()
+		# no convidado é só a conta que aparece no aviso: quem decide a volta é o anfitrião (chega na fotografia)
+		respawn_left -= delta
+		if respawn_left <= 0.0 and not Rede.cliente():
+			_respawn()
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var livre: bool = (main.menu == null or not main.menu.is_open) and not main.camera_cena and not main.camera_foto \
-		and (main.inventario == null or not main.inventario.aberto) and not main.doma.ativa()
+	var tela: bool = main.menu != null and main.menu.is_open or main.camera_cena or main.camera_foto \
+		or main.inventario != null and main.inventario.aberto or main.doma.ativa()
+	# no passo em que uma tela fecha, a tecla que a fechou não age no mundo (o B do controle também monta armadilha)
+	var livre := not tela and not _tela_aberta
+	_tela_aberta = tela
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)
@@ -2509,7 +2512,7 @@ func recarga_habilidade() -> float:
 func usar_arma(forte: bool) -> void:
 	var w: Dictionary = Game.WEAPONS.get(weapon_id, {})
 	if not w.has("especial"):
-		main.hud.toast("Só as armas lendárias têm Especial (%s) e Suprema (%s)." % [Game.tecla("arma_especial"), Game.tecla("arma_suprema")])
+		main.hud.toast("Só as armas lendárias têm Especial ({arma_especial}) e Suprema ({arma_suprema}).")
 		return
 	if forte and furia < Game.SUPREMA_GOLPES:
 		main.hud.toast("%s: faltam %d golpes." % [w["suprema"]["nome"], Game.SUPREMA_GOLPES - furia])
@@ -2746,7 +2749,7 @@ func beber_frasco() -> void:
 ## R: segunda habilidade do ofício (liberada na árvore de habilidades).
 func _use_skill2() -> void:
 	if not tem_q2():
-		main.hud.toast("Segunda habilidade: aprenda %s na árvore (%s)." % [Progressao.NOME_Q2.get(oficio, "o 3º nó do galho da Classe"), Game.tecla("arvore")])
+		main.hud.toast("Segunda habilidade: aprenda %s na árvore ({arvore})." % Progressao.NOME_Q2.get(oficio, "o 3º nó do galho da Classe"))
 		return
 	if skill2_cd > 0.0:
 		main.hud.toast("%s recarregando: %ds." % [Progressao.NOME_Q2.get(oficio, "R"), int(ceil(skill2_cd))])
@@ -2985,7 +2988,6 @@ func take_damage(amount: float, from: Node3D = null) -> void:
 		Combate.borda_de_dano(self, amount / maxf(1.0, max_health))
 	if health <= 0.0:
 		health = 0.0
-		respawn_left = tempo_de_volta()
 		if main != null and main.diario != null:
 			main.diario.anotar(self, "quedas", 1)
 		cair_morto()
@@ -3108,6 +3110,7 @@ func levantar() -> void:
 ## Cai (no anfitrião pela vida; no convidado quando a fotografia diz que caiu).
 func cair_morto() -> void:
 	dead = true
+	respawn_left = tempo_de_volta()
 	pele_left = 0.0
 	abates_left = 0.0
 	baluarte.parar()
@@ -3128,11 +3131,6 @@ func cair_morto() -> void:
 	_mostrar_armas(false)
 	_mostrar_escudo(false)
 	collision_layer = 0
-	if not remoto:
-		if Rede.solo():
-			main.hud.toast("Você caiu! Volta em %d segundos." % int(tempo_de_volta()))
-		else:
-			main.hud.toast("Você caiu! Volta no Sino em %d s, ou um aliado te levanta (segurando F perto)." % int(tempo_de_volta()))
 
 
 ## Quem morre no ar (salto, escalada, montaria) vai até o chão em vez de ficar deitado na altura em que estava.

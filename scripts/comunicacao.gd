@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 			if is_instance_valid(pg["no"]):
 				pg["no"].queue_free()
 			pings.erase(pg)
-	var livre: bool = main.hud.visible and not main.menu.is_open and main.player != null and not main.player.dead
+	var livre: bool = main.hud.visible and not main.menu.is_open and not main.inventario.aberto and main.player != null and not main.player.dead
 	if not livre:
 		return
 	for i in EMOTES.size():

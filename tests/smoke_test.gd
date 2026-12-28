@@ -212,6 +212,45 @@ func _combos_e_troca(p) -> void:
 	p.apply_loadout()
 
 
+## Controle: toda ação tem um botão só dela, LB e RB segurados trocam o que os outros fazem, e soltos erguem torre e muro.
+func _botoes_do_controle() -> void:
+	var donos := {}
+	var ruins := []
+	for row in Game.NOMES_ACOES:
+		var b: String = Game.botao_do_controle(row[0])
+		# o B é a armadilha do Armadilheiro e o acorde do Bardo; o analógico anda para os quatro lados
+		var dona := "B" if row[0] in ["build_trap", "acorde"] else ("andar" if String(row[0]).begins_with("move_") else String(row[0]))
+		if b == "" or donos.get(b, dona) != dona:
+			ruins.append(row[0])
+		donos[b] = dona
+	check(ruins.is_empty(), "no controle toda ação tem o seu botão, sem repetir (%s)" % ", ".join(ruins))
+	await _botao(JOY_BUTTON_LEFT_SHOULDER, true)
+	await _botao(JOY_BUTTON_X, true)
+	check(Input.is_action_pressed("melhorar") and not Input.is_action_pressed("interact"), "LB + X melhora em vez de interagir")
+	await _botao(JOY_BUTTON_LEFT_SHOULDER, false)
+	check(Input.is_action_pressed("melhorar"), "o botão segurado não muda de ação no meio")
+	await _botao(JOY_BUTTON_X, false)
+	await _botao(JOY_BUTTON_X, true)
+	check(Input.is_action_pressed("interact") and not Input.is_action_pressed("melhorar"), "solto o LB, o X volta a interagir")
+	await _botao(JOY_BUTTON_X, false)
+	main.menu.open("Teste", "", [main._opt("Um", true, Callable())])
+	await wait(0.3)
+	main.hud.toast("")
+	await _botao(JOY_BUTTON_B, true)
+	await wait(0.3)
+	check(not main.menu.is_open and main.hud.toast_label.text == "", "o B fecha a tela e não arma armadilha junto (%s)" % main.hud.toast_label.text)
+	await _botao(JOY_BUTTON_B, false)
+
+
+func _botao(b: JoyButton, desce: bool) -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = b
+	ev.pressed = desce
+	Input.parse_input_event(ev)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 
@@ -2244,8 +2283,9 @@ func _run() -> void:
 	check(Game.tecla("attack") == "Botão direito" and Game.tecla("ataque_pesado") == "Botão esquerdo" and Game.tecla("trocar_arma") == "Tab", "combo no botão direito, pesado no esquerdo, Tab troca a arma")
 	Game.usando_controle = true
 	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("skill2") == "Select" and Game.tecla("frasco") == "↓", "no controle os avisos mostram os botões")
-	main.hud.set_prompt("F: falar com Ivo")
-	check(main.hud.prompt_label.text.begins_with("X:"), "aviso de interagir com o botão do controle")
+	main.hud.set_prompt("F: falar com Ivo\nV: melhorar a forja")
+	check(main.hud.prompt_label.text == "X: falar com Ivo\nLB + X: melhorar a forja", "avisos de interagir e de melhorar com os botões do controle")
+	await _botoes_do_controle()
 	Game.usando_controle = false
 	main.hud.set_prompt("")
 	Game.settings["texto"] = 130

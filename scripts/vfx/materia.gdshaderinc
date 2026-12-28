@@ -7,6 +7,7 @@ uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);   // energia dos vei
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.9, 0.7);  // o ponto mais quente
 uniform float brilho = 1.0;
 uniform float azinhavre = 0.65;  // bronze: quanto o verde cobre
+uniform float nitido = 0.0;      // 1 = peça de um corpo de pintura nítida (pele_elemental.gd): a quina acende ou espuma só em pedaços
 
 // Cada faceta tem uma normal só: basta ler a textura pelo eixo dela.
 vec2 uv_face(vec3 p, vec3 n) {
@@ -52,7 +53,7 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 		float fres = 1.0 - abs(dot(olho, n));
 		float fumo = texture(ruidos, uv * 0.2 - vec2(0.0, hora * 0.22)).b;
 		alb = cor_a * (0.35 + 0.5 * fumo);
-		emi = cor_luz * (fres * fres * (0.25 + 0.6 * fumo) * 0.55 + quina * 0.4 + fio * 0.35 * calor);
+		emi = cor_luz * (fres * fres * (0.25 + 0.6 * fumo) * 0.55 + quina * mix(0.4, 0.45 * smoothstep(0.34, 0.62, nuvem + (q.g - 0.5) * 0.35), nitido) + fio * 0.35 * calor);
 		emi += cor_miolo * calor * pe * pe * 0.5;
 		rug = 1.0;
 		esp = 0.0;
@@ -87,7 +88,7 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 			metal = 0.45 * (1.0 - verde);
 		} else if (materia == 6) {
 			// água: escura, com espuma nas quinas
-			alb = mix(alb, vec3(0.85, 0.95, 0.96), quina * 0.7 + fio * 0.5);
+			alb = mix(alb, vec3(0.85, 0.95, 0.96), quina * 0.7 * mix(1.0, smoothstep(0.36, 0.64, nuvem + (q.g - 0.5) * 0.35), nitido) + fio * 0.5);
 			emi = cor_luz * (0.06 + pe * calor * 0.5);
 			rug = 0.2;
 			esp = 0.6;
