@@ -8,6 +8,7 @@
 #   "veio_ferro" rocha de ferro: branco chapado -> pedra cinza, listra vermelha -> ferrugem escura e fosca
 #   "miudo"  capim e flores do Tripo: menos saturado e mais escuro, verde puxado para oliva
 #   "sem_neve" tira a neve das copas: o branco frio vira agulha de pinheiro verde-musgo (árvore 4 -> 4b)
+#   "gente"  moradores e vigias: pele salmão -> pele de verdade; laranja, vermelho e amarelo da roupa menos vivos
 # Uso: python3 -I tools/acalmar_cor_glb.py <perfil> <entrada.glb> <saida.glb>
 import sys, io
 import numpy as np
@@ -90,7 +91,25 @@ def miudo(rgb):
 	return hsv2rgb(np.stack([hh % 1.0, np.clip(ss, 0, 1), vv], -1))
 
 
+def gente(rgb):
+	hsv = rgb2hsv(rgb)
+	hh, ss, vv = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+	perto = np.minimum(np.abs(hh - 0.035), 1 - np.abs(hh - 0.035))
+	quente = np.clip(1 - (perto - 0.03) / 0.05, 0, 1)
+	# pele: salmão claro, nem branco nem vermelho cheio
+	pele = quente * np.clip((vv - 0.6) / 0.2, 0, 1) * np.clip((ss - 0.2) / 0.1, 0, 1) * np.clip((0.78 - ss) / 0.1, 0, 1)
+	volta = np.where(hh > 0.5, hh - 1, hh)
+	hh = (volta + (0.062 - volta) * 0.7 * pele) % 1.0
+	ss = ss * (1 - 0.3 * pele)
+	vivo = np.clip((ss - 0.55) / 0.25, 0, 1) * (1 - pele)
+	ss = ss * (1 - 0.25 * vivo)
+	vv = vv * (1 - 0.1 * vivo - 0.05 * pele)
+	return hsv2rgb(np.stack([hh, np.clip(ss, 0, 1), vv], -1))
+
+
 def acalmar(rgb):
+	if perfil == "gente":
+		return gente(rgb)
 	if perfil == "veio_ferro":
 		return veio_ferro(rgb)
 	if perfil == "miudo":
