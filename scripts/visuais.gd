@@ -75,11 +75,14 @@ static func _ler(nome: String) -> Texture2D:
 		if not ResourceLoader.exists(arq):
 			_texturas[nome] = null
 		else:
-			var img := (load(arq) as Texture2D).get_image()
-			if img.is_compressed():
-				img.decompress()
-			img.generate_mipmaps()
-			_texturas[nome] = ImageTexture.create_from_image(img)
+			var t := load(arq) as Texture2D
+			var img := t.get_image()
+			if not img.has_mipmaps():  # no executável já vem com eles, e comprimida: ocupa bem menos na placa
+				if img.is_compressed():
+					img.decompress()
+				img.generate_mipmaps()
+				t = ImageTexture.create_from_image(img)
+			_texturas[nome] = t
 	return _texturas[nome]
 
 
