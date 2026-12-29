@@ -405,6 +405,502 @@ def anim_coro(arm):
 FUNDO["fun_coro"] = dict(rig=rig_coro, anim=anim_coro, pesos=pesos_coro, voxel=0.008, prende={"cabeca": 0.02})
 
 
+# ================================================================ Vaza-Bronze
+# Leva um caldeirão de bronze derretido nas costas e uma concha de cabo comprido: é dela que saem as poças.
+def golpe_concha(t):
+    """Mergulha a concha para trás, no caldeirão, e joga o metal adiante num arco largo."""
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.36, 1), (0.48, 1.06), (GOLPE + 0.03, 0), (1, 0)])
+    vai = curva(t, [(0.46, 0), (GOLPE + 0.03, 1.05), (0.68, 1), (0.82, 0.9), (1, 0)])
+    tronco(P, frente=-0.12 * prep + 0.4 * vai, giro=-0.45 * prep + 0.5 * vai, cabeca=0.1 * prep - 0.15 * vai)
+    P.gira("quadril", Z, -0.12 * prep + 0.18 * vai)
+    braco(P, "d", 1, frente=2.0 * prep + 1.05 * vai, abre=0.55 * prep + 0.1 * vai, cotovelo=1.1 * prep + 0.1 * vai)
+    braco(P, "e", -1, frente=0.45 * prep - 0.3 * vai, abre=0.2 * prep + 0.3 * vai, cotovelo=0.4 * prep)
+    P.gira("concha", X, -0.5 * prep + 0.35 * vai)
+    for l, sg in LADOS:
+        perna(P, l, joelho=0.12 + 0.2 * vai, coxa=0.12 * vai, sg=sg)
+    P.move("quadril", (0, 0, -0.02 * prep - 0.045 * vai))
+    return P
+
+
+def junto_vaza(P, t, acao):
+    solta_bracos(P, t, acao)
+    if acao in ("andar", "correr"):  # o caldeirão pesa: o corpo vai curvado e balança com ele
+        P.gira("coluna", X, 0.1)
+    if acao == "morrer":
+        P.gira("caldeira", X, -0.35 * curva(t, [(0.4, 0), (0.7, 1), (1, 1)]))
+
+
+def peso_vaza(m, arm):
+    def regra(c):
+        if c.z > 0.42 and c.x < 0.34 and c.y > -0.05 + (0.84 - c.z) * 0.5:
+            return "caldeira"
+        if c.z > 0.8 and c.x < 0.1:
+            return "caldeira"
+        if c.x > 0.36 and c.z < 0.27:
+            return "concha"
+    rigido(m, regra)
+
+
+FUNDO["fun_vaza"] = dict(
+    tinta=azular, centro=(-0.1, -0.05),
+    rig=rig_dois([(0, 0.0, 0.38), (0.0, 0.0, 0.47), (0.0, -0.01, 0.6), (0.08, -0.15, 0.7), (0.155, -0.29, 0.76)],
+                 {"d": [(0.075, 0.0, 0.37), (0.15, 0.03, 0.2), (0.14, 0.08, 0.08), (0.18, -0.04, 0.015)],
+                  "e": [(-0.075, 0.0, 0.37), (-0.13, -0.06, 0.2), (-0.15, -0.03, 0.08), (-0.18, -0.15, 0.015)]},
+                 {"d": [(0.2, -0.01, 0.68), (0.245, 0.04, 0.5), (0.3, 0.0, 0.35), (0.345, -0.05, 0.27)],
+                  "e": [(-0.18, -0.06, 0.68), (-0.215, -0.15, 0.5), (-0.225, -0.2, 0.37), (-0.21, -0.21, 0.25)]},
+                 [osso("caldeira", (-0.05, 0.08, 0.6), (-0.06, 0.14, 0.95), "peito"), osso("concha", (0.33, -0.04, 0.28), (0.49, -0.23, 0.17), "mao_d"),
+                  osso("saia_f", (0.02, -0.1, 0.36), (0.02, -0.12, 0.12), "quadril")]),
+    junto=dict(pose=junto_vaza), pesos=peso_vaza, prende={"cabeca": 0.03, "caldeira": 0.04},
+    anim=anim_dois_fluida("fun_vaza", (30, 0.64, 0.1, 0.05), (22, 0.5, 0.13, 0.075), golpe_concha, 0.9, 0.08, 0.16, passo_golpe=0.08, tomba=1,
+                          molas=[Mola(["caldeira"], 2.2, 0.35, 0.25), Mola(["concha"], 2.6, 0.4, 0.4), Mola(["saia_f"], 2.0, 0.3, 0.9), Mola(["mao_e"], 3.0, 0.42, 0.8)]))
+
+
+# ================================================================ Sineta
+# Diabrete de orelhas grandes com um sino na mão: não luta, foge e toca. "alarme" é o clipe em que ele pula batendo o sino.
+def golpe_sineta(t):
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.36, 1), (0.48, 1.05), (GOLPE + 0.02, 0), (1, 0)])
+    vai = curva(t, [(0.45, 0), (GOLPE + 0.02, 1.05), (0.68, 0.95), (1, 0)])
+    tronco(P, frente=-0.2 * prep + 0.45 * vai, giro=0.35 * prep - 0.4 * vai, cabeca=-0.15 * vai)
+    braco(P, "e", -1, frente=0.35 * prep - 1.5 * vai, abre=0.25 * prep, cotovelo=0.3 * prep - 0.2 * vai)
+    braco(P, "d", 1, frente=0.4 * prep - 0.4 * vai, abre=0.4 * vai)
+    P.move("quadril", (0, -0.06 * vai, -0.03 * prep))
+    return P
+
+
+def alarme_sineta(t):
+    """Pula no lugar com o sino no alto, badalando de um lado para o outro. Em volta."""
+    P = Pose()
+    pulo = max(0.0, math.sin(TAU * 2 * t))
+    P.move("quadril", (0, 0, 0.05 * pulo - 0.03 * (1 - pulo)))
+    bate = math.sin(TAU * 4 * t)
+    tronco(P, frente=-0.12, lado=0.12 * math.sin(TAU * 2 * t + 0.6), cabeca=-0.2)
+    braco(P, "e", -1, frente=0.25, abre=0.2 + 0.4 * bate, cotovelo=0.15)
+    braco(P, "d", 1, frente=0.7 + 0.3 * bate, abre=0.8, cotovelo=0.6)
+    for l, sg in LADOS:
+        P.gira(f"orelha_{l}", Y, sg * (0.2 * bate - 0.15))
+        perna(P, l, joelho=0.35 * (1 - pulo), coxa=0.2 * (1 - pulo), sg=sg)
+    return P
+
+
+def junto_sineta(P, t, acao):
+    solta_bracos(P, t, acao)
+    if acao == "morrer":  # o braço do sino acaba estirado no chão, acima da cabeça
+        braco(P, "e", -1, frente=1.0 * curva(t, [(0.45, 0), (0.7, 1), (1, 1)]))
+    n = {"parado": 2}.get(acao, 1)
+    for l, sg in LADOS:
+        treme = pulso(t, 0.35 if sg > 0 else 0.7, 0.04) if acao == "parado" else 0.0
+        P.gira(f"orelha_{l}", Y, sg * (0.06 * onda(t, n, 0.2 * sg) + 0.35 * treme + (0.45 if acao in ("correr", "dano") else 0.0) * (acao != "dano" or pulso(t, 0.25, 0.3))))
+
+
+FUNDO["fun_sineta"] = dict(
+    tinta=azular, centro=(-0.07, 0.06),
+    rig=rig_dois([(0, 0.0, 0.34), (0.015, 0.0, 0.41), (0.03, 0.0, 0.49), (0.045, -0.015, 0.58), (0.04, -0.03, 0.73)],
+                 {"d": [(0.045, 0.01, 0.32), (0.11, 0.0, 0.18), (0.11, 0.08, 0.07), (0.145, 0.03, 0.012)],
+                  "e": [(-0.045, 0.0, 0.32), (-0.09, -0.07, 0.18), (-0.115, -0.02, 0.08), (-0.17, -0.09, 0.012)]},
+                 {"d": [(0.1, -0.01, 0.53), (0.15, 0.03, 0.385), (0.2, 0.01, 0.33), (0.26, -0.01, 0.275)],
+                  "e": [(-0.04, -0.01, 0.54), (-0.15, -0.055, 0.665), (-0.2, -0.08, 0.73), (-0.235, -0.12, 0.785)]},
+                 [osso("sino", (-0.235, -0.14, 0.75), (-0.235, -0.16, 0.53), "mao_e"), osso("orelha_e", (-0.03, 0.0, 0.74), (-0.15, 0.01, 0.97), "cabeca"),
+                  osso("orelha_d", (0.13, -0.02, 0.67), (0.43, -0.04, 0.74), "cabeca"), osso("saia_f", (0, -0.06, 0.34), (0, -0.07, 0.2), "quadril"),
+                  osso("saia_t", (0, 0.05, 0.34), (-0.01, 0.06, 0.2), "quadril")]),
+    junto=dict(pose=junto_sineta), prende={"sino": 0.05},
+    pesos=lambda m, arm: rigido(m, lambda c: "sino" if c.x < -0.165 and 0.5 < c.z < 0.742 and c.y < -0.08 else None),
+    anim=anim_dois_fluida("fun_sineta", (18, 0.55, 0.1, 0.06), (12, 0.36, 0.17, 0.1), golpe_sineta, 0.1, 0.05, 0.35, passo_golpe=0.06, especiais={"alarme": (24, alarme_sineta)},
+                          molas=[Mola(["sino"], 3.4, 0.16, 1.1), Mola(["orelha_d"], 3.0, 0.28, 0.9), Mola(["orelha_e"], 2.8, 0.28, 0.9), Mola(["saia_f"], 2.4, 0.3, 0.9), Mola(["saia_t"], 2.2, 0.3, 0.9)]))
+
+
+# ================================================================ Enguia
+# Mora no abismo e aparece na beira da plataforma: "surgir" sobe de baixo, "mergulhar" some. O corpo inteiro é uma corrente só.
+CORPO_ENGUIA = [(0, -0.05, 0.08), (-0.028, -0.212, 0.2), (-0.018, -0.18, 0.32), (-0.025, -0.075, 0.43), (-0.026, 0.02, 0.54), (-0.02, 0.03, 0.65), (-0.014, -0.02, 0.77)]
+
+
+def rig_enguia(m, g):
+    ossos = [RAIZ] + cadeia("corpo", [Vector(p) for p in CORPO_ENGUIA], "raiz")
+    ossos += [osso("cabeca", (-0.012, -0.06, 0.85), (0.005, -0.34, 0.95), "corpo_f"), osso("queixo", (-0.01, -0.16, 0.84), (0.0, -0.31, 0.77), "cabeca"),
+              osso("nad_e", (-0.16, 0.05, 0.56), (-0.32, 0.1, 0.38), "corpo_d"), osso("nad_t", (0.03, 0.12, 0.52), (0.15, 0.24, 0.4), "corpo_d")]
+    ossos += cadeia("nad_d", [Vector(p) for p in ((-0.012, -0.2, 0.7), (0.035, -0.225, 0.56), (0.11, -0.28, 0.4))], "corpo_f")
+    return criar_armadura(ossos)
+
+
+def anim_enguia(arm):
+    esq = Esqueleto(arm)
+    S = "bcdef"
+
+    def ondula(P, t, n, amp, lado=1.0):
+        for i, s_ in enumerate(S):
+            P.gira(f"corpo_{s_}", Y, lado * amp * (0.5 + 0.18 * i) * onda(t, n, -0.13 * i))
+            P.gira(f"corpo_{s_}", X, 0.45 * amp * onda(t, 2 * n, -0.1 * i))
+        P.gira("cabeca", Y, -1.4 * amp * onda(t, n, -0.6)).gira("cabeca", Z, 0.8 * amp * onda(t, n, -0.4))
+
+    def boca(P, k):
+        P.gira("queixo", X, 0.45 * (1 - k))  # no modelo ela vem escancarada
+
+    def nada(P, t, n=1, abre=0.0):
+        P.gira("nad_e", Y, 0.14 * onda(t, n) + 0.5 * abre).gira("nad_t", X, 0.12 * onda(t, n, 0.3) - 0.3 * abre)
+        P.gira("nad_d_a", Y, -0.1 * onda(t, n, 0.2)).gira("nad_d_b", Y, -0.12 * onda(t, n, 0.05) - 0.4 * abre)
+
+    def parado(t):
+        P = Pose()
+        ondula(P, t, 1, 0.075)
+        boca(P, 0.25 + 0.12 * onda(t, 2))
+        nada(P, t, 2)
+        return P
+
+    def anda(n, amp, inclina):
+        def f(t):
+            P = Pose()
+            ondula(P, t, n, amp)
+            P.gira("corpo_a", Z, 0.12 * onda(t, n, 0.2)).gira("corpo_b", X, inclina).gira("cabeca", X, -0.7 * inclina)
+            boca(P, 0.4)
+            nada(P, t, n, 0.3)
+            return P
+        return f
+
+    def atacar(t):
+        P = Pose()
+        prep = curva(t, [(0, 0), (0.36, 1), (0.49, 1.08), (GOLPE + 0.02, 0), (1, 0)])
+        vai = curva(t, [(0.46, 0), (GOLPE + 0.02, 1.06), (0.68, 0.95), (1, 0)])
+        for s_, r, l in zip(S, (-0.05, -0.1, -0.16, -0.2, -0.1), (0.3, 0.5, 0.42, 0.22, 0.1)):
+            P.gira(f"corpo_{s_}", X, r * prep + l * vai)
+        P.gira("cabeca", X, 0.35 * prep - 0.75 * vai)
+        boca(P, 0.25 + 0.75 * curva(t, [(0.2, 0), (0.44, 1), (GOLPE + 0.03, 1), (GOLPE + 0.1, -0.3), (1, 0)]))
+        nada(P, t, 1, prep + 0.5 * vai)
+        return P
+
+    def dano(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.18, 1), (0.5, 0.3), (1, 0)])
+        for s_ in S:
+            P.gira(f"corpo_{s_}", X, -0.12 * k).gira(f"corpo_{s_}", Y, 0.08 * k)
+        P.gira("cabeca", X, -0.3 * k)
+        boca(P, 0.25 + 0.7 * k)
+        nada(P, 0.0, 1, k)
+        return P
+
+    def sobe(volta):
+        def f(t):
+            P = Pose()
+            u = 1 - t if volta else t
+            z = curva(u, [(0, -1.35), (0.5, 0.0), (0.62, 0.015), (1, 0)])
+            P.move("raiz", (0, 0, z))
+            estica = curva(u, [(0, 1), (0.45, 0.8), (0.75, 0), (1, 0)])
+            for s_, r in zip(S, (0.3, 0.3, -0.25, -0.3, -0.2)):
+                P.gira(f"corpo_{s_}", X, r * estica)
+            P.gira("cabeca", X, -0.7 * estica)
+            ondula(P, t, 1, 0.05)
+            boca(P, 0.25 + 0.7 * pulso(u, 0.62, 0.3))
+            nada(P, t, 2, 0.8 * estica)
+            return P
+        return f
+
+    def morrer(t):
+        P = Pose()
+        arco = curva(t, [(0, 0), (0.18, 1), (0.34, 0.8), (0.6, 0), (1, 0)])
+        cai = curva(t, [(0.3, 0), (0.62, 0.96), (0.7, 1.02), (1, 1)])
+        for s_, a, c in zip(S, (-0.1, -0.14, -0.16, -0.14, -0.1), (0.75, 0.62, 0.3, 0.05, -0.12)):
+            P.gira(f"corpo_{s_}", X, a * arco + c * cai).gira(f"corpo_{s_}", Y, 0.1 * cai)
+        P.gira("cabeca", X, -0.3 * arco - 0.45 * cai)
+        boca(P, 0.3 + 0.6 * arco)
+        nada(P, t, 1, arco - 0.5 * cai)
+        return P
+
+    def deitar(poses):
+        panos(esq, poses, [(["corpo_c", "corpo_d", "corpo_e", "corpo_f", "cabeca"], (0, -1, 0)), (["nad_e"], (-1, 0, 0)), (["nad_d_a", "nad_d_b"], (1, -0.3, 0))], 0.06)
+
+    molas = [Mola(["nad_e"], 2.2, 0.3, 0.9), Mola(["nad_t"], 2.0, 0.3, 0.9), Mola(["nad_d_a", "nad_d_b"], 1.9, 0.25, 1.0)]
+    for nome, quadros, fn, laco in (("parado", 96, parado, True), ("andar", 40, anda(1, 0.13, 0.08), True), ("correr", 26, anda(1, 0.17, 0.18), True), ("atacar", 34, atacar, False),
+                                    ("dano", 16, dano, False), ("surgir", 30, sobe(False), False), ("mergulhar", 24, sobe(True), False)):
+        amostrar_fluido(arm, nome, quadros, fn, laco, molas=molas, esq=esq, **({} if laco else {"cai": False}))
+    amostrar_fluido(arm, "morrer", 46, morrer, False, molas=molas, esq=esq, cai=False, fim=deitar)
+
+
+FUNDO["fun_enguia"] = dict(giro=-45, rig=rig_enguia, anim=anim_enguia, prende={"queixo": 0.02, "corpo_a": 0.0})
+
+
+# ================================================================ Revoada
+# Pássaros de sucata de sino, com brasa no peito. Voam em bando: o arquivo já vem na altura do voo (o jogo ergue o corpo).
+def rig_revoada(m, g):
+    ossos = [RAIZ, osso("corpo", (0, 0.05, 0.42), (0, -0.03, 0.54), "raiz"), osso("cabeca", (0, -0.06, 0.55), (0, -0.14, 0.62), "corpo")]
+    ossos += cadeia("cauda", [Vector(p) for p in ((0, 0.05, 0.34), (0, 0.11, 0.24), (0, 0.17, 0.1))], "corpo")
+    for l, sg in LADOS:
+        ossos += cadeia(f"asa_{l}", [Vector((sg * x, y, z)) for x, y, z in ((0.07, -0.03, 0.47), (0.21, -0.03, 0.51), (0.34, -0.035, 0.61), (0.47, -0.04, 0.7))], "corpo")
+    return criar_armadura(ossos)
+
+
+def anim_revoada(arm):
+    esq = Esqueleto(arm)
+
+    def bate(P, t, n, amp, fecha=0.0, base=0.0):
+        """A ponta da asa chega depois: é o que faz parecer que ela empurra o ar."""
+        for l, sg in LADOS:
+            for i, (s_, a) in enumerate(zip("abc", (0.75, 0.5, 0.45))):
+                P.gira(f"asa_{l}_{s_}", Y, sg * (amp * a * onda(t, n, -0.11 * i) + base * (0.5, 0.2, 0.1)[i]))
+            P.gira(f"asa_{l}_a", Z, sg * 1.0 * fecha).gira(f"asa_{l}_b", Z, sg * 0.25 * fecha)
+        P.move("raiz", (0, 0, -0.045 * amp * onda(t, n, -0.02)))
+
+    def voa(n, amp, inclina):
+        def f(t):
+            P = Pose()
+            bate(P, t, n, amp)
+            P.gira("corpo", X, inclina + 0.05 * onda(t, n, 0.2)).gira("corpo", Y, 0.06 * onda(t, 1)).gira("cabeca", X, -0.7 * inclina)
+            P.gira("cauda_a", X, -0.25 * inclina + 0.1 * onda(t, n, 0.1)).gira("cauda_b", X, 0.12 * onda(t, n, -0.05))
+            return P
+        return f
+
+    def atacar(t):
+        P = Pose()
+        prep = curva(t, [(0, 0), (0.36, 1), (0.49, 1.05), (GOLPE + 0.02, 0), (1, 0)])
+        vai = curva(t, [(0.45, 0), (GOLPE + 0.02, 1.05), (0.66, 0.9), (1, 0)])
+        bate(P, t, 2, 0.5 * (1 - max(prep, vai)), fecha=-0.35 * prep + 0.75 * vai, base=-0.8 * prep + 0.5 * vai)
+        P.move("raiz", (0, 0.1 * prep - 0.32 * vai, 0.14 * prep - 0.18 * vai))
+        P.gira("corpo", X, -0.45 * prep + 0.85 * vai).gira("cabeca", X, 0.2 * prep - 0.4 * vai).gira("cauda_a", X, 0.35 * prep - 0.3 * vai)
+        return P
+
+    def dano(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.18, 1), (0.5, 0.3), (1, 0)])
+        bate(P, t, 2, 0.4, fecha=-0.3 * k, base=-0.5 * k)
+        P.move("raiz", (0.05 * k, 0.12 * k, 0.03 * k))
+        P.gira("corpo", X, -0.6 * k).gira("corpo", Y, 0.5 * k)
+        return P
+
+    def morrer(t):
+        P = Pose()
+        cai = curva(t, [(0.12, 0), (0.5, 0.9), (0.6, 1), (1, 1)])
+        bate(P, t, 3, 0.4 * (1 - cai), fecha=0.35 * cai, base=-0.5 * pulso(t, 0.3, 0.3))
+        P.move("raiz", (0, 0, -0.34 * cai))
+        P.gira("raiz", Z, 2.4 * suave(t / 0.55)).gira("corpo", X, 0.4 * pulso(t, 0.3, 0.3) + 1.1 * cai).gira("cauda_a", X, -0.3 * cai)
+        return P
+
+    def deitar(poses):
+        panos(esq, poses, [([f"asa_{l}_{s_}" for s_ in "abc"], (sg, 0.3, 0)) for l, sg in LADOS] + [(["cauda_a", "cauda_b"], (0, 1, 0))], 0.02)
+
+    molas = [Mola(["cauda_a", "cauda_b"], 2.4, 0.35, 0.8)]
+    for nome, quadros, fn in (("parado", 48, voa(3, 0.75, 0.05)), ("andar", 32, voa(2, 0.85, 0.3)), ("correr", 24, voa(2, 1.0, 0.55))):
+        amostrar_fluido(arm, nome, quadros, fn, True, molas=molas, esq=esq)
+    amostrar_fluido(arm, "atacar", 30, atacar, False, molas=molas, esq=esq, cai=False)
+    amostrar_fluido(arm, "dano", 14, dano, False, molas=molas, esq=esq, cai=False)
+    amostrar_fluido(arm, "morrer", 36, morrer, False, molas=molas, esq=esq, cai=False, fim=deitar)
+
+
+FUNDO["fun_revoada"] = dict(reduz=6000, rig=rig_revoada, anim=anim_revoada)
+
+
+# ================================================================ Carcereiro
+# Gaiola no lugar das costelas, com uma brasa presa dentro. Lança a algema: "prender" é o arremesso da corrente.
+def desroxear(m):
+    """O crânio veio cor de vinho: volta a ser osso, como o dos outros."""
+    import numpy as np
+    azular(m)
+    for n in m.data.materials[0].node_tree.nodes:
+        if n.type != "TEX_IMAGE" or n.image.colorspace_settings.name == "Non-Color":
+            continue
+        p = np.empty(len(n.image.pixels), "f4")
+        n.image.pixels.foreach_get(p)
+        p = p.reshape(-1, 4)
+        luz = p[:, :3].mean(1)
+        roxo = np.clip((np.minimum(p[:, 0], p[:, 2]) - p[:, 1]) / (luz + 1e-4) / 0.16 - 0.25, 0, 1)
+        claro = np.clip(luz * 1.55, 0, 0.86)
+        for i, f in enumerate((1.04, 0.99, 0.88)):
+            p[:, i] = p[:, i] * (1 - roxo) + claro * f * roxo
+        nova = bpy.data.images.new("cor_osso", *n.image.size)
+        nova.pixels.foreach_set(np.clip(p, 0, 1).ravel())
+        nova.filepath_raw = os.path.join(tempfile.mkdtemp(), "cor.jpg")
+        nova.file_format = "JPEG"
+        nova.save(quality=94)
+        n.image = bpy.data.images.load(nova.filepath_raw)
+
+
+def golpe_algema(t):
+    """Gira a corrente por cima do ombro e chicoteia com a algema."""
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.1, -0.1), (0.38, 1), (0.48, 1.06), (GOLPE + 0.03, 0), (1, 0)])
+    vai = curva(t, [(0.46, 0), (GOLPE + 0.03, 1.05), (0.66, 1), (0.8, 0.92), (1, 0)])
+    tronco(P, frente=-0.18 * prep + 0.4 * vai, giro=-0.5 * prep + 0.45 * vai, cabeca=0.05 * prep - 0.15 * vai)
+    P.gira("quadril", Z, -0.15 * prep + 0.18 * vai)
+    braco(P, "d", 1, frente=2.3 * prep + 1.15 * vai, abre=0.4 * prep - 0.1 * vai, cotovelo=0.95 * prep + 0.1 * vai)
+    braco(P, "e", -1, frente=0.6 * prep - 0.35 * vai, abre=0.2 * prep + 0.3 * vai, cotovelo=0.5 * prep + 0.3 * vai)
+    for i, s_ in enumerate("abc"):
+        P.gira(f"corrente_{s_}", X, 0.3 * prep - (0.55, 0.4, 0.3)[i] * vai)
+    for l, sg in LADOS:
+        perna(P, l, joelho=0.12 + 0.2 * vai, coxa=0.12 * vai, sg=sg)
+    P.move("quadril", (0, 0, -0.03 * prep - 0.05 * vai))
+    return P
+
+
+def prender_carcereiro(t):
+    """Rodopia a algema ao lado do corpo e arremessa com o braço esticado; segura e puxa de volta."""
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.2, 1), (0.44, 1), (0.54, 0), (1, 0)])
+    vai = curva(t, [(0.44, 0), (0.55, 1.05), (0.72, 0.95), (0.86, 0.35), (1, 0)])
+    roda = suave(t / 0.45) * TAU * 2 * (t < 0.46)
+    tronco(P, frente=-0.1 * prep + 0.3 * vai, giro=-0.4 * prep + 0.5 * vai)
+    braco(P, "d", 1, frente=0.9 * prep + 1.5 * vai, abre=0.6 * prep, cotovelo=0.7 * prep)
+    braco(P, "e", -1, frente=0.5 * prep, abre=0.25, cotovelo=0.5)
+    P.gira("corrente_a", X, 0.7 * prep * math.sin(roda)).gira("corrente_a", Y, 0.7 * prep * math.cos(roda))
+    for s_ in "abc":
+        P.gira(f"corrente_{s_}", X, -0.5 * vai)
+    for l, sg in LADOS:
+        perna(P, l, joelho=0.12, sg=sg)
+    return P
+
+
+def peso_carcereiro(m, arm):
+    def regra(c):
+        if c.x > 0.24 and c.y > -0.12:
+            return "corrente_c" if c.z < 0.17 else "corrente_b" if c.z < 0.24 else "corrente_a" if c.z < 0.31 else None
+        if abs(c.x - 0.01) < 0.15 and 0.57 < c.z < 0.87:
+            return "peito"
+    rigido(m, regra)
+
+
+FUNDO["fun_carcereiro"] = dict(
+    tinta=desroxear, centro=(-0.03, 0.0),
+    rig=rig_dois([(0, 0.01, 0.44), (0, 0.01, 0.53), (0.01, 0.01, 0.65), (0.015, -0.01, 0.86), (0.02, -0.05, 0.99)],
+                 {"d": [(0.075, 0.01, 0.43), (0.12, -0.005, 0.26), (0.12, 0.06, 0.08), (0.16, -0.06, 0.015)],
+                  "e": [(-0.075, 0.01, 0.43), (-0.115, -0.03, 0.26), (-0.15, 0.03, 0.08), (-0.18, -0.09, 0.015)]},
+                 {"d": [(0.2, 0.02, 0.78), (0.255, 0.01, 0.6), (0.275, -0.05, 0.46), (0.27, -0.08, 0.35)],
+                  "e": [(-0.205, 0.03, 0.78), (-0.235, 0.04, 0.6), (-0.24, 0.0, 0.46), (-0.22, -0.04, 0.33)]},
+                 [osso("saia_f", (0.01, -0.09, 0.52), (0.0, -0.08, 0.25), "quadril"), osso("saia_t", (0.02, 0.1, 0.52), (0.03, 0.11, 0.24), "quadril")]
+                 + cadeia("corrente", [Vector(p) for p in ((0.29, -0.055, 0.32), (0.3, -0.05, 0.245), (0.3, -0.05, 0.18), (0.29, -0.05, 0.11))], "mao_d")),
+    junto=dict(pose=solta_bracos), pesos=peso_carcereiro, prende={"cabeca": 0.03},
+    anim=anim_dois_fluida("fun_carcereiro", (28, 0.62, 0.11, 0.05), (19, 0.46, 0.15, 0.08), golpe_algema, 0.8, 0.05, 0.22, passo_golpe=0.1,
+                          molas=[Mola(["corrente_a", "corrente_b", "corrente_c"], 2.2, 0.2, 1.0), Mola(["saia_f"], 2.0, 0.3, 0.9), Mola(["saia_t"], 1.9, 0.3, 0.9), Mola(["mao_e"], 3.0, 0.42, 0.8)],
+                          especiais={"prender": (34, prender_carcereiro)}))
+
+
+# ================================================================ Santo de Vitral
+# Flutua de braços abertos, com a rosácea girando atrás da cabeça. "proteger" ergue o vitral que cobre os outros; é em volta.
+MANTO_VITRAL = {"frente": [(0, -0.05, 0.48), (0, -0.055, 0.34), (0, -0.065, 0.2), (0, -0.07, 0.05)], "costas": [(0, 0.045, 0.48), (0, 0.06, 0.34), (0, 0.075, 0.2), (0, 0.095, 0.03)]}
+
+
+def rig_vitral(m, g):
+    ossos = [RAIZ, osso("coluna", (0, 0.0, 0.48), (0, 0.0, 0.58), "raiz"), osso("peito", (0, 0.0, 0.58), (0, 0.01, 0.69), "coluna"),
+             osso("cabeca", (0, 0.01, 0.72), (0, -0.02, 0.88), "peito"), osso("halo", (0, 0.113, 0.83), (0, 0.113, 0.96), "peito")]
+    for n, pts in MANTO_VITRAL.items():
+        ossos += cadeia(n, [Vector(p) for p in pts], "coluna")
+    for l, sg in LADOS:
+        ossos += [osso(f"clavicula_{l}", (0.03 * sg, 0.01, 0.65), (0.1 * sg, 0.01, 0.645), "peito"), osso(f"braco_{l}_a", (0.1 * sg, 0.01, 0.645), (0.19 * sg, -0.01, 0.595), f"clavicula_{l}"),
+                  osso(f"braco_{l}_b", (0.19 * sg, -0.01, 0.595), (0.275 * sg, -0.06, 0.565), f"braco_{l}_a"), osso(f"mao_{l}", (0.275 * sg, -0.06, 0.565), (0.345 * sg, -0.1, 0.56), f"braco_{l}_b"),
+                  osso(f"cacos_{l}", (0.13 * sg, 0.11, 0.24), (0.06 * sg, 0.11, 0.08), "coluna")]
+        ossos += cadeia(f"manga_{l}", [Vector((sg * x, y, z)) for x, y, z in ((0.2, -0.015, 0.54), (0.215, -0.025, 0.4), (0.22, -0.04, 0.27))], f"braco_{l}_b")
+    return criar_armadura(ossos)
+
+
+def peso_vitral(m, arm):
+    def regra(c):
+        if c.y > 0.09 and c.z > 0.68:
+            return "halo"
+        if c.y > 0.1 and c.z < 0.31 and abs(c.x) > 0.03:
+            return "cacos_d" if c.x > 0 else "cacos_e"
+    rigido(m, regra)
+
+
+def anim_vitral(arm):
+    esq = Esqueleto(arm)
+
+    def bracos(P, l, sg, sobe=0.0, frente=0.0, dobra=0.0):
+        """Vêm abertos em cruz. sobe: para o alto (+) ou caídos (-); frente: juntam-se adiante."""
+        P.gira(f"braco_{l}_a", Y, -sg * sobe * 0.65).gira(f"braco_{l}_b", Y, -sg * sobe * 0.35)
+        P.gira(f"braco_{l}_a", Z, -sg * frente * 0.7).gira(f"braco_{l}_b", Z, -sg * (frente * 0.3 + dobra))
+        # a manga pende sempre para baixo
+        P.gira(f"manga_{l}_a", Y, sg * sobe * 0.8)
+
+    def pano(P, t, n=1, sopra=0.0, amp=1.0):
+        for nome, f in (("frente", 0.35), ("costas", 0.0)):
+            for i, s_ in enumerate("abc"):
+                P.gira(f"{nome}_{s_}", X, sopra * (0.35, 0.35, 0.3)[i] + amp * (0.035 + 0.045 * i) * onda(t, n, -0.17 * i + f))
+                P.gira(f"{nome}_{s_}", Y, amp * (0.02 + 0.035 * i) * onda(t, n, 0.3 - 0.17 * i + f))
+
+    def gira_halo(P, a):
+        P.gira("halo", Y, a)
+
+    def cacos(P, t, n, longe=0.0):
+        for l, sg in LADOS:
+            P.move(f"cacos_{l}", (sg * (0.012 * onda(t, n, 0.2 * sg) + 0.06 * longe), 0.0, 0.015 * onda(t, n, 0.4 * sg) + 0.05 * longe))
+            P.gira(f"cacos_{l}", Z, 0.3 * onda(t, n, 0.1 * sg))
+
+    def flutua(inclina, n):
+        def f(t):
+            P = Pose()
+            P.move("raiz", (0.012 * onda(t), 0, 0.04 + 0.018 * onda(t, 2)))
+            P.gira("raiz", X, 0.35 * inclina).gira("coluna", Y, 0.035 * onda(t, 1, 0.2)).gira("peito", X, 0.03 * onda(t, 2, 0.3) - 0.12 * inclina)
+            P.gira("cabeca", X, 0.08 + 0.05 * onda(t, 2, 0.1)).gira("cabeca", Z, 0.1 * onda(t, 1, 0.15))
+            for l, sg in LADOS:
+                bracos(P, l, sg, sobe=-0.18 + 0.09 * onda(t, 2, 0.12 * sg) - 0.35 * inclina, frente=0.12 - 0.4 * inclina)
+            pano(P, t, n, sopra=0.8 * inclina)
+            gira_halo(P, TAU * t / 12)  # doze pétalas: um doze avos de volta fecha o ciclo
+            cacos(P, t, 1)
+            return P
+        return f
+
+    def atacar(t):
+        P = Pose()
+        prep = curva(t, [(0, 0), (0.36, 1), (0.48, 1.06), (GOLPE + 0.02, 0), (1, 0)])
+        vai = curva(t, [(0.45, 0), (GOLPE + 0.02, 1.05), (0.7, 0.95), (1, 0)])
+        P.move("raiz", (0, 0.05 * prep - 0.12 * vai, 0.04 + 0.05 * prep))
+        P.gira("coluna", X, -0.2 * prep + 0.25 * vai).gira("peito", X, -0.15 * prep + 0.15 * vai).gira("cabeca", X, 0.15 * prep - 0.15 * vai)
+        for l, sg in LADOS:
+            bracos(P, l, sg, sobe=-0.18 + 1.2 * prep + 0.25 * vai, frente=0.12 - 0.35 * prep + 1.15 * vai)
+        pano(P, t, 1, sopra=-0.2 * prep + 0.6 * vai)
+        gira_halo(P, TAU / 12 * 3 * suave(t))
+        cacos(P, t, 1, prep)
+        return P
+
+    def proteger(t):
+        P = Pose()
+        P.move("raiz", (0, 0, 0.08 + 0.02 * onda(t, 2)))
+        P.gira("coluna", X, -0.08).gira("peito", X, -0.1 + 0.03 * onda(t, 2)).gira("cabeca", X, 0.16)
+        for l, sg in LADOS:
+            bracos(P, l, sg, sobe=0.7 + 0.08 * onda(t, 2, 0.1 * sg), frente=0.1)
+        pano(P, t, 2, amp=1.3)
+        gira_halo(P, TAU * t / 3)
+        cacos(P, t, 2, 0.8)
+        return P
+
+    def dano(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.18, 1), (0.5, 0.3), (1, 0)])
+        P.move("raiz", (0, 0.07 * k, 0.04 + 0.02 * k))
+        P.gira("coluna", X, -0.28 * k).gira("coluna", Z, -0.2 * k).gira("cabeca", X, 0.35 * k)
+        for l, sg in LADOS:
+            bracos(P, l, sg, sobe=-0.18 + 0.4 * k, frente=0.12 + 0.4 * k)
+        pano(P, t, 1, sopra=-0.4 * k)
+        gira_halo(P, -0.3 * k)
+        cacos(P, 0.0, 1, k)
+        return P
+
+    def morrer(t):
+        """Ergue-se de braços abertos, a rosácea trava e tudo desaba reto, de joelhos e para a frente."""
+        P = Pose()
+        arco = curva(t, [(0, 0), (0.22, 1), (0.38, 0.95), (0.56, 0), (1, 0)])
+        cai = curva(t, [(0.34, 0), (0.62, 0.95), (0.7, 1), (1, 1)])
+        P.move("raiz", (0, 0.03 * arco - 0.05 * cai, 0.04 + 0.08 * arco - 0.44 * cai))
+        P.gira("coluna", X, -0.3 * arco + 0.7 * cai).gira("peito", X, -0.2 * arco + 0.55 * cai).gira("cabeca", X, -0.2 * arco + 0.3 * cai)
+        for l, sg in LADOS:
+            bracos(P, l, sg, sobe=-0.18 + 1.0 * arco - 0.5 * cai, frente=0.12 + 0.35 * cai)
+        pano(P, t, 2, amp=1 - cai)
+        gira_halo(P, 0.9 * suave(t / 0.3) + 0.35 * cai)
+        cacos(P, t, 1, arco - 0.6 * cai)
+        return P
+
+    def deitar(poses):
+        panos(esq, poses, [([f"frente_{x}" for x in "abc"], (0, -1, 0)), ([f"costas_{x}" for x in "abc"], (0, 1, 0))]
+              + [(ch, (sg * 0.8, -0.6, 0)) for l, sg in LADOS for ch in ([f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}"], [f"manga_{l}_a", f"manga_{l}_b"])], 0.02)
+
+    molas = [Mola([f"frente_{x}" for x in "abc"], 1.8, 0.3, 1.0), Mola([f"costas_{x}" for x in "abc"], 1.6, 0.3, 1.0)]
+    molas += [Mola([f"manga_{l}_a", f"manga_{l}_b"], 1.9, 0.25, 1.0) for l in "de"] + [Mola([f"mao_{l}"], 3.0, 0.4, 0.8) for l in "de"]
+    for nome, quadros, fn in (("parado", 120, flutua(0.0, 2)), ("andar", 48, flutua(0.45, 2)), ("correr", 32, flutua(0.85, 1)), ("proteger", 72, proteger)):
+        amostrar_fluido(arm, nome, quadros, fn, True, molas=molas, esq=esq)
+    amostrar_fluido(arm, "atacar", 36, atacar, False, molas=molas, esq=esq, cai=False)
+    amostrar_fluido(arm, "dano", 16, dano, False, molas=molas, esq=esq, cai=False)
+    amostrar_fluido(arm, "morrer", 52, morrer, False, molas=molas, esq=esq, cai=False, fim=deitar)
+
+
+FUNDO["fun_vitral"] = dict(rig=rig_vitral, anim=anim_vitral, pesos=peso_vitral, voxel=0.008, prende={"cabeca": 0.02})
+
+
 def construir_fundo(nome, origem, destino):
     d = FUNDO[nome]
     m = importar(os.path.join(origem, nome + ".glb"))
@@ -413,6 +909,11 @@ def construir_fundo(nome, origem, destino):
     m.data.transform(Matrix.Translation((-cx, -cy, 0)))
     if "tinta" in d:
         d["tinta"](m)
+    if "reduz" in d:
+        mod = m.modifiers.new("reduz", "DECIMATE")
+        mod.ratio = d["reduz"] / len(m.data.polygons)
+        bpy.context.view_layer.objects.active = m
+        bpy.ops.object.modifier_apply(modifier="reduz")
     arm = d["rig"](m, None)
     info = pesar_membros(m, arm, d["membros"]) if "membros" in d else pesar_volume(m, arm, d.get("voxel", 0.01), prende=d.get("prende"))
     pesar_soltos(m)

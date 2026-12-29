@@ -11,6 +11,7 @@ const Planta = preload("res://scripts/fundo_planta.gd")
 const Andar = preload("res://scripts/fundo_andar.gd")
 
 const INIMIGOS := ["sineiro_afundado", "arrasta_corrente", "isca_palida", "porteiro_bronze", "cicatriz", "coro_fundo"]
+const NOVOS := ["vaza_bronze", "sineta", "enguia", "revoada", "carcereiro", "santo_vitral"]
 ## peça -> altura em metros, como no jogo
 const PECAS := {"fun_ancora": 5.0, "fun_arco": 5.0, "fun_lanterna": 2.8, "fun_poco": 3.0, "fun_sino_caido": 2.6, "fun_estatua": 3.4,
 	"fun_cristal": 2.4, "fun_bau": 1.3, "fun_piso": 3.0, "fun_ponte": 2.6, "fun_ponte_quebrada": 2.6, "fun_mureta": 1.5}
@@ -113,21 +114,25 @@ func _foto(nome: String, espera := 0.6) -> void:
 
 
 ## Os seis na arena do chefe, com o abismo atrás.
-func _inimigos() -> void:
+func _inimigos(quais: Array = INIMIGOS) -> void:
 	var p := Planta.sortear(7, 1)
-	_ares(Andar.LUZ[2])
+	_ares(Andar.LUZ[0])
 	Andar.erguer(palco, p)
 	var meio: Vector3 = p["salas"][p["chefe"]]["meio"]
-	var x := -6.6
-	for i in INIMIGOS.size():
-		_monstro(INIMIGOS[i], meio + Vector3(x, 0, 1.4 * float(i % 2)), 0.3 - 0.12 * i + PI)
-		x += [2.4, 2.6, 3.0, 2.9, 2.5, 0.0][i]
+	var x := -5.9
+	for i in quais.size():
+		_monstro(quais[i], meio + Vector3(x, 0, 1.4 * float(i % 2)), 0.3 - 0.12 * i + PI)
+		x += [2.2, 2.3, 2.6, 2.5, 2.3, 0.0][i]
 	for l in [Vector3(-8.5, 0, -3), Vector3(8.5, 0, -3)]:
 		Tripo.peca(palco, "fun_lanterna", 2.8, meio + l, 0.4, 0)
-		_lampada(meio + l + Vector3(0, 2.2, 1.0), Color(1.0, 0.82, 0.52), 2.0, 12.0)
-	_lampada(meio + Vector3(0, 5, 8), Color(1.0, 0.93, 0.84), 1.2, 18.0)
-	_olhar(meio + Vector3(0, 5.6, 12.4), meio + Vector3(0, 0.9, 0), 46.0)
-	await _foto("inimigos")
+		_lampada(meio + l + Vector3(0, 2.2, 1.0), Color(1.0, 0.82, 0.52), 1.2, 10.0)
+	_lampada(meio + Vector3(0, 5, 8), Color(1.0, 0.95, 0.9), 1.0, 18.0)
+	_olhar(meio + Vector3(0, 5.0, 11.4), meio + Vector3(0, 1.35, 0), 43.0)
+	await _foto("inimigos" if quais == INIMIGOS else "novos")
+
+
+func _novos() -> void:
+	await _inimigos(NOVOS)
 
 
 func _ares(luz: Dictionary) -> void:
