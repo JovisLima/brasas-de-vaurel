@@ -87,6 +87,7 @@ var _meio_topo := Vector2.ZERO
 var _desvios: Array = []
 var _desvios_de := 0
 var _nomes_em: Array = []
+var _nomes_de := 0
 ## A medalha debaixo do mouse no mapa inteiro (índice em _lista, ou -1).
 var _apontado := -1
 ## 1 = já visto.
@@ -102,6 +103,11 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_topo = _camada(_desenhar_topo)
 	_gente = _camada(_desenhar_gente)
+	# as imagens ficam prontas aqui, na tela de carregamento: na hora de abrir o mapa seria um engasgo
+	for nome in ICONES:
+		textura(nome)
+	for t in TIPOS:
+		textura("medalha_" + t)
 
 
 func _camada(desenha: Callable) -> Control:
@@ -146,6 +152,11 @@ func escala() -> float:
 	return TAMANHO / 2.0 / _raio
 
 
+## O zoom ainda está indo de uma vista para a outra: tudo muda de lugar a cada quadro.
+func _abrindo() -> bool:
+	return absf(_raio - _raio_alvo()) > _raio_alvo() * 0.03
+
+
 ## Centro do minimapa no mundo: o jogador na vista de perto, o meio do mapa na vista inteira.
 func _centro() -> Vector2:
 	if inteiro() or main == null or not is_instance_valid(main.player):
@@ -181,7 +192,8 @@ func _acompanhar() -> void:
 		_pintura = MapaPintado.new(main)
 		add_child(_pintura)
 		move_child(_pintura, 0)
-	_k = maxf(get_screen_transform().get_scale().x, 0.1)
+	# com o esticamento da janela junto (get_screen_transform o deixa de fora, e as letras sairiam borradas)
+	_k = maxf((get_viewport().get_final_transform() * get_global_transform_with_canvas()).get_scale().x, 0.1)
 	var vista_agora := 2 if inteiro() else (0 if _na_vila else 1)
 	_pintura.ajustar(vista_agora, TAMANHO / 2.0 / _raio_alvo() * _k)
 	_pintura.acompanhar(_centro(), Vector2(TAMANHO, TAMANHO) / 2.0, escala())
@@ -286,14 +298,22 @@ func _arrumar() -> void:
 	if inteiro():
 		# no mapa inteiro são muitas e quase nada anda: a conta só é refeita quando alguma muda de lugar
 		var conta := n
+		var parados := 0
 		for f in _lista:
-			conta = (conta * 31 + hash(f["nome"]) + roundi(f["q"].x) * 7919 + roundi(f["q"].y) * 104729) & 0x7fffffffffff
+			var este := hash(f["nome"]) + roundi(f["q"].x) * 7919 + roundi(f["q"].y) * 104729
+			conta = (conta * 31 + este) & 0x7fffffffffff
+			if f["tipo"] != "gente":
+				parados = (parados * 31 + este) & 0x7fffffffffff
 		if conta != _desvios_de or _desvios.size() != n:
 			_desvios_de = conta
 			_desvios = _afastar()
+		# os nomes só se mexem quando muda o que é do lugar, não a cada passo de quem anda
+		if parados != _nomes_de and not _abrindo():
+			_nomes_de = parados
 			_nomes_em.clear()
 	else:
 		_desvios = _afastar()
+		_desvios_de = 0
 	for i in n:
 		_lista[i]["q"] += _desvios[i]
 
@@ -309,7 +329,7 @@ func _afastar() -> Array:
 		pesos.append(f["peso"])
 	var de := qs.duplicate()
 	var c := Vector2(TAMANHO, TAMANHO) / 2.0
-	for volta in 5:
+	for volta in (1 if _abrindo() else 5):
 		var mexeu := false
 		for i in n:
 			for j in range(i + 1, n):
@@ -537,7 +557,8 @@ func _desenhar_topo() -> void:
 		icone("perigo" if pg["tipo"] == "perigo" else "aqui", pg["pos"], true, true)
 	_por()
 	if inteiro():
-		_nomes()
+		if not _abrindo():
+			_nomes()
 		_rosa()
 		_rotulo()
 
@@ -574,7 +595,7 @@ func _rota(il: Dictionary, cor: Color) -> void:
 		while d <= comp:
 			pts.append(_p_livre(curva.sample_baked(d)))
 			d += maxf(passo, 1.0) * 1.7
-	var r := 1.9 / _k
+	var r := 2.2 / _k
 	for q in pts:
 		if _dentro(q):
 			_topo.draw_circle(q, r * 1.7, Color(MapaPintado.TINTA, cor.a * 0.55))
@@ -633,13 +654,16 @@ func _vao_do_nome(c: Vector2, meia: float) -> Vector2:
 	var obstaculos: Array = [_p_livre(main.player.global_position)]
 	for i in 4:
 		obstaculos.append(Vector2(TAMANHO, TAMANHO) / 2.0 + Vector2.UP.rotated(PI / 2.0 * i) * (TAMANHO / 2.0 - 7.0))
+	var perto := _lista.filter(func(f): return f["tipo"] != "gente" and absf(f["q"].x - c.x) < meia + 34.0 and absf(f["q"].y - c.y) < 42.0)
 	for dy in range(-27, 28, 3):
 		for dx in range(-24, 25, 6):
 			var q := c + Vector2(dx, dy)
 			q.x = _no_disco(q, meia)
 			# sair do meio da terra custa: longe demais, o nome parece de outra
 			var custo := Vector2((q.x - c.x) * 0.7, q.y - c.y).length() * 0.045
-			for f in _lista:
+			for f in perto:
+				if custo >= nota:
+					break
 				var d: Vector2 = (f["q"] as Vector2) - q
 				var r := float(f["lado"]) * 0.5
 				var cobre := clampf(meia + r - absf(d.x), 0.0, r * 2.0) * clampf(6.0 + r - absf(d.y), 0.0, r * 2.0) / (r * r * 4.0)
@@ -677,6 +701,10 @@ func _rotulo() -> void:
 	var txt: String = f["rotulo"] if f["rotulo"] != "" else tr(ICONES[f["nome"]])
 	var q: Vector2 = f["q"] - Vector2(0, float(f["lado"]) * 0.6 + 5.0)
 	var meia := _largura(txt, 6.2) / 2.0 + 3.0
+	for i in _nomes_em.size():
+		# em cima taparia o nome da terra: vai para baixo do ícone
+		if absf(_nomes_em[i].y - q.y) < 9.0 and absf(_nomes_em[i].x - q.x) < meia + 20.0 and q.y < f["q"].y:
+			q.y = f["q"].y * 2.0 - q.y
 	q.x = _no_disco(q, meia)
 	_topo.draw_style_box(_faixa_do_rotulo(), Rect2(q - Vector2(meia, 4.6), Vector2(meia * 2.0, 9.2)))
 	_texto(txt, q, 6.2, Color(1.0, 0.93, 0.8))

@@ -11,12 +11,15 @@ uniform sampler2D visto : filter_linear, repeat_disable;
 uniform float raio_nevoa = 625.0;
 uniform float raio_mapa = 620.0;
 
+// centro e meio lado, em metros, do que aparece no mapa agora
+uniform vec3 janela = vec3(0.0, 0.0, 800.0);
+
 varying vec2 mundo;
 
 float hash(vec2 p) {
-	p = fract(p * vec2(0.1031, 0.1137));
-	p += dot(p, p.yx + 33.33);
-	return fract((p.x + p.y) * p.x);
+	vec3 a = fract(vec3(p.xyx) * 0.1031);
+	a += dot(a, a.yzx + 33.33);
+	return fract((a.x + a.y) * a.z);
 }
 
 float ruido(vec2 p) {
@@ -64,7 +67,9 @@ float ja_visto(vec2 p) {
 }
 
 void vertex() {
-	mundo = (UV * 2.0 - 1.0) * alcance;
+	// só o pedaço que cabe no disco: sem isto a placa pintaria a tela inteira para o recorte jogar fora
+	mundo = clamp((UV * 2.0 - 1.0) * alcance, janela.xy - janela.z, janela.xy + janela.z);
+	VERTEX = mundo + alcance;
 }
 
 void fragment() {

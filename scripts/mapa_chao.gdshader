@@ -20,14 +20,17 @@ uniform vec3 cores[8];
 uniform vec3 cor_vila = vec3(0.47, 0.55, 0.33);
 uniform vec2 raio_vila = vec2(30.0, 44.0);
 
+// centro e meio lado, em metros, do que aparece no mapa agora
+uniform vec3 janela = vec3(0.0, 0.0, 800.0);
+
 varying vec2 mundo;
 
 const vec3 TINTA = vec3(0.17, 0.11, 0.08);
 
 float hash(vec2 p) {
-	p = fract(p * vec2(0.1031, 0.1137));
-	p += dot(p, p.yx + 33.33);
-	return fract((p.x + p.y) * p.x);
+	vec3 a = fract(vec3(p.xyx) * 0.1031);
+	a += dot(a, a.yzx + 33.33);
+	return fract((a.x + a.y) * a.z);
 }
 
 float ruido(vec2 p) {
@@ -67,7 +70,9 @@ vec3 cor_da_terra(vec2 p) {
 }
 
 void vertex() {
-	mundo = (UV * 2.0 - 1.0) * alcance;
+	// só o pedaço que cabe no disco: sem isto a placa pintaria a tela inteira para o recorte jogar fora
+	mundo = clamp((UV * 2.0 - 1.0) * alcance, janela.xy - janela.z, janela.xy + janela.z);
+	VERTEX = mundo + alcance;
 }
 
 void fragment() {

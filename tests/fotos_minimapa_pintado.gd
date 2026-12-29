@@ -51,9 +51,9 @@ func recorte(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var mm: Control = main.hud.minimapa
-	var r := Rect2i(mm.get_screen_transform() * Rect2(Vector2.ZERO, mm.size)).grow(18).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	var r := Rect2i(mm.get_viewport().get_final_transform() * mm.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, mm.size)).grow(14).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 	var pedaco := img.get_region(r)
-	pedaco.resize(pedaco.get_width() * 3, pedaco.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	pedaco.resize(pedaco.get_width() * 3, pedaco.get_height() * 3, Image.INTERPOLATE_LANCZOS)
 	pedaco.save_png(pasta.path_join(nome + ".png"))
 	print("foto: ", nome)
 

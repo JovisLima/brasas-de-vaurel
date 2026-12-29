@@ -132,6 +132,8 @@ func engolir(raio: float) -> void:
 func acompanhar(centro: Vector2, meio: Vector2, escala: float) -> void:
 	position = meio - centro * escala
 	scale = Vector2.ONE * escala
+	for q in [_chao, _nevoa]:
+		(q.material as ShaderMaterial).set_shader_parameter("janela", Vector3(centro.x, centro.y, meio.x / escala * 1.02))
 
 
 ## A vista que vale agora e quantos pontos da tela ela dá por metro: mudou, risca de novo.
