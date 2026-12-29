@@ -1083,22 +1083,22 @@ NOITE["ini_brumeiro"] = dict(rig=rig_brumeiro, anim=anim_brumeiro, pesos=pesos_b
 # as de trás esticam e o corpo voa. Cada pé que está no chão fica no chão (Pernas), então o pulo empurra de verdade.
 def rig_pulador(tronco_, papo_, frente_, tras_, extras=()):
     """tronco_: anca, meio, nuca, focinho; papo_: raiz e ponta; frente_: ombro, cotovelo, pulso, ponta; tras_: quadril, joelho,
-    tornozelo, ponta."""
+    tornozelo, ponta (ou, na rã, quadril, joelho, calcanhar, planta, ponta)."""
     def rig(m, g):
         ossos = [RAIZ, osso("quadril", tronco_[0], tronco_[1], "raiz"), osso("peito", tronco_[1], tronco_[2], "quadril", liga=True),
                  osso("cabeca", tronco_[2], tronco_[3], "peito", liga=True), osso("papo", papo_[0], papo_[1], "peito")]
         for n, j, pai in (("1", frente_, "peito"), ("2", tras_, "quadril")):
             for l, p in lados(j).items():
-                ossos += [osso(f"pata{n}_{l}_a", p[0], p[1], pai), osso(f"pata{n}_{l}_b", p[1], p[2], f"pata{n}_{l}_a", liga=True),
-                          osso(f"pe{n}_{l}", p[2], p[3], f"pata{n}_{l}_b", liga=True)]
+                nomes = [f"pata{n}_{l}_{x}" for x in "abc"[:len(p) - 2]] + [f"pe{n}_{l}"]
+                ossos += [osso(o, p[i], p[i + 1], nomes[i - 1] if i else pai, liga=i > 0) for i, o in enumerate(nomes)]
         return criar_armadura(ossos + list(extras))
     return rig
 
 
-def anim_pulador(nome, andar, correr, ataque, molas=(), extra=None, morte="costas", agacha=1.0):
+def anim_pulador(nome, andar, correr, ataque, molas=(), extra=None, morte="costas", agacha=1.0, tomba=(1.75, 0.4)):
     """andar e correr: (quadros, fração com o pé no chão, meio passo, altura do voo). ataque: "cuspe" (enche o papo e chicoteia) ou "patada" (salta e
     cai com as duas patas da frente). morte: "costas" (sapo de barriga para cima) ou "derrete" (o corpo se espalha). agacha: quanto
-    amassa ao cair (o Lodinho já anda com a barriga no chão)."""
+    amassa ao cair (o Lodinho já anda com a barriga no chão). tomba: giro e altura do corpo de barriga para cima."""
     fases = {"1_d": 0.0, "1_e": 0.985, "2_d": 0.86, "2_e": 0.845}
 
     def fn(arm):
@@ -1106,7 +1106,7 @@ def anim_pulador(nome, andar, correr, ataque, molas=(), extra=None, morte="costa
         pele = Pele(arm, esq)
         pn = Pernas(esq)
         for fl in fases:
-            o = [f"pata{fl}_a", f"pata{fl}_b"]
+            o = [x for x in (f"pata{fl}_a", f"pata{fl}_b", f"pata{fl}_c") if x in esq.rep]
             pn.por(fl, o, {n: (X, Y, Z) for n in o}, sola=f"pe{fl}")
         pn.calcar(pele)
 
@@ -1226,8 +1226,8 @@ def anim_pulador(nome, andar, correr, ataque, molas=(), extra=None, morte="costa
             P = Pose()
             sobe = pulso(t, 0.24, 0.22)
             vira = curva(t, [(0, 0), (0.08, 0.02), (0.42, 1.04), (0.52, 0.97), (0.62, 1), (1, 1)])
-            P.move("raiz", (0, -0.25 * vira, 0.16 * sobe + 0.4 * vira))
-            P.gira("raiz", Y, 0.2 * vira).gira("raiz", X, -1.75 * vira)
+            P.move("raiz", (0, -0.25 * vira, 0.16 * sobe + tomba[1] * vira))
+            P.gira("raiz", Y, 0.2 * vira).gira("raiz", X, -tomba[0] * vira)
             P.gira("peito", X, -0.1 * vira)
             P.gira("cabeca", X, -0.3 * vira + 0.1 * pulso(t, 0.6, 0.15))
             fica = 1 - curva(t, [(0, 0), (0.45, 0), (0.95, 1), (1, 1)])
@@ -1278,95 +1278,13 @@ def papo_sapinho(esq, poses, acao):
         po["papo"].append(Vector((k, k, k)))
 
 
-def descolar(m, partes, pares):
-    """Corta a pele entre partes que o modelo trouxe coladas (o braço e a perna do sapo sentado), que esticava como borracha no
-    pulo, e tampa os dois lados do corte. partes: {nome: (prefixos de osso)}; pares: [(parte, parte)] que não se tocam."""
-    import numpy as np
-    nomes = list(partes)
-    de = {g.index: next((k for k, o in enumerate(nomes) if g.name.startswith(partes[o])), -1) for g in m.vertex_groups}
-    peso = np.zeros((len(m.data.vertices), len(nomes) + 1))
-    for v in m.data.vertices:
-        for g in v.groups:
-            peso[v.index, de[g.group]] += g.weight
-    dono = peso.argmax(1)
-    solta = {frozenset((nomes.index(a), nomes.index(b))) for a, b in pares}
-    # cada lado do corte fica só com os ossos dele, senão a beirada ainda vai atrás do vizinho
-    inimigos = {k: {j for par in solta if k in par for j in par if j != k} for k in range(len(nomes))}
-    _, junto = np.unique(pontos_da_malha(m).round(4), axis=0, return_inverse=True)
-    junto = junto.ravel()
-    bm = bmesh.new()
-    bm.from_mesh(m.data)
-    bm.verts.ensure_lookup_table()
-    chave = lambda e: frozenset((int(junto[e.verts[0].index]), int(junto[e.verts[1].index])))
-    ruins = [f for f in bm.faces if any(frozenset((int(dono[a.index]), int(dono[b.index]))) in solta for a in f.verts for b in f.verts)]
-    antes = {}
-    for f in bm.faces:
-        for e in f.edges:
-            antes.setdefault(chave(e), set()).add(f)
-    ruins_ = set(ruins)
-    beira = {k for k, fs in antes.items() if fs & ruins_ and fs - ruins_}
-    uv = bm.loops.layers.uv.active
-    lado = {}  # de que canto de face sai cada aresta da beirada: ponto -> (ponto seguinte, vértices, uvs, material)
-    for f in bm.faces:
-        if f in ruins_:
-            continue
-        for l in f.loops:
-            a, b = l.vert, l.link_loop_next.vert
-            if frozenset((int(junto[a.index]), int(junto[b.index]))) in beira:
-                lado[int(junto[b.index])] = (int(junto[a.index]), b, a, l.link_loop_next[uv].uv.copy(), l[uv].uv.copy(), f.material_index)
-    lacos, vistos = [], set()
-    for ini in lado:
-        anel, k = [], ini
-        while k in lado and k not in vistos:
-            vistos.add(k)
-            anel.append(lado[k])
-            k = lado[k][0]
-        if len(anel) > 2:
-            lacos.append(anel)
-    camada = bm.verts.layers.deform.active
-    for v in bm.verts:
-        w = v[camada]
-        if dono[v.index] < len(nomes):
-            for g in [g for g in w.keys() if de[g] in inimigos[int(dono[v.index])]]:
-                del w[g]
-        t = sum(w.values())
-        for g in w.keys():
-            w[g] /= max(t, 1e-6)
-    for anel in lacos:
-        c = bm.verts.new(sum((x[1].co for x in anel), Vector()) / len(anel))
-        soma = {}
-        for x in anel:
-            for g, w in x[1][camada].items():
-                soma[g] = soma.get(g, 0.0) + w / len(anel)
-        for g, w in soma.items():
-            c[camada][g] = w
-        for _, a, b, ua, ub, mat in anel:
-            f = bm.faces.new((a, b, c))
-            f.smooth, f.material_index = True, mat
-            for l, q in zip(f.loops, (ua, ub, (ua + ub) / 2)):
-                l[uv].uv = q
-    bmesh.ops.delete(bm, geom=ruins, context='FACES')
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    bm.to_mesh(m.data)
-    bm.free()
-    print("DESCOLADO", len(ruins), "faces, tampas", [len(a) for a in lacos])
-
-
-def pesos_sapinho(m, arm):
-    b, c = {}, []
-    for l in "de":
-        b |= {f"braco_{l}": (f"pata1_{l}_a",), f"mao_{l}": (f"pata1_{l}_b", f"pe1_{l}"), f"coxa_{l}": (f"pata2_{l}_a",), f"pe_{l}": (f"pata2_{l}_b", f"pe2_{l}")}
-        c += [(f"braco_{l}", f"coxa_{l}"), (f"braco_{l}", f"pe_{l}"), (f"mao_{l}", f"coxa_{l}"), (f"mao_{l}", f"pe_{l}"), (f"mao_{l}", "corpo"), (f"pe_{l}", "corpo")]
-    b["corpo"] = ("quadril", "peito", "cabeca", "papo", "raiz")
-    descolar(m, b, c)
-
-
 NOITE["ini_sapinho"] = dict(
-    rig=rig_pulador([(0, 0.2, 0.42), (0, 0.05, 0.56), (0, -0.06, 0.74), (0, -0.28, 0.88)], [(0, -0.12, 0.6), (0, -0.33, 0.62)],
-                    [(0.24, 0.02, 0.6), (0.36, 0.04, 0.41), (0.28, -0.02, 0.1), (0.33, -0.15, 0.015)],
-                    [(0.15, 0.2, 0.36), (0.32, 0.12, 0.27), (0.2, 0.2, 0.12), (0.25, 0.05, 0.015)]),
-    anim=anim_pulador("ini_sapinho", (24, 0.42, 0.13, 0.12), (17, 0.28, 0.24, 0.26), "cuspe", molas=[Mola(["cabeca"], 3.4, 0.45, 0.5)]),
-    junto=dict(fim=papo_sapinho), pesos=pesos_sapinho, voxel=0.015)  # com 0.01 ele saía oco (tem furos na malha) e o braço puxava as costas
+    rig=rig_pulador([(0, 0.34, 0.3), (0, 0.1, 0.38), (0, -0.13, 0.42), (0, -0.36, 0.46)], [(0, -0.15, 0.36), (0, -0.33, 0.37)],
+                    [(0.16, -0.12, 0.32), (0.24, -0.18, 0.2), (0.22, -0.31, 0.07), (0.25, -0.44, 0.015)],
+                    [(0.13, 0.27, 0.3), (0.27, 0.1, 0.25), (0.26, 0.37, 0.27), (0.35, 0.27, 0.05), (0.42, 0.14, 0.015)]),
+    anim=anim_pulador("ini_sapinho", (24, 0.42, 0.13, 0.1), (17, 0.28, 0.22, 0.22), "cuspe", tomba=(2.95, 0.5), agacha=0.8,
+                      molas=[Mola(["cabeca"], 3.4, 0.45, 0.5)]),
+    junto=dict(fim=papo_sapinho))
 
 
 GALHOS = {"d": [(0.17, -0.25, 0.49), (0.2, -0.26, 0.58), (0.22, -0.25, 0.62)], "e": [(-0.17, -0.27, 0.5), (-0.22, -0.26, 0.58), (-0.23, -0.24, 0.64)]}

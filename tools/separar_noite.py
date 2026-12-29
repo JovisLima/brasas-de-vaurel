@@ -25,9 +25,8 @@ ARQUIVO = {"enfumado": "ini_enfumado", "vulto": "ini_vulto", "rastejante": "ini_
 # graus em volta do eixo de pé até a frente ficar em -Y no Blender
 VOLTA = {n: 270 for n in ARQUIVO}
 VOLTA["rastejante"] = 276
-VOLTA["sapinho"] = 0  # o Sapo-Badalo antigo (fen_sapo_badalo.glb, já de frente) exportado em .obj
 TRIS = {"enfumado": 8000, "vulto": 7500, "rastejante": 7000, "cuspidor": 7500, "bruto": 9500, "bruto_elite": 9000, "pavio": 7500, "asa": 6500,
-        "brumeiro": 7500, "lodinho": 7000, "sapinho": 6000}
+        "brumeiro": 7500, "lodinho": 7000, "sapinho": 7500}
 # corrente, viga e corpo encavalados travavam a redução: antes, a malha cheia vira uma casca só com este grão
 CASCA = {"bruto": 0.005}
 # olhos que se apagaram ao tirar a luz da pintura: ponto e raio de cada um, pintados de novo na cor que acende

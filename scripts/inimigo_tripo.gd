@@ -53,8 +53,7 @@ const TIPOS := {
 	# os que andam aos pulos de verdade (tools/separar_noite.py e tools/blender/noite.py): a cria da Mãe-Lodo e o filhote do
 	# Sapo-Badalo, com o sininho no papo
 	"lodinho": {"arquivo": "ini_lodinho", "marcha": Vector2(0.649, 2.286), "altura": 0.85, "alt_arq": 0.661, "modo": 5, "olhos": 1, "forca_olhos": 2.5},
-	"sapinho": {"arquivo": "ini_sapinho", "marcha": Vector2(0.774, 3.025), "altura": 1.5, "alt_arq": 1.0, "modo": 5, "olhos": 1, "forca_olhos": 2.0,
-		"tinta": Color(0.5, 0.68, 0.4, 0.3)},
+	"sapinho": {"arquivo": "ini_sapinho", "marcha": Vector2(0.774, 2.773), "altura": 1.1, "alt_arq": 0.569, "modo": 5, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
 	"sentinela": {"clarear": 0.45, "tinta": Color(0.74, 0.7, 0.6, 0.35), "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
@@ -221,7 +220,7 @@ const CLAREAR_AMIGO := 0.25
 ## tools/soldar_costuras_glb.py antes de pôr o limite.
 const TRIS := {
 	"ini_enfumado": 7500, "ini_rastejante": 6500, "ini_vulto": 7000, "ini_asa": 5500, "ini_bruto": 7500, "ini_bruto_negro": 7500,
-	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 5500, "ini_brumeiro": 7000,
+	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
 	"fau_carneiro": 5800, "fau_potro": 8400, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14700, "fau_javali": 19000,
 	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 	"bic_brasalisco": 24000,
@@ -237,12 +236,12 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 const DEITADO := {
 	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
 	"ord_irma_calada": 0.021, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160, "fau_carneiro": 0.268,
-	"fau_potro": 0.163, "fau_javali": 0.264, "ini_sapinho": 0.055, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223,
-	"kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064,
-	"kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.193,
-	"kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240,
-	"kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104,
-	"kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"fau_potro": 0.163, "fau_javali": 0.264, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
+	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
+	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.193, "kit_casco_coral": 0.239,
+	"kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189,
+	"kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204,
+	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela, que se desmancha no fim), o
