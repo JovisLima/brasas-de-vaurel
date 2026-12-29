@@ -155,6 +155,13 @@ const KINDS := {
 	"tigre_gelo": {"vida": 130.0, "vel": Vector2(4.4, 5.0), "dano": 16.0, "alcance": 1.4, "raio": 0.9, "intervalo": 1.5, "preparo": 0.45, "aggro": 13.0, "escala": 1.0, "cor": Color(0.68, 0.78, 0.88), "brasa": 3, "bote": 7.0, "drop": {"pele_neve": 1, "carne": 1}},
 	"jacare_lodo": {"vida": 180.0, "vel": Vector2(2.8, 3.2), "dano": 19.0, "alcance": 1.6, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 9.0, "escala": 1.0, "cor": Color(0.3, 0.34, 0.2), "brasa": 3, "bote": 5.0, "drop": {"couro": 2, "carne": 1}},
 	"mosquito": {"vida": 36.0, "vel": Vector2(4.4, 5.0), "dano": 7.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.26, 0.3), "brasa": 1, "voa": 1.4, "lento": 1.0},
+	# Fendas Profundas (DLC 1): só nascem lá (fendas_profundas.gd), do primeiro andar para o último
+	"sineiro_afundado": {"vida": 90.0, "vel": Vector2(3.0, 3.6), "dano": 12.0, "alcance": 1.7, "raio": 0.65, "intervalo": 1.4, "preparo": 0.4, "aggro": 12.0, "escala": 1.0, "cor": Color(0.24, 0.25, 0.32), "brasa": 2},
+	"arrasta_corrente": {"vida": 150.0, "vel": Vector2(2.6, 3.0), "dano": 14.0, "alcance": 1.8, "raio": 1.0, "intervalo": 1.8, "preparo": 0.5, "aggro": 12.0, "escala": 1.0, "cor": Color(0.62, 0.58, 0.5), "brasa": 3},
+	"isca_palida": {"vida": 130.0, "vel": Vector2(3.8, 4.4), "dano": 18.0, "alcance": 1.6, "raio": 0.75, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.22, 0.25, 0.34), "brasa": 3, "bote": 6.0},
+	"porteiro_bronze": {"vida": 420.0, "vel": Vector2(1.8, 2.1), "dano": 28.0, "alcance": 2.0, "raio": 1.2, "intervalo": 2.0, "preparo": 0.65, "aggro": 10.0, "escala": 1.4, "cor": Color(0.36, 0.38, 0.32), "brasa": 6},
+	"cicatriz": {"vida": 160.0, "vel": Vector2(4.6, 5.4), "dano": 17.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.2, "preparo": 0.3, "aggro": 14.0, "escala": 1.0, "cor": Color(0.75, 0.72, 0.66), "brasa": 3},
+	"coro_fundo": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 20.0, "alcance": 1.8, "raio": 0.8, "intervalo": 2.0, "preparo": 0.5, "aggro": 13.0, "escala": 1.1, "cor": Color(0.2, 0.24, 0.34), "brasa": 6},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 4.3, "raio": 3.1, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 5.6, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 4.3, "raio": 3.2, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},

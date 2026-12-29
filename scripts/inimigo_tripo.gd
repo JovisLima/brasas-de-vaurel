@@ -189,6 +189,14 @@ const TIPOS := {
 	# redemoinho de bruma com careta de madeira e rede de pesca (tools/separar_noite.py e tools/blender/noite.py)
 	"brumeiro": {"arquivo": "ini_brumeiro", "altura": 1.55, "alt_arq": 0.85, "modo": 3, "olhos": 0, "forca_olhos": 3.0, "voa": 0.12,
 		"nevoa": {"cor": Color(0.36, 0.44, 0.44), "cor_clara": Color(0.68, 0.84, 0.83), "cor_brasa": Color(0.35, 0.8, 0.78), "brasa": 0.2, "tam": 1.12}},
+	# Fendas Profundas (DLC 1): só aparecem lá. Corpo de tools/separar_fundo.py, esqueleto e clipes de tools/blender/fundo.py.
+	# O Porteiro tem o clipe "fechar": junta as folhas do portão na frente e fica assim.
+	"sineiro_afundado": {"arquivo": "fun_sineiro", "marcha": Vector2(0.403, 1.261), "altura": 1.75, "alt_arq": 0.998, "modo": 0, "olhos": 1, "forca_olhos": 2.0},
+	"arrasta_corrente": {"arquivo": "fun_arrasta", "marcha": Vector2(0.333, 0.927), "altura": 1.75, "alt_arq": 0.639, "modo": 1, "olhos": 1, "forca_olhos": 2.4},
+	"isca_palida": {"arquivo": "fun_isca", "marcha": Vector2(0.458, 1.429), "altura": 2.0, "alt_arq": 0.998, "modo": 0, "olhos": 1, "forca_olhos": 3.2},
+	"porteiro_bronze": {"arquivo": "fun_porteiro", "marcha": Vector2(0.312, 0.764), "altura": 2.1, "alt_arq": 0.98, "modo": 0, "olhos": 1, "forca_olhos": 2.8, "pesado": true},
+	"cicatriz": {"arquivo": "fun_cicatriz", "marcha": Vector2(0.722, 2.969), "altura": 1.2, "alt_arq": 0.515, "modo": 7, "olhos": 1, "forca_olhos": 2.0},
+	"coro_fundo": {"arquivo": "fun_coro", "altura": 2.3, "alt_arq": 1.006, "modo": 3, "voa": 0.05, "olhos": 1, "forca_olhos": 2.4, "lacos": ["cantar"]},
 	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},
 	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
 	"draco": {"arquivo": "kit_draco", "altura": 2.0, "alt_arq": 0.525, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.45, 1.639)},
