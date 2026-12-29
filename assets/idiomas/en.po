@@ -8858,9 +8858,6 @@ msgstr "on your back"
 msgid "%s  (nas costas): passar para a mão%s"
 msgstr "%s  (on your back): move to hand%s"
 
-msgid "Secundária (%s troca)"
-msgstr "Secondary (%s swaps)"
-
 msgid "Secundária: %s (%s troca)"
 msgstr "Secondary: %s (%s swaps)"
 

@@ -254,9 +254,10 @@ func _montar_equip() -> void:
 	]
 	# a da classe em cima, a outra embaixo; o Tab troca qual está na mão
 	var outra: String = p.secundaria()
-	for l in [["Primária", p.arma_da_classe()], ["Secundária (%s troca)" % Game.tecla("trocar_arma"), outra]]:
-		var nome := String(Game.WEAPONS[l[1]]["nome"]) + (" · na mão" if l[1] == p.weapon_id else "") if l[1] != "" else "nenhuma"
-		linhas.insert(linhas.size() - 4, [l[0], nome, main.icone_arma(l[1]) if l[1] != "" and main.has_method("icone_arma") else "espada"])
+	for l in [["Primária", p.arma_da_classe()], ["Secundária", outra]]:
+		var nome := String(Game.WEAPONS[l[1]]["nome"]) if l[1] != "" else "nenhuma"
+		var marca := "" if outra == "" else "na mão" if l[1] == p.weapon_id else Game.tecla("trocar_arma")
+		linhas.insert(linhas.size() - 4, [l[0], nome, main.icone_arma(l[1]) if l[1] != "" and main.has_method("icone_arma") else "espada", marca])
 	for l in linhas:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
@@ -278,6 +279,13 @@ func _montar_equip() -> void:
 		b.text = String(l[1])
 		b.add_theme_font_size_override("font_size", 16)
 		h.add_child(b)
+		if l.size() > 3 and l[3] != "":
+			var c := Label.new()
+			c.text = String(l[3])
+			c.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+			c.add_theme_font_size_override("font_size", 13)
+			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(c)
 		equip.add_child(h)
 
 
