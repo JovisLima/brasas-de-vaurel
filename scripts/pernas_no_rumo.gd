@@ -21,6 +21,10 @@ const COLUNA := {"Spine": 0.35, "Spine1": 0.7, "Spine2": 1.0}
 const MOLA := 16.0
 ## O pé está pisando enquanto a ponta dele, no clipe, fica a menos disto (m) da altura de descanso.
 const PISA := 0.028
+## Quando a passada estica (corpo.passada): quanto (m) o quadril baixa por vez a mais, e o ponto (m à frente do quadril) a
+## partir do qual ela cresce para os dois lados.
+const PASSADA_BAIXA := 0.24
+const PASSADA_MEIO := 0.2
 const PERNA := ["UpLeg", "Leg", "Foot", "ToeBase"]
 
 var corpo
@@ -72,7 +76,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_giro_v = 0.0
 		return
 	_mola(rumo, delta * corpo.ap.speed_scale)  # a pausa do acerto vale aqui também
-	if not andando and absf(_giro) < 0.01:
+	var estica: float = corpo.passada - 1.0
+	if not andando and absf(_giro) < 0.01 and estica <= 0.0:
 		_giro = 0.0
 		_giro_v = 0.0
 		return
@@ -82,6 +87,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sobe := 0.0  # o quadril da pose também vem da mistura: quanto o do clipe está mais alto
 	if andando:
 		sobe = _por_clipe(sk) - (corpo._pos("Hips") as Vector3).y
+	# passada comprida: o quadril baixa um pouco para a perna alcançar o chão lá na frente
+	var baixa := estica * PASSADA_BAIXA
+	sk.set_bone_pose_position(hip, sk.get_bone_pose_position(hip) - corpo._a_inv * Vector3(0, baixa, 0) / corpo._k)
 	var pernas := {}
 	for lado in ["Left", "Right"]:
 		var l := []
@@ -104,8 +112,11 @@ func _process_modification_with_delta(delta: float) -> void:
 	for lado in ["Left", "Right"]:
 		var l: Array = pernas[lado]
 		var junta: Vector3 = corpo._pos(lado + "UpLeg")
-		var ponta := junta + linha * ((l[6] as Vector3) - (l[0] as Vector3))
-		ponta.y = (l[6] as Vector3).y + sobe
+		var vai := (l[6] as Vector3) - (l[0] as Vector3)
+		if andando:
+			vai.z += (vai.z - PASSADA_MEIO) * estica
+		var ponta := junta + linha * vai
+		ponta.y = (l[6] as Vector3).y + sobe + baixa
 		alto[lado] = ponta.y
 		pisa[lado] = andando and ponta.y < (corpo._p(lado + "ToeBase") as Vector3).y + PISA
 		_perna(lado, l, ponta - junta, gira)
