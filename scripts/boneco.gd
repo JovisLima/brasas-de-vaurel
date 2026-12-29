@@ -1,6 +1,6 @@
 ## Personagem vestido fora do mapa: corpo, armadura, capa, arma e escudo, na pose parada do jogo. Serve à prévia 3D
 ## dos menus (previa_3d.gd) e aos personagens do lobby (boneco_lobby.gd). `v` é o Dictionary de main._visual_de:
-## arma, armadura, pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd). Com
+## arma, armadura, conjunto (visuais.gd), pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd). Com
 ## "escudo": false, sai sem a peça da classe (o escudo do Baluarte, a harpa do Bardo); com "nas_costas": true, arma e
 ## escudo vão nas costas e as mãos ficam livres.
 extends RefCounted
@@ -13,6 +13,7 @@ const CorpoScript = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const Harpa = preload("res://scripts/camada_harpa.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 const ALTURA := 1.85
 
@@ -50,8 +51,8 @@ static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 	var guardada: bool = de_gente and v.get("nas_costas", false)
 	var na_mao := "maos" if guardada else arma_id
 	_arma(corpo, na_mao, pintura)
-	var armadura := String(v.get("armadura", "nenhuma"))
-	if Game.ARMORS.has(armadura):
+	var armadura := Visuais.veste(String(v.get("conjunto", "")), String(v.get("armadura", "nenhuma")))
+	if Game.ARMORS.has(armadura) or Visuais.CONJUNTOS.has(armadura):
 		Equipamento.armadura(corpo, armadura)
 	Equipamento.capa(corpo, String(v.get("capa", "")))
 	if not de_gente:
@@ -62,7 +63,7 @@ static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 	if v.get("escudo", true):
 		Escudo.vestir(corpo, pose, oficio, arma_id, pintura, String(v.get("cinto", "")), guardada)
 		if oficio == "bardo" and pose != null:
-			Harpa.nas_costas(pose)
+			Harpa.nas_costas(pose, null, pintura)
 	if pose != null:
 		pose.guarda = "vitrine"
 	return {"corpo": corpo, "pose": pose, "tripo": true}

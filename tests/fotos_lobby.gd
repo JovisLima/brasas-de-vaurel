@@ -1,6 +1,6 @@
 ## Fotos do lobby: criação do personagem, cada aba, a escolha da partida e a sala com 6 pessoas.
 ## godot --path . --fixed-fps 60 --resolution 1600x900 res://tests/fotos_lobby.tscn -- <pasta> [partes do nome das fotos]
-## TEXTO=150 (tamanho do texto) IDIOMA=en
+## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos.
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -36,7 +36,7 @@ func _abrir(conta: Dictionary, temporada: Dictionary = {}) -> void:
 		cena.queue_free()
 		await get_tree().process_frame
 	Rede.sair()
-	for k in ["personagem", "feitos", "classes", "classes_vistas", "lascas", "compras", "capa", "pintura", "cor", "mascotes", "mascote", "montarias", "montaria", "conquistas", "titulo", "nome", "xp_conta", "bagagem"]:
+	for k in ["personagem", "feitos", "classes", "classes_vistas", "lascas", "compras", "capa", "pintura", "conjunto", "cor", "mascotes", "mascote", "montarias", "montaria", "conquistas", "titulo", "nome", "xp_conta", "bagagem"]:
 		Save.account.erase(k)
 	Save.account.merge(conta, true)
 	Save.save_account()
@@ -96,7 +96,41 @@ func amigos(n: int) -> void:
 	Rede.sala.mudou.emit()
 
 
+## Os visuais de armadura e de armas (visuais.gd): na loja, na aba Personagem e na sala.
+func _visuais() -> void:
+	var conta := conta_pronta()
+	conta.merge({"lascas": 170, "compras": ["capa_la", "vigilia", "arma_vigilia"], "conquistas": ["vitoria", "noite10", "colossos3"], "arma": "espada_vigia", "conjunto": "quebra_colossos"}, true)
+	await _abrir(conta)
+	cena.tela.ir_para("loja")
+	var loja = cena.tela.paginas["loja"]
+	for v in [["conjunto", "rastreador"], ["conjunto", "silencio"], ["pintura", "arma_vigilia"], ["pintura", "arma_colossos"]]:
+		if loja.secao != v[0]:
+			loja.ir(v[0])
+		loja.provando = v[1]
+		loja._mostrar_previa()
+		loja._refazer()
+		await espera(1.4)
+		await foto("v_loja_" + v[1])
+	cena.tela.ir_para("personagem")
+	cena.tela.paginas["personagem"].ir("conjunto")
+	await espera(1.4)
+	await foto("v_personagem")
+	cena.tela.ir_para("lobby")
+	amigos(3)
+	var visuais := [["vigilia", "arma_vigilia"], ["rastreador", "arma_rastreador"], ["silencio", "arma_silencio"]]
+	for i in 3:
+		Rede.sala.membros[i + 2].merge({"conjunto": visuais[i][0], "pintura": visuais[i][1]}, true)
+	Rede.sala.mudou.emit()
+	await espera(2.0)
+	await foto("v_sala")
+
+
 func _rodar() -> void:
+	if OS.get_environment("SO") == "visuais":
+		await _visuais()
+		print("FOTOS OK")
+		get_tree().quit()
+		return
 	await _abrir({"viu_abertura": true})
 	await espera(0.6)
 	await foto("01_criar_corpo")

@@ -66,6 +66,7 @@ func montar(id: String, direita) -> void:
 		for i in 2:
 			var mi := MeshInstance3D.new()
 			mi.mesh = _metades[id][i]
+			mi.set_meta("modelo", "arm_" + id)  # de onde veio, para os visuais (visuais.gd)
 			mi.material_override = inteiro.material_override
 			mi.transform = onde * inteiro.transform
 			_laminas[i].add_child(mi)

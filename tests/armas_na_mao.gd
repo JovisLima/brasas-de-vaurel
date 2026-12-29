@@ -2,7 +2,7 @@
 ## andando, correndo, mirando, bebendo, carregando o golpe e montado. A câmera do jogo olha de cima, então a arma muito
 ## deitada para o lado dela aparece com a cabeça abaixo da mão, mesmo com a ponta para cima. Confere também se o fio do
 ## machado olha para a frente (menos carregando o golpe, com a arma erguida) e se a arma guardada nas costas (a do cinto)
-## não entra na cabeça nem no tronco de quem a leva. No fim roda o pes_combo.gd: ninguém flutua nos combos.
+## não entra na cabeça nem no tronco de quem a leva.
 ##   godot --headless --path . --fixed-fps 30 res://tests/armas_na_mao.tscn
 ## Com tela e uma pasta, grava fotos (linhas: armas; colunas: o jogador virado para 8 lados):
 ##   godot --path . --rendering-driver opengl3 --resolution 300x300 --fixed-fps 30 res://tests/armas_na_mao.tscn -- <pasta>
@@ -165,7 +165,7 @@ func _run() -> void:
 				check(frente > 0.5, "%s, %s: o fio do machado olha para a frente (%+.2f)" % [corpo, estado, frente])
 			if corpo in ["m", "f"]:
 				_confere_costas(corpo, estado)
-	if pasta == "":
+	if pasta == "":  # roda também o pes_combo.gd: ninguém flutua nos combos
 		for b in bonecos:
 			(b["raiz"] as Node3D).queue_free()
 		bonecos.clear()

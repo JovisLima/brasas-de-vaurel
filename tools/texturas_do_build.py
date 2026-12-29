@@ -39,7 +39,10 @@ def main() -> int:
         nome = os.path.basename(caminho)[: -len(".import")]
         texto = open(caminho, encoding="utf-8").read()
         novo = texto
-        for chave, valor in quer(nome).items():
+        pedidos = quer(nome)
+        if "/conjuntos/" in caminho:  # visuais.gd: soltas, não vêm de um .glb, então ninguém pede os mipmaps delas
+            pedidos["mipmaps/generate"] = "true"
+        for chave, valor in pedidos.items():
             novo = re.sub(r"(?m)^%s=.*$" % re.escape(chave), "%s=%s" % (chave, valor), novo)
         if novo == texto:
             continue
