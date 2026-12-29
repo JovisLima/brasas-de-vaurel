@@ -10451,3 +10451,21 @@ msgstr "A Saboteur is tearing off the bolt of %s from the inside! One hit interr
 
 msgid "O Sabotador arrancou a tranca do %s! Ele só volta a fechar em %d s."
 msgstr "The Saboteur tore off the bolt of %s! It can't close again for %d s."
+
+msgid "%s: ver tudo"
+msgstr "%s: show everything"
+
+msgid "%s (segure): ver tudo na tela"
+msgstr "%s (hold): show everything on screen"
+
+msgid "Ver tudo na tela (segure)"
+msgstr "Show everything on screen (hold)"
+
+msgid "Informações na tela"
+msgstr "On-screen information"
+
+msgid "na hora certa"
+msgstr "when needed"
+
+msgid "sempre todas"
+msgstr "always all"

@@ -20,6 +20,8 @@ var acao := ""
 ## Encostada na direita da tela: os ícones começam pela direita.
 var na_direita := false
 var itens: Array = []
+## Há o que mostrar, mas não é a hora (tela_limpa.gd).
+var guardada := false
 var caixa: Detalhe
 var dica: Label
 var _grade: Control
@@ -73,7 +75,7 @@ func atualizar(novos: Array) -> void:
 		if not vistos.has(id):
 			_nasceu.erase(id)
 	itens = novos
-	visible = not itens.is_empty()
+	visible = not itens.is_empty() and not guardada
 	var colunas := mini(itens.size(), POR_LINHA)
 	var linhas := ceili(float(itens.size()) / POR_LINHA)
 	_grade.custom_minimum_size = Vector2(colunas * (LADO + VAO) - VAO, linhas * (LADO + VAO) - VAO).max(Vector2.ZERO)
@@ -84,6 +86,20 @@ func atualizar(novos: Array) -> void:
 	else:
 		reset_size()
 	_grade.queue_redraw()
+
+
+## Tira a janela da tela, ou devolve, sem mexer nos itens.
+func guardar(sim: bool) -> void:
+	if sim == guardada:
+		return
+	guardada = sim
+	if not sim:
+		visible = not itens.is_empty()
+		Movimento.clarear(self)
+	elif visible:
+		Movimento.sair(self, func() -> void:
+			visible = false
+			modulate.a = 1.0)
 
 
 ## Lugar do ícone `i` dentro da grade.
