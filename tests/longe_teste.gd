@@ -1,7 +1,7 @@
 ## Monstro longe da câmera anima em menos quadros (inimigo_tripo._hora_de_mexer, Vista.longe): aqui dois iguais fazem o
 ## mesmo roteiro, um de perto e um de longe, e o de longe não pode sair do tempo, dar pulo nem poupar golpe, dano ou morte.
-## Com placa de vídeo (ou Vulkan por software) confere também a capa: indo para longe, passando do alcance e voltando, o pano
-## não pode dar pulo.
+## Com placa de vídeo (ou Vulkan por software) confere também a capa e o tecido dos trajes: indo para longe, passando do
+## alcance e voltando, o pano não pode dar pulo.
 ## godot --headless --path . --fixed-fps 60 res://tests/longe_teste.tscn
 extends Node3D
 
@@ -11,6 +11,7 @@ const VJ = preload("res://scripts/visual_jogador.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const CapaViva = preload("res://scripts/capa_viva.gd")
+const PanoVivo = preload("res://scripts/pano_vivo.gd")
 const TIPOS := ["enfumado", "rastejante", "bruto", "asa", "sapo_badalo"]
 
 var falhas := 0
@@ -33,10 +34,14 @@ func _ready() -> void:
 
 func _run() -> void:
 	_medida()
-	for k in TIPOS:
+	var so := OS.get_environment("SO")  # monstros, trajes ou capa: só essa parte
+	for k in TIPOS if so in ["", "monstros"] else []:
 		await _par(k)
 	if RenderingServer.get_rendering_device() != null:
-		await _pano()
+		if so in ["", "trajes"]:
+			await _trajes()
+		if so in ["", "capa"]:
+			await _pano()
 	else:
 		print("  (sem placa de vídeo: a capa não foi conferida)")
 	Vista.foco = INF
@@ -125,6 +130,17 @@ func _par(k: String) -> void:
 ## O mesmo jogador faz duas vezes a mesma corrida com voltas e paradas: com a câmera sempre perto, e com ela indo embora até
 ## além de CapaViva.LONGE e voltando. De longe um quadro
 ## leva o movimento de dois, então o salto conta por quadro de jogo; a volta depois de parado conta inteira.
+func _trajes() -> void:
+	RenderingServer.render_loop_enabled = false  # a conta é do processador: não precisa desenhar
+	for traje in ["mitico", "feiticeiro"]:
+		var p := await _corrida(false, traje)
+		var v := await _corrida(true, traje)
+		print("  traje %s: maior salto por quadro, perto %.3f m, indo e voltando %.3f m; quadros com conta %d e %d" % [traje, p[0], v[0], p[1], v[1]])
+		check(v[1] < p[1] * 0.85, "%s: o tecido de longe faz menos contas" % traje)
+		check(v[0] < p[0] * 1.5, "%s: e não dá pulo" % traje)
+	RenderingServer.render_loop_enabled = true
+
+
 func _pano() -> void:
 	var perto := await _corrida(false)
 	var vai := await _corrida(true)
@@ -136,16 +152,21 @@ func _pano() -> void:
 
 
 ## [maior salto num quadro (m), quadros em que o pano andou, quantos deles além de LONGE, salto ao voltar a andar (m)]
-func _corrida(ida: bool) -> Array:
+func _corrida(ida: bool, traje := "") -> Array:
 	var raiz := CharacterBody3D.new()
 	add_child(raiz)
 	var visual := Node3D.new()
 	raiz.add_child(visual)
 	var m := VJ.montar(visual, VJ.normalizar({"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2"}), 1.85)
 	Corpo.montar(m, raiz, Equipamento.punho(m))
-	Equipamento.capa(m, "capa_vinho")
-	var capa: MeshInstance3D = m.find_children("Capa", "MeshInstance3D", true, false)[0]
-	capa._fase = Vector2.ZERO
+	var capa: MeshInstance3D
+	if traje == "":
+		Equipamento.capa(m, "capa_vinho")
+		capa = m.find_children("Capa", "MeshInstance3D", true, false)[0]
+		capa._fase = Vector2.ZERO
+	else:
+		Equipamento.armadura(m, traje)
+		capa = m.find_children("*", "MeshInstance3D", true, false).filter(func(x): return x.get_script() == PanoVivo and x.is_processing())[0]
 	Vista.foco = 18.0
 	var antes := PackedVector3Array()
 	var r := [0.0, 0, 0, 0.0]
@@ -159,7 +180,8 @@ func _corrida(ida: bool) -> Array:
 		cam.position = raiz.position + Vector3(0, 0.8, 0.6).normalized() * d
 		cam.look_at(raiz.position)
 		await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		if traje == "":
+			await RenderingServer.frame_post_draw
 		var p := _pontos(capa)
 		if q > 30:
 			var maior := 0.0
@@ -178,6 +200,11 @@ func _corrida(ida: bool) -> Array:
 
 
 func _pontos(capa: MeshInstance3D) -> PackedVector3Array:
+	if capa.get_script() == PanoVivo:
+		var de_agora := PackedVector3Array()
+		for g in capa._grades:
+			de_agora.append_array(g["desvio"])
+		return de_agora
 	var b := RenderingServer.get_rendering_device().texture_get_data(capa._gpu["pos"], 0).to_float32_array()
 	var r := PackedVector3Array()
 	for k in range(0, b.size(), 4 * 97):  # um ponto em cada 97 chega

@@ -1,11 +1,13 @@
 ## Fotos das armas guardadas nas costas (Equipamento.nas_costas), de costas e de três quartos, numa fila por foto:
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x700 res://tests/fotos_costas.tscn -- <pasta> [vitrine] [sexo=f] [armadura=<id>] [capa=<id>] [pintura=<id>] [arma ...]
-## Com "vitrine", como no lobby: mãos vazias e a arma no ombro direito.
+## Com "vitrine", como no lobby: mãos vazias e a arma no ombro direito. Com mao=1, cada arma vai na mão (com o escudo, se for
+## espada), e as fotos são de frente.
 extends Node3D
 
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Escudo = preload("res://scripts/escudo.gd")
 
 
 func _ready() -> void:
@@ -44,6 +46,8 @@ func _ready() -> void:
 		visuais.append(visual)
 		var m := VJ.montar(visual, VJ.normalizar({"sexo": op.get("sexo", "m"), "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2"}), 1.85)
 		var punho := Equipamento.punho(m)
+		if op.has("mao"):
+			na_mao = ids[i]
 		Equipamento.arma(punho, na_mao)
 		if op.has("armadura"):
 			Equipamento.armadura(m, op["armadura"])
@@ -52,12 +56,20 @@ func _ready() -> void:
 		var c = Corpo.montar(m, raiz, punho)
 		c.set_arma(na_mao)
 		c.guarda = "vitrine" if vitrine else ""
-		Equipamento.nas_costas(c, String(ids[i]), String(op.get("pintura", "")), false, vitrine)
+		var pintura := String(op.get("pintura", ""))
+		if op.has("mao"):
+			Equipamento.pintar(punho, pintura)
+			if na_mao.begins_with("espada_"):
+				Escudo.vestir(m, c, "baluarte", na_mao, pintura)
+			if c.harpa != null:
+				c.harpa.vestir(na_mao == "harpa_bardo", pintura)
+		else:
+			Equipamento.nas_costas(c, String(ids[i]), pintura, false, vitrine)
 	cam.position = Vector3(0, 1.2, 1.4 * ids.size() + 1.0)
 	cam.look_at(Vector3(0, 1.0, 0))
 	for v in [["costas", 0.0], ["tres_quartos", 0.7], ["lado", PI / 2.0]]:
 		for n: Node3D in visuais:
-			n.rotation.y = v[1]
+			n.rotation.y = v[1] + (PI if op.has("mao") else 0.0)
 		for q in 20:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

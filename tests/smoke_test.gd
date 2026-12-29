@@ -414,7 +414,9 @@ func _visuais(cena, loja, eu) -> void:
 	for id in V.ARMAS:
 		for w in Game.WEAPONS.keys() + ["escudo_vigia", "escudo_ambar"]:
 			var modelo: String = "funda" if w == "funda_batedor" else w  # as tiras e a bolsa dela usam a textura do arm_funda
-			if w != "maos" and not ResourceLoader.exists(V.PASTA + "%s__arm_%s.jpg" % [V.ARMAS[id]["de"], modelo]):
+			var forma: Array = V.FORMAS.get("arm_" + modelo, []) if V.ARMAS[id].get("formas", false) else []
+			var arq: String = V.PASTA + "%s__arm_%s.jpg" % [V.ARMAS[id]["de"], modelo] if forma.is_empty() else V.RAIZ_FORMAS % forma[0]
+			if w != "maos" and not ResourceLoader.exists(arq):
 				faltam.append("%s em %s" % [id, w])
 	for id in V.CONJUNTOS.keys() + V.ARMAS.keys():
 		var c := String(V.item(id).get("conquista", ""))

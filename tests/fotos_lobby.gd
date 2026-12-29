@@ -1,9 +1,10 @@
 ## Fotos do lobby: criação do personagem, cada aba, a escolha da partida e a sala com 6 pessoas.
 ## godot --path . --fixed-fps 60 --resolution 1600x900 res://tests/fotos_lobby.tscn -- <pasta> [partes do nome das fotos]
-## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos. SO=trajes: o mesmo, com os trajes de classe.
+## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos. SO=trajes: o mesmo, com os trajes de classe. SO=sombrios: com os dez trajes sombrios e o arsenal.
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 var pasta := ""
 var quais: PackedStringArray = []
@@ -152,7 +153,39 @@ func _trajes() -> void:
 	await foto("t_sala")
 
 
+## Os dez trajes sombrios e o arsenal na loja, e todos em duas salas de seis.
+func _sombrios() -> void:
+	var ids := Visuais.CONJUNTOS.keys().filter(func(id): return int(Visuais.CONJUNTOS[id].get("preco", 0)) >= 250)
+	var conta := conta_pronta()
+	conta.merge({"lascas": 640, "compras": ["mitico"], "oficio": "batedor", "conjunto": "assassino", "pintura": "arma_sombria"}, true)
+	await _abrir(conta)
+	cena.tela.ir_para("loja")
+	var loja = cena.tela.paginas["loja"]
+	for v in [["conjunto", "mitico"], ["conjunto", "espreitador"], ["pintura", "arma_sombria"]]:
+		if loja.secao != v[0]:
+			loja.ir(v[0])
+		loja.provando = v[1]
+		loja._mostrar_previa()
+		loja._refazer()
+		await espera(1.4)
+		await foto("s_loja_" + v[1])
+	cena.tela.ir_para("lobby")
+	amigos(5)
+	var classes := ["mago", "curandeira", "bardo", "cacador", "sineiro"]
+	for sala in 2:
+		for i in 5:
+			Rede.sala.membros[i + 2].merge({"conjunto": ids[sala * 5 + i], "pintura": "arma_sombria", "oficio": classes[i], "arma": Game.OFICIOS[classes[i]].get("arma", "maos"), "armadura": "nenhuma"}, true)
+		Rede.sala.mudou.emit()
+		await espera(2.0)
+		await foto("s_sala_%d" % (sala + 1))
+
+
 func _rodar() -> void:
+	if OS.get_environment("SO") == "sombrios":
+		await _sombrios()
+		print("FOTOS OK")
+		get_tree().quit()
+		return
 	if OS.get_environment("SO") == "trajes":
 		await _trajes()
 		print("FOTOS OK")

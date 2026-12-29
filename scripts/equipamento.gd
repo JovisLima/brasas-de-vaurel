@@ -10,6 +10,7 @@ const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
 const Adornos = preload("res://scripts/adornos.gd")
+const PanoVivo = preload("res://scripts/pano_vivo.gd")
 const Visuais = preload("res://scripts/visuais.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
@@ -636,6 +637,7 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 	if Visuais.CONJUNTOS.has(id) and not modelo.has_meta("corpo"):
 		id = Visuais.CONJUNTOS[id]["pecas"].get("peitoral", "nenhuma")
 	modelo.set_meta("armadura", id)
+	_uma_capa_so(modelo)
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
@@ -806,11 +808,30 @@ const PELE_DA_BORDA := {"peitoral": ["LeftArm", "RightArm"], "cinto": ["LeftUpLe
 const FURO_DA_PECA := 0.015
 
 
+## O fio de fumaça e as fagulhas que saem dos ombros de alguns trajes. Só visual, pouca coisa, e fica para trás quando ele corre.
+static func _ar_do_traje(modelo: Node3D, ar: Dictionary, feitas: Array) -> void:
+	if ar.is_empty():
+		return
+	var basico = load("res://scripts/vfx_basico.gd")
+	var no := _grupo(modelo, "UpperChest", feitas)
+	if ar.has("fumo"):
+		var cor: Color = ar["fumo"]
+		var f: CPUParticles3D = basico.nuvem_sempre(cor, 7, 0.16, 0.15, 1.3, 0.35, cor.a, Vector3(0.26, 0.10, 0.10))
+		f.position = Vector3(0, 0.05, -0.10)
+		no.add_child(f)
+	if ar.has("fagulha"):
+		var g: CPUParticles3D = basico.fagulhas_sempre(ar["fagulha"], 7, 0.36, 0.16, 0.32, 1.6, ar.get("brasa", false))
+		no.add_child(g)
+
+
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
 static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var arquivo := Tripo.RAIZ + "tripo/kit_%s.glb" % id
 	if Visuais.CONJUNTOS.has(id):
-		return _kit_na_pele(modelo, id, "", feitas)
+		if not _kit_na_pele(modelo, id, "", feitas):
+			return false
+		_ar_do_traje(modelo, Visuais.CONJUNTOS[id].get("ar", {}), feitas)
+		return true
 	if not ResourceLoader.exists(arquivo):
 		return false
 	if modelo.has_meta("clipes") or (modelo.has_meta("personagem") and Tripo.tem_clipes(modelo)):
@@ -941,7 +962,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
 	if Adornos.esconde_elmo(modelo):
 		malha = _sem_elmo(malha)
-	var mi := MeshInstance3D.new()
+	var mi: MeshInstance3D = PanoVivo.new() if malha.has_meta("balanco") else MeshInstance3D.new()
 	mi.name = "Pele_" + id
 	mi.mesh = malha
 	sk.add_child(mi)
@@ -972,7 +993,15 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.vertex_color_use_as_albedo = pano  # o claro-escuro das pregas
 			m.vertex_color_is_srgb = true
+			var brilho := Visuais.brilho_do_traje(id) if pano else null
+			if brilho != null:  # a cor `emission` soma à textura: preta, só acende o que está pintado
+				m.emission_enabled = true
+				m.emission = Color.BLACK
+				m.emission_texture = brilho
+				m.emission_energy_multiplier = Visuais.LUZ_DO_TRAJE
 			mi.set_surface_override_material(s, m)
+	if mi is PanoVivo:
+		mi.preparar(sk)
 	feitas.append(mi)
 	kit.free()
 	# cabelo some debaixo do elmo, e os pés e as mãos dentro da bota e da luva
@@ -1189,6 +1218,20 @@ static func _caixa_de(pontos: PackedVector3Array, giro: Basis) -> AABB:
 
 ## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).
 static func capa(modelo: Node3D, id: String) -> Array:
+	var feitas := _fazer_capa(modelo, id)
+	modelo.set_meta("capa_da_conta", feitas)
+	_uma_capa_so(modelo)
+	return feitas
+
+
+## O traje que já vem com a capa esconde a que o jogador escolheu.
+static func _uma_capa_so(modelo: Node3D) -> void:
+	for n in modelo.get_meta("capa_da_conta", []):
+		if is_instance_valid(n):
+			n.visible = not Costas.COM_CAPA.has(String(modelo.get_meta("armadura", "")))
+
+
+static func _fazer_capa(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
 	if not Game.CAPAS.has(id):
 		return feitas
