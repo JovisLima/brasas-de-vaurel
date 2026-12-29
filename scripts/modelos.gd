@@ -485,7 +485,21 @@ static func _malhas_de(caminho: String) -> Array:
 ## A malha com os materiais do jogo (tinta do bioma e, nas do Tripo, o acabamento fosco pictórico de arte_fosca.gd: a mesma
 ## textura e cor, com rugosidade/especular do bioma, manchas de tom pelo mundo, cobertura por cima e escuro no pé).
 ## `papel` = 1 para a malha de perto e 2 para a de longe de uma troca suave; 0 = sem troca.
+## A mesma peça com a mesma tinta é uma malha só na placa de vídeo, por mais grupos que o mapa tenha dela.
 static func _acabada(malha: Mesh, caminho: String, tinta: Color, caixa: AABB, papel: float) -> Mesh:
+	var chave := [malha.get_rid(), caminho, tinta, caixa, papel]
+	var ja: Mesh = (_acabadas[chave] as WeakRef).get_ref() if _acabadas.has(chave) else null
+	if ja == null:
+		ja = _acabar(malha, caminho, tinta, caixa, papel)
+		_acabadas[chave] = weakref(ja)
+	return ja
+
+
+## Fracas: a malha vai embora com o mapa que a usa.
+static var _acabadas := {}
+
+
+static func _acabar(malha: Mesh, caminho: String, tinta: Color, caixa: AABB, papel: float) -> Mesh:
 	var saida: Mesh = malha.duplicate()
 	for s in saida.get_surface_count():
 		var base := saida.surface_get_material(s) as StandardMaterial3D
@@ -553,10 +567,11 @@ static func _tris(malha: Mesh) -> int:
 ## detalhe (LOD) que a Godot gera ao importar o .glb. Para enfeites repetidos aos milhares (MultiMesh),
 ## onde o LOD automático não vale para cada cópia.
 static func leve(malha: Mesh, max_tris: int) -> Mesh:
-	var chave := [malha.get_rid(), max_tris]
+	var chave := [chave_malha(malha), max_tris]
 	if _leves.has(chave):
 		return _leves[chave]
 	var saida := ArrayMesh.new()
+	var mudou := false
 	for s in malha.get_surface_count():
 		var arrays := malha.surface_get_arrays(s)
 		var sup := RenderingServer.mesh_get_surface(malha.get_rid(), s)
@@ -580,11 +595,54 @@ static func leve(malha: Mesh, max_tris: int) -> Mesh:
 			idx.resize(n)
 			for i in n:
 				idx[i] = melhor.decode_u16(i * 2) if largo16 else melhor.decode_u32(i * 4)
-			arrays[Mesh.ARRAY_INDEX] = idx
-		saida.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			_so_os_usados(arrays, idx)
+			mudou = true
+		# comprimida na memória da placa como o arquivo importado já vem (a cópia solta ocupava o dobro)
+		var bits: int = (malha as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES if malha is ArrayMesh else 0
+		saida.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, bits)
 		saida.surface_set_material(s, malha.surface_get_material(s))
+	if not mudou:
+		saida = malha  # já cabia no limite: não precisa de cópia
 	_leves[chave] = saida
 	return saida
+
+
+## O que identifica uma malha: o lugar dela no arquivo. O RID não serve: um .glb que ninguém segura sai da memória e volta
+## com outro, e cada monstro ou peça posta no mapa ganhava a sua própria cópia na placa de vídeo.
+static func chave_malha(malha: Mesh) -> Variant:
+	return malha.resource_path if malha.resource_path != "" else malha.get_rid()
+
+
+## Troca os índices de `a` por `idx` e joga fora os vértices que nenhum triângulo usa mais (o nível de detalhe da importação
+## aponta para os vértices da malha cheia).
+static func _so_os_usados(a: Array, idx: PackedInt32Array) -> void:
+	var total: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var novo := PackedInt32Array()
+	novo.resize(total)
+	novo.fill(-1)
+	var velhos := PackedInt32Array()
+	for i in idx.size():
+		var v := idx[i]
+		if novo[v] < 0:
+			novo[v] = velhos.size()
+			velhos.append(v)
+		idx[i] = novo[v]
+	a[Mesh.ARRAY_INDEX] = idx
+	for t in Mesh.ARRAY_INDEX:
+		if a[t] == null or a[t].is_empty():
+			continue
+		var de = a[t]
+		var por: int = de.size() / total  # tangentes, ossos e pesos têm mais de um valor por vértice
+		var para = de.duplicate()
+		para.resize(velhos.size() * por)
+		if por == 1:
+			for i in velhos.size():
+				para[i] = de[velhos[i]]
+		else:
+			for i in velhos.size():
+				for j in por:
+					para[i * por + j] = de[velhos[i] * por + j]
+		a[t] = para
 
 
 static func _juntar_malhas(n: Node, t: Transform3D, saida: Array) -> void:

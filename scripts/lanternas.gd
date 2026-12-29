@@ -9,8 +9,7 @@ extends Node3D
 const Qualidade = preload("res://scripts/qualidade.gd")
 
 const GRUPO := "lanternas"
-## Quantas luzes ao mesmo tempo. Todas sem sombra.
-const QUANTAS := {"alta": 7, "media": 5, "baixa": 3}
+## Quantas luzes ao mesmo tempo: "lanternas" em qualidade.gd. Todas sem sombra.
 ## Até onde (m) uma lanterna pode estar do jogador para acender: um pouco além do que a câmera mostra.
 const ALCANCE := 30.0
 const COR := Color(1.0, 0.64, 0.32)
@@ -59,7 +58,7 @@ func montar() -> void:
 				if not _paradas.has(cel):
 					_paradas[cel] = []
 				_paradas[cel].append([lugar, d[1], item[0] == "est_braseiro"])
-	for i in QUANTAS["alta"]:
+	for i in Qualidade.NIVEIS.map(func(n): return int(Qualidade.DADOS[n]["lanternas"])).max():
 		_luzes.append(_nova(i))
 
 
@@ -155,7 +154,7 @@ func _espalhar() -> void:
 				if d < ALCANCE and not (chove and q[2]):
 					boas.append([d, q[0], q[0], q[1]])
 	boas.sort_custom(func(a, b): return a[0] < b[0])
-	boas = boas.slice(0, int(QUANTAS.get(Qualidade.atual(), 5)))
+	boas = boas.slice(0, int(Qualidade.dados()["lanternas"]))
 	var livres: Array = []
 	for l in _luzes:
 		var ja := -1

@@ -5524,7 +5524,7 @@ func _ao_lobby() -> void:
 ## Abas das Opções: [id, nome, chaves de Game.settings na ordem das linhas].
 const ABAS_OPCOES := [
 	["som", "Som", ["volume", "musica"]],
-	["imagem", "Imagem", ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
+	["imagem", "Imagem", ["qualidade", "fsr", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
 	["controles", "Controles", ["tremor", "vibracao"]],
 	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "hud_completa", "cenas", "tudo_liberado"]],
 ]
@@ -5540,8 +5540,9 @@ func _open_options(back: Callable, aba: String = "som") -> void:
 			options.append(_opt_barra("Volume", "volume", int(s["volume"]), 0, 100, 5))
 			options.append(_opt_barra("Música", "musica", int(s.get("musica", 80)), 0, 100, 5))
 		"imagem":
-			texto = "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+			texto = "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. O FSR desenha a cena menor e amplia com nitidez: mais FPS em qualquer nível. O tamanho das texturas muda ao reiniciar o jogo."
 			options.append(_opt_escolha("Qualidade gráfica", "qualidade", Qualidade.atual(), [["baixa", "Baixa"], ["media", "Média"], ["alta", "Alta"]]))
+			options.append(_opt_escolha("FSR (mais FPS)", "fsr", String(s.get("fsr", "auto")), [["auto", "do nível"], ["desligado", "desligado"], ["qualidade", "qualidade"], ["equilibrado", "equilibrado"], ["desempenho", "desempenho"]]))
 			options.append(_opt_chave("Tela cheia", "tela_cheia", bool(s["tela_cheia"])))
 			options.append(_opt_chave("Sincronia vertical (VSync)", "vsync", bool(s.get("vsync", true))))
 			options.append(_opt_escolha("Limite de FPS", "fps_max", int(s.get("fps_max", 0)), Game.LIMITES_FPS.map(func(v): return [v, "sem limite" if v <= 0 else str(v)])))
@@ -5687,6 +5688,8 @@ func _change_setting(key: String, back: Callable) -> void:
 			novo = not bool(s.get(key, true))
 		"qualidade":
 			novo = _seguinte(Qualidade.NIVEIS, Qualidade.atual())
+		"fsr":
+			novo = _seguinte(Qualidade.FSR.keys(), String(s.get(key, "auto")))
 		"idioma":
 			novo = _seguinte(Game.IdiomaScript.CODIGOS, String(s.get(key, "pt")))
 		_:
@@ -5711,7 +5714,7 @@ func _definir_opcao(valor, key: String) -> void:
 	Game.settings[key] = valor
 	Game.apply_settings()
 	Game.save_settings()
-	if key == "pos" or key == "qualidade":
+	if key in ["pos", "qualidade", "fsr"]:
 		_aplicar_pos()  # religa sombra de contato e brilho; a qualidade desliga o que não couber nela
 		Qualidade.aplicar(self)
 	if key == "vibracao" and bool(valor):
