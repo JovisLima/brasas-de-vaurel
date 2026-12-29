@@ -1,6 +1,6 @@
 ## Fotos do lobby: criação do personagem, cada aba, a escolha da partida e a sala com 6 pessoas.
 ## godot --path . --fixed-fps 60 --resolution 1600x900 res://tests/fotos_lobby.tscn -- <pasta> [partes do nome das fotos]
-## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos.
+## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos. SO=trajes: o mesmo, com os trajes de classe.
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
@@ -125,7 +125,39 @@ func _visuais() -> void:
 	await foto("v_sala")
 
 
+## Os trajes de classe na loja, na aba Personagem e na sala.
+func _trajes() -> void:
+	var conta := conta_pronta()
+	conta.merge({"lascas": 170, "compras": ["roupa_fundidor"], "oficio": "fundidor", "trajes": {"fundidor": "roupa_fundidor"}}, true)
+	await _abrir(conta)
+	cena.tela.ir_para("loja")
+	var loja = cena.tela.paginas["loja"]
+	loja.ir("traje")
+	loja.provando = "roupa_mago"
+	loja._mostrar_previa()
+	loja._refazer()
+	await espera(1.4)
+	await foto("t_loja_mago")
+	cena.tela.ir_para("personagem")
+	cena.tela.paginas["personagem"].ir("traje")
+	await espera(1.4)
+	await foto("t_personagem")
+	cena.tela.ir_para("lobby")
+	amigos(5)
+	var classes := ["mago", "curandeira", "bardo", "cacador", "sineiro"]
+	for i in 5:
+		Rede.sala.membros[i + 2].merge({"conjunto": "roupa_" + classes[i], "oficio": classes[i], "arma": Game.OFICIOS[classes[i]].get("arma", "maos"), "armadura": "nenhuma"}, true)
+	Rede.sala.mudou.emit()
+	await espera(2.0)
+	await foto("t_sala")
+
+
 func _rodar() -> void:
+	if OS.get_environment("SO") == "trajes":
+		await _trajes()
+		print("FOTOS OK")
+		get_tree().quit()
+		return
 	if OS.get_environment("SO") == "visuais":
 		await _visuais()
 		print("FOTOS OK")

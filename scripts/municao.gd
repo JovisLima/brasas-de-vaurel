@@ -237,6 +237,7 @@ func abrir(s) -> void:
 	opcoes.append(main._opt("Fechar", true, Callable()))
 	var texto := "%s (nível %d de %d)  ·  " % [Game.TORRES[s.nivel() - 1]["nome"], s.nivel(), Game.TORRES.size()]
 	texto += "sem munição: ela não atira." if s.municao <= 0 else "%d de %d tiros  ·  %s" % [s.municao, s.mun_max(), NOMES[s.mun_tipo]]
+	texto += "  ·  alcance de %d m" % roundi(s.alcance_do_tiro())
 	var prev: String = main.previsao_do_colosso()
 	if prev != "":
 		texto += "\n" + prev

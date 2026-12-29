@@ -3121,14 +3121,14 @@ msgstr "Ember tower"
 msgid "Torre de pedra"
 msgstr "Stone tower"
 
-msgid "+50% de dano, +70% de vida, alcance maior e lugar para 80 tiros."
-msgstr "+50% damage, +70% health, longer range and room for 80 shots."
+msgid "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros."
+msgstr "+50% damage, +70% health, 18 m range (was 13 m) and room for 80 shots."
 
 msgid "Torre brasa-viva"
 msgstr "Living ember tower"
 
-msgid "Dano dobrado, vida bem maior, alcance ainda maior, lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
-msgstr "Double damage, much more health, even longer range, room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
+msgid "Dano dobrado, vida bem maior, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
+msgstr "Double damage, much more health, 20 m range (was 18 m), room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
 
 msgid "Bancada simples"
 msgstr "Simple workbench"
@@ -3830,8 +3830,17 @@ msgstr "Already at max level."
 msgid "Só depois do %dº fragmento do Sino."
 msgstr "Only after Bell fragment #%d."
 
-msgid "Esta torre agora é %s."
-msgstr "This tower is now %s."
+msgid "Esta torre agora é %s. Ela alcança %d m."
+msgstr "This tower is now %s. It reaches %d m."
+
+msgid "alcance de %d m (antes %d m)"
+msgstr "range %d m (was %d m)"
+
+msgid "Alcance de %d m (antes %d m)"
+msgstr "Range %d m (was %d m)"
+
+msgid "alcance de %d m"
+msgstr "range %d m"
 
 msgid "Agora você é %s."
 msgstr "You are now %s."
@@ -10814,3 +10823,75 @@ msgstr "New look: %s."
 
 msgid "visual %s"
 msgstr "look: %s"
+
+msgid "Traje do Baluarte"
+msgstr "Bulwark's Outfit"
+
+msgid "Traje do Fundidor"
+msgstr "Smelter's Outfit"
+
+msgid "Traje do Batedor"
+msgstr "Scout's Outfit"
+
+msgid "Traje do Andarilho"
+msgstr "Wayfarer's Outfit"
+
+msgid "Traje do Sineiro"
+msgstr "Bellringer's Outfit"
+
+msgid "Traje do Armadilheiro"
+msgstr "Trapper's Outfit"
+
+msgid "Traje do Bardo"
+msgstr "Bard's Outfit"
+
+msgid "Traje do Caçador"
+msgstr "Hunter's Outfit"
+
+msgid "Traje do Mago"
+msgstr "Mage's Outfit"
+
+msgid "Traje da Curandeira"
+msgstr "Healer's Outfit"
+
+msgid "Tabardo com a torre da vila, por cima do acolchoado."
+msgstr "A tabard with the village tower, worn over padding."
+
+msgid "Avental de couro até a canela e manga arregaçada."
+msgstr "A shin-length leather apron and rolled-up sleeves."
+
+msgid "Túnica curta, lenço ao vento e pena no chapéu."
+msgstr "A short tunic, a scarf in the wind and a feathered hat."
+
+msgid "Duas saias, xale de lã e o ramo bordado no avental."
+msgstr "Two skirts, a wool shawl and a sprig stitched on the apron."
+
+msgid "Poncho listrado, cachecol grosso e chapéu de estrada."
+msgstr "A striped poncho, a thick scarf and a traveler's hat."
+
+msgid "Manto até os pés, capuz fundo e sininhos na barra."
+msgstr "A floor-length robe, a deep hood and little bells on the hem."
+
+msgid "Casaco cheio de bolsos, corda no quadril e gorro de orelheiras."
+msgstr "A coat full of pockets, rope at the hip and a cap with earflaps."
+
+msgid "Colete bordado, capa curta e pluma na boina."
+msgstr "An embroidered vest, a short cape and a plumed beret."
+
+msgid "Capuz e manto de folhas, que somem no meio do mato."
+msgstr "A hood and mantle of leaves that vanish into the woods."
+
+msgid "Céu estrelado dos pés à ponta do chapéu."
+msgstr "Starry sky from the feet to the tip of the hat."
+
+msgid "Sem traje"
+msgstr "No outfit"
+
+msgid "Cada traje é de uma classe e volta sozinho quando você joga com ela. Aparece por cima de qualquer armadura, e a vida e a defesa continuam as dela."
+msgstr "Each outfit belongs to one class and comes back on its own when you play it. It shows over any armor, and health and defense stay the armor's."
+
+msgid "Guardado. Você veste quando jogar com esta classe: %s."
+msgstr "Saved. You will wear it when you play this class: %s."
+
+msgid "Trajes"
+msgstr "Outfits"

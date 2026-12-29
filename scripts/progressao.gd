@@ -699,6 +699,7 @@ func _sincronizar_convidado(p) -> void:
 		p.oficio = oficio_da_partida() if Game.OFICIOS.has(oficio_da_partida()) else oficio_escolhido()
 		travar_oficio(p.oficio)
 		carregar(p)
+		main._apply_cosmetic()  # o traje é o da classe desta partida
 	var sig := "%s|%d|%s" % [p.oficio, p.nivel, ",".join(p.arvore)]
 	if sig != _enviado:
 		_enviado = sig

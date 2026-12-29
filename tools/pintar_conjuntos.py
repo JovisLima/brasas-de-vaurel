@@ -45,6 +45,31 @@ RAMPAS = {
     'ouro_velho': [(28, 18, 14), (82, 58, 30), (140, 106, 54), (186, 152, 86), (222, 198, 138)],
     'violeta': [(26, 10, 44), (70, 34, 118), (120, 70, 184), (166, 122, 226), (214, 188, 250)],
     'couro_noite': [(12, 10, 16), (34, 28, 40), (56, 48, 62), (82, 72, 88), (116, 104, 122)],
+    # as roupas de tecido das classes (tools/costurar_roupas.py)
+    'acafrao': [(36, 19, 16), (92, 52, 32), (148, 91, 50), (190, 134, 78), (222, 180, 124)],
+    'vinho': [(22, 9, 14), (54, 22, 28), (86, 38, 42), (116, 58, 56), (150, 92, 80)],
+    'latao': [(34, 20, 12), (92, 60, 28), (152, 108, 48), (200, 156, 80), (238, 210, 146)],
+    'cru': [(48, 34, 24), (110, 86, 60), (164, 138, 102), (204, 182, 146), (234, 220, 192)],
+    'indigo': [(14, 13, 30), (36, 34, 74), (60, 58, 114), (94, 94, 150), (148, 148, 194)],
+    'violeta_fosco': [(24, 14, 38), (60, 40, 86), (98, 70, 132), (138, 108, 170), (186, 162, 208)],
+    'azul_noite': [(12, 16, 26), (28, 42, 62), (48, 70, 98), (78, 104, 134), (126, 152, 178)],
+    'prata': [(34, 34, 42), (90, 94, 106), (144, 150, 160), (190, 196, 202), (230, 234, 236)],
+    'lilas': [(58, 50, 72), (118, 106, 136), (170, 160, 186), (208, 200, 218), (236, 232, 240)],
+    'ameixa': [(26, 14, 28), (62, 38, 64), (96, 64, 96), (132, 98, 132), (178, 148, 176)],
+    'salvia': [(24, 32, 26), (58, 76, 60), (94, 116, 92), (134, 156, 126), (184, 200, 170)],
+    'ferrugem': [(32, 14, 12), (80, 36, 26), (128, 60, 38), (168, 94, 62), (208, 146, 106)],
+    'brasa': [(48, 18, 10), (120, 52, 22), (184, 92, 38), (220, 140, 70), (240, 194, 130)],
+    'carvao': [(14, 12, 14), (36, 34, 36), (60, 58, 60), (90, 88, 88), (130, 126, 122)],
+    'ferro': [(16, 16, 18), (46, 46, 50), (80, 80, 84), (120, 120, 122), (174, 172, 168)],
+    'ocre': [(36, 25, 14), (90, 68, 32), (144, 114, 54), (184, 154, 84), (220, 198, 136)],
+    'azul': [(14, 22, 34), (36, 58, 86), (62, 96, 134), (100, 138, 172), (156, 186, 208)],
+    'azul_aco': [(18, 27, 34), (44, 66, 80), (76, 108, 126), (116, 150, 164), (172, 198, 206)],
+    'verde': [(15, 23, 16), (38, 56, 38), (62, 88, 58), (96, 124, 84), (146, 170, 124)],
+    'verde_escuro': [(11, 17, 13), (27, 41, 30), (45, 65, 46), (70, 92, 64), (108, 128, 94)],
+    'roxo': [(24, 13, 34), (62, 38, 78), (100, 64, 122), (140, 102, 162), (188, 156, 200)],
+    'musgo': [(19, 23, 13), (47, 56, 30), (78, 91, 48), (114, 128, 74), (162, 172, 114)],
+    'folhagem': [(22, 24, 12), (58, 64, 26), (98, 104, 42), (142, 140, 62), (190, 178, 98)],
+    'castanho': [(23, 16, 12), (58, 41, 29), (94, 70, 48), (132, 104, 74), (176, 150, 114)],
 }
 
 # Peça -> [armadura de onde ela vem, matéria do aço, do couro, da folha e do cristal].
@@ -81,6 +106,15 @@ CONJUNTOS = {
         'luva': ('couraca_brasa', 'noite', 'ouro_velho', 'noite', 'noite'),
         'bota': ('couraca_brasa', 'noite', 'ouro_velho', 'noite', 'noite'),
     },
+    # roupas das classes: só o que vem dos kits (o resto é pano, de costurar_roupas.py)
+    # os trajes das classes: só a bota (e a luva) é de kit; os panos saem de costurar_roupas.py
+    'roupa_fundidor': {'bota': ('traje_brasa', 'carvao', 'couro_preto', 'castanho', 'ferro'), 'luva': ('traje_brasa', 'castanho', 'couro_preto', 'castanho', 'ferro')},
+    'roupa_batedor': {'bota': ('capa_charco', 'castanho', 'couro_vinho', 'castanho', 'latao')},
+    'roupa_andarilho': {'bota': ('gibao_la', 'pelo_claro', 'couro_vinho', 'castanho', 'pelo_claro')},
+    'roupa_armadilheiro': {'bota': ('gibao_casca', 'castanho', 'couro_vinho', 'castanho', 'latao')},
+    'roupa_bardo': {'bota': ('manto_sal', 'castanho', 'castanho', 'couro_vinho', 'latao')},
+    'roupa_cacador': {'bota': ('capa_charco', 'castanho', 'couro_vinho', 'musgo', 'latao')},
+    'roupa_baluarte': {'bota': ('traje_brasa', 'azul_noite', 'couro_cinza', 'azul_noite', 'prata'), 'luva': ('traje_brasa', 'couro_cinza', 'couro_cinza', 'azul_noite', 'prata')},
 }
 
 # Armas: matéria do aço, do cabo, do ornato (o que é quente na cabeça da arma), da folha e do cristal.
@@ -344,11 +378,12 @@ def main():
     os.makedirs(SAIDA, exist_ok=True)
     quais = [a for a in sys.argv[1:] if not a.startswith('--')] or list(CONJUNTOS)
     so = [a.split('=')[1] for a in sys.argv if a.startswith('--arma=')]
-    kits = sorted({(v, d[0]) for v in quais for d in CONJUNTOS[v].values()}) if '--so-armas' not in sys.argv and not so else []
-    armas = [(quais, a) for a in (so or CABECA)] if '--so-armaduras' not in sys.argv else []
+    kits = sorted({(v, d[0]) for v in quais for d in CONJUNTOS.get(v, {}).values()}) if '--so-armas' not in sys.argv and not so else []
+    armas = [([v for v in quais if v in ARMAS], a) for a in (so or CABECA)] if '--so-armaduras' not in sys.argv else []
     if '--so-armas' not in sys.argv and not so:
         for v in quais:
-            enfeites(v)
+            if v in ENFEITES:
+                enfeites(v)
     with Pool(4) as p:
         r1 = p.map_async(pintar_kit, kits, 1)
         r2 = p.map_async(pintar_arma, armas, 1)
