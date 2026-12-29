@@ -625,7 +625,7 @@ var unlocks := {}
 ## Opções do jogador, salvas em disco.
 var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "hud_completa": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
 	"texto": 100, "teclas": {}, "controles_versao": 1, "brilho": 100, "brilho_noite": 100,
-	"qualidade": "", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt", "enviar_erros": false}
+	"qualidade": "", "fsr": "auto", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt", "enviar_erros": false}
 ## Limites de FPS nas Opções > Gráficos (0 = sem limite). 30 ajuda PCs fracos a manter o ritmo estável.
 const LIMITES_FPS := [0, 30, 60, 90, 120, 144]
 ## Relatório de erros e contador de FPS (scripts/diagnostico.gd).
@@ -664,6 +664,13 @@ var fim_no_lobby := {}
 var clarao := false
 ## Semana do Desafio que a próxima temporada vai jogar ("" = temporada normal). Sobrevive ao recarregar a cena.
 var desafio_semana := ""
+
+
+## Antes de tudo: o tamanho das texturas dos modelos tem de estar decidido quando o primeiro modelo carregar.
+func _init() -> void:
+	load_settings()
+	var q: GDScript = load("res://scripts/qualidade.gd")
+	q.TexturasLeves.ligar(q.textura_de(settings))
 
 
 func _exit_tree() -> void:
