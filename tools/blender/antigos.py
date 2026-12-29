@@ -11,7 +11,7 @@ import sys
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
 for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "golpes_silencio.py",
+           "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "chefes/rig_silencio.py", "golpes_silencio.py",
            "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py", "chefes/rig_arauto.py", "golpes_arauto.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
@@ -317,15 +317,20 @@ def construir_antigo(nome, origem, destino, voxel=0.01):
     ja_feito = "correr" in {a.name.split("_")[0] for a in bpy.data.actions}  # saiu daqui: já está direito
     if nome in DA_OFICINA:
         anotar_ossos(m)
+    prontos = pesos_prontos(m) if CRIATURAS[nome].get("pesos_prontos") else None  # pele macia: já vem pesada da oficina
     soltar_esqueleto(m)
     if nome in ENDIREITAR and not ja_feito:
         endireitar(m, ENDIREITAR[nome])
-    if nome.startswith(("col_", "che_")) and nome not in DA_OFICINA:
+    if nome.startswith(("col_", "che_")) and nome not in DA_OFICINA and not prontos:
         fechar_furos(m)
-    g = Grafo(m, voxel=voxel)
-    arm = CRIATURAS[nome]["rig"](m, g)
-    info = pesar(m, arm, g)
-    pesar_soltos(m)
+    if prontos:
+        arm = CRIATURAS[nome]["rig"](m, None)
+        info = devolver_pesos(m, arm, prontos)
+    else:
+        g = Grafo(m, voxel=voxel)
+        arm = CRIATURAS[nome]["rig"](m, g)
+        info = pesar(m, arm, g)
+        pesar_soltos(m)
     if "pesos" in CRIATURAS[nome]:
         CRIATURAS[nome]["pesos"](m, arm)
     if nome in QUATRO:

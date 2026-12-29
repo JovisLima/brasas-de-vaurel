@@ -137,17 +137,18 @@ a coroa tomba para o lado e o corpo derrete na poça.
 
 ## O Silêncio (o final: sombra, sino mudo, a única brasa)
 
-Ideia: os outros acendem, ele apaga. Cada golpe tira luz (mancha no chão e uma lâmpada que subtrai) e som antes de bater. A tinta é
+Ideia: os outros acendem, ele apaga. Um dragão de sombra em pé no ar, com as asas fechadas como manto, um sino rachado no peito e a
+única brasa num rasgo das costas. Cada golpe tira luz (mancha no chão e uma lâmpada que subtrai) e som antes de bater. A tinta é
 preta; o que a desenha é uma luz fria de um lado só. Ele flutua: a altura e o deslizar estão nos clipes.
 
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
 | `garras` (do ato 2 em diante, as duas mãos) | cone 90°, 7,4 m | desliza; rasga de cima para baixo, atravessado | quatro cortes de tinta ficam parados no ar e estalam; quatro riscos em arco no chão |
-| `manto` | anel de 4,9 a 9,4 m (colado nele não pega) | planta; enrola o pano e abre girando | saia de pinceladas no sentido do giro |
+| `manto` | anel de 4,9 a 9,4 m (colado nele não pega) | planta; fecha as asas no corpo e abre girando | a noite vai atrás das asas: cortina de pinceladas da beira delas até o chão, no sentido do giro |
 | `maos` | três rodas de 1,9 m por jogador, em sequência | planta; mergulha os braços na própria sombra e puxa três vezes | a mão sobe do chão em volta de cada um e se fecha |
-| `onda_muda` | roda 12,5 m | planta; rege, puxando o som com as mãos, e corta | fios sobem da beira até as mãos, o mundo fica abafado e a cúpula de seda preta estoura sem barulho |
+| `onda_muda` | roda 12,5 m | planta; rege com as mãos e as asas, de boca aberta para o céu, engole e corta | fios sobem da beira até uma bola de noite em cima da boca, o mundo fica abafado e a cúpula de seda preta estoura sem barulho |
 | `lagrimas` (ato 2) | três rodas de 2,6 m por jogador | desliza; mãos no rosto | gota preta cai por um fio e abre em coroa |
-| `sopro` (ato 3) | linha 16 m | planta; enche o capuz e despeja | feixe de pinceladas corre do capuz ao fim da faixa |
+| `sopro` (ato 3) | linha 16 m | planta; recua o pescoço e despeja pela boca | o jato cai da boca e corre até o fim da faixa, com pinceladas compridas |
 | `invocar` (ato 3) | nenhum | planta; abre o ar como cortina | dois rasgos; de cada um sai um Enfumado |
 | `ato` (troca de ato) | nenhum | desaba e se ergue | a luz some num raio de 17 m e a tinta irrompe em flor |
 
@@ -165,7 +166,7 @@ corpo vira a matéria de que ele é feito.
 | Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das garras queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |
 | Arauto | o sino da mão contra o do peito, até soltar lasca; as cinco trombetas respondem e cospem labareda | as juntas cospem faísca, a ferrugem escorre e as trombetas engasgam brasa | a fornalha apaga, a ferrugem toma tudo e a armadura vazia cai peça por peça | `afinado`: o som sai redondo e as letras acendem inteiras no chão |
 | Mãe-Lodo | o chão inteiro ferve com ela e estoura de dentro para fora | o lodo escorre dos braços e borbulha onde ela pisa | perde a forma e volta a ser poça | `seca`: vapor e cascas de barro |
-| O Silêncio | (`ato`) desaba em tinta e se ergue de novo | pinceladas sobem em volta do manto | o sino volta a soar, e cada toque arranca um pedaço dele | `toque` e `rompe`: o sino reforjado arranca tiras do véu; os Sinos Mudos se partem (`anchor.gd`) |
+| O Silêncio | (`ato`) desaba em tinta e se ergue de novo | a beira das asas queima em tinta: línguas pretas sobem dela e ficam para trás | o sino volta a soar; ele desaba no chão de asas abertas, e a claridade sai do peito e corre em raios até a ponta das asas e da cauda | `toque` e `rompe`: o sino reforjado arranca tiras do véu; os Sinos Mudos se partem (`anchor.gd`) |
 
 **Som.** Cada um tem voz (sai antes de uns golpes, não de todos), vento antes da pancada, a pancada da sua matéria, fúria,
 morte e passo. O chão treme no passo conforme a distância. Quem leva o golpe é jogado para o lado da pancada, e a câmera vai

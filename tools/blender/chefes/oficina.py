@@ -334,11 +334,13 @@ def _herdar(leve, alta):  # a redução embaralha os números: cada ponto da mal
     marcar(leve, osso[k], valor[k])
 
 
-def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=None, marca=None):
+def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=None, marca=None, peso=None, esqueleto=None):
     """Assa peças soltas numa malha leve e exporta. grupos: [([objetos em alta], [triângulos de cada um]), ...]; cada grupo é
     assado longe dos outros, para a junta de uma peça não sair pintada com a vizinha. Só a sombra de fresta vê todos juntos.
     acesa(cor): 0 a 1, o que não leva sombra (brasa, olhos). marca: um número por grupo (menor que 64), que sai na segunda UV para
-    quem for pôr o esqueleto saber de que peça é cada ponto; "pontos": o número e um valor de 0 a 1 vêm ponto a ponto (marcar)."""
+    quem for pôr o esqueleto saber de que peça é cada ponto; "pontos": o número e um valor de 0 a 1 vêm ponto a ponto (marcar).
+    peso(centros): quanto cada face pede de textura. esqueleto(malha leve, grupo de cada ponto): põe os pesos nela e devolve a armadura,
+    que sai junto no arquivo (chefe de pele macia: quem anima lê os pesos de lá)."""
     faixas, leves, total = [], [], 0
     for altas, tris in grupos:
         for o, n in zip(altas, tris):
@@ -366,7 +368,7 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
         baixa.data.uv_layers.remove(baixa.data.uv_layers[0])
     baixa.data.uv_layers.new(name="UVMap")
     baixa.data.validate()
-    passo("%d triângulos, %d ilhas na textura" % (len(baixa.data.polygons), desdobrar(baixa)))
+    passo("%d triângulos, %d ilhas na textura" % (len(baixa.data.polygons), desdobrar(baixa, peso=peso)))
     baixa.data.shade_smooth()
     g = np.empty(len(baixa.data.vertices), np.int32); baixa.data.attributes["grupo"].data.foreach_get("value", g)
     if marca:
@@ -376,6 +378,7 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
         baixa.data.uv_layers.new(name="marca").data.foreach_set("uv", u.ravel())
         baixa.data.uv_layers.active_index = 0
     baixa.data.attributes.remove(baixa.data.attributes["grupo"])
+    arm = esqueleto(baixa, g) if esqueleto else None
     junto = coords(baixa)
 
     def afastar(k):
@@ -442,9 +445,9 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
     bsdf.inputs["Metallic"].default_value = 0.0
     for o in todas:
         bpy.data.objects.remove(o, do_unlink=True)
-    so(baixa)
+    so(*[o for o in (arm, baixa) if o])
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(saida), export_format="GLB", use_selection=True, export_yup=True,
-        export_tangents=False, export_image_format="AUTO", export_animations=False)
+        export_tangents=False, export_image_format="AUTO", export_animations=False, export_skins=arm is not None)
     c = coords(baixa)
     print("PRONTO %s: %d triângulos, %.1f MB, %.0f s; x %.3f a %.3f, y %.3f a %.3f, z %.3f a %.3f" % (os.path.basename(saida),
         len(baixa.data.polygons), os.path.getsize(saida) / 1e6, time.time() - t0, *(v for i in range(3) for v in (c[:, i].min(), c[:, i].max()))))

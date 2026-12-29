@@ -1,7 +1,7 @@
 ## A barca, o cais e o barqueiro para olhar: encalhada, consertada, com gente e montaria a bordo, no meio da viagem, os
 ## acasos do caminho e a noite. Precisa de tela ou xvfb:
 ## godot --path . --fixed-fps 20 --resolution 1600x900 res://tests/fotos_barca.tscn -- <pasta>
-## PARTE=quebrada,pronta,bordo,viagem,monstros,bau,nevoa,noite escolhe as cenas; ILHA=gelo; QUALIDADE=alta|media|baixa;
+## PARTE=quebrada,pronta,bordo,viagem,peixes,monstros,bau,nevoa,noite escolhe as cenas; ILHA=gelo; QUALIDADE=alta|media|baixa;
 ## VIDEO=60 grava tantos quadros em cada cena. Só o que fica perto da travessia é desenhado (MAPA=1 desenha tudo).
 extends "res://tests/fotos_chuva_vila.gd"
 
@@ -80,7 +80,7 @@ func _run() -> void:
 	var cais: Node3D = c["cais_c"]
 	var meio: Vector3 = (cais.global_position + c["cais_i"].global_position) * 0.5
 	if OS.get_environment("MAPA") == "":
-		_so_perto(meio, 60.0)
+		_so_perto(meio, 25.0 + 0.5 * Util2.flat_dist(cais.global_position, c["cais_i"].global_position))
 	var terra: Vector3 = cais.get_meta("terra")
 	var ld := Vector3(-terra.z, 0, terra.x)
 	var b: Node3D = c["barca"]
@@ -125,6 +125,18 @@ func _run() -> void:
 				cam(b.to_global(Vector3(3.6, 2.4, -6.0)), b.to_global(Vector3(0.6, 1.4, -4.2)), 50.0)
 				await cena("barca_viagem_remo")
 		mont.queue_free()
+	if _quer("peixes"):
+		# um bando de cada no caminho da barca: eles passam por fora do casco
+		await por(0, "nada")
+		await passar_ate(func(): return float(c["t"]) >= 9.0 or not c["viaja"], 10.0, 1)
+		for m in main.fauna_viva.mares:
+			if m["tipo"] != "baleia":
+				m["centro"] = b.to_global(Vector3(0, 0, -9.0)) * Vector3(1, 0, 1)
+				m["some"] = 0.0
+		for i in 4:
+			await passar(0.7)
+			cam(b.to_global(Vector3(0.5, 24.0, 5.0)), b.to_global(Vector3(0, 0, -2.0)), 55.0)
+			await cena("barca_peixes_%d" % i)
 	for acaso in ["monstros", "bau", "nevoa"]:
 		if _quer(acaso):
 			await por(0, acaso)
