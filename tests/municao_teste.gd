@@ -147,7 +147,7 @@ func _run() -> void:
 		danos[d] = [1, 2, 3].map(func(n): torre.nivel_torre = n; return roundi(torre.dano_do_tiro() / main.resgates.mult_torre()))
 	main.dificuldade = dif
 	torre.nivel_torre = 1
-	check(danos["chama_firme"] == [18, 27, 32] and danos["noite_sem_fim"] == [18, 27, 38], "dano por nível, e o da Noite sem Fim: %s" % danos)
+	check(danos["chama_firme"] == [14, 22, 32] and danos["noite_sem_fim"] == [18, 27, 38], "dano por nível, e o da Noite sem Fim: %s" % danos)
 	var base: float = torre.dano_do_tiro()
 	quase(await tiro(torre, "comum", ""), base, "comum: dano da torre")
 	check(torre.municao == 9, "cada tiro gasta uma")

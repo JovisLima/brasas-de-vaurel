@@ -181,7 +181,7 @@ func opcoes_da_forja(who) -> Array:
 		var pode: bool = Game.can_pay(lote["custo"])
 		var o := _quadro(tipo, "%s  ·  %d tiros  ·  %s" % [NOMES[tipo], int(lote["qtd"]), Game.cost_str(lote["custo"])], pode, fabricar.bind(who, tipo))
 		o.merge({"custo": lote["custo"], "recebe": {item(tipo): int(lote["qtd"])}, "verbo": "Fabricar %d" % int(lote["qtd"]), "estado": "tem %d" % Game.total(item(tipo)),
-			"grupo": "Munição das torres", "grupo_nota": "sem munição, a torre não atira", "ficha": _ficha(tipo, main.StructureScript.TOWER_DAMAGE)})
+			"grupo": "Munição das torres", "grupo_nota": "sem munição, a torre não atira", "ficha": _ficha(tipo, main.StructureScript.dano_do_nivel(1, main.dificuldade))})
 		l.append(o)
 	return l
 
