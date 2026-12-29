@@ -4119,12 +4119,14 @@ func _troca_de_montaria(p) -> void:
 			await get_tree().physics_frame
 	check(not p.montado and not main.menu.is_open, "um toque só desmonta")
 	mo.alternar(p)
+	m.clear()  # enquanto esperava, ele pode ter apanhado o que estava no chão
+	a.clear()
 	var tipos := ["madeira", "pedra", "ferro", "la", "couro", "junco", "ambar", "gelo"]
 	for k in tipos:
 		a[k] = 5
 	mo.trocar(p, "brasalisco")
 	check(p.montado and mo.de(1, true).especie == "brasalisco" and mo.ativa_da_conta() == "brasalisco", "trocar montado: continua montado, na outra")
-	check(a.size() == 6 and m.size() == 2 and tipos.all(func(k): return int(Game.carregado(p).get(k, 0)) == 5), "a carga que não cabe na bolsa nova vai para a mochila")
+	check(a.size() == 6 and m.size() == 2 and tipos.all(func(k): return int(Game.carregado(p).get(k, 0)) == 5), "a carga que não cabe na bolsa nova vai para a mochila (%s, %s)" % [a, m])
 	mo.trocar(p, "corcel")
 	for i in Game.MOCHILA_ESPACOS:
 		m["teste_%d" % i] = 1
