@@ -91,11 +91,13 @@ const TIPOS := {
 		"pata_y": 0.36, "casco": Vector2(0.24, 0.3), "passo": 0.7, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.6, "contraluz": 0.16,
 		"brasa": Vector3(0.012, 0.47, -0.317), "brasa_pintada": true, "brasa_osso": "abdome", "luz_furia": Vector3(0.01, 0.74, -0.08), "luz_osso": "tear",
 		"patas": [["pata1_d", "pata2_e", "pata3_d"], ["pata1_e", "pata2_d", "pata3_e"]]},
-	# O Silêncio: manto que flutua, desfiando fumaça (modo 3); a altura do voo está nos clipes (golpes_silencio.py)
-	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.979, "modo": 3, "voa": 0.0,
-		"braco_x0": 0.13, "braco_x1": 0.17, "braco_y": 0.18, "ombro": Vector2(0.14, 0.7),
-		"balanco_braco": 0.2, "cauda_y": 0.3, "ritmo": 3.0, "olhos": 0, "forca_olhos": 3.0, "tinta": true,
-		"brasa": Vector3(0.0, 0.55, -0.08)},
+	# O Silêncio: dragão de sombra em pé no ar, com as asas dobradas como um manto, um sino rachado no peito e a brasa num rasgo
+	# das costas, entre as asas. Corpo e clipes de tools/blender/chefes (corpo_silencio.py, rig_silencio.py) e golpes_silencio.py; a
+	# altura do voo está nos clipes. "desfia": de que ossos a sombra se solta (a ponta das asas, a tantos da junta)
+	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.698, "modo": 3, "voa": 0.0,
+		"ritmo": 3.0, "olhos": 4, "forca_olhos": 3.0, "cor_brilho": Color(0.66, 0.42, 1.0), "contraluz": 0.14,
+		"brasa": Vector3(0.0, 0.429, -0.013), "brasa_pintada": true, "brasa_osso": "peito", "luz_furia": Vector3(0.0, 0.42, 0.1), "luz_osso": "peito", "cor_furia": Color(0.62, 0.42, 1.0), "furia_forca": 0.7,
+		"desfia": {"dedo2_d_b": 0.14, "dedo2_e_b": 0.14}, "anda_com": ["cauda"]},
 	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
 	"carneiro": {"arquivo": "fau_carneiro", "marcha": Vector2(0.43, 1.353), "altura": 1.0, "alt_arq": 0.862, "modo": 7,
 		"pata_y": 0.27, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.8, "ritmo": 5.0, "olhos": 1, "forca_olhos": 0.0},
@@ -409,8 +411,8 @@ func _montar() -> void:
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
 		malha.set_meta("shader_preparo", true)
-	if _d.get("tinta", false):
-		_desfiar()
+	if _d.has("desfia"):
+		_desfiar(_d["desfia"])
 	elif _d.get("fumaca", false):
 		_fumaca()
 	if _d.has("chamine"):
@@ -585,18 +587,21 @@ static func _borda_fria(k: String, mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("contraluz", lerpf(c, maxf(c, CONTRALUZ_NOITE), _noite) if k in DO_JOGADOR or k.begins_with("masc_") else c)
 
 
-## O Silêncio: a barra do manto se desfaz em tinta, que escorre dela e fica para trás quando ele desliza.
-func _desfiar() -> void:
+## O Silêncio: a ponta das asas se desfaz em sombra, que escorre dela e fica para trás quando ele desliza.
+## `pontas`: {osso: a que distância da junta dele ela sai, na medida do arquivo}.
+func _desfiar(pontas: Dictionary) -> void:
 	var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if malha != null and _ap != null else null
-	if esq == null or esq.find_bone("manto_t_c") < 0:
+	if esq == null:
 		return
-	for osso in ["manto_t_c", "manto_f_c"]:
-		var p := Inimigos.nevoa_do_corpo(Color(0.045, 0.035, 0.08), 0.07 * altura, 0.2 * altura, Camadas.n(12), 0.8, -0.05 * altura)
-		p.lifetime = 1.3
+	for osso: String in pontas:
+		if esq.find_bone(osso) < 0:
+			continue
+		var p := Inimigos.nevoa_do_corpo(Color(0.045, 0.035, 0.08), 0.012 * altura, 0.085 * altura, Camadas.n(48), 0.45, -0.05 * altura)
+		p.lifetime = 0.9
 		p.direction = Vector3.DOWN
-		p.initial_velocity_min = 0.03 * altura
-		p.initial_velocity_max = 0.12 * altura
-		p.scale_amount_curve = Camadas.curva(1.15, 0.5)
+		p.initial_velocity_min = 0.02 * altura
+		p.initial_velocity_max = 0.08 * altura
+		p.scale_amount_curve = Camadas.curva(1.2, 0.3)
 		add_child(p)
 		var ba := BoneAttachment3D.new()
 		esq.add_child(ba)
@@ -604,6 +609,7 @@ func _desfiar() -> void:
 		var leva := RemoteTransform3D.new()
 		leva.update_rotation = false
 		leva.update_scale = false
+		leva.position.y = float(pontas[osso])
 		ba.add_child(leva)
 		leva.remote_path = leva.get_path_to(p)
 

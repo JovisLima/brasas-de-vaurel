@@ -5186,6 +5186,7 @@ func _update_hud() -> void:
 		"refeicao_icone": "comida_" + player.refeicao if player.refeicao != "" else "peixe",
 		"pontos": livres,
 		"objetivo": _objetivo_da_vez(), "aos_poucos": guiada.novato(),
+		"perigo": vila_sob_ataque() or colosso_da_vez() != null, "na_vila": player.dentro_da_vila(), "jogando": state == "playing",
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	var colosso = colosso_da_vez()
@@ -5480,7 +5481,7 @@ const ABAS_OPCOES := [
 	["som", "Som", ["volume", "musica"]],
 	["imagem", "Imagem", ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
 	["controles", "Controles", ["tremor", "vibracao"]],
-	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "cenas", "tudo_liberado"]],
+	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "hud_completa", "cenas", "tudo_liberado"]],
 ]
 
 
@@ -5513,6 +5514,7 @@ func _open_options(back: Callable, aba: String = "som") -> void:
 			options.append(_opt_escolha("Tamanho do texto e da interface", "texto", int(s.get("texto", 100)), Game.TAMANHOS_TEXTO.map(func(v): return [v, "%d%%" % v])))
 			options.append(_opt_chave("Números de dano", "numeros", bool(s.get("numeros", true))))
 			options.append(_opt_escolha("Nomes no mundo", "placas_sempre", bool(s.get("placas_sempre", false)), [[false, "só por perto"], [true, "sempre"]]))
+			options.append(_opt_escolha("Informações na tela", "hud_completa", bool(s.get("hud_completa", false)), [[false, "na hora certa"], [true, "sempre todas"]]))
 			options.append(_opt_chave("Cenas de abertura e final", "cenas", bool(s.get("cenas", true))))
 			if not TesteDevScript.versao_final():
 				options.append(_opt_chave("Modo de teste (menu F1)", "tudo_liberado", bool(s["tudo_liberado"])))
