@@ -43,6 +43,8 @@ OLHOS = {
 }
 # cara no meio da fumaça (olhos e dentes): aumentada e puxada para a frente, com triângulos só dela
 ROSTO = {"rastejante": ((-0.01, 0.235), 1.95, 0.05, 700)}
+# acerto da malha cheia antes de tudo (usado por separar_padrao.py)
+AJUSTE = {}
 
 
 def cor_das_faces(o):
@@ -259,8 +261,7 @@ def abrir_uv(o):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-if __name__ == "__main__":
-    origem, saida, *quais = sys.argv[1:]
+def separar(origem, saida, quais):
     os.makedirs(saida, exist_ok=True)
     kit.YAW.update(VOLTA)
     kit.TRI.update(TRIS)
@@ -269,6 +270,8 @@ if __name__ == "__main__":
         o = kit.carregar(origem, nome)
         alta = kit.separar_uma(o, np.zeros(len(o.data.polygons), int), 0, nome)
         bpy.data.objects.remove(o)
+        if nome in AJUSTE:
+            AJUSTE[nome](alta)
         if os.environ.get("SIMETRIA"):
             print("SIMETRIA", nome, kit.simetria(kit.coords(alta)))
         if nome in OLHOS:
@@ -310,3 +313,7 @@ if __name__ == "__main__":
         kit.exportar(baixa, os.path.join(saida, ARQUIVO[nome] + ".glb"))
         P = kit.coords(baixa)
         print("PRONTO", nome, len(baixa.data.polygons), "caixa", P.min(0).round(3), P.max(0).round(3))
+
+
+if __name__ == "__main__":
+    separar(sys.argv[1], sys.argv[2], sys.argv[3:])
