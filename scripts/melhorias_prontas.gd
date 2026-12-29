@@ -187,6 +187,6 @@ static func _abrir(l: Array, main, p) -> void:
 	if barcos[true] > 0:
 		linhas.append("Barcas para as ilhotas: %d, cada uma por %s" % [barcos[true], Game.cost_str(t.CUSTO_ILHOTA)])
 	if not linhas.is_empty():
-		_por(l, "barcos", "Barcas para consertar", "\n".join(linhas), "mapa/balsa", "{interact} no cais", "", AZUL)
+		_por(l, "barcos", "Barcas para consertar", "\n".join(linhas), "mapa/barca", "{interact} no cais", "", AZUL)
 	if not pedras.is_empty():
 		_por(l, "pedras_portal", "Pedra-Portal para acender", "\n".join(pedras), "mapa/portal", "{interact} na pedra da ilha", "", AZUL)

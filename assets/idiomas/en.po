@@ -5605,6 +5605,78 @@ msgstr "Whole"
 msgid "Quebrada"
 msgstr "Broken"
 
+msgid "Mandar o pet ao Baú da Vila"
+msgstr "Send the pet to the Village Chest"
+
+msgid "Mandar o pet levar ao Baú  (%s)"
+msgstr "Send the pet to the Chest  (%s)"
+
+msgid "Pet a caminho: volta em %d s"
+msgstr "Pet on its way: back in %d s"
+
+msgid "Pet a caminho"
+msgstr "Pet on its way"
+
+msgid "Seu pet"
+msgstr "Your pet"
+
+msgid "%s foi levar a sua carga ao Baú da Vila. Enquanto não volta, ele não ajuda você."
+msgstr "%s went to take your cargo to the Village Chest. Until it is back, it doesn't help you."
+
+msgid "Você ainda não tem um pet. Dome um companheiro nas regiões de fora: o Cogumelo-Lanterna só pede madeira e sal."
+msgstr "You don't have a pet yet. Tame a companion in the outer regions: the Lantern Mushroom only asks for wood and salt."
+
+msgid "%s já foi ao Baú da Vila e volta em %d s."
+msgstr "%s already went to the Village Chest and will be back in %d s."
+
+msgid "Não há nada na mochila para levar."
+msgstr "There is nothing in the backpack to carry."
+
+msgid "O Baú da Vila está cheio de tipos diferentes."
+msgstr "The Village Chest is full of different kinds of material."
+
+msgid "%s leva %s ao Baú da Vila e volta em %d s."
+msgstr "%s takes %s to the Village Chest and will be back in %d s."
+
+msgid "%s voltou."
+msgstr "%s is back."
+
+msgid "Badalinho: a próxima leva chega em %d s, mais pelo %s (%d de %d)."
+msgstr "Little Toll: the next wave arrives in %d s, mostly from the %s (%d of %d)."
+
+msgid "Badalinho: a leva vem mais pelo %s (%d de %d)."
+msgstr "Little Toll: the wave comes mostly from the %s (%d of %d)."
+
+msgid "Fôlego do Carapacinho"
+msgstr "Little Carapaçu's Breath"
+
+msgid "Ele segura o calor por você: nada queima até o tempo acabar. O fôlego dele volta fora do calor."
+msgstr "It holds back the heat for you: nothing burns until the time runs out. Its breath comes back away from the heat."
+
+msgid "Mochila pesada longe de casa? %s manda o seu pet levar o que mais pesa ao Baú da Vila. E cada pet ajuda de um jeito quando está com você: veja qual no lobby, em Personagem."
+msgstr "Heavy backpack far from home? %s sends your pet to carry the heaviest things to the Village Chest. And each pet helps in its own way while it is with you: see how in the lobby, under Character."
+
+msgid "Segura o calor: você aguenta 25 s em terra quente sem se queimar."
+msgstr "Holds back the heat: you last 25 s in a hot land without burning."
+
+msgid "Clareia bem mais à sua volta, de noite e na Fenda."
+msgstr "Lights up much more around you, at night and in the Rift."
+
+msgid "O lodo não segura você, e qualquer outra lentidão pesa metade."
+msgstr "Mud doesn't hold you, and any other slowing counts for half."
+
+msgid "Aponta os minérios e cristais mais perto, de dia."
+msgstr "Points to the nearest ores and crystals, by day."
+
+msgid "Avisa de que lado vem a próxima leva da noite."
+msgstr "Warns which side the night's next wave comes from."
+
+msgid "Carrega 25 kg da sua mochila."
+msgstr "Carries 25 kg of your backpack."
+
+msgid "Mostra baús fechados e segredos por perto, de dia."
+msgstr "Shows closed chests and secrets nearby, by day."
+
 msgid "Carapacinho"
 msgstr "Little Carapaçu"
 
@@ -10539,74 +10611,5 @@ msgstr "when needed"
 msgid "sempre todas"
 msgstr "always all"
 
-msgid "Mandar o pet ao Baú da Vila"
-msgstr "Send the pet to the Village Chest"
-
-msgid "Mandar o pet levar ao Baú  (%s)"
-msgstr "Send the pet to the Chest  (%s)"
-
-msgid "Pet a caminho: volta em %d s"
-msgstr "Pet on its way: back in %d s"
-
-msgid "Pet a caminho"
-msgstr "Pet on its way"
-
-msgid "Seu pet"
-msgstr "Your pet"
-
-msgid "%s foi levar a sua carga ao Baú da Vila. Enquanto não volta, ele não ajuda você."
-msgstr "%s went to take your cargo to the Village Chest. Until it is back, it doesn't help you."
-
-msgid "Você ainda não tem um pet. Dome um companheiro nas regiões de fora: o Cogumelo-Lanterna só pede madeira e sal."
-msgstr "You don't have a pet yet. Tame a companion in the outer regions: the Lantern Mushroom only asks for wood and salt."
-
-msgid "%s já foi ao Baú da Vila e volta em %d s."
-msgstr "%s already went to the Village Chest and will be back in %d s."
-
-msgid "Não há nada na mochila para levar."
-msgstr "There is nothing in the backpack to carry."
-
-msgid "O Baú da Vila está cheio de tipos diferentes."
-msgstr "The Village Chest is full of different kinds of material."
-
-msgid "%s leva %s ao Baú da Vila e volta em %d s."
-msgstr "%s takes %s to the Village Chest and will be back in %d s."
-
-msgid "%s voltou."
-msgstr "%s is back."
-
-msgid "Badalinho: a próxima leva chega em %d s, mais pelo %s (%d de %d)."
-msgstr "Little Toll: the next wave arrives in %d s, mostly from the %s (%d of %d)."
-
-msgid "Badalinho: a leva vem mais pelo %s (%d de %d)."
-msgstr "Little Toll: the wave comes mostly from the %s (%d of %d)."
-
-msgid "Fôlego do Carapacinho"
-msgstr "Little Carapaçu's Breath"
-
-msgid "Ele segura o calor por você: nada queima até o tempo acabar. O fôlego dele volta fora do calor."
-msgstr "It holds back the heat for you: nothing burns until the time runs out. Its breath comes back away from the heat."
-
-msgid "Mochila pesada longe de casa? %s manda o seu pet levar o que mais pesa ao Baú da Vila. E cada pet ajuda de um jeito quando está com você: veja qual no lobby, em Personagem."
-msgstr "Heavy backpack far from home? %s sends your pet to carry the heaviest things to the Village Chest. And each pet helps in its own way while it is with you: see how in the lobby, under Character."
-
-msgid "Segura o calor: você aguenta 25 s em terra quente sem se queimar."
-msgstr "Holds back the heat: you last 25 s in a hot land without burning."
-
-msgid "Clareia bem mais à sua volta, de noite e na Fenda."
-msgstr "Lights up much more around you, at night and in the Rift."
-
-msgid "O lodo não segura você, e qualquer outra lentidão pesa metade."
-msgstr "Mud doesn't hold you, and any other slowing counts for half."
-
-msgid "Aponta os minérios e cristais mais perto, de dia."
-msgstr "Points to the nearest ores and crystals, by day."
-
-msgid "Avisa de que lado vem a próxima leva da noite."
-msgstr "Warns which side the night's next wave comes from."
-
-msgid "Carrega 25 kg da sua mochila."
-msgstr "Carries 25 kg of your backpack."
-
-msgid "Mostra baús fechados e segredos por perto, de dia."
-msgstr "Shows closed chests and secrets nearby, by day."
+msgid "Barca: %s"
+msgstr "Boat: %s"

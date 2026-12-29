@@ -108,6 +108,8 @@ const PetsScript = preload("res://scripts/pets.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const ParticulasFixasScript = preload("res://scripts/particulas_fixas.gd")
 const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
+const LanternasScript = preload("res://scripts/lanternas.gd")
+const InimigoTripoScript = preload("res://scripts/inimigo_tripo.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const MarcosScript = preload("res://scripts/marcos.gd")
@@ -835,6 +837,10 @@ func _ready() -> void:
 	luzes_mata.main = self
 	add_child(luzes_mata)
 	luzes_mata.montar()
+	var lanternas := LanternasScript.new()
+	lanternas.main = self
+	add_child(lanternas)
+	lanternas.montar()
 	clima = ClimaMapaScript.new()
 	clima.main = self
 	add_child(clima)
@@ -1478,6 +1484,7 @@ func _montar_mar() -> void:
 				if ix > 0:
 					m = minf(m, costa[i + lado - 1] + 1.414)
 			costa[i] = m
+	relevo.cache_costa = costa  # o mapa pintado (mapa_pintado.gd) desenha a costa e as ondas com ela
 	# barreira na linha d'água: uma parede de pé em cada divisa entre ponto seco e molhado da grade
 	var faces := PackedVector3Array()
 	var baixo := nivel - 12.0
@@ -4898,6 +4905,10 @@ func _update_lighting(delta: float) -> void:
 	sun.light_color = sun.light_color.lerp(h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
 	Iluminacao.cruzar(sun, lua, _noite_luz, float(h["sol"]), LUAR * bn + 0.15 * mais)
+	InimigoTripoScript.luar(_noite_luz)
+	ChaoScript.material_mar().set_shader_parameter("noite", _noite_luz)
+	for j in get_tree().get_nodes_in_group("players"):
+		j.clarear(_noite_luz, travessia != null and travessia.bordo_de(j) != "", k)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, AMBIENTE_FENDA * bn if na_fenda else lerpf(AMBIENTE_DIA * float(lb.get("claro", 1.0)), (AMBIENTE_NOITE * bn + 0.2 * mais) * float(lb.get("noite", 1.0)), n), k)
 	# menos cor de noite, sem apagar tudo
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
