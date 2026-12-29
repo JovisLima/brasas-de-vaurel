@@ -6,6 +6,7 @@ extends Node3D
 const Boneco = preload("res://scripts/boneco.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Gestos = preload("res://scripts/gestos_lobby.gd")
+const Postura = preload("res://scripts/postura_lobby.gd")
 
 ## O que muda o visual: só com uma destas diferente o personagem é montado de novo.
 const VISUAL := ["oficio", "personagem", "pele", "cor", "capa", "pintura", "conjunto", "arma", "armadura", "escudo"]
@@ -40,6 +41,10 @@ var visual: Node3D
 var corpo: Node3D
 var pose
 var gestos
+var postura
+## Como ele espera em pé (postura_lobby.POSTURAS), escolhido pelo palco para ninguém ficar igual ao vizinho.
+var jeito := "solta"
+var espelha := false
 var _chave := ""
 var _chave_corpo := ""
 
@@ -90,7 +95,21 @@ func _montar() -> void:
 	})
 	corpo = r["corpo"]
 	pose = r["pose"]
+	postura = Postura.prender(pose, peer_id * 7 + lugar)
 	gestos = Gestos.prender(pose)
+	if postura != null:
+		postura.gestos = gestos
+	posar(jeito, espelha, false)
+
+
+## `quieto`: olha para a câmera e só respira (o rosto visto de perto).
+func posar(qual: String, espelhado: bool, quieto: bool) -> void:
+	jeito = qual
+	espelha = espelhado
+	if postura != null:
+		postura.qual = qual
+		postura.espelha = espelhado
+		postura.quieto = quieto
 
 
 ## Emote: o gesto da lista de gestos_lobby.gd.

@@ -8,6 +8,7 @@ const Iluminacao = preload("res://scripts/iluminacao.gd")
 const Util = preload("res://scripts/util.gd")
 const VilaArte = preload("res://scripts/vila_arte.gd")
 const BonecoLobby = preload("res://scripts/boneco_lobby.gd")
+const PosturaLobby = preload("res://scripts/postura_lobby.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const Malhas = preload("res://scripts/vfx_malhas.gd")
 
@@ -44,6 +45,8 @@ const PERTO := {
 	"pescoco": [0.0, 1.66, 2.3, 1.58],
 	"costas": [0.0, 1.6, 5.2, 1.16],
 }
+## Neles o personagem fica quieto, para se ver bem o que está sendo escolhido.
+const DE_PERTO := ["rosto", "orelha", "pescoco"]
 ## Os quadros em que o personagem não fica de frente (rad).
 const GIRO_PERTO := {"costas": PI - 0.35, "orelha": 0.85}
 ## O cenário de cada tipo de partida: pintura (assets/cinematica), névoa e luzes que combinam com ela.
@@ -300,12 +303,23 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 		if bn.vestir(id, membros[id]):
 			_chegou(bn, cor, novo)
 		_acende_anel(i, _cor_do_anel(bn, cor, ordem.size()))
+	_posar(ordem)
 	for i in _pedestais.size():
 		_pedestais[i].visible = i < ordem.size() + vagas_a_vista(ordem.size())
 		if i >= ordem.size():
 			_acende_anel(i, Color(0.42, 0.38, 0.36), 0.45)
 	_ver_so_o_meu()
 	_mirar()
+
+
+## Cada um espera do jeito da classe dele, sem repetir o de outro, e quem está nas pontas se vira para o meio.
+func _posar(ordem: Array) -> void:
+	var em_uso := []
+	for id in ordem:
+		var b = bonecos[id]
+		var qual := PosturaLobby.livre_para(b.oficio, em_uso)
+		em_uso.append(qual)
+		b.posar(qual, LUGARES[b.lugar].x < 0.0, perto in DE_PERTO)
 
 
 func _acende_anel(i: int, cor: Color, nivel: float = 1.0) -> void:
@@ -375,6 +389,7 @@ func focar(qual: String, lado: float = 0.0) -> void:
 	mascotes_a_vista = qual in ["", "mascote"]
 	if bonecos.has(eu):
 		bonecos[eu].giro = GIRO_PERTO.get(qual, 0.0)
+		bonecos[eu].posar(bonecos[eu].jeito, bonecos[eu].espelha, qual in DE_PERTO)
 	_ver_so_o_meu()
 	_mirar()
 
