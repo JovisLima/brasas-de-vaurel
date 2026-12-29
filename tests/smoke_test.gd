@@ -3466,6 +3466,28 @@ func _run() -> void:
 		check(mm.textura(n) != null, "ícone do minimapa: %s" % n)
 	mm.mudar_vista(1)
 	check(mm.inteiro() and mm.escala() < 0.2, "M mostra o mapa inteiro")
+	# mapa pintado: medalhas por tipo, desenho de cada marco, nada em cima de nada e os nomes das terras dentro do disco
+	for tipo_m in mm.TIPOS:
+		check(mm.textura("medalha_" + tipo_m) != null, "medalha do mapa: %s" % tipo_m)
+	for bio_m in main.marcos.MARCOS:
+		check(mm.textura("marco_" + String(bio_m)) != null, "desenho do marco no mapa: %s" % bio_m)
+	check(not main.relevo.cache_costa.is_empty(), "o mapa sabe onde fica a costa")
+	mm.explorado.fill(1)
+	for volta_m in 4:
+		mm._raio = mm._raio_alvo()
+		mm._topo.queue_redraw()
+		await get_tree().process_frame
+	var tapadas := 0
+	for i in mm._lista.size():
+		for j in range(i + 1, mm._lista.size()):
+			var f1: Dictionary = mm._lista[i]
+			var f2: Dictionary = mm._lista[j]
+			if (f1["q"] as Vector2).distance_to(f2["q"]) < (float(f1["lado"]) + float(f2["lado"])) * 0.5 * 0.45:
+				tapadas += 1
+	check(mm._lista.size() > 30 and tapadas <= 3, "mapa inteiro: %d ícones, %d tapados por outro" % [mm._lista.size(), tapadas])
+	var nomes_fora: Array = mm._nomes_em.filter(func(q): return q.distance_to(Vector2.ONE * mm.TAMANHO / 2.0) > mm.TAMANHO / 2.0)
+	check(mm._nomes_em.size() == main.regioes.size() and nomes_fora.is_empty(), "nomes das terras no mapa inteiro, dentro do disco")
+	mm.carregar_nevoa(nevoa_salva)
 	mm.mudar_vista(0)
 	# avisos nas construções: seta com material para melhorar, martelo com obra estragada
 	var av = main.avisos_obras

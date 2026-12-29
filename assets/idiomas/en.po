@@ -10538,3 +10538,6 @@ msgstr "when needed"
 
 msgid "sempre todas"
 msgstr "always all"
+
+msgid "Barca: %s"
+msgstr "Boat: %s"

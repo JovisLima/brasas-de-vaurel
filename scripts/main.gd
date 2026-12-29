@@ -1470,6 +1470,7 @@ func _montar_mar() -> void:
 				if ix > 0:
 					m = minf(m, costa[i + lado - 1] + 1.414)
 			costa[i] = m
+	relevo.cache_costa = costa  # o mapa pintado (mapa_pintado.gd) desenha a costa e as ondas com ela
 	# barreira na linha d'água: uma parede de pé em cada divisa entre ponto seco e molhado da grade
 	var faces := PackedVector3Array()
 	var baixo := nivel - 12.0
