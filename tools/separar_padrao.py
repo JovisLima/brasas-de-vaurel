@@ -12,20 +12,28 @@ no próprio pescoço (CABECA).
 import os
 import sys
 
+import bpy
 import numpy as np
 from scipy.ndimage import distance_transform_edt
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import separar_noite as noite
 
 kit = noite.kit
 ARQUIVO = {"carneiro": "fau_carneiro", "potro": "fau_potro", "javali": "fau_javali", "lhama": "fau_lhama", "lobo": "fau_lobo",
-           "urso_cinza": "fau_urso_cinza", "brasalisco": "bic_brasalisco", "eremita": "kit_eremita", "lagosta": "kit_lagosta"}
+           "urso_cinza": "fau_urso_cinza", "brasalisco": "bic_brasalisco", "eremita": "kit_eremita", "lagosta": "kit_lagosta",
+           "capitao": "acp_chefinho", "ruina": "and_ruina"}
 VOLTA = {n: 270 for n in ARQUIVO}
 TRIS = {"carneiro": 7000, "potro": 7500, "javali": 7500, "lhama": 7500, "lobo": 7500, "urso_cinza": 8500, "brasalisco": 11000,
-        "eremita": 6500, "lagosta": 8000}
+        "eremita": 6500, "lagosta": 8000, "capitao": 13000, "ruina": 18000}
 # pelo em fiapos soltos trava a redução: a malha cheia vira antes uma casca só, com este grão
 CASCA = {"carneiro": 0.005, "potro": 0.004, "javali": 0.005, "lhama": 0.005, "lobo": 0.004, "urso_cinza": 0.005}
+
+FRESTA = [(-0.031, 0.8945), (-0.001, 0.8925)]  # olhos do Capitão na fresta do elmo (x, z)
+
+# mais triângulos no elmo e na cara
+FINO = {"capitao": (lambda P: (P[:, 2] > 0.8) & (np.hypot(P[:, 0], P[:, 1] + 0.07) < 0.13), 1700)}
 
 # linha do meio vista de cima (x, y), do rabo ao focinho
 LINHA = {
@@ -90,6 +98,113 @@ def endireitar(alta):
     alta.data.update()
 
 
+PANELA = (0.0, -0.064, 0.076)  # centro (x, y) e raio da boca
+
+
+def fundo_da_panela(n, voltas, saia=0.0):
+    """Disco um pouco abaulado na altura da borda. saia: a beira desce por dentro da parede, e nenhuma fresta sobra entre os dois."""
+    cx, cy, raio = PANELA
+    a, k = np.meshgrid(np.linspace(0, 2 * np.pi, n, endpoint=False), np.linspace(1, 0.01, voltas))
+    v = np.stack([cx + raio * k * np.cos(a), cy + raio * k * np.sin(a)], -1).reshape(-1, 2)
+    v = np.c_[v, borda(v) + 0.007 * (1 - k.ravel() ** 2)]
+    if saia:
+        v = np.r_[np.c_[v[:n, 0], v[:n, 1], v[:n, 2] - saia], v]
+        voltas += 1
+    i = np.arange((voltas - 1) * n).reshape(-1, n)
+    d = np.roll(i, -1, 1)
+    f = np.concatenate([np.stack([i, d, d + n], -1).reshape(-1, 3), np.stack([i, d + n, i + n], -1).reshape(-1, 3)])
+    malha = bpy.data.meshes.new("fundo")
+    malha.from_pydata(v.tolist(), [], f.tolist())
+    o = bpy.data.objects.new("fundo", malha)
+    bpy.context.scene.collection.objects.link(o)
+    return o, v[f].mean(1)
+
+
+def borda(q):
+    return 0.9725 - 0.0694 * q[..., 0] - 0.0111 * q[..., 1]
+
+
+def tampar_panela(alta):
+    """O elmo do Capitão é uma panela virada, e o Tripo a entregou sem fundo, com a cabeça aparecendo por cima. O fundo é um
+    disco na altura da borda, com o cobre copiado da parede da panela; a cabeça desce para baixo dele."""
+    cx, cy, raio = PANELA
+    P = kit.coords(alta)
+    r = np.hypot(P[:, 0] - cx, P[:, 1] - cy)
+    P[:, 2] = np.where(r < 0.07, np.minimum(P[:, 2], borda(P) - 0.012), P[:, 2])
+    alta.data.vertices.foreach_set("co", P.astype("f4").ravel())
+    uv = np.empty(len(alta.data.loops) * 2, "f4")
+    alta.data.uv_layers.active.data.foreach_get("uv", uv)
+    uv, meio = uv.reshape(-1, 3, 2), P[noite.faces(alta)].mean(1)
+    longe = np.hypot(meio[:, 0] - cx, meio[:, 1] - cy)
+    parede = np.nonzero((meio[:, 2] > 0.9) & (meio[:, 2] < 0.96) & (longe > 0.085) & (longe < 0.115))[0]
+    o, m = fundo_da_panela(160, 36)
+    # do meio para a beira do fundo = da borda para baixo na parede, no mesmo lado
+    ang, rk = np.arctan2(m[:, 1] - cy, m[:, 0] - cx), np.hypot(m[:, 0] - cx, m[:, 1] - cy) / raio
+    dona = parede[cKDTree(meio[parede]).query(np.c_[cx + 0.098 * np.cos(ang), cy + 0.098 * np.sin(ang), 0.905 + 0.05 * rk])[1]]
+    o.data.uv_layers.new(name=alta.data.uv_layers.active.name).data.foreach_set("uv", uv[dona].ravel())
+    o.data.materials.append(alta.data.materials[0])
+    noite.juntar(alta, o)
+    acender_fresta(alta, P, uv, meio)
+
+
+def olhos_da_fresta(P, n):
+    """Dois discos deitados, rentes à parede da panela."""
+    v, f = [], []
+    for x, z in FRESTA:
+        m = (abs(P[:, 0] - x) < 0.006) & (abs(abs(P[:, 2] - z) - 0.014) < 0.004) & (P[:, 1] < -0.1)
+        y = P[m, 1].min() + 0.001
+        a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        i = len(v)
+        v += [(x, y, z)] + [(x + 0.0095 * np.cos(k), y, z + 0.0055 * np.sin(k)) for k in a]
+        f += [(i, i + 1 + k, i + 1 + (k + 1) % n) for k in range(n)]
+    malha = bpy.data.meshes.new("olhos")
+    malha.from_pydata(v, [], f)
+    o = bpy.data.objects.new("olhos", malha)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def acender_fresta(alta, P, uv, meio):
+    """A brasa dos olhos é pintada num pedaço da textura que ninguém vê: o alto da cabeça, debaixo do fundo da panela."""
+    img = noite.imagem(alta)
+    w, h = img.size
+    px = np.empty(w * h * 4, "f4")
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    k = np.linalg.norm(meio - [PANELA[0], PANELA[1], 0.9725], axis=1).argmin()
+    u = uv[k].mean(0) % 1.0
+    i, j = int(u[1] * h), int(u[0] * w)
+    px[max(0, i - 3):i + 4, max(0, j - 3):j + 4, :3] = (1.0, 0.36, 0.03)
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+    img.pack()
+    o = olhos_da_fresta(P, 24)
+    o.data.uv_layers.new(name=alta.data.uv_layers.active.name).data.foreach_set("uv", np.tile(u, (len(o.data.loops), 1)).ravel())
+    o.data.materials.append(alta.data.materials[0])
+    noite.juntar(alta, o)
+
+
+def reduzir(alta, nome, _reduzir=kit.reduzir):
+    """O fundo da panela não passa pela redução: entra pronto, com poucos triângulos. O alto da cabeça, amassado debaixo dele,
+    sai, porque trava a conta e gasta os triângulos do corpo."""
+    if nome != "capitao":
+        return _reduzir(alta, nome)
+    n = len(alta.data.polygons)
+    P = kit.coords(alta)
+    meio = P[noite.faces(alta)].mean(1)
+    escondido = (np.hypot(meio[:, 0] - PANELA[0], meio[:, 1] - PANELA[1]) < 0.072) & (meio[:, 2] > borda(meio) - 0.03)
+    corpo = noite.so_faces(alta, (np.arange(n) < n - 2 * 160 * 35 - 2 * 24) & ~escondido, "corpo_cheio")
+    baixa = _reduzir(corpo, nome)
+    bpy.data.objects.remove(corpo)
+    o, _ = fundo_da_panela(28, 5, saia=0.016)
+    noite.juntar(baixa, o)
+    noite.juntar(baixa, olhos_da_fresta(P, 8))
+    kit.so(baixa)
+    bpy.ops.object.shade_smooth()
+    noite.abrir_uv(baixa)
+    return baixa
+
+
 def tinta(o, nome):
     """O raio do assado passa entre dois fiapos de pelo e deixa um caco preto: a cor vem do ponto pintado mais perto.
     E o musgo do urso vira cinza velha, porque ele só vive no Campo de Cinzas."""
@@ -119,14 +234,77 @@ def tinta(o, nome):
         im.pack()
 
 
+# nome -> (força, alcance): sombra dos vãos pintada na cor. A luz do jogo não sabe que o arco do sino é fundo
+SOMBRA = {"ruina": (0.9, 0.22), "capitao": (0.55, 0.12)}
+
+
+def pintar_ruina(P, c):
+    """O sino vira bronze (era da cor do musgo) e as duas janelinhas ficam acesas."""
+    x, y, z = P.T
+    luz = c.mean(1, keepdims=True)
+    sino = (z > 0.508) & (z < 0.638) & (np.hypot(x - 0.006, y + 0.083) < 0.066)
+    c = np.where(sino[:, None], luz * [1.5, 0.98, 0.48], c)
+    janela = (abs(abs(x) - 0.075) < 0.02) & (abs(z - 0.735) < 0.032) & (y < -0.09) & (c[:, 0] > 1.7 * c[:, 2])
+    return np.where(janela[:, None], np.clip(luz * 2.6, 0.45, 1) * [1.0, 0.52, 0.07], c)
+
+
+def pintar_capitao(P, c):
+    """Pele azul-petróleo como a de antes: clara e cinzenta, ela se misturava com a pele de bicho e as faixas."""
+    x, y, z = P.T
+    pele = np.clip((c[:, 2] / (c[:, 0] + 1e-3) - 0.95) / 0.05, 0, 1) * (z < 0.87) * (y < 0.12)
+    pele = np.where((z < 0.06) | ((abs(x) > 0.27) & (z < 0.42)), 1.0, pele)[:, None]  # pé e mão sujos de terra
+    return c * (1 - pele) * [0.9, 0.86, 0.82] + c.mean(1, keepdims=True) * [0.67, 0.775, 0.825] * pele
+
+
+RETOQUE = {"ruina": pintar_ruina, "capitao": pintar_capitao}
+
+
+def sombrear(o, nome):
+    """Retoca a cor assada conforme o lugar no corpo e escurece os vãos."""
+    nt = o.data.materials[0].node_tree
+    cor = next(n.image for n in nt.nodes if n.type == "TEX_IMAGE" and n.image.name.startswith("cor"))
+    forca, alcance = SOMBRA[nome]
+    sc = bpy.context.scene
+    sc.world = sc.world or bpy.data.worlds.new("mundo")
+    sc.world.light_settings.distance = alcance
+    sc.render.bake.use_selected_to_active = False
+    kit.so(o)
+    mapas = {}
+    for passe, amostras in (("POSITION", 1), ("AO", 48)):
+        no = nt.nodes.new("ShaderNodeTexImage")
+        no.image = bpy.data.images.new(passe, *cor.size, float_buffer=True)
+        no.image.colorspace_settings.name = "Non-Color"
+        nt.nodes.active = no
+        sc.cycles.samples = amostras
+        bpy.ops.object.bake(type=passe)
+        mapas[passe] = np.empty(len(cor.pixels), "f4")
+        no.image.pixels.foreach_get(mapas[passe])
+        mapas[passe] = mapas[passe].reshape(-1, 4)[:, :3]
+        nt.nodes.remove(no)
+    c = np.empty(len(cor.pixels), "f4")
+    cor.pixels.foreach_get(c)
+    c = c.reshape(-1, 4)
+    # a dobra comum fica como está; daí para dentro escurece até quase preto no fundo
+    vao = 1 - forca * (1 - np.clip(mapas["AO"][:, :1] / 0.62, 0, 1) ** 1.3)
+    c[:, :3] = np.clip(RETOQUE[nome](mapas["POSITION"], c[:, :3]) * vao, 0, 1)
+    cor.pixels.foreach_set(c.ravel())
+    cor.update()
+    cor.pack()
+
+
 def assar(alta, baixa, _assar=kit.assar):
+    nome = alta.name.removesuffix("_alta")
     _assar(alta, baixa)
-    tinta(baixa, alta.name.removesuffix("_alta"))
+    tinta(baixa, nome)
+    if nome in SOMBRA:
+        alta.hide_render = True  # as duas estão no mesmo lugar: uma taparia a outra
+        sombrear(baixa, nome)
 
 
 if __name__ == "__main__":
-    kit.assar = assar
+    kit.assar, kit.reduzir = assar, reduzir
     noite.ARQUIVO, noite.VOLTA, noite.TRIS, noite.CASCA = ARQUIVO, VOLTA, TRIS, CASCA
     noite.OLHOS, noite.ROSTO, noite.FUMACA = {}, {}, {}
-    noite.AJUSTE = {n: endireitar for n in [*LINHA, *CABECA]}
+    kit.FINO.update(FINO)
+    noite.AJUSTE = {**{n: endireitar for n in [*LINHA, *CABECA]}, "capitao": tampar_panela}
     noite.separar(sys.argv[1], sys.argv[2], sys.argv[3:])

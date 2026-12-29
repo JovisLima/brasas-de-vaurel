@@ -88,7 +88,8 @@ func _process(delta: float) -> void:
 
 
 func _um(kind: String) -> void:
-	var k: Dictionary = EnemyScript.KINDS[kind]
+	# quem não é inimigo (a Ruína Andante) só tem o visual
+	var k: Dictionary = EnemyScript.KINDS.get(kind, {"escala": 1.0, "preparo": 0.4, "vel": Vector2.ONE * 2.2})
 	alvo = Node3D.new()
 	add_child(alvo)
 	alto = float(InimigoTripo.dados(kind)["altura"]) * float(k["escala"])

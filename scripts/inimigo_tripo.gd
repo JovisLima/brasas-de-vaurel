@@ -123,10 +123,10 @@ const TIPOS := {
 	"silencinho": {"arquivo": "masc_silencinho", "altura": 2.6, "alt_arq": 0.5, "modo": 3, "voa": 0.12, "olhos": 0, "forca_olhos": 2.6, "contraluz": 0.08,
 		"bate_asas": true, "ritmo_max": 1.15},
 	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
-	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.0), "altura": 7.0, "alt_arq": 0.95, "modo": 0,
+	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.2, 0.945, -0.028), "marcha": Vector2(0.302, 0.0), "altura": 7.0, "alt_arq": 0.938, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
-	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 2.031), "altura": 1.2, "alt_arq": 0.95, "modo": 0,
+	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.2, 0.945, -0.028), "marcha": Vector2(0.302, 1.667), "altura": 1.2, "alt_arq": 0.938, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
@@ -140,9 +140,9 @@ const TIPOS := {
 	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
 	# Capitão do acampamento (elite)
-	"capitao": {"clarear": 0.8, "arquivo": "acp_chefinho", "marcha": Vector2(0.4, 1.0), "altura": 1.9, "alt_arq": 0.999, "modo": 0,
+	"capitao": {"arquivo": "acp_chefinho", "marcha": Vector2(0.506, 1.216), "altura": 1.9, "alt_arq": 0.988, "modo": 0,
 		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
-		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
+		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 3, "forca_olhos": 2.5, "pesado": true},
 	# kits do usuário (dezembro): feras de gelo, brasa e musgo, bichos da água e da névoa, montarias e
 	# companheiros. Esqueleto e animações de tools/blender/kit_criaturas.py; "marcha" = metros (no tamanho
 	# do arquivo) por segundo do "andar" e do "correr": o jogo escolhe entre os dois pela velocidade de
@@ -236,7 +236,7 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
 	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
-	"ord_irma_calada": 0.021, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160, "fau_potro": 0.138,
+	"ord_irma_calada": 0.021, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.122, "fau_potro": 0.138,
 	"fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
 	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
 	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525, "kit_casco_coral": 0.239,
