@@ -104,6 +104,16 @@ const CLIPE_VEL := {"walk": 1.55, "run": 4.8}
 const CLIPE_CORRE := 3.1
 const CLIPE_ANDA := 2.8
 const CLIPE_RITMO := [0.6, 1.9]
+## Batendo ou mirando (rumo_livre) ele vai a uns 3 m/s: a corrida do clipe, devagar assim, ficava em câmera lenta com os dois
+## pés no ar (0,27 s por passo) e o personagem flutuava. Aí ele continua no andar até [volta a andar, passa a correr], com
+## a passada mais comprida (até PASSADA_MAX) em vez de miudinha.
+const CLIPE_LIVRE := [4.3, 4.6]
+const PASSADA_DE := 2.6
+const PASSADA_MAX := 1.25
+const CLIPE_RITMO_LIVRE := 2.4
+## Pedaços da corrida (fração do clipe) com os dois pés no ar. Só o pé no chão acompanha o ritmo de quem corre devagar: no ar
+## quem manda é o peso, e o clipe nunca passa mais lento que o normal.
+const CLIPE_VOO := [[0.05, 0.29], [0.51, 0.77]]
 ## Fase do clipe em que a ponta de cada pé passa debaixo do quadril: por ela o passo começa, ou muda de sentido, no ponto
 ## em que as pernas já estão (_fase_do_passo).
 const CLIPE_MEIO := {"walk": {"Left": 0.55, "Right": 0.055}, "run": {"Left": 0.4, "Right": 0.92}}
@@ -171,6 +181,8 @@ var _vel_plano := Vector3.ZERO  # no mundo, suave como `vel`
 var _angulo := 0.0
 var _vel_crua := 0.0
 var _atraso := 0.0  # m que o corpo andou e as pernas ainda não
+## Quantas vezes mais comprido que o do clipe é o passo de andar (PASSADA_MAX).
+var passada := 1.0
 var _parado_t := 0.0
 ## Tempo que falta da cambalhota (o corpo encolhe).
 var rolando := 0.0
@@ -614,6 +626,7 @@ func _clipes(dt: float) -> void:
 		_levantando = false  # já saiu andando
 		_mov_clipe = 0.0
 	var alvo := 1.0
+	var estica := 1.0
 	if _rola_clipe > 0.0 or clipe_golpe or _mov_clipe > 0.0:
 		alvo = 0.0
 	elif escalando and ap.has_animation("climbing_up_wall"):
@@ -625,8 +638,10 @@ func _clipes(dt: float) -> void:
 			ap.seek(CLIPE_ESCALA_POSE)
 	elif vel > 0.4 and (not codigo or _pernas_do_clipe()):
 		alvo = 1.0 if codigo else 0.0
-		var correndo := ap.current_animation == "run"
-		var nome := "run" if vel > (CLIPE_ANDA if correndo else CLIPE_CORRE) else "walk"
+		var troca: Array = CLIPE_LIVRE if rumo_livre() else [CLIPE_ANDA, CLIPE_CORRE]
+		var nome := "run" if vel > float(troca[0 if ap.current_animation == "run" else 1]) else "walk"
+		if rumo_livre() and nome == "walk":
+			estica = clampf(vel / PASSADA_DE, 1.0, PASSADA_MAX)
 		var vel_clipe := _ritmo_do_passo(nome)
 		_desde_troca += dt
 		if ap.current_animation != nome:
@@ -640,6 +655,7 @@ func _clipes(dt: float) -> void:
 			_passo_pelo_chao(nome, dt)
 	elif not em_golpe() and _rola_clipe <= 0.0 and _mov_clipe <= 0.0 and ap.current_animation != "idle":
 		ap.play("idle", 0.2)
+	passada = move_toward(passada, estica, dt * 2.0)
 	var acao: String = suaviza.acao_agora() if suaviza != null else ""
 	if acao != _acao_ant:
 		# quem faz a passagem entre as ações é o suaviza_corpo.gd
@@ -777,16 +793,36 @@ func no_passo() -> bool:
 
 ## Velocidade em que o clipe de andar ou correr toca para o pé acompanhar o chão (negativa andando de costas).
 func _ritmo_do_passo(nome: String) -> float:
-	return clampf(vel / float(CLIPE_VEL[nome]), CLIPE_RITMO[0], CLIPE_RITMO[1]) * (-1.0 if de_costas else 1.0)
+	var r := clampf(vel / vel_do_clipe(nome), CLIPE_RITMO[0], CLIPE_RITMO_LIVRE if rumo_livre() else CLIPE_RITMO[1])
+	if _os_dois_no_ar(nome):
+		r = maxf(r, 1.0)
+	return r * (-1.0 if de_costas else 1.0)
+
+
+## Quanto o clipe anda por segundo no ritmo normal, com a passada de agora.
+func vel_do_clipe(nome: String) -> float:
+	return float(CLIPE_VEL[nome]) * (passada if nome == "walk" else 1.0)
+
+
+func _os_dois_no_ar(nome: String) -> bool:
+	if nome != "run" or ap.current_animation != nome:
+		return false
+	var f := ap.current_animation_position / ap.current_animation_length
+	for v in CLIPE_VOO:
+		if f > float(v[0]) and f < float(v[1]):
+			return true
+	return false
 
 
 ## Preso numa direção, o clipe segue o chão percorrido e não só o relógio: o jogador sai e para quase de uma vez, e no
 ## ritmo da velocidade suave o pé que pisou ficava 25 cm para trás.
 func _passo_pelo_chao(nome: String, dt: float) -> void:
-	_atraso += (_vel_crua - absf(ap.get_playing_speed()) * float(CLIPE_VEL[nome])) * dt
+	if _os_dois_no_ar(nome):
+		return
+	_atraso += (_vel_crua - absf(ap.get_playing_speed()) * vel_do_clipe(nome)) * dt
 	var anda := _atraso * (1.0 - exp(-dt * 40.0))
 	_atraso -= anda
-	ap.seek(fposmod(ap.current_animation_position + anda / float(CLIPE_VEL[nome]) * (-1.0 if de_costas else 1.0), ap.current_animation_length))
+	ap.seek(fposmod(ap.current_animation_position + anda / vel_do_clipe(nome) * (-1.0 if de_costas else 1.0), ap.current_animation_length))
 
 
 ## O passo muda de sentido (pernas_no_rumo.gd): o clipe segue ao contrário, do ponto em que as pernas estão.
@@ -813,7 +849,7 @@ func _fase_do_passo(nome: String) -> float:
 
 ## A fase em que o pé de `lado` está `longe` metros à frente do quadril.
 func _fase_do_pe(nome: String, lado: String, longe: float) -> float:
-	return fposmod(float(CLIPE_MEIO[nome][lado]) - clampf(longe, -0.36, 0.36) / (float(CLIPE_VEL[nome]) * ap.get_animation(nome).length), 1.0)
+	return fposmod(float(CLIPE_MEIO[nome][lado]) - clampf(longe, -0.36, 0.36) / (vel_do_clipe(nome) * ap.get_animation(nome).length), 1.0)
 
 
 ## Pousou de uma queda com o pé de `lado` na frente (`longe` metros): o passo segue dele em vez de trocar de perna.

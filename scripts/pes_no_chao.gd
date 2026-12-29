@@ -15,8 +15,10 @@ const DESCE_QUADRIL := 0.3
 const INCLINA_MAX := deg_to_rad(28.0)
 const SUAVE := 14.0  # 1/s
 const AFUNDA := 0.05  # até quanto (m) o pé que a pose põe dentro do chão sobe de volta
-## O pé que pisou só desiste e vai junto quando fica mais longe do quadril (m) do que a perna alcança com o calcanhar no ar.
-const SOLTA := 0.52
+## O pé que pisou só desiste e vai junto quando a perna não alcança mais o chão, nem com o calcanhar no ar e o quadril até
+## AGACHA (m) mais baixo; VEL_AGACHA é a que velocidade (m/s) ele baixa.
+const AGACHA := 0.07
+const VEL_AGACHA := 0.9
 ## Em quanto tempo o pé solto chega à pose: por metro que falta, no mínimo e no máximo (s).
 const EMENDA := [0.5, 0.14, 0.26]
 ## Andando, a altura muda mais depressa (s): o pé que vai dar o passo sai logo do chão em vez de correr rente a ele.
@@ -32,6 +34,9 @@ var _antes_no: SkeletonModifier3D  # no de depois: quem guardou a rotação dos 
 var _alvos := {}  # lado -> Marker3D
 var _joelhos := {}
 var _dif := {"Left": 0.0, "Right": 0.0}
+var _degrau := {"Left": 0.0, "Right": 0.0}  # o que falta de um degrau para o pé chegar à altura do chão
+var _piso := {}  # lado -> [onde o pé estava no quadro anterior, altura e inclinação do chão ali]
+var _baixa := 0.0  # quanto o quadril desce para o pé mais baixo alcançar o chão
 var _ergue := {"Left": 0.0, "Right": 0.0}  # ver AFUNDA
 var _normal := {"Left": Vector3.UP, "Right": Vector3.UP}
 var _pe := {}  # lado -> rotação do pé no espaço do modelo
@@ -49,6 +54,7 @@ var _parou := 0.0
 var _primeiro := "Left"
 var _trocas := 0
 var _onde := Vector3.ZERO
+var _agacha := 0.0
 var _sola := {}  # lado -> do tornozelo à ponta do pé, no espaço do osso
 var _dedo := {}  # lado -> a ponta do pé que fica no chão quando o calcanhar sobe (espaço do modelo)
 
@@ -126,6 +132,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	_pe.clear()
 	_dedo.clear()
 	if _peso <= 0.0:
+		_agacha = 0.0
+		_piso.clear()
 		_tela.clear()
 		_fase = NADA
 		_prende = 1.0
@@ -161,10 +169,19 @@ func _process_modification_with_delta(delta: float) -> void:
 			n = r["normal"]
 			if n.y < 0.6:
 				n = Vector3.UP
-		_dif[lado] = lerpf(_dif[lado], d, k)
+		# na ladeira a altura muda sem parar: só o que não é a própria subida (degrau, pedra) entra aos poucos. Suavizando
+		# tudo, quem subia andava com os pés uns 5 cm acima do chão
+		var reto := chao_y + d
+		if _piso.has(lado) and (_piso[lado][0] as Vector3).distance_to(p) < 1.0:
+			var a: Array = _piso[lado]
+			reto = float(a[1]) - ((a[2] as Vector3).x * (p.x - (a[0] as Vector3).x) + (a[2] as Vector3).z * (p.z - (a[0] as Vector3).z)) / (a[2] as Vector3).y
+		_degrau[lado] = clampf(float(_degrau[lado]) + reto - chao_y - d, -SOBE, SOBE) * (1.0 - k)
+		_piso[lado] = [p, chao_y + d, n]
+		_dif[lado] = d + float(_degrau[lado])
 		_normal[lado] = (_normal[lado] as Vector3).lerp(n, k).normalized()
 		menor = minf(menor, _dif[lado])
-	_quadril = maxf(menor, -DESCE_QUADRIL) * _peso - (corpo.queda.descida() if corpo.queda != null else 0.0)
+	_baixa = lerpf(_baixa, menor, k)
+	_quadril = (maxf(_baixa, -DESCE_QUADRIL) - _agacha) * _peso - (corpo.queda.descida() if corpo.queda != null else 0.0)
 	var hip: int = corpo._o["Hips"]
 	sk.set_bone_pose_position(hip, sk.get_bone_pose_position(hip) + corpo._a_inv * Vector3(0, _quadril, 0) / corpo._k)
 	for lado in ["Left", "Right"]:
@@ -214,6 +231,7 @@ func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delt
 	elif (_fase == PARANDO and _parou > PASSINHO * (1.0 + SEGUNDO_PE)) or (_fase == SOLTO and minf(_tela["Left"]["tv"], _tela["Right"]["tv"]) > EMENDA[2]):
 		_fase = NADA
 	var cai: float = corpo.queda.nas_pernas() if corpo.queda != null else 0.0
+	var agacha := 0.0
 	for lado in ["Left", "Right"]:
 		var e: Dictionary = _tela[lado]
 		var ponta: Vector3 = pontas[lado]
@@ -236,7 +254,7 @@ func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delt
 				e["tv"] = 0.0
 			var falta: Vector3 = e["falta"]
 			var longe := (e["ponta"] as Vector3) - mundo * (corpo._pos(lado + "UpLeg") as Vector3)
-			if rumo.andando and rumo.pisa[lado] and Vector2(longe.x, longe.z).length() < SOLTA:
+			if rumo.andando and rumo.pisa[lado] and _sem_perna(lado, longe) < AGACHA:
 				falta = Vector3((e["ponta"] as Vector3).x - ponta.x, falta.y, (e["ponta"] as Vector3).z - ponta.z)
 				e["falta"] = falta
 				e["t"] = 0.0
@@ -260,6 +278,15 @@ func _segurar_pes(mundo: Transform3D, pes: Dictionary, joelhos: Dictionary, delt
 		var antes: Vector3 = pes[lado]
 		pes[lado] = antes.lerp(mundo.affine_inverse() * (e["ponta"] as Vector3) - (_pe[lado] as Basis) * (_sola[lado] as Vector3), _prende)
 		joelhos[lado] = (joelhos[lado] as Vector3) + ((pes[lado] as Vector3) - antes) * 0.5
+		if rumo.andando and rumo.pisa[lado]:
+			agacha = clampf(_sem_perna(lado, (e["ponta"] as Vector3) - mundo * (corpo._pos(lado + "UpLeg") as Vector3)), agacha, AGACHA)
+	_agacha = move_toward(_agacha, agacha, delta * VEL_AGACHA)
+
+
+## Quanto (m) falta de perna para a ponta do pé, a `longe` da junta do quadril, tocar o chão com o calcanhar todo no ar.
+func _sem_perna(lado: String, longe: Vector3) -> float:
+	var perna: float = (float(corpo._len[lado + "Coxa"]) + float(corpo._len[lado + "Canela"])) * 0.995 + (_sola[lado] as Vector3).length()
+	return -longe.y - sqrt(maxf(0.0, perna * perna - longe.x * longe.x - longe.z * longe.z))
 
 
 ## O pé que fica de apoio para sair na direção `para` (no mundo) e onde está a ponta dele: o único que pisa ou, com os dois

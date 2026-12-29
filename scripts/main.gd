@@ -5155,7 +5155,8 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("chests"):
 		hud.set_prompt("F: abrir o baú" if not st.opened else "Baú vazio")
 	elif st != null and st.is_in_group("bichos"):
-		hud.set_prompt(("F: domar o %s" if st.selvagem() else "F: cuidar do %s") % st.nome())
+		hud.set_prompt(("F: domar o %s" if st.selvagem() else "F: cuidar do %s") % st.nome() \
+			+ ("\n{montar}: montar  ·  segure: trocar de montaria" if st.e_montaria() and not st.selvagem() else ""))
 	elif st == pesca.fogueira:
 		hud.set_prompt("F: cozinhar um banquete para o grupo")
 	elif st == missoes.quadro:
@@ -7121,6 +7122,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 		"montar":
 			if not p.dead:
 				montarias.alternar(p)
+		"trocar_montaria":
+			montarias.pedir_troca(p)
 		"desmontar":
 			montarias.desmontar(p)
 		"domou":

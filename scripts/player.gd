@@ -1017,8 +1017,8 @@ func _physics_process(delta: float) -> void:
 	velocity.z = atual.y
 	# esquiva com rolamento (Shift); o gancho do Tecelão deixa o rolamento mais longo e frequente
 	esquiva_left -= delta
-	if livre and Input.is_action_just_pressed("montar"):
-		_pedir_montaria("montar")
+	if _segura_montar >= 0.0 or livre and Input.is_action_just_pressed("montar"):
+		_tecla_de_montar(livre, delta)
 	elif livre and montado and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("ataque_pesado") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("skill")
 			or (Input.is_action_just_pressed("skill2") and (tem_q2() or bardo.eh()))
 			or (bardo.eh() and Input.is_action_just_pressed("acorde"))
@@ -1501,6 +1501,24 @@ func comer(id: String, tempo: float) -> void:
 
 
 ## F: monta ou desmonta (no convidado, quem decide é o anfitrião).
+## Segurar a tecla de montar por este tempo (s) abre a troca de montaria; um toque monta ou desmonta.
+const SEGURA_MONTAR := 0.35
+## Há quanto tempo a tecla está apertada (< 0 = não está).
+var _segura_montar := -1.0
+
+
+func _tecla_de_montar(livre: bool, delta: float) -> void:
+	_segura_montar = maxf(_segura_montar, 0.0) + delta
+	if not livre:
+		_segura_montar = -1.0
+	elif not Input.is_action_pressed("montar"):
+		_segura_montar = -1.0
+		_pedir_montaria("montar")
+	elif _segura_montar >= SEGURA_MONTAR:
+		_segura_montar = -1.0
+		_pedir_montaria("trocar_montaria")
+
+
 func _pedir_montaria(acao: String) -> void:
 	if Rede.cliente():
 		Rede.acao.rpc_id(1, acao, [])
@@ -1508,6 +1526,8 @@ func _pedir_montaria(acao: String) -> void:
 			set_montado(false)
 	elif acao == "montar":
 		main.montarias.alternar(self)
+	elif acao == "trocar_montaria":
+		main.montarias.pedir_troca(self)
 	else:
 		main.montarias.desmontar(self)
 

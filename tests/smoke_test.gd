@@ -4125,6 +4125,7 @@ func _estabulo(p) -> void:
 	var nas_caixas: Array = main.menu.list.get_children().filter(func(x): return x is Button).map(func(x): return String(x.get_meta("rotulo", "")))
 	check(nas_caixas.any(func(x): return x.begins_with("Brasalisco")) and nas_caixas.any(func(x): return x.begins_with("Draco")), "o estábulo mostra as da conta e as que faltam domar")
 	main.menu.close()
+	await _troca_de_montaria(p)
 	main.montarias.livres.clear()
 	p.nivel = 1
 	main.montarias.carregar_salvos(["tartaruga"], p)
@@ -4137,6 +4138,62 @@ func _estabulo(p) -> void:
 	main.montarias.livres.clear()
 	Save.account["montarias"] = []
 	await wait(0.1)
+
+
+## Trocar de montaria no meio da partida: segurando a tecla, montado e longe da vila, sem perder nada da bolsa.
+func _troca_de_montaria(p) -> void:
+	var mo = main.montarias
+	var onde: Vector3 = p.global_position
+	var m: Dictionary = Game.mochila(p)
+	var a: Dictionary = Game.alforje(p)
+	var guardadas := [m.duplicate(), a.duplicate()]
+	m.clear()
+	a.clear()
+	mo.livres[1] = ["brasalisco", "corcel"]
+	Save.account["montarias"] = ["brasalisco", "corcel"]
+	p.global_position = main.regioes[1]["centro"] + Vector3(0, 1, 0)
+	mo.trocar(p, "corcel")
+	mo.alternar(p)
+	check(p.montado and mo.de(1, true).especie == "corcel", "monta na que chamou")
+	Input.action_press("montar")
+	await wait(0.6)
+	Input.action_release("montar")
+	check(main.menu.is_open and main.menu.title_label.text == "Suas montarias" and p.montado, "segurar a tecla abre a troca, sem descer da montaria")
+	main.menu.close()
+	await wait(0.2)
+	# em quadros da física: o relógio do teste corre quatro vezes mais rápido
+	for aperta in [true, false]:
+		if aperta:
+			Input.action_press("montar")
+		else:
+			Input.action_release("montar")
+		for i in 3:
+			await get_tree().physics_frame
+	check(not p.montado and not main.menu.is_open, "um toque só desmonta")
+	mo.alternar(p)
+	m.clear()  # enquanto esperava, ele pode ter apanhado o que estava no chão
+	a.clear()
+	var tipos := ["madeira", "pedra", "ferro", "la", "couro", "junco", "ambar", "gelo"]
+	for k in tipos:
+		a[k] = 5
+	mo.trocar(p, "brasalisco")
+	check(p.montado and mo.de(1, true).especie == "brasalisco" and mo.ativa_da_conta() == "brasalisco", "trocar montado: continua montado, na outra")
+	check(a.size() == 6 and m.size() == 2 and tipos.all(func(k): return int(Game.carregado(p).get(k, 0)) == 5), "a carga que não cabe na bolsa nova vai para a mochila (%s, %s)" % [a, m])
+	mo.trocar(p, "corcel")
+	for i in Game.MOCHILA_ESPACOS:
+		m["teste_%d" % i] = 1
+	for i in 8:
+		a["carga_%d" % i] = 1
+	mo.trocar(p, "brasalisco")
+	check(mo.de(1, true).especie == "corcel" and mo.ativa_da_conta() == "corcel", "sem lugar para a carga, longe da vila, a troca é recusada")
+	mo.desmontar(p)
+	for par in [[m, guardadas[0]], [a, guardadas[1]]]:
+		par[0].clear()
+		par[0].merge(par[1])
+	mo.trocar(p, "", true)
+	Save.account["montarias"] = ["brasalisco"]
+	Game.stock_changed.emit()
+	p.global_position = onde
 
 
 ## Montarias e companheiros dos kits: cada montaria com a sua sela e velocidade, o casco do Cascudo

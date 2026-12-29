@@ -346,6 +346,19 @@ func _run() -> void:
 			main.inventario._pedir("montaria", k, -1)
 			check(await ate(func(): return int(Game.alforje(p).get(k, 0)) == tinha and not Game.mochila(p).has(k), 10.0), "o convidado passa material da mochila para a montaria")
 			main.inventario.fechar()
+		# troca no meio da partida, montado: a carga vai junto
+		var antes := str(Game.carregado(p))
+		Save.account["montarias"] = ["brasalisco", "tartaruga"]
+		await wait(1.5)
+		for troca in [["Cascudo", "tartaruga", 12], ["Brasalisco", "brasalisco", 6]]:
+			p._pedir_montaria("trocar_montaria")
+			check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Suas montarias", 10.0), "o convidado abre a troca de montaria")
+			check(apertar(troca[0]), "e escolhe %s" % troca[0])
+			main.menu.close()
+			check(await ate(func():
+				var minha = main.montarias.de(p.peer_id, true)
+				return minha != null and minha.especie == troca[1] and p.montado and Game.espacos_alforje(p) == troca[2] and main.montarias.ativa_da_conta() == troca[1], 10.0), "o convidado troca para %s sem descer" % troca[0])
+		check(str(Game.carregado(p)) == antes, "e a carga dele continua inteira")
 	# emotes e ping
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_emote(2)
