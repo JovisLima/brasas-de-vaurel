@@ -355,14 +355,16 @@ class Pele:
         return self.pontos(M, M, quais)[0][:, 2]
 
 
-def assentar(arm, esq, poses, desde=0.5):
-    """Queda: o corpo nunca entra no chão e, a partir de `desde`, descansa encostado nele."""
+def assentar(arm, esq, poses, desde=0.5, fora=()):
+    """Queda: o corpo nunca entra no chão e, a partir de `desde`, descansa encostado nele.
+    fora: começos de nome dos ossos que não contam (o que deita no chão por conta própria)."""
     import numpy as np
     pele = Pele(arm, esq)
+    quais = pele.de([o for o in esq.ordem if not o.startswith(tuple(fora))]) if fora else slice(None)
     raiz = esq.ordem[0]
     sobe = []
     for i, po in enumerate(poses):
-        baixo = float(np.sort(pele.alturas(esq.fk(po)))[4])
+        baixo = float(np.sort(pele.alturas(esq.fk(po), quais))[4])
         k = suave((i / (len(poses) - 1) - desde + 0.15) / 0.15)
         sobe.append(max(0.0, -baixo) * (1 - k) - baixo * k)
     for po, dz in zip(poses, sobe):

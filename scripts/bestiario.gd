@@ -185,7 +185,7 @@ const PAGINAS := [
 		"Uma armadura vazia, com um sino rachado no lugar do peito, uma fornalha nas costas e um leque de trombetas acesas. O som dele embaralha a cabeça de quem chega perto.",
 		"Perto dele os controles se invertem. Toque o Sino-Brasa ({interact}) para afinar o som e deixá-lo vulnerável. A fornalha das costas é o ponto fraco (+50% de dano).", 2],
 	["silencio", "O Silêncio",
-		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
+		"Um dragão de sombra que usa as asas como manto, com um sino rachado no peito e uma única brasa presa nas costas. É o fim de toda canção: apaga as luzes e abafa o som enquanto vive.",
 		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado ({interact}); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
 ]
 
