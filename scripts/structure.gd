@@ -475,7 +475,7 @@ func _physics_process(delta: float) -> void:
 	if fire_cd > 0.0 or municao <= 0:
 		return
 	var alvos: Array = []
-	var longe := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
+	var longe := alcance_do_tiro()
 	for e in _inimigos():
 		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
 		if e.kind == "pavio" or e.escondido():
@@ -507,6 +507,15 @@ func _shoot(target: Node3D) -> void:
 ## O tiro da torre (convidado: só ele, sem dano). Some por conta própria: a torre pode cair no meio do voo.
 static func desenhar_tiro(raiz: Node, de: Vector3, ate: Vector3, fria: bool, tipo: String, ao_chegar := Callable()) -> void:
 	Inimigos.tiro_torre(raiz, de, ate, fria, Municao.elemento(tipo), ao_chegar)
+
+
+## Até onde esta torre atira, em metros.
+func alcance_do_tiro() -> float:
+	return alcance_do_nivel(nivel())
+
+
+static func alcance_do_nivel(n: int) -> float:
+	return TOWER_RANGE * float(Game.TORRES[clampi(n, 1, Game.TORRES.size()) - 1]["alcance"])
 
 
 ## Dano de um tiro desta torre, antes da chuva e do elemento do alvo.
