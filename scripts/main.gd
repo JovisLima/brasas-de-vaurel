@@ -3068,6 +3068,7 @@ func _start_day() -> void:
 	else:
 		tempo.sortear(day, rng)
 	_preparar_colosso()
+	mascotes.amanheceu()
 	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	_update_caravan()
 	if not desafio.ativo:
@@ -3326,12 +3327,17 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 	e.main = self
 	e.kind = kind
 	e.variante = Elementos.variante(kind, tempo) if variante == "?" else variante
+	e.prova = mascotes.prova == kind
 	e.rota = rota_do_ninho(ninho_atual)
 	add_child(e)
 	e.global_position = e.rota[0] + Vector3(0, altura(e.rota[0]) + 0.3, 0)
 	e.died.connect(_on_enemy_died)
 	_aplicar_dificuldade(e)
-	if exploracao != null and exploracao.chefe_vencido(kind):
+	if e.prova:
+		e.max_health *= mascotes.PROVA_VIDA
+		e.health = e.max_health
+		e.damage *= mascotes.PROVA_DANO
+	elif exploracao != null and exploracao.chefe_vencido(kind):
 		# já perdeu uma vez na Arena: sobe mais fraco
 		e.max_health *= exploracao.ENFRAQUECIDO
 		e.health = e.max_health
@@ -3405,7 +3411,7 @@ func _on_enemy_died(e) -> void:
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
 	hud.set_boss("")
-	mascotes.colosso_caiu(String(e.kind), rng)
+	mascotes.colosso_caiu(String(e.kind), rng, e.prova)
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
@@ -4775,6 +4781,9 @@ func _open_bell() -> void:
 		proximo = {"label": label, "action": _upgrade_bell, "custo": custo, "verbo": "Reforçar"}
 	var options := _degraus("Níveis do Sino", "sino", range(1, niveis + 1).map(func(k): return "Nível %d" % k), agora, proximo, ficha,
 		Game.BELL_LEVELS.map(func(e): return "vida %d" % roundi(float(e["vida"]) * conta)))
+	var prova: Dictionary = mascotes.opcao_da_prova(ator_rede if ator_rede != null else player)
+	if not prova.is_empty():
+		options.append(prova)
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Sino-Brasa", text, options)
 
@@ -5926,6 +5935,7 @@ func foto_do_meio() -> Dictionary:
 		"leva_atual": leva_atual,
 		"fila": spawn_queue,
 		"colosso": col,
+		"prova": mascotes.prova,
 		"eco": player.blessing_day == day,
 		"refeicao": [player.refeicao, player.refeicao_left],
 		# o pedido tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
@@ -5951,6 +5961,7 @@ func _lugar_para_salvar() -> Array:
 func _aplicar_meio(data: Dictionary) -> void:
 	is_night = bool(data.get("noite", false))
 	phase_left = float(data.get("fase", phase_left))
+	mascotes.prova = String(data.get("prova", ""))
 	var pos: Array = data.get("pos", [])
 	if pos.size() == 2:
 		player.global_position = Vector3(float(pos[0]), 1.0, float(pos[1]))
@@ -7128,6 +7139,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				reviver(p, alvo)
 		"lobby_mascote":
 			p.mascote = String(args[0]) if mascotes.MASCOTES.has(String(args[0])) else ""
+			p.mascote_fase = clampi(int(args[1]), 0, 2)
+			mascotes.receber_prontos(id, Array(args[2]))
 		"lobby_titulo":
 			p.titulo = String(args[0]).substr(0, 32)
 			p.mostrar_nome(p.nome_lobby)
@@ -7229,7 +7242,7 @@ func _foto_jogador(p) -> Array:
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p)]
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p), p.mascote_fase]
 
 
 const ALCANCE_FOTO := 90.0
@@ -7561,6 +7574,7 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.pronto_lobby = bool(d[23])
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
+				p.mascote_fase = int(d[42]) if d.size() > 42 else 0
 			if d.size() > 30 and armas_valem:
 				if p != player or p.arma_rede <= 0.0 or float(d[29]) > 0.0:
 					p.arma_cd = float(d[29])

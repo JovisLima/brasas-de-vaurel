@@ -339,6 +339,8 @@ func _andar(p: Pes, delta: float) -> void:
 	var montado: bool = p.colosso == "" and p.quem.montado
 	var passo := 2.6 * p.s
 	if montado:
+		if main.montarias.voando(p.quem.peer_id):
+			return
 		passo = 0.75
 	elif p.sk == null:
 		passo = 0.8 if p.colosso == "" else float(COLOSSOS[p.colosso][2]) * p.s

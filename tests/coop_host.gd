@@ -138,6 +138,8 @@ func _run() -> void:
 	Game.coletar(c, "sal", 5)
 	for id_mc in Rede.convidados():
 		Rede.sinal.rpc_id(id_mc, "mascote", 1, ["arauto"])
+		for i in 3:
+			Rede.sinal.rpc_id(id_mc, "vitoria_pet", 1, ["arauto", true, false])  # repetido: uma essência cada
 	main.ruinas.acender("cinzas", 1)
 	main.ruinas.ruinas["cinzas"]["resta"] = 900.0  # o convidado só confere bem depois (a doma leva um tempo): o lume não pode apagar antes
 	main.missoes.atual = {"tipo": "cacar", "quem": "Ivo Malho", "alvo": "inimigos", "qtd": 50, "prog": 3, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
@@ -226,6 +228,8 @@ func _run() -> void:
 			guarda.global_position += Vector3(60, 0, 60)
 		return main.masmorra.dentro(c.alvo_pos), 40.0), "convidado desce na Fenda na Névoa")
 	check(pet_c["levou"] and main.pets.estado(1, "mascote") == "", "o anfitrião vê o mascote do convidado sair com a carga")
+	check(c.mascote_fase == 1 and main.mascotes.nos[c.peer_id].fase == 1, "e vê que ele cresceu")
+	check(main.mascotes.prontos_de(c.peer_id) == ["silencio"], "o anfitrião sabe qual mascote do convidado pode fazer a prova final")
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
 	# a R do convidado adiantada por um abate (Sombra da Névoa, Rei da Caçada) chega pela fotografia
 	c.skill2_cd = 600.0

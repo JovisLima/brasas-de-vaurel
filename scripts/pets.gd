@@ -199,7 +199,7 @@ func _passo_das_viagens(delta: float) -> void:
 			viagens.erase(id)
 			var p = main.jogador_por_peer(id)
 			if p != null:
-				main.montarias._avisar(p, "%s voltou." % nome_do_pet(p, v["qual"]))
+				main.montarias.avisar(p, "%s voltou." % nome_do_pet(p, v["qual"]))
 
 
 # ---------------------------------------------------------------- utilidades

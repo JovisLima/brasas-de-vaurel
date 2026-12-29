@@ -101,6 +101,12 @@ func pernas_na_sela(peer: int) -> Vector3:
 	return BichoScript.ESPECIES[b.especie].get("pernas", Corpo.PERNAS_SELA) if b != null else Corpo.PERNAS_SELA
 
 
+## `peer` está numa montaria que não toca o chão (sem pegadas nem passos)?
+func voando(peer: int) -> bool:
+	var b = debaixo_de(peer)
+	return b != null and bool(BichoScript.ESPECIES[b.especie].get("voo", false))
+
+
 ## A carga que a sela dele leva atrás do cavaleiro (ver "rolo" em bicho.ESPECIES), para a capa cair por cima.
 func rolo_da_sela(peer: int) -> Vector4:
 	var b = debaixo_de(peer)
@@ -157,6 +163,9 @@ func ganhar(esp: String) -> void:
 		l.append(esp)
 	Save.account["montarias"] = l
 	ativar(esp)
+	if BichoScript.ESPECIES[esp].has("de_pet") and main != null and main.player != null:
+		main.hud.show_message("Prova vencida! %s agora também é sua montaria, para sempre.\nNo estábulo você escolhe: levar o pequeno ou montar o grande." % BichoScript.ESPECIES[esp]["nome"], 8.0)
+		Fx.play("sino", -2.0, 0.0)
 
 
 ## Troca qual montaria da conta está com o jogador ("" = nenhuma).
@@ -178,7 +187,7 @@ func conta_de(peer: int) -> Dictionary:
 
 
 ## A montaria `esp` entra na conta de `who` e passa a ser a que está com ele.
-func _na_conta(who, esp: String) -> void:
+func na_conta(who, esp: String) -> void:
 	if who.peer_id == Rede.meu_id():
 		ganhar(esp)
 		return
@@ -214,7 +223,7 @@ func pode_usar(who, esp: String) -> bool:
 
 
 ## Avisa só o jogador `who` (o convidado recebe na tela dele).
-func _avisar(who, txt: String) -> void:
+func avisar(who, txt: String) -> void:
 	if who == main.player or main.ator_rede == who:
 		main.hud.toast(txt)
 	else:
@@ -276,7 +285,7 @@ func _sobra_da_bolsa(who, espacos: int) -> void:
 			Game.add(k, int(sobra[k]))
 		else:
 			main.drops.largar(k, int(sobra[k]), who.global_position)
-	_avisar(who, "O que não coube na bolsa da montaria foi para o Baú da Vila." if na_vila else "O que não coube na bolsa da montaria ficou no chão.")
+	avisar(who, "O que não coube na bolsa da montaria foi para o Baú da Vila." if na_vila else "O que não coube na bolsa da montaria ficou no chão.")
 
 
 ## Quantos quadradinhos a montaria de `who` dá agora.
@@ -317,11 +326,14 @@ func abrir_estabulo(who) -> void:
 		if not info["montaria"] or tem.has(esp):
 			continue
 		var f := _ficha(esp, atual)
-		f["texto"].append(["Para domar", Game.cost_str(info["custo"])])
+		if info.has("de_pet"):
+			f["texto"].append(["Para ganhar", info["de_pet"]])
+		else:
+			f["texto"].append(["Para domar", Game.cost_str(info["custo"])])
 		if info.has("de_chefe"):
 			f["nota"] = info["de_chefe"]
-		ops.append(main._cartao("%s (ainda não domado)" % info["nome"], false, Callable(), "montaria_" + esp,
-			{"nome": info["nome"], "grupo": "Ainda por domar", "grupo_nota": "nas regiões de fora", "estado": "nível %d" % nivel_de(esp), "ficha": f}))
+		ops.append(main._cartao(("%s (ainda não é montaria)" if info.has("de_pet") else "%s (ainda não domado)") % info["nome"], false, Callable(), "montaria_" + esp,
+			{"nome": info["nome"], "grupo": "Pets que viram montaria" if info.has("de_pet") else "Ainda por domar", "grupo_nota": "na prova final deles" if info.has("de_pet") else "nas regiões de fora", "estado": "nível %d" % nivel_de(esp), "ficha": f}))
 	ops.append(main._opt("Fechar", true, Callable()))
 	main.menu.open("Suas montarias", "Elas ficam na sua conta, em todas as temporadas. Uma por vez anda com você.", ops)
 
@@ -463,7 +475,7 @@ func ficar_com(who, b) -> void:
 		main.hud.toast("O %s agora segue você e cura quem cuida dele." % b.nome() if b.especie == "cogumelo" else "%s agora segue você!" % b.nome())
 		return
 	_renascem.append([b.especie, b.casa, RENASCE])
-	_na_conta(who, b.especie)
+	na_conta(who, b.especie)
 	_sobra_da_bolsa(who, espacos_de(b.especie) if pode_usar(who, b.especie) else 0)
 	_espacos(who)
 	if pode_usar(who, b.especie):
@@ -564,7 +576,7 @@ func _cuidar(passou: float) -> void:
 			_esperando[p.peer_id] = b.especie
 		elif _esperando.get(p.peer_id, "") == b.especie:
 			_esperando.erase(p.peer_id)
-			_avisar(p, "Nível %d: agora você monta no %s ({montar}) e usa a bolsa dele!" % [p.nivel, b.nome()])
+			avisar(p, "Nível %d: agora você monta no %s ({montar}) e usa a bolsa dele!" % [p.nivel, b.nome()])
 	for r in _renascem.duplicate():
 		r[2] -= passou
 		if r[2] <= 0.0:
@@ -597,7 +609,7 @@ func carregar_salvos(especies: Array, p = null) -> void:
 			continue
 		if especie_de_montaria(esp):
 			livres[p.peer_id] = Array(livres.get(p.peer_id, [])) + [esp]
-			_na_conta(p, esp)
+			na_conta(p, esp)
 			var atual = de(p.peer_id, true)
 			if atual == null or atual.especie != esp:
 				if atual != null:

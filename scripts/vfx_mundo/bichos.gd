@@ -25,7 +25,8 @@ const FOLHA = preload("res://scripts/vfx/folha.gdshader")
 
 ## A luz de cada montaria (montarias.ESPECIES).
 const CORES := {"brasalisco": Color(1.0, 0.45, 0.1), "corcel": Color(0.55, 0.85, 0.3), "tartaruga": Color(0.35, 0.75, 0.7),
-	"draco": Color(0.95, 0.3, 0.25), "cogumelo": Color(0.45, 0.95, 0.7), "eremita": Color(1.0, 0.72, 0.4), "fiapo": Color(0.62, 0.86, 1.0)}
+	"draco": Color(0.95, 0.3, 0.25), "cogumelo": Color(0.45, 0.95, 0.7), "eremita": Color(1.0, 0.72, 0.4), "fiapo": Color(0.62, 0.86, 1.0),
+	"silencinho": Color(0.62, 0.42, 1.0)}
 const OURO := Color(1.0, 0.72, 0.28)
 
 const MOSTRA := ["terra", "cava", "folhas", "penas", "montaria", "montaria_vai", "nevoa_leva", "acalma", "tranco", "domou", "fiapo", "mascote",

@@ -331,14 +331,15 @@ const OFICINAS := {
 ## Treino dos vigias (todos juntos). Índice 0 = nível 1.
 ## Modos de dificuldade (escolhidos no lobby). "xp": multiplica o XP do personagem;
 ## "brasa": brasa extra por Enfumado. "libera": renome (soma dos níveis dos ofícios) para destravar.
+## "essencia": chance de o colosso deixar essência para quem já tem o pet dele; "prova": a prova final do pet vale aqui (mascotes.gd).
 const DIFICULDADES := {
-	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "xp": 0.75, "brasa": 0, "libera": 0,
+	"brasa_fraca": {"nome": "Brasa Fraca", "vida": 0.7, "dano": 0.7, "quantidade": 0.75, "xp": 0.75, "brasa": 0, "libera": 0, "essencia": 0.33,
 		"desc": "Para aprender: Enfumados mais fracos e em menor número. Menos XP."},
-	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "xp": 1.0, "brasa": 0, "libera": 0,
+	"chama_firme": {"nome": "Chama Firme", "vida": 1.0, "dano": 1.0, "quantidade": 1.0, "xp": 1.0, "brasa": 0, "libera": 0, "essencia": 0.33,
 		"desc": "O jogo como foi pensado."},
-	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "xp": 1.5, "brasa": 1, "libera": 6,
+	"sino_rachado": {"nome": "Sino Rachado", "vida": 1.35, "dano": 1.25, "quantidade": 1.3, "xp": 1.5, "brasa": 1, "libera": 6, "essencia": 0.4, "prova": true,
 		"desc": "Enfumados e colossos mais duros e numerosos. +50% de XP e +1 brasa por Enfumado."},
-	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.5, "dano": 1.5, "quantidade": 1.35, "xp": 2.2, "brasa": 2, "libera": 18,
+	"noite_sem_fim": {"nome": "Noite sem Fim", "vida": 1.5, "dano": 1.5, "quantidade": 1.35, "xp": 2.2, "brasa": 2, "libera": 18, "essencia": 0.5, "prova": true,
 		"desc": "Para veteranos. Tudo bem mais forte. +120% de XP e +2 brasa por Enfumado."},
 }
 const DIFICULDADE_PADRAO := "chama_firme"

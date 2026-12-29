@@ -89,6 +89,8 @@ func tirar_foto() -> void:
 		"lascas": int(Save.account.get("lascas", 0)),
 		"conquistas": Array(Save.account.get("conquistas", [])).duplicate(),
 		"mascotes": Array(Save.account.get("mascotes", [])).duplicate(),
+		"essencias": Dictionary(Save.account.get("essencias", {})).duplicate(),
+		"montarias": Array(Save.account.get("montarias", [])).duplicate(),
 		"classes": Array(Save.account.get("classes", [])).duplicate(),
 	}
 
@@ -103,7 +105,7 @@ func resumo_agora() -> Dictionary:
 		"renome_ini": int(inicio.get("renome", Save.renome())), "renome_fim": Save.renome(),
 		"titulo_ini": int(inicio.get("titulo", Save.nivel_renome())), "titulo_fim": Save.nivel_renome(),
 		"lascas": int(Save.account.get("lascas", 0)) - int(inicio.get("lascas", Save.account.get("lascas", 0))),
-		"conquistas": [], "mascotes": [], "classes": [],
+		"conquistas": [], "mascotes": [], "classes": [], "essencias": {}, "montarias": [],
 	}
 	for c in Save.account.get("classes", []):
 		if not Array(inicio.get("classes", [])).has(c):
@@ -114,6 +116,14 @@ func resumo_agora() -> Dictionary:
 	for m in Save.account.get("mascotes", []):
 		if not Array(inicio.get("mascotes", [])).has(m):
 			r["mascotes"].append(String(m))
+	var tinha: Dictionary = inicio.get("essencias", {})
+	for id in Dictionary(Save.account.get("essencias", {})):
+		var agora := int(Save.account["essencias"][id])
+		if agora > int(tinha.get(id, 0)):
+			r["essencias"][id] = [agora - int(tinha.get(id, 0)), agora]
+	for esp in Save.account.get("montarias", []):
+		if not Array(inicio.get("montarias", [])).has(esp):
+			r["montarias"].append(String(esp))
 	return r
 
 
@@ -366,6 +376,13 @@ static func conquistas_da_temporada(pacote: Dictionary, meu: Dictionary) -> Arra
 	for id in meu.get("mascotes", []):
 		if MascScript.MASCOTES.has(id):
 			r.append(["coracao", "Mascote raro: %s!" % MascScript.MASCOTES[id]["nome"], Color(0.8, 0.75, 1.0)])
+	for id in Dictionary(meu.get("essencias", {})):
+		if MascScript.MASCOTES.has(id):
+			var e: Array = meu["essencias"][id]
+			r.append(["coracao", "Essências de %s: +%d (%d de %d)" % [MascScript.MASCOTES[id]["nome"], int(e[0]), int(e[1]), MascScript.COMPLETO], Color(0.8, 0.75, 1.0)])
+	for esp in meu.get("montarias", []):
+		if MascScript.Montarias.especie_de_montaria(esp):
+			r.append(["coracao", "Montaria nova na conta: %s" % MascScript.Montarias.BichoScript.ESPECIES[esp]["nome"], Color(0.8, 0.75, 1.0)])
 	if int(meu.get("titulo_fim", 0)) > int(meu.get("titulo_ini", 0)):
 		var t: Dictionary = Save.RENOME[int(meu["titulo_fim"]) - 1]
 		var novo := "Novo título de renome: %s" % t["titulo"]

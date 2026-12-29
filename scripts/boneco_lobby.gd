@@ -23,6 +23,7 @@ var pintura := ""
 var personagem := ""
 var com_escudo := true
 var mascote := ""
+var mascote_fase := 0
 var titulo := ""
 var nome_lobby := ""
 var pronto_lobby := false
@@ -48,6 +49,7 @@ func vestir(id: int, c: Dictionary) -> bool:
 	nome_lobby = String(c.get("nome", ""))
 	titulo = String(c.get("titulo", ""))
 	mascote = String(c.get("mascote", ""))
+	mascote_fase = int(c.get("mascote_fase", 0))
 	pronto_lobby = bool(c.get("pronto", false))
 	oficio = String(c.get("oficio", ""))
 	personagem = String(c.get("personagem", ""))

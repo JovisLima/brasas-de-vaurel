@@ -95,6 +95,10 @@ const ATOS := {1: "Ato 1: o Véu", 2: "Ato 2: os Sinos Mudos", 3: "Ato 3: a Últ
 var chamar_cd := 6.0
 ## Golpe que passa na frente do que ele estiver fazendo: a fúria e a troca de ato não esperam.
 var interrompe := ""
+## A forma mais forte, chamada para a prova final de um pet (mascotes.gd): mais vida e dano (main._spawn_boss), outro nome
+## e o corpo aceso por dentro desde o começo.
+var prova := false
+const PROVA_ACESO := 0.45
 ## Quanto a fúria já acendeu o corpo (0 a 1): sobe na hora em que a animação dela estoura, não no golpe que a provocou.
 var _furia_k := 0.0
 var _virando := false
@@ -102,7 +106,8 @@ var _onda_avisada := false
 
 
 func boss_name() -> String:
-	return Elementos.nome_do_colosso(kind, NAMES[kind], variante)
+	var nome := Elementos.nome_do_colosso(kind, NAMES[kind], variante)
+	return "%s, desperto" % nome if prova else nome
 
 
 func kind_fx() -> String:
@@ -629,7 +634,7 @@ func _tripo() -> bool:
 ## Concha rachada e fase 2 no modelo do Tripo (anfitrião e convidados, ver aplicar_rede).
 func _visual_estado() -> void:
 	if _tripo() and not _virando:
-		modelo.estado(_furia_k, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
+		modelo.estado(maxf(_furia_k, PROVA_ACESO if prova else 0.0), 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
 
 
 ## O corpo cresce um pouco, acende e ganha a aura quando a animação da fúria (ou do ato) estoura. Anfitrião: _enfurecer;
@@ -660,6 +665,7 @@ func _interromper() -> void:
 ## Convidado no coop: fase e concha vêm do anfitrião em boss_info().
 func aplicar_rede(info: Dictionary) -> void:
 	variante = String(info.get("variante", ""))
+	prova = bool(info.get("prova", false))
 	var f := int(info.get("fase", fase))
 	var concha := bool(info.get("concha", shell_hp > 0.0))
 	var enf_antes := enfurecido()
@@ -1000,6 +1006,8 @@ func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
 	var info := {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	if prova:
+		info["prova"] = true
 	if _ponte != null:
 		info["ponte"] = [_ponte.de, _ponte.ate, _ponte.idade]
 	return info
@@ -1019,7 +1027,7 @@ func _silencio_process(delta: float) -> void:
 	if fase == 3:
 		chamar_cd -= delta
 		if chamar_cd <= 0.0 and livre():
-			chamar_cd = 12.0
+			chamar_cd = 9.0 if prova else 12.0
 			luta.comecar("invocar", self, false)
 
 
