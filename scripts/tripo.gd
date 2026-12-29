@@ -145,6 +145,8 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
 			ArteFosca.foscar(m)
+			if ArteFosca.construido(arquivo):
+				m.normal_scale = ArteFosca.RELEVO_CONSTRUIDO
 			if arquivo.begins_with("acf_"):
 				load("res://scripts/forte_acampamento.gd").pintar(m)  # sem o atlas do kit a peça sai de barro liso
 			if Modelos.saturacao_de(arquivo) < 1.0:

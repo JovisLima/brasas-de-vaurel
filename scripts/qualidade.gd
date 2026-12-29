@@ -12,6 +12,9 @@
 ## recebem o ajuste na hora em que entram na cena (classe Vigia, abaixo).
 ## Na primeira abertura do jogo o nível é escolhido pela placa de vídeo (sugerida()).
 
+## Quanto a textura pende para o tamanho maior (0 = o cálculo da placa; mais negativo = mais nítido, até cintilar).
+const NITIDEZ := -0.6
+
 const NIVEIS := ["alta", "media", "baixa"]
 const NOMES := {"alta": "Alta", "media": "Média", "baixa": "Baixa"}
 
@@ -88,6 +91,8 @@ static func aplicar(main: Node) -> void:
 	var vp := main.get_viewport()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if float(d["escala"]) < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = float(d["escala"])
+	# textura de um tamanho meio passo acima: telha e tábua chegam nítidas na câmera do jogo, sem cintilar
+	vp.texture_mipmap_bias = NITIDEZ
 	var sem_msaa := evitar_msaa()
 	vp.msaa_3d = Viewport.MSAA_DISABLED if sem_msaa else d["msaa"]
 	# sem o MSAA, o SMAA (mais nítido) cuida das bordas em todos os níveis

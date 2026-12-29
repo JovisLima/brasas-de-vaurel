@@ -245,6 +245,11 @@ const _MEIA_ROCHA := ["sal", "bloco_gelo", "enxofre", "cristal", "minerio", "cas
 const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo", "capim", "agave", "galhos"]
 const _SEM_BASE := ["vitoria_regia", "folha", "nenufar"]
 
+## Construção com a pintura do Tripo: telha, tábua e junta já vêm desenhadas, e a fissura sorteada por cima parecia
+## rabisco e sujava o desenho (usuário, 29/12/2026: construções desfocadas). O relevo delas entra mais forte.
+const _CONSTRUIDO := ["vil_", "acp_", "ag_", "cz_", "est_", "trv_", "pr_"]
+const RELEVO_CONSTRUIDO := 1.5
+
 static var _shaders := {}
 static var _camada: Shader = null
 
@@ -261,6 +266,8 @@ static func perfil(caminho: String) -> Vector4:
 	var nome := caminho.get_file().get_basename()
 	var rocha := 1.0 if _tem(nome, _ROCHA) else (0.4 if _tem(nome, _MEIA_ROCHA) else 0.0)
 	var cobertura := 1.0 if rocha >= 1.0 else 0.6
+	if construido(caminho):
+		rocha = 0.0
 	var variacao := 1.0
 	var base := 1.0
 	if _tem(nome, _MIUDO):
@@ -278,6 +285,11 @@ static func perfil(caminho: String) -> Vector4:
 		base = 0.0
 		cobertura = 0.0
 	return Vector4(rocha, cobertura, variacao, base)
+
+
+static func construido(caminho: String) -> bool:
+	var nome := caminho.get_file().get_basename()
+	return _CONSTRUIDO.any(func(c): return nome.begins_with(c))
 
 
 static func eh_rochedo(caminho: String) -> bool:

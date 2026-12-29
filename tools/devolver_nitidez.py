@@ -8,7 +8,7 @@ pintura de hoje, junto com um risco escuro nos vãos e um claro nas quinas, tira
 vizinhas no modelo.
 
 Uso (Python com numpy, scipy e pillow):
-  python3 tools/devolver_nitidez.py <modelo.glb> <original.glb ou imagem> <saida.glb> [forca=2.0] [quina=1.0] [raio=0.02] [lado=2048] [teto=0.4]
+  python3 tools/devolver_nitidez.py <modelo.glb> <original.glb ou imagem> <saida.glb> [forca=2.6] [quina=1.4] [contorno=3.5] [risco=5] [raio=0.02] [lado=2048] [teto=0.6]
 `raio` é a fração do tamanho do modelo; `teto` é o máximo que um pixel clareia ou escurece. Rodar uma vez só, a partir do arquivo de antes no Git.
 """
 import io
@@ -17,7 +17,7 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,7 +45,7 @@ def abrir(caminho):
 
 
 def main():
-    op = {"forca": 2.0, "quina": 1.0, "raio": 0.02, "lado": 2048, "teto": 0.4}
+    op = {"forca": 2.6, "quina": 1.4, "contorno": 3.5, "risco": 5.0, "raio": 0.02, "lado": 2048, "teto": 0.6}
     for a in sys.argv[4:]:
         op[a.split("=")[0]] = float(a.split("=")[1])
     g, b = ler(sys.argv[1])
@@ -102,7 +102,16 @@ def main():
     # a forma: a média dos vizinhos fica para fora da superfície no vão (escurece) e para dentro na quina (clareia)
     curva = sum((p * (cp[v, k] - pos[:, k:k + 1])).sum(1) / soma_p * nor[:, k] for k in range(3)) / raio
     curva = np.clip(-curva * 1.8, -0.3, 0.16) * op["quina"]
-    falta = np.tanh((falta * op["forca"] + curva) / op["teto"]) * op["teto"]
+    # contorno: na divisa entre duas peças (telha com telha, pedra com pedra) o tom do original dá um salto; um risco
+    # escuro de um a dois centímetros no lado mais escuro separa as duas, como no desenho a pincel
+    fino = np.zeros((lado, lado), np.float32)
+    fino[y, x] = det_o
+    dentro_ = np.zeros((lado, lado), np.float32)
+    dentro_[y, x] = 1
+    k = op["risco"] * lado / 2048
+    borrao = gaussian_filter(fino, k) / np.maximum(gaussian_filter(dentro_, k), 1e-3)
+    contorno = np.clip((fino - borrao)[y, x] * op["contorno"], -0.45, 0.14)
+    falta = np.tanh((falta * op["forca"] + curva + contorno) / op["teto"]) * op["teto"]
     c = cor[y, x]
     # brasa pintada: fica como está
     aceso = np.clip((c.max(1) - c.min(1) - 0.38) / 0.12, 0, 1) * np.clip((c.max(1) - 0.5) / 0.15, 0, 1)
