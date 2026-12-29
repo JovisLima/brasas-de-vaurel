@@ -17,7 +17,7 @@ const ChaoScript = preload("res://scripts/chao.gd")
 const Casas = preload("res://scripts/casas.gd")
 const Muralha = preload("res://scripts/muralha.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
-const TRIS_CASA := 7000
+const TRIS_CASA := 12500  # com 6 mil as telhas ficavam amassadas na câmera do jogo
 const TRIS_BANCA := 4000
 
 const PRACA_RAIO := 9.5
