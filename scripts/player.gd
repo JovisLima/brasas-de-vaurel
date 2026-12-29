@@ -15,6 +15,7 @@ const VfxHabilidades = preload("res://scripts/vfx_habilidades.gd")
 const SonsGolpes = preload("res://scripts/sons_golpes.gd")
 const MiraDisparo = preload("res://scripts/mira_disparo.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
@@ -883,11 +884,22 @@ func enfeitar(nova_capa: String, nova_pintura: String, novo_conjunto: String = "
 		if is_instance_valid(n):
 			n.queue_free()
 	capa_parts = Equipamento.capa(modelo, capa)
+	_reassentar()
 	if refaz_arma and weapon != null:
 		_build_weapon()
 	if modelo != null and _veste_agora() != _veste:
 		_build_armor()
 	_realcar_modelo.call_deferred()
+
+
+## O que ele leva nas costas encosta na roupa, na armadura ou na capa de agora.
+func _reassentar() -> void:
+	if corpo == null or not is_instance_valid(_nas_costas):
+		return
+	(_nas_costas.get_parent() as Costas).reassentar()
+	Escudo.assentar(escudo_no, corpo)
+	if corpo.harpa != null:
+		corpo.harpa.assentar()
 
 
 ## Cada armadura tem suas peças (peitoral, ombreiras, capa, elmo...), presas aos ossos.
@@ -897,6 +909,7 @@ func _build_armor() -> void:
 			n.queue_free()
 	_veste = _veste_agora()
 	armor_parts = Equipamento.armadura(modelo, _veste)
+	_reassentar()
 	sash.visible = _veste in ["nenhuma", "couraca_pedra"] and not modelo.has_meta("personagem")
 	_realcar_modelo.call_deferred()
 

@@ -27,16 +27,16 @@ const TIPO_ARMA := {
 	"maos": "soco",
 	"montante_caldeira": "montante", "foice_nevoa": "foice", "ancora_mare": "ancora",
 	"punhos_rocha": "manopla", "presas_eco": "gemeas", "arco_sentinela": "arco",
-	"marreta_fornalha": "martelo", "bastao_andarilho": "lanca", "cetro_sal": "maca", "maca_sino": "maca", "funda_batedor": "maca",
+	"marreta_fornalha": "martelo", "bastao_andarilho": "lanca", "cetro_sal": "maca", "maca_sino": "maca", "funda_batedor": "funda",
 	"harpa_bardo": "harpa", "arco_caca": "arco",
 }
 ## Tipos que param, andam e recuam como outro: os golpes de cada um são da coreografia, daqui sai só a pose de baixo.
-const COMO := {"montante": "martelo", "ancora": "martelo", "foice": "lanca", "gemeas": "lamina", "manopla": "soco", "arco": "soco", "harpa": "soco"}
+const COMO := {"montante": "martelo", "ancora": "martelo", "foice": "lanca", "gemeas": "lamina", "manopla": "soco", "arco": "soco", "harpa": "soco", "funda": "soco"}
 const DUAS_MAOS := ["martelo", "lanca", "montante", "foice", "ancora"]
 ## Os que levam alguma coisa na mão esquerda (uma lâmina em cada mão, luvas, o arco): o escudo vai para as costas.
 const NAS_DUAS := ["gemeas", "manopla", "arco", "harpa"]
 ## Os que a mão direita não segura pelo cabo: o pulso fica reto no antebraço.
-const PULSO_RETO := ["soco", "manopla", "arco", "harpa"]
+const PULSO_RETO := ["soco", "manopla", "arco", "harpa", "funda"]
 ## Onde a mão esquerda segura, medido ao longo do cabo a partir da mão direita (negativo = mais perto do pé do cabo).
 const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42, "montante": -0.19, "foice": 0.42, "ancora": -0.2}
 ## Lança parada no corpo do Meshy: direção do cabo e onde a mão esquerda segura (m à frente da direita).
@@ -366,6 +366,9 @@ func set_arma(id: String) -> void:
 		if tipo != "gemeas":
 			comprimento = 0.16  # luva e flecha: a força sai da própria mão
 			return
+	if tipo == "funda":
+		comprimento = 0.16  # as tiras são moles: quem bate é a pedra
+		return
 	var alto := 0.0
 	for mi in punho.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D

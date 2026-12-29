@@ -17,13 +17,14 @@ const int L = 31;  // linhas, da gola à barra (LINHAS)
 const int N = C * L;
 const int CAPS = 17;
 const int R = 32;  // casas, por lado, do relevo da armadura (RELEVO)
+const float NO_APOIO = 10.0;
 const vec2 R_DE = vec2(-0.48, -0.54);  // (RELEVO_DE, RELEVO_CASA)
 const float R_CASA = 0.03;
 const int SC = 2 * C - 1;  // malha desenhada: o dobro, alisada
 const int SL = 2 * L - 1;
 
 layout(set = 0, binding = 0, std430) restrict readonly buffer Molde {
-	vec4 repouso[N];  // pose vestida no Blender, no espaço do anexo das costas; w = folga até ela (m), < 0 = solto
+	vec4 repouso[N];  // pose vestida no Blender, no espaço do anexo das costas; w = folga até ela (m), < 0 = solto; mais NO_APOIO = no espaço do nó das costas
 	vec4 plano[N];    // xy = molde aberto na mesa (m); z = peso inverso (0 = preso na gola); w = distância até a gola pelo fio (m)
 	float relevo[R * R];  // até onde a armadura vai para trás em cada casa das costas (m); 0 = nada
 } molde;
@@ -47,6 +48,8 @@ layout(set = 0, binding = 2, std430) restrict readonly buffer Quadro {
 	vec4 fio;          // folgas (1/rigidez) do fio esticado, do enviesado e da dobra; w = atrito
 	vec4 lim;          // x = velocidade máxima (m/s), y = seno do teto (até onde a capa sobe nas costas), z = grossura (m), w = quanto do corpo empurra (0 = deitado no pano)
 	vec4 alto;         // x = até que velocidade o pano sobe em relação à gola (m/s), y = peso a mais por metro acima dela (1/s²)
+	mat4 apoio_antes;  // o nó das costas (costas.gd), no quadro passado e agora: prende o pano que fica por baixo das peças de lá
+	mat4 apoio_agora;
 	// por cápsula: a, b (w = raio) e a meia largura (0 = cápsula; senão, uma placa de cantos redondos), no quadro
 	// passado e agora
 	vec4 cap[CAPS * 6];
@@ -163,7 +166,7 @@ vec4 volta(float f) {  // quanto a curva dobra
 void main() {
 	int eu = int(gl_LocalInvocationIndex);
 	for (int i = eu; i < N; i += G) {
-		vec3 casa = (q.peito_agora * vec4(molde.repouso[i].xyz, 1.0)).xyz;
+		vec3 casa = ((molde.repouso[i].w > 5.0 ? q.apoio_agora : q.peito_agora) * vec4(molde.repouso[i].xyz, 1.0)).xyz;
 		vec3 p = est.pos[i].xyz;
 		bool ruim = any(isnan(p)) || any(isinf(p)) || any(isnan(est.vel[i].xyz)) || distance(p, casa) > 3.0;
 		if (q.ar.w > 0.5 || ruim) {
@@ -184,6 +187,7 @@ void main() {
 	for (int s = 0; s < passos; s++) {
 		float k = float(s + 1) / float(passos);
 		mat4 peito = q.peito_antes * (1.0 - k) + q.peito_agora * k;
+		mat4 apoio = q.apoio_antes * (1.0 - k) + q.apoio_agora * k;
 		vec3 frente = peito[2].xyz, teto = peito[1].xyz * sqrt(1.0 - q.lim.y * q.lim.y) + frente * q.lim.y;
 		// 1. peso, vento e ar: para onde cada ponto iria sozinho
 		for (int i = eu; i < N; i += G) {
@@ -253,8 +257,10 @@ void main() {
 			}
 			// perto da gola acompanha as costas
 			float folga = molde.repouso[i].w;
+			bool no_apoio = folga > 5.0;
+			folga -= no_apoio ? NO_APOIO : 0.0;
 			if (folga >= 0.0) {
-				vec3 casa = (peito * vec4(molde.repouso[i].xyz, 1.0)).xyz;
+				vec3 casa = ((no_apoio ? apoio : peito) * vec4(molde.repouso[i].xyz, 1.0)).xyz;
 				d = p - casa;
 				len = length(d);
 				if (len > folga) {
@@ -267,7 +273,8 @@ void main() {
 			p -= teto * max(dot(p - P[i % C].xyz, teto) - 0.02 - 0.2 * longe * longe, 0.0);
 			p -= frente * max(dot(p - P[i % C].xyz, frente) - 0.02 - longe * (0.1 + 0.5 * beira * beira), 0.0);
 			vec3 antes = est.pos[i].xyz;
-			for (int c = 0; c < ncap; c++) {
+			// (o que está preso embaixo de uma arma já fica fora do corpo: empurrado de novo, engolia o cabo dela)
+			for (int c = no_apoio && folga >= 0.0 ? ncap : 0; c < ncap; c++) {
 				vec4 a0 = q.cap[c * 6], b0 = q.cap[c * 6 + 1], a1 = q.cap[c * 6 + 3], b1 = q.cap[c * 6 + 4];
 				vec4 a = mix(a0, a1, k), b = mix(b0, b1, k);
 				vec3 ab = b.xyz - a.xyz, la = mix(q.cap[c * 6 + 2].xyz, q.cap[c * 6 + 5].xyz, k);

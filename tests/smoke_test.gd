@@ -413,7 +413,7 @@ func _visuais(cena, loja, eu) -> void:
 					faltam.append(arq % [corpo, id])
 	for id in V.ARMAS:
 		for w in Game.WEAPONS.keys() + ["escudo_vigia", "escudo_ambar"]:
-			var modelo: String = EquipamentoTeste.MODELO_EMPRESTADO.get(w, [w])[0]
+			var modelo: String = "funda" if w == "funda_batedor" else w  # as tiras e a bolsa dela usam a textura do arm_funda
 			if w != "maos" and not ResourceLoader.exists(V.PASTA + "%s__arm_%s.jpg" % [V.ARMAS[id]["de"], modelo]):
 				faltam.append("%s em %s" % [id, w])
 	for id in V.CONJUNTOS.keys() + V.ARMAS.keys():

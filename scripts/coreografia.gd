@@ -302,6 +302,10 @@ func ativa() -> bool:
 	return nome != "" and _peso > 0.0
 
 
+func preparando() -> bool:
+	return corpo.preparo >= 0.0 and corpo.preparo_nome != "" and not corpo.em_golpe()
+
+
 ## A parte rápida do golpe (o rastro da arma só aparece nela).
 func no_rastro() -> bool:
 	var t: float = corpo.golpe_t * ritmo + float(corpo.golpe_ini)
@@ -425,6 +429,11 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 	# ---- quadril
 	var ms := Time.get_ticks_msec()
 	var tremor := Vector3(sin(ms * 0.043), sin(ms * 0.037 + 1.3), sin(ms * 0.031 + 2.1)) * 0.006 * _tremor
+	if corpo.tipo == "funda" and preparando():
+		# a mão que faz a funda rodar acompanha o giro num círculo pequeno
+		var funda = corpo.punho.get_node_or_null("Funda") if corpo.punho != null else null
+		if funda != null:
+			tremor += Vector3(-cos(funda.angulo), 0, sin(funda.angulo)) * 0.055
 	var pernas := smoothstep(0.0, 1.0, _peso_pernas)
 	if _peso_pernas > 0.0:
 		var q_quadril := gira * Basis(Vector3.UP, deg_to_rad(_valor(c[Q_GIRO], tq))) * Basis(Vector3.RIGHT, deg_to_rad(_valor(c[Q_INCL], tq))) \
