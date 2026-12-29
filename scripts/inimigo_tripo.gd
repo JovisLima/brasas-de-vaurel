@@ -1,9 +1,8 @@
 ## Visual dos inimigos do Tripo sem esqueleto: Rastejante (6 patas), Vulto (fumaça), Asa-Fuligem,
-## Bruto, Bruto Brasa-Negra, Pavio Apagado, Guardião da Fenda, Cuspidor, Lodinho, Sentinela e os
+## Bruto, Bruto Brasa-Negra, Pavio Apagado, Guardião da Fenda, Cuspidor, Sentinela e os
 ## seis colossos (Carapaçu, Tecelão, Eco, Mãe-Lodo, Arauto e Silêncio). O balanço de pernas, braços e asas
 ## fica no shader (scripts/inimigo_tripo.gdshader); aqui fica o corpo (balanço, inclinação, bote)
 ## e o estado. Responde a Modelos.tocar_monstro() pelo método acao(), então funciona igual no coop.
-## Mesmo padrão do Enfumado (enfumado_visual.gd).
 extends Node3D
 
 const SHADER := preload("res://scripts/inimigo_tripo.gdshader")
@@ -17,28 +16,25 @@ const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
 const Inimigos := preload("res://scripts/vfx_mundo/inimigos.gd")
+const NevoaCorpo := preload("res://scripts/nevoa_corpo.gd")
 const PASTA := "res://assets/modelos/tripo/"
 
 ## Por tipo de inimigo: arquivo, altura em metros (antes da escala do tipo), altura no arquivo
 ## e os parâmetros do shader. Medidas em unidades do arquivo (a maior medida do modelo é 1).
 const TIPOS := {
-	"rastejante": {"arquivo": "ini_rastejante", "marcha": Vector2(0.453, 1.036), "altura": 1.0, "alt_arq": 0.659,
-		"modo": 1, "pata_y": 0.2, "casco": Vector2(0.38, 0.31), "passo": 1.0, "ritmo": 6.0, "olhos": 0},
-	"vulto": {"arquivo": "ini_vulto", "altura": 1.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08,
-		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.22, "ombro": Vector2(0.15, 0.78),
-		"balanco_braco": 0.3, "cauda_y": 0.32, "ritmo": 4.0, "olhos": 0, "fumaca": true},
-	"asa": {"arquivo": "ini_asa", "altura": 1.2, "alt_arq": 0.804, "modo": 2,
-		"braco_x0": 0.15, "braco_x1": 0.22, "braco_y": 0.24, "ombro": Vector2(0.14, 0.6), "eixo_braco": 1,
-		"balanco_braco": 0.55, "quadril": 0.25, "ritmo": 5.0, "olhos": 1, "forca_olhos": 4.0},
-	"bruto": {"clarear": 0.8, "arquivo": "ini_bruto", "marcha": Vector2(0.5, 1.123), "altura": 1.7, "alt_arq": 1.0, "modo": 0,
-		"braco_x0": 0.19, "braco_x1": 0.23, "braco_y": 0.2, "ombro": Vector2(0.28, 0.62),
-		"balanco_braco": 0.3, "quadril": 0.26, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "pesado": true},
-	"bruto_elite": {"clarear": 0.8, "arquivo": "ini_bruto_negro", "marcha": Vector2(0.455, 1.043), "altura": 1.45, "alt_arq": 1.0, "modo": 0,
-		"braco_x0": 0.24, "braco_x1": 0.28, "braco_y": 0.2, "ombro": Vector2(0.32, 0.66),
-		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.4, "ritmo": 4.0, "olhos": 1, "forca_olhos": 3.5, "pesado": true},
-	"pavio": {"arquivo": "ini_pavio", "marcha": Vector2(0.517, 1.385), "altura": 1.75, "alt_arq": 1.0, "modo": 0,
-		"braco_x0": 0.12, "braco_x1": 0.16, "braco_y": 0.36, "ombro": Vector2(0.12, 0.63),
-		"balanco_braco": 0.35, "quadril": 0.3, "passo": 0.25, "ritmo": 5.5, "olhos": 0, "fumaca": true},
+	# Os da noite, de tools/separar_noite.py (corpo) e tools/blender/noite.py (esqueleto, clipes e a máscara do que é fumaça).
+	# "nevoa": corpo de fumaça de verdade (scripts/nevoa_corpo.gd). O Enfumado não tem pernas: corre cravando as garras no chão.
+	"enfumado": {"arquivo": "ini_enfumado", "marcha": Vector2(0.667, 2.381), "altura": 1.5, "alt_arq": 0.981, "modo": 0, "olhos": 0, "forca_olhos": 3.0,
+		"nevoa": {"brasa": 0.8, "encolhe": 0.046, "tam": 1.08}, "anda_com": ["clavicula", "braco", "mao", "dedos"]},
+	"rastejante": {"arquivo": "ini_rastejante", "marcha": Vector2(0.453, 1.036), "altura": 1.0, "alt_arq": 0.691, "modo": 1, "olhos": 0, "forca_olhos": 3.0,
+		"nevoa": {"brasa": 0.7, "cor_brasa": Color(0.5, 0.26, 0.95)}},
+	"vulto": {"arquivo": "ini_vulto", "altura": 1.75, "alt_arq": 1.0, "modo": 3, "voa": 0.08, "olhos": 0, "forca_olhos": 3.0,
+		"nevoa": {"brasa": 0.5, "cor_brasa": Color(0.5, 0.26, 0.95)}},
+	"asa": {"arquivo": "ini_asa", "altura": 0.7, "alt_arq": 0.41, "modo": 2, "olhos": 1, "forca_olhos": 4.0},
+	"bruto": {"clarear": 0.8, "arquivo": "ini_bruto", "marcha": Vector2(0.447, 1.098), "altura": 1.7, "alt_arq": 1.0, "modo": 0, "olhos": 0, "pesado": true},
+	"bruto_elite": {"clarear": 0.8, "arquivo": "ini_bruto_negro", "marcha": Vector2(0.464, 1.123), "altura": 1.45, "alt_arq": 1.0, "modo": 0,
+		"olhos": 1, "forca_olhos": 3.5, "pesado": true},
+	"pavio": {"arquivo": "ini_pavio", "marcha": Vector2(0.409, 1.238), "altura": 1.75, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 3.0, "fumaca": true},
 	# Ordem do Pavio Apagado (tools/separar_ordem.py e tools/blender/ordem_pavio.py): "lacos" = clipes que se repetem
 	"sabotador": {"arquivo": "ord_sabotador", "marcha": Vector2(0.625, 2.0), "altura": 1.8, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "lacos": ["trabalhar", "escalar"]},
 	"abafador": {"arquivo": "ord_abafador", "marcha": Vector2(0.346, 0.0), "altura": 2.3, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "pesado": true},
@@ -52,13 +48,12 @@ const TIPOS := {
 	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.864, "modo": 4,
 		"pata_y": 0.36, "passo": 1.0, "ritmo": 2.4, "olhos": 2, "forca_olhos": 3.0, "cor_brilho": Color(0.42, 0.78, 1.0), "torre_y": 0.345, "inteira": Vector4(0.068, -0.11, 0.054, 0.745), "contraluz": 0.12,
 		"brasa": Vector3(0.05, 0.312, -0.215), "brasa_pintada": true, "luz_furia": Vector3(0.0, 0.48, -0.004), "patas": [["pata1_d", "pata2_e", "pata3_d"], ["pata1_e", "pata2_d", "pata3_e"]]},
-	# Cuspidor: sapo de pé, boca acesa; os bracinhos curtos balançam e as perninhas andam
-	"cuspidor": {"arquivo": "ini_cuspidor", "marcha": Vector2(0.333, 0.839), "altura": 1.7, "alt_arq": 0.981, "modo": 0,
-		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.19, "ombro": Vector2(0.19, 0.42),
-		"balanco_braco": 0.35, "quadril": 0.2, "passo": 0.45, "ritmo": 5.0, "olhos": 1, "forca_olhos": 2.0},
-	# Lodinho: bolha de lodo que anda aos pulos, amassando no chão (modo 5, no script)
-	"lodinho": {"arquivo": "ini_lodinho", "altura": 1.0, "alt_arq": 0.774, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 4.0, "olhos": 1, "forca_olhos": 2.0},
+	# Cuspidor: sapo de pé com o papo aceso, que enche antes de cuspir
+	"cuspidor": {"arquivo": "ini_cuspidor", "marcha": Vector2(0.472, 1.374), "altura": 1.7, "alt_arq": 0.955, "modo": 0, "olhos": 1, "forca_olhos": 2.0},
+	# os que andam aos pulos de verdade (tools/separar_noite.py e tools/blender/noite.py): a cria da Mãe-Lodo e o filhote do
+	# Sapo-Badalo, com o sininho no papo
+	"lodinho": {"arquivo": "ini_lodinho", "marcha": Vector2(0.649, 2.286), "altura": 0.85, "alt_arq": 0.661, "modo": 5, "olhos": 1, "forca_olhos": 2.5},
+	"sapinho": {"arquivo": "ini_sapinho", "marcha": Vector2(0.774, 2.773), "altura": 1.1, "alt_arq": 0.569, "modo": 5, "olhos": 1, "forca_olhos": 2.0},
 	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
 	"sentinela": {"clarear": 0.45, "tinta": Color(0.74, 0.7, 0.6, 0.35), "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
@@ -188,7 +183,9 @@ const TIPOS := {
 	"tigre_gelo": {"arquivo": "kit_tigre_gelo", "altura": 1.05, "alt_arq": 0.399, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.581, 2.163)},
 	"jacare_lodo": {"arquivo": "kit_jacare_lodo", "altura": 0.88, "alt_arq": 0.273, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.218, 0.462)},
 	"mosquito": {"arquivo": "kit_mosquito", "altura": 0.85, "alt_arq": 0.767, "modo": 2, "olhos": 0, "forca_olhos": 0.0},
-	"brumeiro": {"arquivo": "kit_brumeiro", "altura": 1.7, "alt_arq": 1.0, "modo": 3, "olhos": 0, "forca_olhos": 0.5, "vel_anim": 1.2, "voa": 0.12},
+	# redemoinho de bruma com careta de madeira e rede de pesca (tools/separar_noite.py e tools/blender/noite.py)
+	"brumeiro": {"arquivo": "ini_brumeiro", "altura": 1.55, "alt_arq": 0.85, "modo": 3, "olhos": 0, "forca_olhos": 3.0, "voa": 0.12,
+		"nevoa": {"cor": Color(0.36, 0.44, 0.44), "cor_clara": Color(0.68, 0.84, 0.83), "cor_brasa": Color(0.35, 0.8, 0.78), "brasa": 0.2, "tam": 1.12}},
 	"tartaruga": {"arquivo": "kit_tartaruga", "altura": 1.55, "alt_arq": 0.539, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.332, 0.943)},
 	"corcel": {"arquivo": "kit_corcel", "altura": 2.0, "alt_arq": 0.651, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.616, 2.556)},
 	"draco": {"arquivo": "kit_draco", "altura": 2.0, "alt_arq": 0.525, "modo": 7, "olhos": 0, "forca_olhos": 0.0, "marcha": Vector2(0.45, 1.639)},
@@ -204,7 +201,6 @@ const VARIANTES := {
 	"besourinho": ["besouro_raiz", {"tinta": Color(0.72, 0.76, 0.45, 0.45), "clarear": 0.45, "ritmo": 6.0, "passo": 1.0}],
 	"escorinha": ["escoria", {"tinta": Color(0.6, 0.42, 0.32, 0.35), "cor_brilho": Color(1.0, 0.55, 0.25), "forca_olhos": 4.0, "ritmo": 4.6}],
 	"ferrao_sal": ["escorpiao_sal", {"tinta": Color(0.95, 0.85, 0.72, 0.35), "cor_brilho": Color(1.0, 0.75, 0.5), "ritmo": 6.5}],
-	"sapinho": ["sapo_badalo", {"tinta": Color(0.5, 0.68, 0.4, 0.3), "ritmo": 4.5}],
 	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	# sem a brasa das costas: ela marca o ponto fraco da Sentinela, que a armadura não tem, e era uma luz por inimigo
@@ -225,8 +221,8 @@ const CLAREAR_AMIGO := 0.25
 ## Capitão e a Ruína Andante. Se a versão leve de um bicho abre buracos, a malha dele está descosturada: soldar com
 ## tools/soldar_costuras_glb.py antes de pôr o limite.
 const TRIS := {
-	"ini_rastejante": 6500, "ini_vulto": 6500, "ini_asa": 6500, "ini_bruto": 7100, "ini_bruto_negro": 6500,
-	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 4950, "ini_lodinho": 6500,
+	"ini_enfumado": 7500, "ini_rastejante": 6500, "ini_vulto": 7000, "ini_asa": 5500, "ini_bruto": 7500, "ini_bruto_negro": 7500,
+	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
 	"fau_carneiro": 5800, "fau_potro": 8400, "fau_lobo": 7900, "fau_urso_cinza": 9900, "fau_lhama": 14700, "fau_javali": 19000,
 	"fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 	"bic_brasalisco": 24000,
@@ -240,29 +236,23 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## ficava boiando (37 cm no cervo); _deitar() desce o corpo até aqui durante a queda, e o galho entra na terra. Por arquivo, ou
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
-	"ini_rastejante": 0.638, "ini_bruto": 0.055, "ini_bruto_negro": 0.067, "ord_abafador": 0.167, "ord_irma_calada": 0.021, "vulto": 0.065,
-	"asa": -0.075, "lodinho": 0.122, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160,
-	"fau_carneiro": 0.268, "fau_potro": 0.163, "fau_javali": 0.264, "sapinho": 0.313, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161,
-	"kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427,
-	"kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288,
-	"kit_lagosta": 0.193, "kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "brumeiro": 0.005, "aranha_musgo": 0.356, "planta_boca": 0.033,
-	"kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388,
-	"kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
+	"ord_irma_calada": 0.021, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160, "fau_carneiro": 0.268,
+	"fau_potro": 0.163, "fau_javali": 0.264, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
+	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
+	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.193, "kit_casco_coral": 0.239,
+	"kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189,
+	"kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204,
+	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
-## Quem o clipe não derruba: o Vulto terminava de pé e a Armadura Oca, ajoelhada (o clipe é o da Sentinela, que se desmancha no
-## fim); os sapos e o Lodinho não têm clipe; a névoa do Brumeiro não caía e a planta não murchava; na Aranha e no diabrete é
-## só um acerto para o chão não cortar perna. "gira" = tombo final em graus, para trás (x) e para o lado (y); "achata" =
-## largura e altura finais; "tempo" = de que segundo a que segundo ele cai; "para" = segundo em que o clipe congela (a armadura
-## cai dura). Mudou aqui, rode tools/medir_mortes.py.
+## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela, que se desmancha no fim), o
+## Sapo-Badalo não tem clipe e a planta não murchava; na Aranha é só um acerto para o chão não cortar perna. "gira" = tombo
+## final em graus, para trás (x) e para o lado (y); "achata" = largura e altura finais; "tempo" = de que segundo a que
+## segundo ele cai; "para" = segundo em que o clipe congela (a armadura cai dura). Mudou aqui, rode tools/medir_mortes.py.
 const TOMBO := {
-	"vulto": {"gira": Vector2(-51, 48), "achata": Vector2(1.1, 0.6), "tempo": Vector2(0.5, 1.2)},
-	"asa": {"gira": Vector2(10, 0)},
 	"armadura_oca": {"gira": Vector2(75, 12), "tempo": Vector2(0.3, 1.05), "para": 0.5},
 	"sapo_badalo": {"gira": Vector2(112, 16), "tempo": Vector2(0.0, 0.85)},
-	"sapinho": {"gira": Vector2(112, 16), "tempo": Vector2(0.0, 0.55)},
-	"lodinho": {"achata": Vector2(1.5, 0.25), "tempo": Vector2(0.0, 0.4)},
-	"brumeiro": {"gira": Vector2(-60, 0), "achata": Vector2(1.15, 0.55), "tempo": Vector2(0.6, 1.4)},
 	"planta_boca": {"gira": Vector2(-25, 0), "achata": Vector2(1.1, 0.45), "tempo": Vector2(0.5, 1.3)},
 	"aranha_musgo": {"gira": Vector2(0, 25)},
 }
@@ -287,6 +277,7 @@ var _tranco := 0.0
 var _tw: Tween
 ## Colosso: luz da brasa nas costas (ponto fraco) e o quanto ela pulsa na fase 2.
 var _luz: OmniLight3D
+var _nevoa: MeshInstance3D  # os tufos de quem é de fumaça (NevoaCorpo)
 var _fumo: CPUParticles3D  # fumaça do Vulto, do Pavio, do Ente de Brasa e do Vulcão
 var _susto_ate := 0.0  # `_t` em que o "dano" solta as pernas (SUSTO)
 var _furia := 0.0
@@ -411,6 +402,8 @@ func _montar() -> void:
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# o preparo do golpe (Combate.brilho_preparo) acende pelo parâmetro "preparo" do shader
 		malha.set_meta("shader_preparo", true)
+		if _d.has("nevoa"):
+			_nevoa = NevoaCorpo.vestir(malha, _d["nevoa"])
 	if _d.has("desfia"):
 		_desfiar(_d["desfia"])
 	elif _d.get("fumaca", false):
@@ -654,11 +647,9 @@ func _chamine(boca: Vector3) -> void:
 	leva.remote_path = leva.get_path_to(p)
 
 
-## Fumaça que escorre do corpo e fica para trás quando ele anda (Vulto: roxa, na base; Pavio: o fiozinho que sobe do capuz).
+## Fumaça que fica para trás quando ele anda: o fiozinho que sobe da ponta do capuz do Pavio, ou o que sai da `boca` de outros.
 func _fumaca() -> void:
-	var vulto := kind == "vulto"
-	var p := Inimigos.nevoa_do_corpo(Color(0.13, 0.09, 0.22), 0.2 * altura, 0.55 * altura, 10, 0.55) if vulto \
-			else Inimigos.nevoa_do_corpo(Color(0.22, 0.2, 0.19), 0.07 * altura, 0.26 * altura, 6, 0.65, 0.7)
+	var p := Inimigos.nevoa_do_corpo(Color(0.22, 0.2, 0.19), 0.07 * altura, 0.26 * altura, 6, 0.65, 0.7)
 	_fumo = p
 	if _d["fumaca"] is Vector3:
 		# sai da copa do Ente de Brasa ou da boca do Vulcão, e vai junto quando ele se curva
@@ -666,7 +657,7 @@ func _fumaca() -> void:
 		p.position = Vector3(-boca.x, boca.y, -boca.z) * (altura / float(_d["alt_arq"]))
 		_prender(p)
 		return
-	p.position = Vector3(0, (0.12 if vulto else 0.95) * altura, 0)
+	p.position = Vector3(0, 0.95 * altura, 0)
 	add_child(p)
 
 
@@ -755,7 +746,11 @@ func _process(delta: float) -> void:
 		return
 	if _acao_rig == "morrer":
 		_deitar(delta)
+		if _nevoa != null:
+			_nevoa.seguir(delta, smoothstep(0.12, 0.8, _morte_t / maxf(_morte_dura, 0.1)))
 		return
+	if _nevoa != null:
+		_nevoa.seguir(delta)
 	_t += delta
 	_andar = move_toward(_andar, _andar_alvo, delta * 3.0)
 	var ritmo: float = float(_d.get("ritmo", 5.0))
