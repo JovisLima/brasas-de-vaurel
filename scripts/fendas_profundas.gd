@@ -287,16 +287,17 @@ func entrar(who) -> void:
 	bolsas = []
 	_morreu = {}
 	_avisou_noite = main.is_night
-	_ir_para_o_andar(1, [who])
+	# quem está com ele na Fenda costuma descer logo atrás: o andar já conta com essa gente
+	_ir_para_o_andar(1, [who], get_tree().get_nodes_in_group("players").filter(func(p) -> bool: return main.masmorra.na_fenda(p.global_position)).size())
 
 
-## Cortina, andar novo, todo mundo na entrada dele.
-func _ir_para_o_andar(n: int, quem: Array) -> void:
+## Cortina, andar novo, todo mundo na entrada dele. `g`: para quantos ele é montado (0 = os que descem agora).
+func _ir_para_o_andar(n: int, quem: Array, g: int = 0) -> void:
 	estado = "andar"
 	mostrar("cortina", CENTRO, [n])
 	_mudando = 0.6
 	_depois = func() -> void:
-		gente = maxi(1, quem.filter(func(p) -> bool: return is_instance_valid(p)).size())
+		gente = maxi(1, maxi(g, quem.filter(func(p) -> bool: return is_instance_valid(p)).size()))
 		mostrar("andar", CENTRO, [semente, n, gente])
 		_povoar()
 		var i := 0
