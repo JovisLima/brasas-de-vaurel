@@ -27,6 +27,7 @@ func _ready() -> void:
 	Save.account["compras"] = ["capa_vinho", "pintura_cobre"]
 	Save.account["capa"] = "capa_vinho"
 	Save.account["pintura"] = "pintura_cobre"
+	Save.account["conjunto"] = "rastreador"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
 	# o personagem do convidado vem da conta dele: Batedor. O nível é o desta partida, em que ele já esteve

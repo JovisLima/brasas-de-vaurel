@@ -1,7 +1,10 @@
-## Loja de Vaurel: capas e pinturas de arma (Game.CAPAS / Game.PINTURAS). Só enfeite, nunca poder.
+## Loja de Vaurel: capas, pinturas de arma (Game.CAPAS / Game.PINTURAS) e os visuais de armadura e de armas (visuais.gd).
+## Só enfeite, nunca poder. Alguns visuais não se vendem: são prêmio de conquista.
 ## Paga com Lascas de Sino, que todo jogador ganha no fim de cada temporada (ganha ou perdida, no coop também).
 ## As peças melhores pedem um título de renome (Save.RENOME). Nada de dinheiro real. A tela é a aba_loja.gd.
 extends Node
+
+const Visuais = preload("res://scripts/visuais.gd")
 
 var main
 
@@ -16,16 +19,20 @@ func compradas() -> Array:
 
 
 func tem(id: String) -> bool:
-	return compradas().has(id)
+	var c := String(Visuais.item(id).get("conquista", ""))
+	return compradas().has(id) if c == "" else main.conquistas.tem(c)
 
 
 func item(id: String) -> Dictionary:
 	if Game.CAPAS.has(id):
 		return Game.CAPAS[id]
-	return Game.PINTURAS.get(id, {})
+	return Game.PINTURAS.get(id, Visuais.item(id))
 
 
+## Onde o enfeite fica na conta.
 func campo_de(id: String) -> String:
+	if Visuais.CONJUNTOS.has(id):
+		return "conjunto"
 	return "capa" if Game.CAPAS.has(id) else "pintura"
 
 
@@ -52,7 +59,9 @@ func motivo(id: String) -> String:
 	if it.is_empty():
 		return "não existe"
 	if tem(id):
-		return "já é sua"
+		return "já é seu" if Visuais.eh(id) else "já é sua"
+	if it.has("conquista"):
+		return "é prêmio de conquista"
 	if Save.nivel_renome() < int(it["renome"]):
 		return "precisa do título %s" % Save.RENOME[int(it["renome"]) - 1]["titulo"]
 	if lascas() < int(it["preco"]):

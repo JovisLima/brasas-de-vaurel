@@ -81,6 +81,9 @@ static func prender(quem, sk: Skeleton3D) -> Node:
 
 ## Veste (ou tira) a harpa deste corpo. Chamado sempre que as armas dele são refeitas.
 func vestir(sim: bool, com_pintura: String = "") -> void:
+	if com_pintura != pintura and is_instance_valid(_harpa_costas):
+		_harpa_costas.queue_free()  # nasce outra, com a pintura nova
+		_harpa_costas = null
 	pintura = com_pintura
 	# as armas foram refeitas: a harpa da mão muda de lugar (dentro da empunhadura, ou direto no osso) ou já foi embora com elas
 	if is_instance_valid(_harpa_mao):
@@ -156,14 +159,15 @@ func _dedos(gesto: String) -> void:
 ## A harpa guardada vai para o lugar dela, por cima das armas que estiverem nas costas agora.
 func assentar() -> void:
 	if usa:
-		_harpa_costas = nas_costas(corpo, _harpa_costas)
+		_harpa_costas = nas_costas(corpo, _harpa_costas, pintura)
 
 
 ## O mesmo para quem não tem esta camada (o personagem do lobby): põe a harpa nas costas de `quem` (corpo.gd) ou, se ela
 ## já existe, só a assenta.
-static func nas_costas(quem, no: Node3D = null) -> Node3D:
+static func nas_costas(quem, no: Node3D = null, com_pintura: String = "") -> Node3D:
 	if no == null:
 		no = _harpa(Equipamento.anexo(quem.modelo, "UpperChest"))
+		Equipamento.pintar(no, com_pintura)
 	no.transform = Equipamento.sobre_a_arma(quem, SOBRE_A_ARMA, COSTAS_GIRO,
 			Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)).translated_local(-MEIO)
 	return no

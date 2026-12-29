@@ -8,7 +8,7 @@ const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Gestos = preload("res://scripts/gestos_lobby.gd")
 
 ## O que muda o visual: só com uma destas diferente o personagem é montado de novo.
-const VISUAL := ["oficio", "personagem", "pele", "cor", "capa", "pintura", "arma", "armadura", "escudo"]
+const VISUAL := ["oficio", "personagem", "pele", "cor", "capa", "pintura", "conjunto", "arma", "armadura", "escudo"]
 
 var main
 var peer_id := 1
@@ -20,6 +20,7 @@ var pele := "adventurer"
 var cor := ""
 var capa := ""
 var pintura := ""
+var conjunto := ""
 var personagem := ""
 var com_escudo := true
 var mascote := ""
@@ -57,6 +58,7 @@ func vestir(id: int, c: Dictionary) -> bool:
 	cor = String(c.get("cor", ""))
 	capa = String(c.get("capa", ""))
 	pintura = String(c.get("pintura", ""))
+	conjunto = String(c.get("conjunto", ""))
 	weapon_id = String(c.get("arma", "maos"))
 	armor_id = String(c.get("armadura", "nenhuma"))
 	com_escudo = bool(c.get("escudo", true))
@@ -84,7 +86,7 @@ func _montar() -> void:
 	add_child(visual)
 	var r := Boneco.montar(visual, {
 		"oficio": oficio, "personagem": personagem, "pele": pele, "tinta": main.tinta_de(cor), "capa": capa,
-		"pintura": pintura, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo, "nas_costas": true,
+		"pintura": pintura, "conjunto": conjunto, "arma": weapon_id, "armadura": armor_id, "escudo": com_escudo, "nas_costas": true,
 	})
 	corpo = r["corpo"]
 	pose = r["pose"]
