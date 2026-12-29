@@ -91,7 +91,7 @@ func _frases() -> void:
 	igual("X: comprar armas com Ivo Malho\nLB + X: melhorar a oficina do Ivo → Forja de pedra (nível 1)", "X: buy weapons from Ivo Malho\nLB + X: upgrade Ivo's workshop → Stone forge (level 1)")
 	igual("Segurar A", "Hold A")
 	igual("Direcional para escolher  ·  A confirma  ·  B ou X fecha", "D-pad to choose  ·  A confirms  ·  B or X closes")
-	igual("O Brasalisco é seu para sempre! Aperte X para montar e desmontar. A bolsa dele leva 6 tipos de material.", "The Embersaur is yours forever! Press X to mount and dismount. Its bag carries 6 kinds of material.")
+	igual("O Brasalisco é seu para sempre! Aperte X para montar e desmontar; segure para trocar de montaria. A bolsa dele leva 6 tipos de material.", "The Embersaur is yours forever! Press X to mount and dismount; hold it to change mounts. Its bag carries 6 kinds of material.")
 	igual("Libera Machado de Pedra", "Unlocks Stone Axe")
 	igual("Fundidor chegou ao nível 4!\n2 pontos para a árvore de habilidades (K).", "Smelter reached level 4!\n2 points for the skill tree (K).")
 	igual("  ·  reforjado", "  ·  reforged")

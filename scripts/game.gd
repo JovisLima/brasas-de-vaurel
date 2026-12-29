@@ -1272,6 +1272,20 @@ func tirar_sobra_do_alforje(quem, espacos: int) -> Dictionary:
 	return sobra
 
 
+## O que sobraria sem lugar se o alforje de `quem` ficasse só com `espacos` quadradinhos e o excesso fosse para a mochila.
+func sobra_na_troca(quem, espacos: int) -> Dictionary:
+	var a := alforje(quem)
+	var m := mochila(quem).duplicate()
+	var sobra := {}
+	for k in a.keys().slice(espacos):
+		var entra := mini(int(a[k]), _vaga(m, MOCHILA_ESPACOS, k))
+		if entra > 0:
+			m[k] = int(m.get(k, 0)) + entra
+		if int(a[k]) > entra:
+			sobra[k] = int(a[k]) - entra
+	return sobra
+
+
 ## `quem` colheu `amount` de `kind`: vai para a mochila ou para a montaria. O que não couber cai no chão aos pés dele
 ## (ou vai para o baú, se não houver chão). Devolve quanto ele levou.
 func coletar(quem, kind: String, amount: int) -> int:
