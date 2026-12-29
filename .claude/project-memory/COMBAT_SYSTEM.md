@@ -24,6 +24,14 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Golpe da terra: `enemy.golpe_terra` (veteranos e quem tem `vida` >= `GRANDE`), usado em `enemy._tentar_golpe_da_terra` → `scripts/golpes_terra.gd` (`main.golpes_terra`, anfitrião): o mesmo desenho dos colossos elementais, `impactos.efeito("elemento", ...)`, e a conta com as mesmas medidas. Revezamento por bando (`VEZ`, `BANDO`).
 - Bioma novo → uma linha em `GRAU`, `ELEMENTO` e `TESOURO`. Teste: `tests/perigo_teste.tscn` (imprime a tabela de força por terra e dia); fotos: `tests/fotos_perigo.tscn`.
 
+## Ordem do Pavio Apagado (`scripts/ordem.gd`, `main.ordem`)
+- Quem vem: `CELULA` (tipo, noite em que começa, quantos), na segunda leva, fora das noites de colosso; a noite 19 é do duelo com a Irmã Calada (`noite_da_irma`). Cada membro tem script próprio em `scripts/ordem/` que estende `enemy.gd`; `main` cria por `OrdemScript.script_de(kind)` no anfitrião e no convidado. Números no alto de cada arquivo.
+- `enemy.modo` (inteiro, `mudar_modo`) é o estado que o convidado precisa ver: vai na foto em `d[10]` e chama `mostrar_modo(antes)` nas duas máquinas. Serve para qualquer inimigo novo com estados. `enemy.escondido()`: torres e vigias não veem.
+- Sabotador: escondido → pé do muro → sobe → tranca (6 s) → `portao.arrombar(tempo)`; golpe de jogador ou vigia interrompe. Abafador: `ordem.recarga(p)` (0,4 no círculo) multiplica as recargas em `player._vel_recarga()`. Portador: `ordem.fortalecer(e)`. Irmã: `player.calar(s)` trava as habilidades; vencida, sai do grupo `enemies` e fica em `ordem.fora_da_luta()`.
+- Proposta: votação do grupo (empate toca o sino). O resultado fica em `Game.unlocks` (`ordem:vencida`, `ordem:tocar`, `ordem:calar`), que já vai no salvamento e na rede; os finais vistos, em `Save.account["finais"]`. Com "calar", a Ordem não ataca mais (`quem_vem`) e a cena é `final_calar` (`cenas.gd`, vilas do fundo em `ordem/fundo_da_nevoa.gd`).
+- Desenhos: `ordem.mostrar(qual, pos, args)` → `ordem/vfx.gd` em toda máquina. Som abafado: `Fx.abafar_area(força)`.
+- Testes: `tests/ordem_teste.tscn` (partes), `tests/ordem_coop.sh`; fotos: `tests/fotos_ordem.tscn` (uma parte por vez).
+
 ## Elementos (`scripts/elementos.gd`, só tabelas e contas)
 - Seis: fogo, gelo, agua, raio, terra, sombra. `DADOS[el]["forte"]` = quem ele vence; ×`FORTE` (1,4) no alvo fraco, ×`FRACO` (0,75) em quem resiste (quem o vence, ou o mesmo elemento). Média geral ×1,0.
 - Quem tem: toda arma (`Game.WEAPONS[id]["elemento"]`), monstros da terra (`DOS_INIMIGOS`; Enfumados não têm) e colossos (`DOS_COLOSSOS`). O Sino bate com "fogo"; a torre, com o elemento da munição que está nela (a comum não tem). A arma na mão dá o elemento a tudo o que o jogador causa: habilidade com elemento próprio passa `el` no `take_hit`. Dano exato, sem elemento: `take_hit(x, p, "neutro")` (testes).

@@ -69,6 +69,11 @@ const KINDS := {
 	# boneco de treino (cenas de teste): não anda, não bate e não cai
 	"boneco": {"vida": 1000.0, "vel": Vector2(0.0, 0.0), "dano": 0.0, "alcance": 0.0, "raio": 0.5, "intervalo": 99.0, "preparo": 0.0, "aggro": 0.0, "escala": 1.0, "cor": Color(0.8, 0.68, 0.38), "brasa": 0},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
+	# Ordem do Pavio Apagado: cada um tem o seu script em scripts/ordem/ (ver ordem.gd)
+	"sabotador": {"vida": 95.0, "vel": Vector2(3.5, 3.8), "dano": 9.0, "alcance": 1.3, "raio": 0.55, "intervalo": 1.2, "preparo": 0.4, "aggro": 5.0, "escala": 1.0, "cor": Color(0.3, 0.27, 0.25), "brasa": 3},
+	"abafador": {"vida": 230.0, "vel": Vector2(1.9, 2.1), "dano": 19.0, "alcance": 1.9, "raio": 0.85, "intervalo": 2.2, "preparo": 0.75, "aggro": 9.0, "escala": 1.0, "cor": Color(0.34, 0.33, 0.36), "brasa": 5},
+	"portador_cinza": {"vida": 120.0, "vel": Vector2(2.7, 3.0), "dano": 9.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.8, "preparo": 0.6, "aggro": 11.0, "escala": 1.0, "cor": Color(0.45, 0.42, 0.4), "brasa": 4, "cuspe": Color(0.62, 0.58, 0.55)},
+	"irma_calada": {"vida": 800.0, "vel": Vector2(3.3, 3.3), "dano": 15.0, "alcance": 3.0, "raio": 0.8, "intervalo": 2.1, "preparo": 0.7, "aggro": 26.0, "escala": 1.0, "cor": Color(0.36, 0.35, 0.4), "brasa": 0},
 	# Vulto: some na névoa e reaparece atrás de quem ele caça (a partir da noite 5)
 	"vulto": {"vida": 55.0, "vel": Vector2(3.0, 3.4), "dano": 12.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.3, "preparo": 0.3, "aggro": 13.0, "escala": 1.0, "cor": Color(0.2, 0.17, 0.3), "brasa": 2},
 	# Asa-Fuligem: voa por cima da muralha e dos portões, direto para quem estiver perto ou para o Sino (noite 7)
@@ -280,6 +285,8 @@ var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
 var modelo: Node3D
 var acao_left := 0.0
+## Estado que muda a figura dele, em toda máquina (scripts/ordem/): vai na foto do coop. 0 = o de sempre.
+var modo := 0
 ## Guarda parado no acampamento (pula a física até alguém chegar).
 var _dormindo := false
 ## Vulto: tempo até poder sumir e reaparecer de novo.
@@ -848,6 +855,24 @@ func _pick_target() -> Node3D:
 			return main.bell
 		return _portao_no_caminho(main.bell.global_position, main.bell)
 	return null
+
+
+## Anfitrião: passa para o estado `n` (os convidados recebem pela foto e chamam mostrar_modo).
+func mudar_modo(n: int) -> void:
+	if n != modo:
+		var antes := modo
+		modo = n
+		mostrar_modo(antes)
+
+
+## A figura acompanha o `modo` (`antes`: o de que ele vem). Só visual: roda em cada máquina.
+func mostrar_modo(_antes: int) -> void:
+	pass
+
+
+## Torres e vigias não veem quem anda escondido (o Pavio, da torre; o Sabotador, dos dois).
+func escondido() -> bool:
+	return false
 
 
 ## Vulto: quando a presa está a meia distância, some numa nuvem e reaparece atrás dela.
@@ -1617,13 +1642,13 @@ func voz() -> String:
 	match kind:
 		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
 		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral", \
-		"golem_minerio", "tatu_rocha", "ieti", "jacare_lodo":
+		"golem_minerio", "tatu_rocha", "ieti", "jacare_lodo", "abafador":
 			return "bruto"
 		"sapo_badalo", "sapinho", "peixe_homem", "fungo_gelo", "fungo_musgo", "planta_boca", "salamandra":
 			return "lodo"
 		"cuspidor", "cuspidor_geada":
 			return "lodo"
-		"pavio", "brumeiro", "espantalho", "marujo_sal":
+		"pavio", "brumeiro", "espantalho", "marujo_sal", "sabotador", "portador_cinza":
 			return "sombra"
 	return "monstro"
 

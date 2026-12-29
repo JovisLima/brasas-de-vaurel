@@ -478,7 +478,7 @@ func _physics_process(delta: float) -> void:
 	var longe := TOWER_RANGE * float(Game.TORRES[nivel() - 1]["alcance"])
 	for e in _inimigos():
 		# Os Pavios andam encobertos de cinza: as torres não os enxergam.
-		if e.kind == "pavio":
+		if e.kind == "pavio" or e.escondido():
 			continue
 		var d := Util.flat_dist(global_position, e.global_position)
 		if d < longe:

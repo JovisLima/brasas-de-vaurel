@@ -223,9 +223,10 @@ func passa() -> float:
 # ---------------------------------------------------------------- a cada passo
 
 ## Recarga e memória dos acordes: no computador de quem toca e no anfitrião.
-func passo(delta: float) -> void:
+## `recarga`: quanto do passo conta para os acordes voltarem (menos no círculo do Abafador).
+func passo(delta: float, recarga: float) -> void:
 	for letra in cd:
-		cd[letra] = maxf(0.0, cd[letra] - delta)
+		cd[letra] = maxf(0.0, cd[letra] - recarga)
 	if tocados != "":
 		_some -= delta
 		if _some <= 0.0:

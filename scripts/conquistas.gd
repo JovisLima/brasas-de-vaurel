@@ -17,6 +17,8 @@ const LISTA := {
 	"grupo": ["Fogueira Cheia", "Terminar uma temporada com 3 ou mais jogadores.", "Companheiro de Fogueira"],
 	"veterano": ["Veterano", "Jogar 10 temporadas.", "Veterano de Vaurel"],
 	"mascote": ["Amigo dos Colossos", "Ganhar um mascote raro.", "Amigo dos Colossos"],
+	"irma_calada": ["Sem uma Palavra", "Vencer o duelo com a Irmã Calada, na noite 19.", "Voz da Irmã Calada"],
+	"calar": ["O Fundo da Névoa", "Terminar uma temporada calando o sino.", "Calador do Sino"],
 	"sem_fim": ["Além da Névoa", "Chegar à noite 25 no Modo Sem Fim.", "Além da Névoa"],
 }
 

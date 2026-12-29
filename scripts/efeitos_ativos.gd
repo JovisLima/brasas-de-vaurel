@@ -54,6 +54,10 @@ static func _males(l: Array, main, p) -> void:
 		_por(l, "confuso", false, "Desorientado", "O sino desafinado troca os lados: você anda para o contrário.", "icones/arvore/sineiro_o6", p.confused_left)
 	if p.slow_left > 0.0 and p.armor_id != "capa_charco":
 		_por(l, "lento", false, "Lentidão", "Você anda 50% mais devagar.", "icones/arvore/batedor_o9", p.slow_left)
+	if p.calado_left > 0.0:
+		_por(l, "calado", false, "Calado", "A Irmã Calada levou a sua voz: nenhuma habilidade sai.", "icones/arvore/sineiro_o6", p.calado_left)
+	if main.ordem.silencio_em(pos):
+		_por(l, "abafado", false, "Abafado", "No círculo do Abafador as habilidades demoram mais que o dobro para voltar. Saia dele, ou atordoe o Abafador para quebrá-lo.", "icones/arvore/sineiro_o6")
 	# o que os ataques dos colossos elementais deixam (estados_elementais.gd)
 	for el in p.males:
 		var texto: Array = MAL_DO_ELEMENTO.get(el, [])

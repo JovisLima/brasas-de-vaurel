@@ -3439,8 +3439,8 @@ msgstr "Endless Mode: the Smokeborn are %d%% stronger.\n"
 msgid "Evento: %s. %s"
 msgstr "Event: %s. %s"
 
-msgid "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s"
-msgstr "The Silence has been silenced. The Emberbell rings over Vaurel.\nEnd of the season! %s Press %s to play again.%s%s"
+msgid "Fim da temporada! %s Aperte %s para jogar de novo.%s%s"
+msgstr "End of the season! %s Press %s to play again.%s%s"
 
 msgid "%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites."
 msgstr "%s fell! Night %d of Endless Mode.\n+%d ember.%s The mist sends the next one in %d nights."
@@ -4007,8 +4007,8 @@ msgstr "The Emberbell went out. Press %s to play again or go back to the lobby."
 msgid "Espere o anfitrião começar outra partida, ou aperte %s para voltar ao lobby."
 msgstr "Wait for the host to start another match, or press %s to go back to the lobby."
 
-msgid "O Silêncio foi calado. Aperte %s para jogar de novo ou voltar ao lobby."
-msgstr "The Silence has been silenced. Press %s to play again or go back to the lobby."
+msgid "A temporada acabou. Aperte %s para jogar de novo ou voltar ao lobby."
+msgstr "The season is over. Press %s to play again or go back to the lobby."
 
 msgid "Prepare a partida"
 msgstr "Prepare the match"
@@ -4772,8 +4772,8 @@ msgstr "A player left the match."
 msgid "Dia %d\nReforce a vila."
 msgstr "Day %d\nReinforce the village."
 
-msgid "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim."
-msgstr "The Silence has been silenced. The Emberbell rings over Vaurel!\nEnd of the season. The host can continue in Endless Mode."
+msgid "Fim da temporada. O anfitrião pode seguir no Modo Sem Fim."
+msgstr "End of the season. The host can continue in Endless Mode."
 
 msgid "O Sino-Brasa se apagou...\nFim da temporada."
 msgstr "The Emberbell went out...\nEnd of the season."
@@ -10274,3 +10274,180 @@ msgstr "only one"
 
 msgid "O pedaço de bronze de Alvorém agora é de vocês. Ele está frio e zumbe baixinho."
 msgstr "The piece of bronze from Alvorém is yours now. It's cold, and it hums softly."
+
+msgid "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel."
+msgstr "The Silence has been silenced. The Emberbell rings over Vaurel."
+
+msgid "O Sino-Brasa se calou, e o Silêncio se fechou como uma ferida. A névoa se abriu sobre as vilas antigas."
+msgstr "The Emberbell fell quiet, and the Silence closed like a wound. The mist opened over the old villages."
+
+msgid "Sabotador"
+msgstr "Saboteur"
+
+msgid "Anda descalço, enrolado em panos e cinza, e ninguém lembra de ter visto o rosto dele. A Ordem o manda na frente, sozinho, com um pé de cabra e uma ordem só: abrir o portão por dentro."
+msgstr "He walks barefoot, wrapped in rags and ash, and no one remembers seeing his face. The Order sends him ahead, alone, with a crowbar and a single command: open the gate from the inside."
+
+msgid "Não aparece até chegar perto de alguém. Um golpe enquanto ele escala o muro o derruba, e um golpe na tranca o interrompe. Deixe alguém do lado de dentro na segunda leva."
+msgstr "He can't be seen until he gets close to someone. A hit while he climbs the wall knocks him down, and a hit while he works on the bolt interrupts him. Keep someone inside during the second wave."
+
+msgid "Abafador"
+msgstr "Muffler"
+
+msgid "Forrou os punhos com o feltro dos sinos que calou. Onde ele pisa, o som morre a nove passos, e com o som vai a força de quem luta cantando, batendo ou rezando."
+msgstr "He wrapped his fists in felt from the bells he silenced. Where he steps, sound dies nine paces out, and with it goes the strength of those who fight by singing, striking or praying."
+
+msgid "No círculo dele as habilidades demoram a voltar. Atordoá-lo quebra o círculo por alguns segundos. O golpe é lento: role (%s) e bata pelas costas."
+msgstr "Inside his circle, abilities take longer to come back. Stunning him breaks the circle for a few seconds. His swing is slow: roll (%s) and strike from behind."
+
+msgid "Portador de Cinza"
+msgstr "Ashbearer"
+
+msgid "Carrega no turíbulo a cinza das vilas que a névoa levou. Diz que não queima ninguém: só devolve aos irmãos o que o fogo tirou deles."
+msgstr "His censer carries the ash of the villages the mist took. He says he burns no one: he only gives his brothers back what the fire took from them."
+
+msgid "Cura e fortalece quem é da Ordem. Derrube-o primeiro. Um golpe forte ou um atordoamento no meio do gesto estraga a bênção."
+msgstr "He heals and strengthens members of the Order. Bring him down first. A heavy hit or a stun in the middle of the gesture spoils the blessing."
+
+msgid "A Irmã Calada"
+msgstr "The Hushed Sister"
+
+msgid "Tocava o sino de uma vila que não está mais no mapa. Na noite em que a névoa a levou, ela parou de tocar para ouvir melhor, e nunca mais disse uma palavra. Fala por sinais, e a Ordem inteira obedece."
+msgstr "She rang the bell of a village that is no longer on the map. The night the mist took it, she stopped ringing so she could listen, and never said another word. She speaks in signs, and the whole Order obeys."
+
+msgid "Nada do que ela faz tem som: leia os desenhos no chão. Saia do círculo quando ela puser o dedo nos lábios e, quando ela sumir, já role. Vencida, ela quer conversar."
+msgstr "Nothing she does makes a sound: read the drawings on the ground. Leave the circle when she puts a finger to her lips and, when she vanishes, roll right away. Once defeated, she wants to talk."
+
+msgid "O sino segura a voz. Faltam %d silêncios."
+msgstr "The bell holds its voice. %d silences left."
+
+msgid "O Sino-Brasa segura a voz."
+msgstr "The Emberbell holds its voice."
+
+msgid "Pela primeira vez, ninguém em Vaurel tem medo do silêncio."
+msgstr "For the first time, no one in Vaurel is afraid of the silence."
+
+msgid "A névoa não avança. Ela se abre."
+msgstr "The mist doesn't advance. It opens."
+
+msgid "E lá embaixo, inteiras, estão as vilas que ela engoliu."
+msgstr "And down below, whole, are the villages it swallowed."
+
+msgid "No fundo, alguém acende uma luz de volta."
+msgstr "At the bottom, someone lights a lamp in answer."
+
+msgid "Até a próxima temporada."
+msgstr "Until next season."
+
+msgid "Sem uma Palavra"
+msgstr "Without a Word"
+
+msgid "Vencer o duelo com a Irmã Calada, na noite 19."
+msgstr "Win the duel with the Hushed Sister, on night 19."
+
+msgid "Voz da Irmã Calada"
+msgstr "Voice of the Hushed Sister"
+
+msgid "O Fundo da Névoa"
+msgstr "The Bottom of the Mist"
+
+msgid "Terminar uma temporada calando o sino."
+msgstr "Finish a season by silencing the bell."
+
+msgid "Calador do Sino"
+msgstr "Silencer of the Bell"
+
+msgid "Calado"
+msgstr "Silenced"
+
+msgid "A Irmã Calada levou a sua voz: nenhuma habilidade sai."
+msgstr "The Hushed Sister took your voice: no ability comes out."
+
+msgid "Abafado"
+msgstr "Muffled"
+
+msgid "No círculo do Abafador as habilidades demoram mais que o dobro para voltar. Saia dele, ou atordoe o Abafador para quebrá-lo."
+msgstr "Inside the Muffler's circle, abilities take more than twice as long to come back. Leave it, or stun the Muffler to break it."
+
+msgid "Os Pavios apagaram as fogueiras deles. Esta noite a líder da Ordem vem falar com vocês, sem uma palavra."
+msgstr "The Wicks have put out their bonfires. Tonight the leader of the Order comes to speak with you, without a word."
+
+msgid "Segure o badalo do sino reforjado (%s no Sino-Brasa): a cada silêncio, o véu dele se rompe um pouco."
+msgstr "Hold the clapper of the reforged bell (%s at the Emberbell): with each silence, its veil tears a little."
+
+msgid "F: calar o sino reforjado"
+msgstr "F: silence the reforged bell"
+
+msgid "%s está sem tranca: fecha em %d s."
+msgstr "%s has no bolt: it can close in %d s."
+
+msgid "Sua voz sumiu: habilidades em %d s."
+msgstr "Your voice is gone: abilities in %d s."
+
+msgid "A proposta da Irmã Calada"
+msgstr "The Hushed Sister's offer"
+
+msgid "Ela pousa o apagador no chão, se ajoelha e fala com as mãos. Um Pavio traduz, baixinho:"
+msgstr "She lays her snuffer on the ground, kneels and speaks with her hands. A Wick translates, softly:"
+
+msgid "\"O Sino-Mãe não rachou sozinho. Ele prendia uma coisa lá embaixo, e cada badalada aperta o nó. O que vocês chamam de Silêncio é a ferida que esse nó abriu. Amanhã ele sobe. Toquem, e a névoa recua, e o nó continua. Ou deixem o sino calar uma vez, e vejam o que há no fundo.\""
+msgstr "\"The Mother Bell didn't crack on its own. It held something down there, and every toll tightens the knot. What you call the Silence is the wound that knot opened. Tomorrow it rises. Ring, and the mist draws back, and the knot remains. Or let the bell go quiet, just once, and see what lies at the bottom.\""
+
+msgid "O grupo vota: vale a mais votada (%d s). Empate toca o sino."
+msgstr "The group votes: the most voted wins (%d s). A tie rings the bell."
+
+msgid "Tocar o sino: a névoa recua de Vaurel, e o que está preso continua preso."
+msgstr "Ring the bell: the mist draws back from Vaurel, and what is bound stays bound."
+
+msgid "Calar o sino: descobrir o que há no fundo da névoa. A Ordem para de atacar vocês."
+msgstr "Silence the bell: find out what lies at the bottom of the mist. The Order stops attacking you."
+
+msgid "Seu voto: calar o sino."
+msgstr "Your vote: silence the bell."
+
+msgid "Seu voto: tocar o sino."
+msgstr "Your vote: ring the bell."
+
+msgid "A Ordem do Pavio Apagado veio com esta leva. Fique de olho nos portões, por dentro."
+msgstr "The Order of the Snuffed Wick came with this wave. Keep an eye on the gates, from the inside."
+
+msgid "Noite %d · A Irmã Calada"
+msgstr "Night %d · The Hushed Sister"
+
+msgid "Tudo ficou quieto. A líder da Ordem do Pavio Apagado vem buscar a voz do sino."
+msgstr "Everything went quiet. The leader of the Order of the Snuffed Wick comes for the bell's voice."
+
+msgid "Ela luta sem som nenhum: olhe os desenhos no chão."
+msgstr "She fights without a sound: watch the drawings on the ground."
+
+msgid "A Irmã Calada foi embora sem resposta. O sino vai tocar."
+msgstr "The Hushed Sister left without an answer. The bell will ring."
+
+msgid "A Irmã Calada se ajoelhou."
+msgstr "The Hushed Sister has knelt."
+
+msgid "Ela não quer mais lutar: quer falar.  +%d brasa"
+msgstr "She no longer wants to fight: she wants to talk.  +%d ember"
+
+msgid "O grupo vai calar o sino."
+msgstr "The group will silence the bell."
+
+msgid "A Ordem baixa os apagadores e a Irmã Calada fica ao lado de vocês. Amanhã o Silêncio sobe."
+msgstr "The Order lowers its snuffers and the Hushed Sister stays by your side. Tomorrow the Silence rises."
+
+msgid "O grupo vai tocar o sino."
+msgstr "The group will ring the bell."
+
+msgid "A Irmã Calada faz que sim com a cabeça e some na névoa. Amanhã o Silêncio sobe."
+msgstr "The Hushed Sister nods and vanishes into the mist. Tomorrow the Silence rises."
+
+msgid "  ·  ecos de cinza"
+msgstr "  ·  echoes of ash"
+
+msgid "A Irmã Calada se parte em ecos de cinza. Cada eco varre uma vez: saia do desenho no chão."
+msgstr "The Hushed Sister splits into echoes of ash. Each echo sweeps once: leave the drawing on the ground."
+
+msgid "Um Sabotador está arrancando a tranca do %s por dentro! Um golpe o interrompe."
+msgstr "A Saboteur is tearing off the bolt of %s from the inside! One hit interrupts him."
+
+msgid "O Sabotador arrancou a tranca do %s! Ele só volta a fechar em %d s."
+msgstr "The Saboteur tore off the bolt of %s! It can't close again for %d s."

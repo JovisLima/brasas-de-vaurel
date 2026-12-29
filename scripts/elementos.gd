@@ -61,7 +61,7 @@ const DOS_INIMIGOS := {
 	"sapo_badalo": "agua", "lodinho": "agua", "jacare_lodo": "agua", "serpente_sal": "agua", "marujo_sal": "agua",
 	"ferrao_sal": "agua", "escorpiao_sal": "agua", "mosquito": "agua",
 	# vindos da névoa
-	"vulto": "sombra", "brumeiro": "sombra", "guardiao": "sombra",
+	"vulto": "sombra", "brumeiro": "sombra", "guardiao": "sombra", "irma_calada": "sombra",
 }
 
 ## Paletas (chaves de vfx_camadas + as que VfxColossos usa). "materia" escolhe a textura e o brilho das peças 3D.

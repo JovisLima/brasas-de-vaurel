@@ -641,10 +641,7 @@ func abafar(pos: Vector3, sobe: float, fica: float, some: float, alcance: float 
 		return
 	var bus := AudioServer.get_bus_index("Master")
 	if _abafador == null:
-		_abafador = AudioEffectLowPassFilter.new()
-		_abafador.cutoff_hz = 18000.0
-		_abafador.resonance = 0.35
-		AudioServer.add_bus_effect(bus, _abafador, 0)
+		_criar_abafador()
 	AudioServer.set_bus_effect_enabled(bus, 0, true)
 	if _abafando != null:
 		_abafando.kill()
@@ -653,8 +650,35 @@ func abafar(pos: Vector3, sobe: float, fica: float, some: float, alcance: float 
 	var oitava := func(k: float) -> void: _abafador.cutoff_hz = pow(2.0, k)
 	_abafando.tween_method(oitava, log(_abafador.cutoff_hz) / log(2.0), 8.2, maxf(0.05, sobe)).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	_abafando.tween_interval(fica)
+	if _area_muda > 0.0:  # quem está numa área muda volta ao tanto dela
+		_abafando.tween_method(oitava, 8.2, _area_muda, maxf(0.05, some))
+		return
 	_abafando.tween_method(oitava, 8.2, 14.1, maxf(0.05, some)).set_ease(Tween.EASE_IN)
 	_abafando.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(bus, 0, false))
+
+
+## O jogador entrou (`oitava` do filtro: 10 abafa, 8,7 quase não deixa ouvir) ou saiu (0) de um lugar onde o som não passa
+## (ordem.gd). Fica assim até a próxima chamada.
+var _area_muda := 0.0
+func abafar_area(oitava: float) -> void:
+	_area_muda = oitava
+	if _abafador == null:
+		_criar_abafador()
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_effect_enabled(bus, 0, true)
+	if _abafando != null:
+		_abafando.kill()
+	_abafando = create_tween()
+	_abafando.tween_method(func(k: float) -> void: _abafador.cutoff_hz = pow(2.0, k), log(_abafador.cutoff_hz) / log(2.0), oitava if oitava > 0.0 else 14.1, 0.9 if oitava > 0.0 else 0.6)
+	if oitava <= 0.0:
+		_abafando.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(bus, 0, false))
+
+
+func _criar_abafador() -> void:
+	_abafador = AudioEffectLowPassFilter.new()
+	_abafador.cutoff_hz = 18000.0
+	_abafador.resonance = 0.35
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _abafador, 0)
 
 
 ## Tremor de câmera (e vibração do controle): 0.2 leve, 0.5 forte, 1.0 máximo.
