@@ -5,6 +5,7 @@ extends RefCounted
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const BracoEscudo = preload("res://scripts/braco_escudo.gd")
 
@@ -54,7 +55,7 @@ static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura:
 		_mao(corpo, braco)
 	if not usa(oficio):
 		return null
-	var osso := Equipamento.anexo(modelo, "LeftForeArm" if braco else "UpperChest")
+	var osso := Equipamento.anexo(modelo, "LeftForeArm" if braco else "UpperChest") if braco or corpo == null else Costas.de(corpo)
 	if osso == null:
 		return null
 	var no := Node3D.new()
@@ -65,10 +66,17 @@ static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura:
 	if braco:
 		no.transform = _encaixe(corpo)
 	else:
-		no.transform = Equipamento.sobre_a_arma(corpo, SOBRE_A_ARMA, COSTAS_GIRO,
-				Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS))
+		no.set_meta("nas_costas", true)
+		assentar(no, corpo)
 	Equipamento.pintar(no, pintura)
 	return no
+
+
+## Nas costas, por cima das armas que estiverem ali agora.
+static func assentar(no: Node3D, corpo) -> void:
+	if is_instance_valid(no) and no.has_meta("nas_costas"):
+		no.transform = Equipamento.sobre_a_arma(corpo, SOBRE_A_ARMA, COSTAS_GIRO,
+				Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS))
 
 
 static func tirar(modelo: Node3D) -> void:

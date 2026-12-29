@@ -12,6 +12,7 @@
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
 extends Node3D
 
+const Elementos = preload("res://scripts/elementos.gd")
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
@@ -97,6 +98,9 @@ class Dono extends CharacterBody3D:
 
 	func inimigos() -> Array:
 		return get_tree().get_nodes_in_group("enemies")
+
+	func elemento_da_mao() -> String:
+		return Elementos.da_arma(weapon_id)
 
 	func _sentir_golpe(_forte: bool) -> void:
 		pass

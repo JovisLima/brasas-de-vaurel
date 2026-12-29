@@ -2,7 +2,7 @@
 ## andando, correndo, mirando, bebendo, carregando o golpe e montado. A câmera do jogo olha de cima, então a arma muito
 ## deitada para o lado dela aparece com a cabeça abaixo da mão, mesmo com a ponta para cima. Confere também se o fio do
 ## machado olha para a frente (menos carregando o golpe, com a arma erguida) e se a arma guardada nas costas (a do cinto)
-## não entra na cabeça nem no tronco de quem a leva.
+## não entra na cabeça nem no tronco de quem a leva nem fica longe das costas, com e sem armadura.
 ##   godot --headless --path . --fixed-fps 30 res://tests/armas_na_mao.tscn
 ## Com tela e uma pasta, grava fotos (linhas: armas; colunas: o jogador virado para 8 lados):
 ##   godot --path . --rendering-driver opengl3 --resolution 300x300 --fixed-fps 30 res://tests/armas_na_mao.tscn -- <pasta>
@@ -12,6 +12,7 @@ const VJ = preload("res://scripts/visual_jogador.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Main = preload("res://scripts/main.gd")
 
 const ALTURA := 1.85
@@ -21,9 +22,10 @@ const CORPOS := ["m", "f", "ofc_fundidor", "menu"]
 const ESTADOS := {"parado": 0.0, "andando": 2.2, "correndo": 5.0, "mirando": 0.0, "bebendo": 0.0, "carregando": 0.0,
 	"montado": 0.0, "montado_andando": 9.0}
 ## Onde a arma das costas não pode entrar: [osso, meio a partir dele, meia largura, altura e fundura] (m), medidos nos corpos.
-const DE_CARNE := {"cabeça": ["Head", Vector3(0, 0.13, -0.01), Vector3(0.12, 0.14, 0.145)],
-	"tronco": ["Spine2", Vector3(0, -0.08, 0.0), Vector3(0.2, 0.28, 0.13)]}
+## No tronco, quem mede é o relevo das costas (_confere_vao; com o corpo em movimento, tests/medir_costas.tscn -- confere).
+const DE_CARNE := {"cabeça": ["Head", Vector3(0, 0.13, -0.01), Vector3(0.12, 0.14, 0.145)]}
 const FUNDO_MAX := 0.05
+const VAO_MAX := 0.11  # entre a arma e as costas, em média ao longo do cabo (m); os maiores são os martelos, de cabeça grossa
 const FOTOGRAFA := ["machado_pedra", "lamina_sino", "badalo_arauto", "martelo_pedra", "lanca_sal", "lanca_mare"]
 const CELA := 300
 
@@ -68,9 +70,33 @@ func _boneco(corpo: String, id: String, onde: Vector3) -> void:
 		var guardada = Equipamento.nas_costas(c, id)
 		if guardada != null:  # a harpa vai para as costas pela camada dela (camada_harpa.gd)
 			b["guardada"] = guardada
+			_confere_vao(c, id)
 			b["pontos"] = _amostra(guardada)
 			b["carne"] = DE_CARNE.values().map(func(q): return Equipamento.anexo(m, q[0]))
 	bonecos.append(b)
+
+
+## A arma das costas encosta nelas: na roupa e por cima de uma armadura.
+func _confere_vao(c, id: String) -> void:
+	var no := Costas.de(c)
+	for veste in ["nenhuma", "couraca_ferro", "armadura_eco"]:
+		c.modelo.set_meta("armadura", veste)
+		no.reassentar()
+		var costas: PackedFloat32Array = Costas.relevo(String(c.modelo.get_meta("personagem", "m")).left(1), veste)
+		for g: Node3D in no.guardadas():
+			var fundo := 0.0
+			for p: Node3D in g.get_children():
+				for v in p.transform * Costas._pontos(p, id):
+					var k := Costas._casa(v)
+					if k >= 0 and costas[k] != Costas.NADA:
+						fundo = maxf(fundo, costas[k] + v.z)
+			if fundo > 0.02:
+				check(false, "%s, com %s: %s não entra no tronco (%.0f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, fundo * 100])
+			var vao := float(g.get_meta("vao"))
+			if vao > VAO_MAX:
+				check(false, "%s, com %s: %s fica encostada nas costas (vão de %.0f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, vao * 100])
+	c.modelo.set_meta("armadura", "")
+	no.reassentar()
 
 
 ## Uns 400 pontos espalhados pela arma das costas (espaço do anexo dela).
@@ -177,7 +203,7 @@ func _confere_costas(corpo: String, estado: String) -> void:
 			if b["corpo"] == corpo and b["dentro"][i] > fundo:
 				fundo = b["dentro"][i]
 				qual = b["id"]
-		check(fundo < FUNDO_MAX, "%s, %s: a arma das costas não entra n%s (%s)" % [corpo, estado, ["a cabeça", "o tronco"][i],
+		check(fundo < FUNDO_MAX, "%s, %s: a arma das costas não entra n%s (%s)" % [corpo, estado, ["a cabeça"][i],
 				"pior: %s, %.0f cm" % [qual, fundo * 100.0] if qual != "" else "nenhuma encosta"])
 
 

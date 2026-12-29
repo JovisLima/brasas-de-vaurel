@@ -33,6 +33,8 @@ const PORTE := {
 	"ancora": [[], [Vector3(-0.16, -0.22, 0.3), Vector3(-0.12, 0.92, -0.36)], [Vector3(-0.16, -0.2, 0.3), Vector3(-0.12, 0.92, -0.36)],
 		[Vector3(-0.32, -0.1, 0.28), Vector3(-0.1, 0.95, -0.33)]],
 	"gemeas": UMA_MAO,
+	# a funda pende da mão, que fica um pouco afastada para a bolsa balançar fora da perna
+	"funda": [[Vector3(-0.2, -0.3, 0.2), null], [Vector3(-0.2, -0.3, 0.18), null], [Vector3(-0.18, -0.22, 0.24), null], [Vector3(-0.3, -0.16, 0.24), null]],
 	# punhos de pedra pesados: cotovelos abertos, longe das coxas
 	"manopla": [[Vector3(-0.2, -0.36, 0.17), null], [Vector3(-0.19, -0.33, 0.19), null], [Vector3(-0.17, -0.26, 0.24), null], [Vector3(-0.22, -0.3, 0.24), null]],
 }

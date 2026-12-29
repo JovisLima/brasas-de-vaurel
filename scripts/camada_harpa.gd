@@ -11,6 +11,7 @@ extends SkeletonModifier3D
 
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 
 const MODELO := "arm_harpa_bardo"
@@ -163,7 +164,7 @@ func assentar() -> void:
 ## já existe, só a assenta.
 static func nas_costas(quem, no: Node3D = null) -> Node3D:
 	if no == null:
-		no = _harpa(Equipamento.anexo(quem.modelo, "UpperChest"))
+		no = _harpa(Costas.de(quem))
 	no.transform = Equipamento.sobre_a_arma(quem, SOBRE_A_ARMA, COSTAS_GIRO,
 			Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)).translated_local(-MEIO)
 	return no

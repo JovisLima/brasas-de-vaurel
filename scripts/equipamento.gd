@@ -4,6 +4,7 @@ extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
@@ -273,7 +274,6 @@ const ARMA_TRIPO := {
 	"cetro_sal": [0.82, 0.12, 0.0, 0.0],
 	"maca_sino": [0.84, 0.12, 0.0, 0.0],
 	"arco_caca": [1.36, 0.676, -0.358, 0.07],
-	"funda": [0.62, 0.05, 0.0, 0.0],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -284,8 +284,6 @@ const BRILHO_TRIPO := {
 	"montante_caldeira": Color(1.0, 0.42, 0.12), "foice_nevoa": Color(0.62, 0.36, 0.95), "ancora_mare": Color(0.3, 0.85, 0.95),
 	"presas_eco": Color(0.55, 0.75, 1.0), "punhos_rocha": Color(1.0, 0.66, 0.25),
 }
-## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
-const MODELO_EMPRESTADO := {"funda_batedor": ["funda", Color.WHITE]}
 
 
 ## Armas que ocupam a mão esquerda também: "par" = uma lâmina em cada mão; "luva" = veste as duas mãos; "arco" = só na
@@ -373,14 +371,18 @@ static func _forro(p: Node3D) -> void:
 
 ## Uma peça só, com o brilho dela.
 static func _uma_arma(p: Node3D, id: String) -> void:
+	if id == "funda_batedor":
+		var f = load("res://scripts/funda_viva.gd").new()
+		var de_quem = p.get_meta("modelo") if p.has_meta("modelo") else null
+		f.montar(p if is_instance_valid(de_quem) else null)
+		p.add_child(f)
+		return
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
 	var cor_r: Color = COR_RARIDADE[raridade]
-	var emp: Array = MODELO_EMPRESTADO.get(id, [id, Color.WHITE])
-	var mod := String(emp[0])
-	if ARMA_TRIPO.has(mod) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % mod):
-		var t: Array = ARMA_TRIPO[mod]
+	if ARMA_TRIPO.has(id) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % id):
+		var t: Array = ARMA_TRIPO[id]
 		var comp: float = t[0]
-		var m := Tripo.objeto(p, "arm_" + mod, Vector3(0, comp, 0), float(t[2]))
+		var m := Tripo.objeto(p, "arm_" + id, Vector3(0, comp, 0), float(t[2]))
 		m.position.y -= float(t[1])
 		if t.size() > 3:
 			m.position.x -= float(t[3])
@@ -393,8 +395,6 @@ static func _uma_arma(p: Node3D, id: String) -> void:
 				mat.emission = Color.BLACK  # esta cor se soma à da textura: branca, ela desbotava a arma inteira
 				mat.emission_texture = mat.albedo_texture
 				mat.emission_energy_multiplier = 0.2
-				if mod != id:
-					mat.albedo_color = emp[1]
 		if BRILHO_TRIPO.has(id):
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento
@@ -524,14 +524,6 @@ static func _uma_arma(p: Node3D, id: String) -> void:
 			_cabo(p, 1.0)
 
 
-## Arma nas costas: para encostar na roupa sem entrar no corpo, o cabo fica COSTAS_PERTO atrás do osso do peito, mais
-## COSTAS_GROSSA da meia grossura dela, mais COSTAS_COBERTAS se houver armadura ou capa por baixo (m, medidos nas malhas).
-## As de haste são tortas e têm pontas soltas: a distância é COSTAS_HASTES, menos nas que têm a sua em COSTAS_DA_HASTE.
-const COSTAS_PERTO := 0.14
-const COSTAS_GROSSA := 0.8
-const COSTAS_COBERTAS := 0.04
-const COSTAS_HASTES := 0.2
-const COSTAS_DA_HASTE := {"cetro_brasa_negra": 0.135, "fuso_cinza": 0.23}
 ## Lugar dela no plano das costas, no ombro direito: para onde a ponta vai (graus a partir do prumo, para o lado dele),
 ## um ponto a partir do mesmo osso (m, +X esquerda, +Y cima) e que parte da arma fica nele (0 = pé do cabo, 1 = ponta).
 const COSTAS_CABO := [211.0, Vector2(-0.31, 0.35), 0.15]  # as espadas: o cabo por cima do ombro
@@ -542,14 +534,16 @@ const COSTAS_DO_TIPO := {
 	"lamina": COSTAS_CABO, "montante": COSTAS_CABO, "gemeas": COSTAS_CABO,
 	"ancora": [211.0, Vector2(-0.31, 0.35), 0.1],  # os braços da âncora no quadril: em cima, bateriam na cabeça
 	"arco": [29.0, Vector2(0.0, 0.0), 0.5],
+	"funda": [206.0, Vector2(-0.18, 0.25), 0.12],  # as tiras por cima do ombro e a bolsa pendurada
 	"manopla": [180.0, Vector2(-0.12, 0.14), 0.0],  # lado a lado, dedos para baixo; no cinto, a capa as atravessava
 }
-const COSTAS_CRUZA := 0.05  # o quanto a segunda fica por cima da primeira, para uma não atravessar a outra (m)
+## Vão viradas um quarto de volta: o pino do cabo da lança de sal, contra as costas, a segurava longe delas.
+const COSTAS_DE_LADO := ["lanca_sal"]
 
 
-## Arma presa às costas, de chapa contra elas: no lobby (`vitrine`), a única, no ombro direito e por cima da capa; na
-## partida, a do cinto, no esquerdo, porque o direito é da arma da mão, que passa por ele em quase todo golpe (e o
-## martelo descansa nele). `espelha`: no outro ombro, cruzando por cima da que já estiver ali (a da mão, na escalada).
+## Arma presa às costas, de chapa contra elas e assentada na roupa ou na armadura (costas.gd): no lobby (`vitrine`), a
+## única, no ombro direito e por cima da capa; na partida, a do cinto, no esquerdo, porque o direito é da arma da mão,
+## que passa por ele em quase todo golpe (e o martelo descansa nele). `espelha`: no outro ombro, cruzando por cima da que já estiver ali (a da mão, na escalada).
 ## Das que são um par (lâminas gêmeas, luvas) vai uma de cada lado, a segunda por cima da primeira.
 static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false, vitrine: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
@@ -560,14 +554,13 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
 	var de_haste: bool = not COSTAS_DO_TIPO.has(tipo) and float(t[0]) > 1.3  # lança, foice, cetro, cajado
 	var lugar: Array = COSTAS_DO_TIPO.get(tipo, COSTAS_HASTE if de_haste else COSTAS_CABECA)
-	var onde := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse()
-	var ba := BoneAttachment3D.new()
+	var ba := Node3D.new()
 	ba.name = "ArmaGuardada"
-	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
 	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
 	ba.set_meta("arma", id)
 	ba.set_meta("lado", lado)
-	var recuo := 0.0
+	# as luvas são grossas por inteiro, não só na ponta: o que vai por cima (escudo, harpa) fica mais para fora
+	ba.set_meta("grossa", tipo == "manopla")
 	for n_da_vez in (2 if par else 1):
 		var p := Node3D.new()
 		if par:
@@ -579,51 +572,49 @@ static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = 
 			for n in p.find_children("*", "", true, false):
 				if n is CPUParticles3D or n is Light3D:
 					n.queue_free()
-		if n_da_vez == 0:
-			recuo = COSTAS_DA_HASTE.get(id, COSTAS_HASTES) if de_haste else COSTAS_PERTO + COSTAS_GROSSA * caixa(p).size.z * 0.5
-			# na partida conta sempre com armadura e capa, que trocam sem mexer na arma
-			if not vitrine or corpo.modelo.find_child("Capa", true, false) != null or not sk.find_children("Pele_*", "", false, false).is_empty():
-				recuo += COSTAS_COBERTAS
-			if espelha:
-				for g in guardadas(sk):
-					recuo = maxf(recuo, float(g.get_meta("recuo")) + COSTAS_CRUZA)
-		else:
+		if n_da_vez == 1:
 			lado = -lado
-			if tipo == "gemeas":
-				recuo += COSTAS_CRUZA * 0.6
 		var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
 		# o fio do machado e da foice e a curva do arco olham para fora: para dentro, a foice encostava na cabeça
 		var z := Vector3(0, 0, 1 if tipo in ["machado", "foice", "arco"] and lado < 0.0 else -1)
+		if id in COSTAS_DE_LADO:
+			z = z.cross(y)
 		var b := Basis(y.cross(z), y, z)
 		if par and lado < 0.0:
 			b.x = -b.x  # espelhada: o fio (ou o polegar) das duas olha para o mesmo lado do corpo
-		var ponto := Vector3(lugar[1].x * lado, lugar[1].y, -recuo) - y * (float(t[0]) * float(lugar[2]) - float(t[1]))
-		var tr := onde * Transform3D(b, (corpo._p("Spine2") as Vector3) + ponto)
-		# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
-		p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+		p.set_meta("vira", b)
+		p.set_meta("meio", Vector3(lugar[1].x * lado, lugar[1].y, 0))
+		p.set_meta("cabo", float(t[0]) * float(lugar[2]) - float(t[1]))  # que ponto do cabo fica ali
 		ba.add_child(p)
-	# as luvas são grossas por inteiro, não só na ponta: o que vai por cima (escudo, harpa) fica mais para fora
-	ba.set_meta("recuo", recuo + (0.06 if tipo == "manopla" else 0.0))
-	sk.add_child(ba)
+	Costas.de(corpo).guardar(ba)
 	return ba
 
 
 ## As armas presas às costas deste esqueleto, da mais antiga para a mais nova. Com `escondidas`, também a do Bardo, que
 ## fica ali sem aparecer enquanto é a harpa que está guardada.
 static func guardadas(sk: Skeleton3D, escondidas: bool = false) -> Array:
-	return sk.get_children().filter(func(n): return n.has_meta("recuo") and (n.visible or escondidas) and not n.is_queued_for_deletion())
+	var costas := sk.get_node_or_null(Costas.NOME)
+	return costas.guardadas(escondidas) if costas != null else []
 
 
-## Lugar, nos eixos do tronco, de uma peça que vai nas costas por cima das armas guardadas (escudo, harpa): virada para
-## trás, a `onde` do cabo da primeira (m), tombada `giro` rad e do lado oposto ao dela, menos com um martelo, um espadão ou
-## a âncora na mão, que descansam no ombro direito. Sem arma ali, fica em `sozinha`.
+## Lugar, no nó das costas (Costas.de), de uma peça que vai por cima das armas guardadas (escudo, harpa): virada para
+## trás, deitada como a mais de fora, a `onde` do cabo dela (m), tombada `giro` rad e do lado oposto ao da primeira, menos
+## com um martelo, um espadão ou a âncora na mão, que descansam no ombro direito. Sem arma ali, fica em `sozinha`.
 static func sobre_a_arma(corpo, onde: Vector3, giro: float, sozinha: Transform3D) -> Transform3D:
 	var armas: Array = guardadas(corpo._sk) if corpo != null else []
 	if armas.is_empty():
 		return sozinha
 	var lado: float = 1.0 if corpo.familia() == "martelo" else armas[0].get_meta("lado")
-	var recuo: float = armas.map(func(g): return g.get_meta("recuo")).max()
-	return Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), onde * Vector3(lado, 1, 1) - Vector3(0, 0, recuo))
+	var aqui := onde * Vector3(lado, 1, 0)
+	var deita := Basis.IDENTITY
+	for g in armas:
+		var n: Vector3 = (g.get_meta("deita") as Basis).z
+		var de: Vector3 = g.get_meta("onde")
+		var z := de.z - (n.x * (aqui.x - de.x) + n.y * (aqui.y - de.y)) / n.z - (0.06 if g.get_meta("grossa") else 0.0)
+		if z < aqui.z:
+			aqui.z = z
+			deita = g.get_meta("deita")
+	return Transform3D(deita * Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), aqui + deita.z * onde.z)
 
 
 ## Caixa das malhas de `no`, nos eixos dele.
@@ -640,6 +631,7 @@ static func caixa(no: Node3D) -> AABB:
 ## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
+	modelo.set_meta("armadura", id)
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo

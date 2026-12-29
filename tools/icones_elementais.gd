@@ -27,7 +27,7 @@ const QUAIS := {
 	"harpa_bardo": ["raio", [[Vector3(-37, 8, -14), 1.46, Vector3(0, 0, 0), false]]],
 	"arco_caca": ["terra", [[Vector3(0, 0, 45), 1.74, Vector3(0.06, 0.06, 0), false]]],
 }
-## Quem usa o modelo de outra peça (equipamento.gd MODELO_EMPRESTADO).
+## Quem tem o modelo com outro nome (a funda na mão é viva: funda_viva.gd).
 const EMPRESTA := {"funda_batedor": "funda"}
 ## Quanto cada peça engrossa, para ler em 64 pixels.
 const GROSSA := {"montante_caldeira": 1.2, "foice_nevoa": 1.3, "ancora_mare": 1.15, "presas_eco": 1.25, "cetro_sal": 1.5, "bastao_andarilho": 1.6,

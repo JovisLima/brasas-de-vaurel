@@ -14,6 +14,7 @@ const CapaViva = preload("res://scripts/capa_viva.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const Costas = preload("res://scripts/costas.gd")
 
 ## Roteiro: [segundos, velocidade (m/s), giro (rad/s), acontecimento]
 const ROTEIRO := [
@@ -101,13 +102,18 @@ func _ready() -> void:
 			Equipamento.arma(punho, arma)
 			c.set_arma(arma)
 		Equipamento.nas_costas(c, op["cinto"])
-		Escudo.vestir(m, c, op["classe"], arma, "", op["cinto"])
+		var escudo := Escudo.vestir(m, c, op["classe"], arma, "", op["cinto"])
 		if c.harpa != null:
 			c.harpa.vestir(op["classe"] == "bardo")
 		var arm := armaduras[i % armaduras.size()]
 		if Game.ARMORS.has(arm):
 			Equipamento.armadura(m, arm)
 		Equipamento.capa(m, capas[i % capas.size()])
+		# como no jogo (player._reassentar): o que vai nas costas encosta na roupa de agora
+		Costas.de(c).reassentar()
+		Escudo.assentar(escudo, c)
+		if c.harpa != null:
+			c.harpa.assentar()
 		Util.realcar.call_deferred(m, Color(0, 0, 0, 0), 0.0, Color(1, 0.6, 0.25, 0.42))
 		atores.append([raiz, visual, c, (i - (n - 1) * 0.5) * 1.7, m])
 	cam.fov = 40.0 / float(op["zoom"])
