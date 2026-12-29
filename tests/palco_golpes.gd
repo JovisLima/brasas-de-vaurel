@@ -6,7 +6,7 @@
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
-## classe=bardo veste a harpa (a arma dele, harpa_bardo, já vem com ela na mão); cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando;
+## classe=bardo veste a harpa (a arma dele, harpa_bardo, já vem com ela na mão); cinto=<arma> e capa=<id> enchem as costas; pintura=<id> e conjunto=<id> põem os visuais (visuais.gd); anda=<m/s> faz o golpe andando;
 ## guarda=muralha prende o Baluarte atrás do escudo.
 ## bordas=1 confere em cada foto se algum efeito de chão sai cortado em linha reta (bordas_vfx.gd).
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
@@ -125,6 +125,8 @@ var sexo := "m"
 var classe := ""  # "bardo" veste a harpa
 var cinto := ""
 var capa := ""
+var pintura := ""
+var conjunto := ""
 var guarda := ""  # guarda do escudo (corpo.guarda)
 var anda := 0.0  # m/s: o jogador anda para a frente enquanto faz o golpe
 var com_alvo := true
@@ -164,6 +166,10 @@ func _ready() -> void:
 			cinto = a.substr(6)
 		elif a.begins_with("capa="):
 			capa = a.substr(5)
+		elif a.begins_with("pintura="):
+			pintura = a.substr(8)
+		elif a.begins_with("conjunto="):
+			conjunto = a.substr(9)
 		elif a.begins_with("anda="):
 			anda = float(a.substr(5))
 		elif a.begins_with("guarda="):
@@ -338,14 +344,17 @@ func _novo(arma: String) -> void:
 	p.corpo = Corpo.montar(p.modelo, p, punho)
 	p.corpo.set_arma(arma)
 	p.corpo.guarda = guarda
+	Equipamento.pintar(punho, pintura)
+	if conjunto != "":
+		Equipamento.armadura(p.modelo, conjunto)
 	if arma.begins_with("espada_"):
-		Escudo.vestir(p.modelo, p.corpo, "baluarte", arma)
+		Escudo.vestir(p.modelo, p.corpo, "baluarte", arma, pintura)
 	if cinto != "":
-		Equipamento.nas_costas(p.corpo, cinto)
+		Equipamento.nas_costas(p.corpo, cinto, pintura)
 	if capa != "":
 		Equipamento.capa(p.modelo, capa)
 	if p.corpo.harpa != null:
-		p.corpo.harpa.vestir(classe == "bardo" or arma == "harpa_bardo")
+		p.corpo.harpa.vestir(classe == "bardo" or arma == "harpa_bardo", pintura)
 	# como no jogo (player._realcar_modelo): golpe que acende a silhueta em cima dele mesmo aparece aqui
 	Util.silhueta(p.modelo, Color(Game.OFICIOS["fundidor"]["cor"], 0.42), [punho, p.corpo.punho_esq])
 	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))

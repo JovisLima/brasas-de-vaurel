@@ -12,6 +12,7 @@
 extends RefCounted
 
 const PASTA := "res://assets/modelos/tripo/conjuntos/"
+const LUZ_DO_TRAJE := 1.3  # quanto acendem as runas, os olhos e as gemas dos trajes
 const MINIATURAS := "res://assets/interface/visuais/"
 
 ## "preco" e "renome": vende na loja, como as capas (Game.CAPAS). "conquista": prêmio dela (conquistas.gd).
@@ -29,6 +30,29 @@ const CONJUNTOS := {
 	"silencio": {"nome": "Calador do Silêncio", "desc": "Aço da noite e um aro partido do Sino-Mãe.", "conquista": "vitoria",
 		"pecas": {"elmo": "couraca_brasa", "peitoral": "traje_brasa", "cinto": "armadura_eco", "ombreira": "armadura_eco", "luva": "couraca_brasa", "bota": "couraca_brasa"},
 		"enfeites": ["aro", "tabardo"]},
+	# os trajes sombrios (tools/roupas_sombrias.py): feitos por código, como os das classes, mas servem a todas.
+	# "mascara": esconde a barba, o bigode e o que mais for do rosto. "ar": o que sai dos ombros (Equipamento._ar_do_traje):
+	# fumaça desta cor ("fumo") e fagulhas ("fagulha"; "brasa" as faz laranja)
+	"assassino": {"nome": "Assassino das Sombras", "desc": "Capuz, máscara e couro escuro, com uma fumaça roxa que não larga os ombros.", "preco": 300, "renome": 4,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fumo": Color(0.20, 0.13, 0.30, 0.42)}},
+	"cacador_noturno": {"nome": "Caçador Noturno", "desc": "Couro de quem caça sem luz, aljava cheia e dois olhos claros no fundo do capuz.", "preco": 260, "renome": 3,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true},
+	"algoz": {"nome": "Algoz Escarlate", "desc": "Costelas de osso dourado, chifres nos ombros e a faixa vermelha de quem não erra.", "preco": 300, "renome": 4,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true},
+	"tecno": {"nome": "Tecno-Sombra", "desc": "Couro preto cortado por runas azuis, do capuz à ponta da bota.", "preco": 320, "renome": 4,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fagulha": Color(0.35, 0.9, 1.0)}},
+	"ceifador": {"nome": "Ceifador Espectral", "desc": "A caveira debaixo do capuz, de olhos verdes, com o manto em tiras.", "preco": 320, "renome": 4,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fumo": Color(0.12, 0.46, 0.27, 0.40), "fagulha": Color(0.3, 1.0, 0.55)}},
+	"cavaleiro": {"nome": "Cavaleiro Sombrio", "desc": "Aço polido por cima do casaco gasto, com gola de pele e quatro lâminas em cada ombro.", "preco": 300, "renome": 4,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true},
+	"espreitador": {"nome": "Espreitador do Vazio", "desc": "Cristal roxo nos ombros e o olho do vazio aceso no peito.", "preco": 340, "renome": 5,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fumo": Color(0.17, 0.10, 0.32, 0.42), "fagulha": Color(0.68, 0.42, 1.0)}},
+	"alquimista": {"nome": "Alquimista das Sombras", "desc": "Dois botijões nas costas, vidro verde no cinto e couro remendado.", "preco": 280, "renome": 3,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fumo": Color(0.44, 0.56, 0.16, 0.34)}},
+	"feiticeiro": {"nome": "Feiticeiro das Sombras", "desc": "Manto bordado de roxo e uma estola de runas que nunca apaga.", "preco": 320, "renome": 4,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fumo": Color(0.24, 0.12, 0.40, 0.45)}},
+	"mitico": {"nome": "Lendário Mítico", "desc": "Armadura preta de veios de ouro, asas nos ombros e brasa nos olhos. O mais raro da loja.", "preco": 500, "renome": 6,
+		"pecas": {}, "enfeites": [], "panos": true, "mascara": true, "ar": {"fagulha": Color(1.0, 0.62, 0.2), "brasa": true}},
 	# os trajes das classes (tools/costurar_roupas.py). "tampa": o que some da pele debaixo do pano; "corte": o chapéu deixa o
 	# cabelo à mostra dali para baixo (altura na testa e na nuca, do chão, no corpo de 1,9 m)
 	"roupa_baluarte": {"nome": "Traje do Baluarte", "desc": "Tabardo com a torre da vila, por cima do acolchoado.", "preco": 90, "renome": 1, "classe": "baluarte",
@@ -58,8 +82,35 @@ const ARMAS := {
 	"arma_rastreador": {"nome": "Armas do Rastreador", "desc": "Aço de névoa em cabo de couro cinza.", "de": "rastreador", "preco": 110, "renome": 3},
 	"arma_colossos": {"nome": "Armas de Osso", "desc": "Lâminas talhadas em osso de colosso.", "de": "quebra_colossos", "conquista": "dano"},
 	"arma_silencio": {"nome": "Armas do Silêncio", "desc": "Aço da noite com ouro velho.", "de": "silencio", "conquista": "irma_calada"},
+	# com forma própria (FORMAS), e não só outra pintura
+	"arma_sombria": {"nome": "Arsenal Sombrio", "desc": "Aço negro e cristal roxo. Cada arma ganha uma forma nova.", "de": "arma_sombria", "formas": true, "preco": 320, "renome": 4},
+}
+## O Arsenal Sombrio: que malha (assets/modelos/tripo/arm_sombrio_<nome>.glb, de tools/arsenal_do_tripo.py) entra no lugar de
+## cada arma: [nome, comprimento, altura da mão, x do cabo], em metros, como em Equipamento.ARMA_TRIPO. A ponta fica onde
+## estava a da arma de verdade, para o golpe alcançar o que se vê. Com três valores: [nome, escala, altura], no lugar da peça antiga.
+const FORMAS := {
+	"arm_espada_vigia": ["espada", 1.0, 0.16, 0.0], "arm_espada_sal": ["espada", 1.07, 0.165, 0.0], "arm_lamina_sino": ["montante", 1.14, 0.19, 0.0],
+	"arm_montante_caldeira": ["montante", 1.62, 0.31, 0.0],
+	"arm_lanca_sal": ["lanca", 1.64, 0.37, 0.0], "arm_lanca_mare": ["lanca", 1.80, 0.41, 0.0], "arm_fuso_cinza": ["lanca", 1.56, 0.37, 0.0],
+	"arm_cajado_aprendiz": ["cajado", 1.6, 0.77, -0.018], "arm_cajado_triade": ["cajado", 1.68, 0.90, -0.019], "arm_bastao_andarilho": ["cajado", 1.62, 0.42, -0.018],
+	"arm_cetro_sal": ["cetro", 0.90, 0.20, 0.0], "arm_maca_fonte": ["cetro_sombrio", 0.90, 0.22, 0.0], "arm_cetro_brasa_negra": ["cetro_longo", 1.56, 0.37, 0.0],
+	"arm_presas_eco": ["adaga", 0.78, 0.175, 0.0], "arm_tenaz_carapacu": ["tenaz", 0.98, 0.26, 0.0],
+	"arm_machado_madeira": ["machado", 0.84, 0.21, 0.004], "arm_machado_pedra": ["machado", 0.92, 0.23, 0.004],
+	"arm_racha_nevoa": ["machado_duplo", 0.98, 0.25, 0.0], "arm_machado_gancho": ["machado", 0.88, 0.22, 0.004],
+	"arm_martelo_pedra": ["martelo", 1.11, 0.25, 0.0], "arm_malho_lodo": ["martelo", 1.15, 0.26, 0.0], "arm_marreta_fornalha": ["martelo", 1.11, 0.25, 0.0],
+	"arm_maca_sino": ["maca", 0.94, 0.23, 0.0], "arm_badalo_arauto": ["maca", 0.94, 0.23, 0.0],
+	"arm_foice_nevoa": ["foice", 1.78, 0.56, -0.386], "arm_ancora_mare": ["ancora", 1.5, 0.6, 0.0],
+	"arm_arco_caca": ["arco_caca", 1.39, 0.695, 0.024], "arm_arco_sentinela": ["arco_sentinela", 1.46, 0.74, 0.044],
+	"arm_punhos_rocha": ["punhos", 1.40, -0.30], "arm_harpa_bardo": ["harpa", 1.0, 0.0],
+	"arm_escudo_vigia": ["escudo", 1.0, 0.0], "arm_escudo_sino": ["escudo", 1.0, 0.0], "arm_escudo_ambar": ["escudo", 1.0, 0.0],
 }
 
+## Onde a corda prende nos arcos sombrios (ver ARCOS em arco_jogador.gd).
+const CORDAS := {
+	"arm_arco_sentinela": {"cima": Vector2(-0.175, 0.62), "baixo": Vector2(-0.175, -0.62), "solta": -0.18, "eixo": 0.02, "corda": Color(0.80, 0.64, 1.0)},
+	"arm_arco_caca": {"cima": Vector2(-0.142, 0.575), "baixo": Vector2(-0.142, -0.575), "solta": -0.15, "eixo": 0.02, "corda": Color(0.80, 0.64, 1.0)},
+}
+const MANOPLA := [0.56, Vector3(0.034, 0.13, 0.008), 0.62]  # tamanho (m); os nós dos dedos no osso da mão e na altura da malha
 static var _texturas := {}
 
 
@@ -126,6 +177,11 @@ static func textura_da_peca(id: String, peca: String) -> Texture2D:
 	return _ler("%s__%s" % [id, CONJUNTOS[id]["pecas"].get(peca, "enfeites")])
 
 
+## O que acende num traje (runas, olhos, gemas); null se nada acende.
+static func brilho_do_traje(id: String) -> Texture2D:
+	return _ler("%s__brilho" % id)
+
+
 static func miniatura(id: String) -> Texture2D:
 	var arq := MINIATURAS + id + ".png"
 	return load(arq) if ResourceLoader.exists(arq) else null
@@ -149,12 +205,15 @@ static func _ler(nome: String) -> Texture2D:
 	return _texturas[nome]
 
 
-## Troca a pintura das `malhas` de uma arma pela do visual `id`. A forma, o relevo e o brilho do elemento dela ficam.
+## Troca a pintura das `malhas` de uma arma pela do visual `id`. A forma, o relevo e o brilho do elemento dela ficam, a
+## não ser que o visual traga formas próprias ("formas").
 static func pintar_arma(malhas: Array, id: String) -> void:
 	for mi in malhas:
 		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
 		var modelo := _modelo_de(mi)
 		if m == null or m.albedo_texture == null or modelo == "":
+			continue
+		if ARMAS[id].get("formas", false) and _dar_forma(mi, modelo, m):
 			continue
 		var t := _ler("%s__%s" % [ARMAS[id]["de"], modelo])
 		if t == null:
@@ -165,6 +224,93 @@ static func pintar_arma(malhas: Array, id: String) -> void:
 		if nova.emission_texture != null:
 			nova.emission_texture = t
 		mi.material_override = nova
+
+
+## A manopla vai calçada: presa ao osso da mão (+Y para os dedos, polegar para fora, palma em +Z), e não à empunhadura.
+## Na malha, os dedos olham para +Y, as costas da mão para +Z e o polegar para +X. Diz se achou a mão.
+static func _calcar(mi: MeshInstance3D) -> bool:
+	var ate := Transform3D.IDENTITY
+	var n: Node = mi.get_parent()
+	while n is Node3D and not n is BoneAttachment3D:
+		ate = (n as Node3D).transform * ate
+		n = n.get_parent()
+	if not n is BoneAttachment3D or not (n as BoneAttachment3D).bone_name.ends_with("Hand"):
+		return false
+	var s := -1.0 if (n as BoneAttachment3D).bone_name.ends_with("LeftHand") else 1.0
+	var y := Vector3(0.14 * s, 1.0, -0.11).normalized()  # entre a linha da mão e a do antebraço
+	var z := (Vector3(0, 0, -1) - y * -y.z).normalized()
+	var x := y.cross(z) * -s  # espelhada na direita
+	mi.transform = ate.affine_inverse() * Transform3D(Basis(x, y, z).scaled_local(Vector3.ONE * MANOPLA[0]), MANOPLA[1] * Vector3(s, 1, 1)) * Transform3D(Basis.IDENTITY, Vector3(0, -MANOPLA[2], 0))
+	return true
+
+
+## Põe a malha do Arsenal Sombrio no lugar da de `modelo`, com a mão no cabo novo.
+static func _dar_forma(mi: MeshInstance3D, modelo: String, m: StandardMaterial3D) -> bool:
+	var f: Array = FORMAS.get(modelo, [])
+	var pedra := modelo == "arm_funda" and mi.name == "Pedra"
+	if pedra:
+		f = ["pedra"]
+	if f.is_empty() or not ResourceLoader.exists(RAIZ_FORMAS % f[0]):
+		return false
+	var nova := _forma(f[0])
+	var caixa := mi.mesh.get_aabb()
+	var arco := modelo.begins_with("arm_arco_") and mi.has_meta("modelo")
+	if arco:  # as duas metades, que dobram (arco_jogador.gd)
+		var a = load("res://scripts/arco_jogador.gd")
+		mi.mesh = a.metades("sombrio_" + modelo, nova[0], float(f[2]) / float(f[1]))[mi.get_parent().get_index()]
+		var dono := mi.get_parent().get_parent()
+		if mi.get_parent().get_index() == 1 and dono.has_method("trocar_corda"):
+			dono.trocar_corda(CORDAS[modelo])
+	elif pedra:  # a funda viva muda a escala da peça a cada quadro: aqui é a malha que vem do tamanho da antiga
+		if not _formas.has("pedra_na_bolsa"):
+			var st := SurfaceTool.new()
+			st.append_from(nova[0], 0, Transform3D(Basis.from_scale(Vector3.ONE * caixa.size.y), Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)))
+			_formas["pedra_na_bolsa"] = st.commit()
+		mi.mesh = _formas["pedra_na_bolsa"]
+	else:
+		mi.mesh = nova[0]
+	if f.size() > 3:
+		var na_mao := Transform3D(Basis.from_scale(Vector3.ONE * float(f[1])), Vector3(-float(f[3]), -float(f[2]), 0))
+		var n: Node = mi.get_parent()
+		var ate := Transform3D.IDENTITY
+		if not arco:
+			while n is Node3D:  # até o nó que a arma tem na mão
+				ate = (n as Node3D).transform * ate
+				if n.scene_file_path != "":
+					break
+				n = n.get_parent()
+		mi.transform = ate.affine_inverse() * na_mao
+	elif f[0] == "punhos" and _calcar(mi):
+		pass
+	elif not pedra:
+		var k: float = caixa.size.y * float(f[1])
+		mi.transform = mi.transform * Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3(caixa.get_center().x, caixa.position.y + caixa.size.y * float(f[2]), caixa.get_center().z))
+	var mat := m.duplicate() as StandardMaterial3D
+	mat.albedo_texture = nova[1]
+	mat.albedo_color = Color(0.80, 0.80, 0.83)
+	mat.normal_enabled = nova[2] != null
+	mat.normal_texture = nova[2]
+	mat.emission_enabled = true
+	mat.emission = Color.BLACK
+	mat.emission_texture = _ler("arma_sombria__%s_brilho" % f[0])  # só os cristais e as runas
+	mat.emission_energy_multiplier = 1.1
+	mi.material_override = mat
+	return true
+
+
+const RAIZ_FORMAS := "res://assets/modelos/tripo/arm_sombrio_%s.glb"
+static var _formas := {}
+
+
+## [malha, pintura, relevo] de uma forma, lida uma vez só.
+static func _forma(nome: String) -> Array:
+	if not _formas.has(nome):
+		var n: Node = load(RAIZ_FORMAS % nome).instantiate()
+		var mi := n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var m := mi.mesh.surface_get_material(0) as StandardMaterial3D
+		_formas[nome] = [mi.mesh, m.albedo_texture, m.normal_texture]
+		n.free()
+	return _formas[nome]
 
 
 ## "arm_espada_vigia" para uma malha que veio desse arquivo.

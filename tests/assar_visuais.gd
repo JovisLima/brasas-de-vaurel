@@ -84,10 +84,27 @@ func _ready() -> void:
 func _panos(junta: ArrayMesh, arq: String) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arq))
 	var ossos: Array = d["ossos"].map(func(o): return Roupas._indice(_skin, o))
+	# as grades do pano que balança (scripts/pano_vivo.gd), uma embaixo da outra na textura dos desvios
+	var grades: Array = []
+	var linha := 0
+	for g in d.get("balanco", []):
+		var pts := PackedVector3Array()
+		var b := PackedInt32Array()
+		for i in g["P"].size() / 3:
+			pts.append(Vector3(g["P"][i * 3], g["P"][i * 3 + 1], g["P"][i * 3 + 2]))
+		for o in g["B"]:
+			b.append(ossos[int(o)])
+		var colunas := int(g["colunas"])
+		grades.append({"colunas": colunas, "volta": g["volta"], "linha": linha, "pontos": pts, "ossos": b, "pesos": PackedFloat32Array(g["W"])})
+		linha += pts.size() / colunas - 1  # a primeira fila é a presa: não tem desvio
+	if not grades.is_empty():
+		junta.set_meta("balanco", grades)
 	for nome in d["sup"]:
 		var s: Dictionary = d["sup"][nome]
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if not grades.is_empty():
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_HALF)
 		for i in s["tom"].size():
 			var b := PackedInt32Array()
 			var w := PackedFloat32Array()
@@ -100,6 +117,10 @@ func _panos(junta: ArrayMesh, arq: String) -> void:
 			st.set_bones(b)
 			st.set_weights(w)
 			st.set_smooth_group(0)
+			if not grades.is_empty():
+				# coluna, linha, começo da grade na textura, colunas (negativo: não dá a volta); linha 0 = não balança
+				var g: Dictionary = grades[mini(int(s["C"][i * 3 + 2]), grades.size() - 1)]
+				st.set_custom(0, Color(s["C"][i * 3], s["C"][i * 3 + 1], g["linha"], g["colunas"] if g["volta"] else -g["colunas"]))
 			st.add_vertex(Vector3(s["P"][i * 3], s["P"][i * 3 + 1], s["P"][i * 3 + 2]))
 		for t in range(0, s["F"].size(), 3):
 			for k in [0, 2, 1]:

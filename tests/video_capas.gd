@@ -2,7 +2,7 @@
 ## godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_capas.tscn -- [opções]
 ## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|volta|caido|fila|fila_frente | de=<s> ate=<s> |
 ##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cinto=espada_vigia (a segunda arma, nas costas) | classe=baluarte (escudo no braço ou nas costas) | cabelo=cabelo_03 |
-##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
+##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | pano.arrasto=0.2 (de PanoVivo.jeito; armaduras=mitico veste o traje) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
 ## Com "fotos" no lugar do vídeo, salva um quadro a cada `cada` segundos.
 extends Node3D
 
@@ -11,6 +11,8 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const Util = preload("res://scripts/util.gd")
 const CapaViva = preload("res://scripts/capa_viva.gd")
+const Visuais = preload("res://scripts/visuais.gd")
+const PanoVivo = preload("res://scripts/pano_vivo.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Escudo = preload("res://scripts/escudo.gd")
@@ -72,6 +74,8 @@ func _ready() -> void:
 		var p := a.split("=")
 		if p.size() == 2 and p[0].begins_with("aj."):
 			CapaViva.jeito[p[0].trim_prefix("aj.")] = float(p[1])  # experimentar outro jeito de tecido
+		elif p.size() == 2 and p[0].begins_with("pano."):
+			PanoVivo.jeito[p[0].trim_prefix("pano.")] = float(p[1])
 		elif p.size() == 2:
 			op[p[0]] = p[1]
 	seed(7)
@@ -106,7 +110,7 @@ func _ready() -> void:
 		if c.harpa != null:
 			c.harpa.vestir(op["classe"] == "bardo")
 		var arm := armaduras[i % armaduras.size()]
-		if Game.ARMORS.has(arm):
+		if Game.ARMORS.has(arm) or Visuais.eh(arm):
 			Equipamento.armadura(m, arm)
 		Equipamento.capa(m, capas[i % capas.size()])
 		# como no jogo (player._reassentar): o que vai nas costas encosta na roupa de agora

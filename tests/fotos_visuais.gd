@@ -4,7 +4,7 @@
 ##   mudar ou entrar, e importar de novo.
 ## Os conjuntos no corpo: tests/fotos_adornos.tscn com LISTA="armadura=vigilia+silencio".
 ## Em Forward+, como no PC. Sem placa de vídeo: /opt/lavapipe. Menos de 1 min cada.
-## xvfb-run -a godot --path . --rendering-driver vulkan --resolution 640x360 res://tests/fotos_visuais.tscn -- <pasta> armas|mini
+## SO=<id> refaz um só. xvfb-run -a godot --path . --rendering-driver vulkan --resolution 640x360 res://tests/fotos_visuais.tscn -- <pasta> armas|mini
 extends "res://tests/fotos_adornos.gd"
 
 const Visuais = preload("res://scripts/visuais.gd")
@@ -36,6 +36,8 @@ func _foto() -> Image:
 
 func _armas(pasta: String) -> void:
 	var lista: Array = Game.WEAPONS.keys().filter(func(w): return w != "maos") + ESCUDOS
+	var so := OS.get_environment("SO")  # só um visual, maior
+	var linhas: Array = [""] + Visuais.ARMAS.keys() if so == "" else [so]
 	for f in ceili(float(lista.size()) / POR_FOLHA):
 		var palco := Node3D.new()
 		_janela.add_child(palco)
@@ -44,7 +46,7 @@ func _armas(pasta: String) -> void:
 				break
 			var id: String = lista[f * POR_FOLHA + c]
 			var linha := 0
-			for v in [""] + Visuais.ARMAS.keys():
+			for v in linhas:
 				var p := Node3D.new()
 				palco.add_child(p)
 				if id in ESCUDOS:
@@ -55,10 +57,10 @@ func _armas(pasta: String) -> void:
 				p.rotation.y = PI * 0.5 + 0.35 if not id in ESCUDOS else 0.0
 				var cx := Equipamento.caixa(p)
 				p.scale = Vector3.ONE * 0.92 / maxf(cx.size.y, maxf(cx.size.x, cx.size.z))
-				p.position = Vector3((POR_FOLHA * 0.5 - c - 0.5) * 0.7, (2.0 - linha), 0) - p.basis * cx.get_center()
+				p.position = Vector3((POR_FOLHA * 0.5 - c - 0.5) * 0.7, (linhas.size() * 0.5 - 0.5 - linha), 0) - p.basis * cx.get_center()
 				linha += 1
-		_janela.size = Vector2i(int(POR_FOLHA * 0.7 * 190), 5 * 190)
-		_cam.size = 5.0
+		_janela.size = Vector2i(int(POR_FOLHA * 0.7 * 190), linhas.size() * 190) * (1 if so == "" else 2)
+		_cam.size = linhas.size()
 		_cam.position = _cam.basis.z * 6.0
 		(await _foto()).save_png(pasta.path_join("armas_%d.png" % f))
 		palco.free()

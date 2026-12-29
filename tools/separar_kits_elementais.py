@@ -38,8 +38,9 @@ def virar(graus):
     return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]], np.float32)
 
 
-def tapar(p, f, uv_f, n_f):
-    """Fecha os buracos que ficaram onde se cortou: um leque da borda até o meio, com a cor da borda."""
+def tapar(p, f, uv_f, n_f, maior=np.inf):
+    """Fecha os buracos que ficaram onde se cortou: um leque da borda até o meio, com a cor da borda. Os de área acima de
+    `maior` ficam abertos."""
     inv, prim = {}, np.empty(len(p), int)
     for i, c in enumerate(map(tuple, np.round(p, 5))):
         prim[i] = inv.setdefault(c, i)
@@ -62,6 +63,8 @@ def tapar(p, f, uv_f, n_f):
         if a != comeco or len(volta) < 3:
             continue
         meio = np.mean([p[x[0]] for x in volta], 0)
+        if sum(np.linalg.norm(np.cross(p[b] - meio, p[a] - meio)) for a, b, _ in volta) / 2 > maior:
+            continue
         k = len(p) + len(novos_p)
         novos_p.append(meio)
         n = sum(np.cross(p[b] - meio, p[a] - meio) for a, b, _ in volta)
