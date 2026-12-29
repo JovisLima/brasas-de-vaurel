@@ -643,10 +643,13 @@ static func caixa(no: Node3D) -> AABB:
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
 	if Visuais.CONJUNTOS.has(id) and not modelo.has_meta("corpo"):
-		id = Visuais.CONJUNTOS[id]["pecas"]["peitoral"]
+		id = Visuais.CONJUNTOS[id]["pecas"].get("peitoral", "nenhuma")
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
+		if c.has_meta("sem_chapeu"):
+			(c as MeshInstance3D).mesh = c.get_meta("sem_chapeu")
+			c.remove_meta("sem_chapeu")
 	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
 		if mi.has_meta("malha_inteira"):  # e a bota e a luva, os pés e as mãos
 			mi.mesh = mi.get_meta("malha_inteira")
@@ -955,7 +958,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
 	var tem_peitoral := false
-	var tampam: Array = []  # as peças que escondem a pele de baixo
+	var tampam: Array = Visuais.CONJUNTOS[id].get("tampa", []).duplicate() if visual else []  # as peças que escondem a pele de baixo
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
 		if peca in ArmaduraPele.SOB_A_PECA and not peca in tampam:
@@ -972,18 +975,26 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 			var m := StandardMaterial3D.new()
 			m.albedo_texture = Visuais.textura_da_peca(id, peca)
 			m.roughness = 0.85
-			if peca == "tabardo":
+			var pano: bool = Visuais.CONJUNTOS[id].get("panos", false) and not Visuais.CONJUNTOS[id]["pecas"].has(peca)
+			if peca == "tabardo" or pano:
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.vertex_color_use_as_albedo = pano  # o claro-escuro das pregas
+			m.vertex_color_is_srgb = true
 			mi.set_surface_override_material(s, m)
 	feitas.append(mi)
 	kit.free()
 	# cabelo some debaixo do elmo, e os pés e as mãos dentro da bota e da luva
+	var corte: Array = Visuais.CONJUNTOS[id].get("corte", []) if visual else []
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
-		(c as Node3D).visible = not tem_elmo
+		(c as Node3D).visible = not tem_elmo or not corte.is_empty()
+		if tem_elmo and not corte.is_empty() and c is MeshInstance3D:
+			c.set_meta("sem_chapeu", c.mesh)
+			c.mesh = ArmaduraPele.cabelo_sob(c.mesh, corte, Transform3D(_giro_esqueleto(modelo, sk), Vector3.ZERO) * (c as MeshInstance3D).transform)
 	if not tampam.is_empty():
 		corpo_mi.set_meta("malha_inteira", corpo_mi.mesh)
 		corpo_mi.mesh = ArmaduraPele.sem_pele(corpo_mi.mesh, corpo_mi.skin, tampam)
-	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral else "")
+	var panos: bool = visual and Visuais.CONJUNTOS[id].get("panos", false)
+	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral or panos else "")
 	return true
 
 

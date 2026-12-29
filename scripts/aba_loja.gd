@@ -1,11 +1,11 @@
-## A aba Loja: os visuais de armadura e de armas, as capas e as pinturas, com o preço em Lascas de Sino, vistos no próprio
+## A aba Loja: os trajes de classe, os visuais de armadura e de armas, as capas e as pinturas, com o preço em Lascas de Sino, vistos no próprio
 ## personagem antes de comprar. Os visuais de conquista também aparecem, com o que falta fazer para ganhar. É a aba Personagem só com os enfeites.
 extends "res://scripts/aba_personagem.gd"
 
 
 func montar() -> void:
 	super()
-	secoes = ["conjunto", "pintura", "capa"]
+	secoes = ["traje", "conjunto", "pintura", "capa"]
 	vendendo = true
 	_titulo.text = "Loja de Vaurel"
 

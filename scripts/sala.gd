@@ -7,6 +7,7 @@ extends Node
 const Classes = preload("res://scripts/classes.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 ## Muda quando os recados entre os computadores mudam: versões diferentes do jogo não se entendem.
 const PROTOCOLO := 15
@@ -58,7 +59,7 @@ func cartao_da_conta() -> Dictionary:
 		"cor": c.get("cor", ""),
 		"capa": c.get("capa", ""),
 		"pintura": c.get("pintura", ""),
-		"conjunto": c.get("conjunto", ""),
+		"conjunto": Visuais.da_conta(of),
 		"mascote": cena.mascotes.ativo() if cena != null and cena.mascotes != null else "",
 		"mascote_fase": cena.mascotes.fase(cena.mascotes.ativo()) if cena != null and cena.mascotes != null else 0,
 		"arma": Game.OFICIOS[of].get("arma", "maos"),

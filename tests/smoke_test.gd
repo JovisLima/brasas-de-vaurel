@@ -371,6 +371,25 @@ func _visuais(cena, loja, eu) -> void:
 	check(not cena.loja.tem("quebra_colossos") and not cena.loja.comprar("quebra_colossos") and textos_em(loja._pe).contains("Quebra-Colossos") and textos_em(loja._pe).contains("3 colossos"), "o visual de conquista não se vende e diz como ganhar")
 	cena.conquistas.ganhar("colossos3")
 	check(cena.loja.tem("quebra_colossos"), "a conquista libera o visual dela")
+	# os trajes de classe: um por classe, e cada um volta quando ela é jogada
+	var minha: String = Save.account["oficio"]
+	var outra: String = Save.Classes.ordem().filter(func(c): return c != minha and Save.is_unlocked(c))[0]
+	loja.ir("traje")
+	loja.provando = "roupa_" + outra
+	loja._mostrar_previa()
+	check(veste.call("roupa_" + outra) and loja._corpo.find_children("*", "Button", true, false).size() == Game.OFICIOS.size() + 1, "a loja tem um traje para cada classe e mostra qualquer um no personagem")
+	Save.account["lascas"] = 180
+	loja._comprar()
+	check(not veste.call("roupa_" + outra) and veste.call("vigilia") and V.da_conta(outra) == "roupa_" + outra, "o traje de outra classe fica guardado para ela")
+	loja.provando = "roupa_" + minha
+	loja._comprar()
+	check(veste.call("roupa_" + minha) and Save.account.get("conjunto", "") == "vigilia" and cena.loja.lascas() == 0, "o da classe de agora entra por cima do conjunto")
+	Save.account["oficio"] = outra
+	cena._apply_cosmetic()
+	check(veste.call("roupa_" + outra) and String(Rede.sala.cartao_da_conta()["conjunto"]) == "roupa_" + outra, "e troca junto com a classe, na sala também")
+	Save.account["oficio"] = minha
+	loja._vestir("traje", "")
+	check(veste.call("vigilia") and V.da_conta(outra) == "roupa_" + outra, "sem o traje, volta o conjunto; o da outra classe não se mexe")
 	loja._vestir("pintura", "arma_vigilia")
 	var arma: Node3D = eu.corpo.find_child("ArmaGuardada", true, false)
 	check(eu.pintura == "arma_vigilia" and arma != null, "o visual das armas vai para o personagem")
@@ -381,6 +400,9 @@ func _visuais(cena, loja, eu) -> void:
 	Save.account.merge(conta)
 	var faltam: PackedStringArray = []
 	for id in V.CONJUNTOS:
+		var classe := String(V.CONJUNTOS[id].get("classe", ""))
+		if classe != "" and (id != "roupa_" + classe or not Game.OFICIOS.has(classe)):
+			faltam.append(id)
 		var pecas: Array = V.CONJUNTOS[id]["pecas"].values() + ["enfeites"]
 		for k in pecas:
 			if not ResourceLoader.exists(V.PASTA + "%s__%s.jpg" % [id, k]):

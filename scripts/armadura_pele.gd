@@ -416,11 +416,11 @@ static func guardar(chave: String, m: ArrayMesh) -> void:
 
 
 ## Os ossos do tornozelo e do pulso para baixo (pedaço do nome): a pele deles some dentro da bota e da luva.
-const SOB_A_PECA := {"bota": ["Foot", "Toe"], "luva": ["Hand"]}
+const SOB_A_PECA := {"bota": ["Foot", "Toe"], "luva": ["Hand"], "saia": ["UpLeg"]}
 static var _sem_pele := {}
 
 
-## A malha do corpo sem os pés ou as mãos, para usar debaixo de `pecas` (SOB_A_PECA): a peça dobra por conta própria e a
+## A malha do corpo sem os pés, as mãos ou as coxas, para usar debaixo de `pecas` (SOB_A_PECA): a peça dobra por conta própria e a
 ## sola e os dedos do corpo furavam a dela. Os vértices ficam (só os triângulos saem), e os níveis de detalhe também.
 static func sem_pele(malha: ArrayMesh, skin: Skin, pecas: Array) -> ArrayMesh:
 	var chave := [malha.get_rid(), pecas]
@@ -450,6 +450,32 @@ static func sem_pele(malha: ArrayMesh, skin: Skin, pecas: Array) -> ArrayMesh:
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], niveis)
 		nova.surface_set_name(s, malha.surface_get_name(s))
 		nova.surface_set_material(s, malha.surface_get_material(s))
+	_sem_pele[chave] = nova
+	return nova
+
+
+## O cabelo debaixo de um chapéu: some o que passa da linha dele, que vai de `corte`[0] (na testa) a `corte`[1] (na nuca),
+## em metros do chão.
+static func cabelo_sob(malha: ArrayMesh, corte: Array, para_corpo: Transform3D) -> ArrayMesh:
+	var chave := [malha.get_rid(), corte]
+	if _sem_pele.has(chave):
+		return _sem_pele[chave]
+	var nova := ArrayMesh.new()
+	for s in malha.get_surface_count():
+		var arr := malha.surface_get_arrays(s)
+		var some := PackedByteArray()
+		for v in arr[Mesh.ARRAY_VERTEX]:
+			var p := para_corpo * (v as Vector3)
+			some.append(1 if p.y > lerpf(corte[1], corte[0], clampf((p.z + 0.14) / 0.27, 0.0, 1.0)) else 0)
+		var niveis := AdornosCabelo._niveis(malha, s)
+		for nivel in niveis:
+			niveis[nivel] = _sem_os_que_somem(niveis[nivel], some)
+		arr[Mesh.ARRAY_INDEX] = _sem_os_que_somem(arr[Mesh.ARRAY_INDEX], some)
+		if arr[Mesh.ARRAY_INDEX].is_empty():
+			continue
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], niveis)
+		nova.surface_set_name(nova.get_surface_count() - 1, malha.surface_get_name(s))
+		nova.surface_set_material(nova.get_surface_count() - 1, malha.surface_get_material(s))
 	_sem_pele[chave] = nova
 	return nova
 
