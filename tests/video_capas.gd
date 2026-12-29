@@ -2,7 +2,7 @@
 ## godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_capas.tscn -- [opções]
 ## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|volta|caido|fila|fila_frente | de=<s> ate=<s> |
 ##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cinto=espada_vigia (a segunda arma, nas costas) | classe=baluarte (escudo no braço ou nas costas) | cabelo=cabelo_03 |
-##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
+##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | longe=1 (o pano como no fundo da tela, Vista.longe) | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
 ## Com "fotos" no lugar do vídeo, salva um quadro a cada `cada` segundos.
 extends Node3D
 
@@ -15,6 +15,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const Costas = preload("res://scripts/costas.gd")
+const Vista = preload("res://scripts/vista.gd")
 
 ## Roteiro: [segundos, velocidade (m/s), giro (rad/s), acontecimento]
 const ROTEIRO := [
@@ -50,7 +51,7 @@ const ACEL := 55.0
 const FREIO := 70.0
 
 var op := {"fotos": "", "cada": "0.2", "vista": "costas", "de": "0", "ate": "99", "capas": "capa_vinho,capa_sal", "sexos": "m,f",
-	"armaduras": "nenhuma", "arma": "machado_madeira", "cinto": "", "classe": "", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0", "qualidade": "alta"}
+	"armaduras": "nenhuma", "arma": "machado_madeira", "cinto": "", "classe": "", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0", "longe": "0", "qualidade": "alta"}
 var cam := Camera3D.new()
 var atores: Array = []  # [raiz, visual, corpo]
 var t := 0.0
@@ -259,6 +260,8 @@ func _por_no_lugar() -> void:
 		_:
 			cam.position = lugar + Vector3(2.0, 2.1, 5.0)
 	cam.look_at(alvo)
+	if op["longe"] == "1":
+		Vista.foco = cam.position.distance_to(lugar) - Vista.LONGE_ATE - 4.0
 	if parede != null:
 		parede.position = alvo.lerp(cam.position, 0.4) + cam.basis.x * 0.25
 		parede.rotation.y = cam.rotation.y

@@ -59,6 +59,8 @@ const PULO := 2.0  # andou mais que isso num quadro (teleporte): recomeça vesti
 const NO_APOIO := 10.0
 const TAMANHO := 4 * 5 + 9 + CAPSULAS * 6  # vec4 do buffer Quadro
 const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
+## No fundo da tela (Vista.longe = 1) o pano faz a conta da qualidade Baixa, com metade dos subpassos, e um quadro sim, um não.
+const RITMO_LONGE := 0.5
 const FATIA := 0.06  # altura das fatias em que a arma por cima do pano é medida (m)
 const EM_VOLTA := 0.025  # o pano fica preso até esta distância dela, para os lados (m)
 const CEDE := 0.06  # quanto ele pode ser empurrado para as costas por ela (m)
@@ -132,6 +134,8 @@ var _gpu: Dictionary = {}
 var _dt := 0.0
 var _quer := false
 var _comecou := false
+var _parou_longe := false  # parou por estar longe da câmera (LONGE): na volta segue da pose em que ficou, à vista de todos
+var _pulou := false  # este quadro ficou para ser somado ao seguinte (Vista.longe)
 var _calculada := false  # as texturas já têm uma pose dela
 var _antes := Transform3D.IDENTITY
 var _vel := Vector3.ZERO
@@ -473,14 +477,18 @@ func _pose_pronta() -> void:
 
 
 func _a_vista() -> bool:
+	_parou_longe = false
 	if not is_visible_in_tree():
 		return false
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return true
 	var p := global_position + Vector3(0, 1, 0)
-	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE and cam.global_position.distance_to(p) > LONGE:
-		return false
+	_parou_longe = cam.projection == Camera3D.PROJECTION_PERSPECTIVE and cam.global_position.distance_to(p) > LONGE
+	return not _parou_longe and _no_quadro(cam, p)
+
+
+func _no_quadro(cam: Camera3D, p: Vector3) -> bool:
 	return cam.is_position_in_frustum(p) or cam.is_position_in_frustum(p + Vector3(0, 1.2, 0)) or cam.is_position_in_frustum(p - Vector3(0, 1.2, 0)) \
 			or cam.is_position_in_frustum(p + cam.global_basis.x * 1.4) or cam.is_position_in_frustum(p - cam.global_basis.x * 1.4)
 
@@ -523,12 +531,18 @@ func _capsulas_agora(cheio: float) -> PackedVector4Array:
 
 func _passo() -> void:
 	_quer = false
+	var simples := Vista.longe(self) if _calculada and is_inside_tree() else 0.0
+	if simples >= 1.0 and not _pulou and _dt + get_process_delta_time() <= Vista.ESPERA_MAX:
+		_pulou = true  # este quadro se soma ao seguinte
+		return
+	_pulou = false
 	var dt := minf(_dt, 0.05)
 	_dt = 0.0
 	if dt <= 0.0 or not is_inside_tree() or _gpu.is_empty():
 		return
 	# fora da vista o pano não anda; mas a primeira conta sai sempre, senão as posições ficam com o lixo que estava na
 	# memória da placa e a capa de quem está longe aparece rasgada pelo mapa inteiro
+	var parou_longe := _parou_longe
 	if not _a_vista() and _calculada:
 		_comecou = false
 		return
@@ -543,6 +557,7 @@ func _passo() -> void:
 	var t := global_transform
 	var volta := t.basis.orthonormalized().transposed()  # mundo -> eixos do modelo
 	var recomeca := not _comecou or t.origin.distance_to(_antes.origin) > PULO
+	var segue := not _comecou and parou_longe and _calculada
 	var peito := _sk_local * _sk.get_bone_global_pose(_costas) * _pecas
 	var apoio: Transform3D = _sk_local * _apoio.quadro() if is_instance_valid(_apoio) else peito
 	var cima := volta * Vector3.UP
@@ -564,7 +579,7 @@ func _passo() -> void:
 		q = -q
 	var w := q.get_axis() * q.get_angle() / dt if q.get_angle() > 1e-5 else Vector3.ZERO
 	_giro += (w.limit_length(GIRO_MAX) - _giro) * macio
-	var n := clampi(ceili(dt * float(_jeito["ritmo"]) * (0.5 if Qualidade.atual() == "baixa" else 1.0)), 4, 16)
+	var n := clampi(ceili(dt * float(_jeito["ritmo"]) * (RITMO_LONGE if Qualidade.atual() == "baixa" else lerpf(1.0, RITMO_LONGE, simples))), 4, 16)
 	var h := dt / n
 	var vl := volta * _vel
 	var inercia: float = _jeito["inercia"]
@@ -592,7 +607,7 @@ func _passo() -> void:
 	d[11] = _v4(ds, h)
 	d[12] = _v4(peso, n)
 	d[13] = _v4(vento, 0.2 + float(_jeito["turbulencia"]) * corre)
-	d[14] = Vector4(_jeito["arrasto"], _jeito["parado"], _jeito["alisa"], 1.0 if recomeca else 0.0)
+	d[14] = Vector4(_jeito["arrasto"], _jeito["parado"], _jeito["alisa"], 1.0 if recomeca and not segue else 0.0)
 	d[15] = _v4(vl * inercia, _jeito["junto"])
 	d[16] = Vector4(_fase.x, _fase.y, caps.size() / 3, 1.0)
 	d[17] = _v4(cima, 0.0)

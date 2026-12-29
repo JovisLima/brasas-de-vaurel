@@ -2,6 +2,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Vista = preload("res://scripts/vista.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const Combos = preload("res://scripts/combos.gd")
@@ -4988,6 +4989,7 @@ func _focar_vista(delta: float) -> void:
 	if player == null or camera_cena or camera_foto:
 		_abrir_vista()
 		return
+	Vista.foco = camera.global_position.distance_to(player.global_position)
 	camera.far = alcance.medir(camera, player.global_position, delta)
 	# a sombra só muda de tamanho quando a diferença vale a pena: cada mudança mexe um pouco na borda dela
 	if _fundo_da_vista <= 0.0 or alcance.fundo_meio > _fundo_alvo or alcance.fundo_meio < _fundo_alvo - 4.0:
@@ -4998,6 +5000,7 @@ func _focar_vista(delta: float) -> void:
 
 ## Solta o alcance e a sombra no mesmo quadro em que uma cena ou o modo foto toma a câmera.
 func _abrir_vista() -> void:
+	Vista.foco = INF
 	if _fundo_da_vista <= 0.0:
 		return
 	_fundo_da_vista = 0.0
