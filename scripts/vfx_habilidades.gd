@@ -51,7 +51,8 @@ const DA_ARMA := {"corte": "lamina_sino", "explosao": "lamina_sino", "escudo": "
 	"transborda": "montante_caldeira", "casca_pedra": "punhos_rocha", "ceifa": "foice_nevoa", "colheita": "foice_nevoa",
 	"peso_mare": "ancora_mare", "arrastao": "ancora_mare", "mare_funda": "ancora_mare", "mare_quebra": "ancora_mare",
 	"eco": "presas_eco", "passo_eco": "presas_eco", "passo_eco_volta": "presas_eco", "coro_trovoes": "presas_eco",
-	"vigilia": "arco_sentinela", "flecha_sentinela": "arco_sentinela", "flecha_estoura": "arco_sentinela", "chuva_vigilia": "arco_sentinela"}
+	"vigilia": "arco_sentinela", "flecha_sentinela": "arco_sentinela", "flecha_estoura": "arco_sentinela", "chuva_vigilia": "arco_sentinela",
+	"primeira_flecha": "arco_caca", "fornalha": "marreta_fornalha", "ricochete": "funda_batedor", "sal_que_cura": "cetro_sal", "ressonancia": "maca_sino", "estacas": "machado_gancho", "nota_viva": "harpa_bardo"}
 
 ## Habilidades em que a arma corta o ar: ganham a meia-lua dela.
 const CORTAM := ["corte_do_sino", "sino_rachado", "muralha_carapaca", "afundar", "mare_de_lodo", "dobre_do_arauto", "onda_de_choque", "passo_do_eco"]
@@ -148,6 +149,7 @@ const RECEITAS := {
 	"badalada": "", "cura": "cura", "estilhacos": "", "chama_profana": "", "alvo": "ouro",
 	"transborda": "", "casca_pedra": "", "ceifa": "", "colheita": "", "peso_mare": "", "arrastao": "", "mare_funda": "", "mare_quebra": "",
 	"eco": "", "passo_eco": "", "passo_eco_volta": "", "coro_trovoes": "", "vigilia": "", "flecha_sentinela": "", "flecha_estoura": "", "chuva_vigilia": "",
+	"primeira_flecha": "", "fornalha": "", "ricochete": "", "sal_que_cura": "", "ressonancia": "", "estacas": "", "nota_viva": "",
 }
 
 

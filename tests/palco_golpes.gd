@@ -6,7 +6,7 @@
 ## `golpe` é um nome de combos.gd ou de movimentos_hab.gd; "combo", "pesado", "carregado", "todos", "habilidades" (as da
 ## arma) e "classes" valem no lugar dele, e "=tipo/raio/duração" solta só um efeito de HabArma.visual, sem gesto.
 ## `segura` prende o ataque pesado por tantos segundos antes de soltar (a luz do carregado); `depois` negativo pega o preparo.
-## classe=bardo veste a harpa; cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando;
+## classe=bardo veste a harpa (a arma dele, harpa_bardo, já vem com ela na mão); cinto=<arma> e capa=<id> enchem as costas; anda=<m/s> faz o golpe andando;
 ## guarda=muralha prende o Baluarte atrás do escudo.
 ## bordas=1 confere em cada foto se algum efeito de chão sai cortado em linha reta (bordas_vfx.gd).
 ## filme=1 grava todos os quadros. Junta as fotos numa folha: python3 tools/folha_fotos.py <pasta>
@@ -48,7 +48,7 @@ const EFEITOS := {
 ## Estes saem na frente do jogador, a tantos metros.
 const ADIANTE := {"armar": 1.8, "torre": 2.6, "laco": 1.8}
 ## As passivas que caem em cima do inimigo.
-const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada", "transborda", "ceifa", "vigilia", "eco"]
+const NO_ALVO := ["alvo", "chama", "chama_profana", "tonto", "gelo", "sal", "critico", "impacto", "estilhacos", "respingo", "escudada", "transborda", "ceifa", "vigilia", "eco", "primeira_flecha", "fornalha", "estacas", "ricochete"]
 
 ## Chão claro, onde efeito escuro ou transparente se perde: a areia da praia e a neve da Geleira.
 const LISOS := {"areia": Color(0.91, 0.8, 0.58), "neve": Color(0.86, 0.9, 0.95)}
@@ -65,6 +65,7 @@ class Palco extends Node3D:
 	var player: Node3D
 	var colossus = null
 	var coleta = null
+	var fauna_viva = null
 	var camera: Camera3D
 	var relevo = null  # com altura(): é por estes dois que as lascas acham o chão (Efeitos._terreno)
 
@@ -340,7 +341,7 @@ func _novo(arma: String) -> void:
 	if capa != "":
 		Equipamento.capa(p.modelo, capa)
 	if p.corpo.harpa != null:
-		p.corpo.harpa.vestir(classe == "bardo")
+		p.corpo.harpa.vestir(classe == "bardo" or arma == "harpa_bardo")
 	# como no jogo (player._realcar_modelo): golpe que acende a silhueta em cima dele mesmo aparece aqui
 	Util.silhueta(p.modelo, Color(Game.OFICIOS["fundidor"]["cor"], 0.42), [punho, p.corpo.punho_esq])
 	alvo = _boneco("enemies", p.facing * 2.3 + Vector3(0.35, 0, 0))
@@ -396,6 +397,10 @@ func _soltar(ef: Array) -> void:
 		"colheita":
 			onde = alvo.global_position
 			extra = [p.global_position]
+		"ricochete":
+			extra = [inimigos.slice(1, 3)]
+		"sal_que_cura", "nota_viva":
+			extra = [get_tree().get_nodes_in_group("players").map(func(q): return q.global_position)]
 		"passo_eco_volta":
 			extra = [p.facing]
 		"chuva_vigilia":

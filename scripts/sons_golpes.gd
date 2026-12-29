@@ -32,6 +32,14 @@ const ARMAS := {
 	"ancora_mare": [0.7, 2.0, "el_agua", 0.78],
 	"presas_eco": [1.4, -2.0, "el_raio", 1.2],
 	"arco_sentinela": [1.45, -4.0, "el_gelo", 1.05],
+	"marreta_fornalha": [0.76, 2.0, "el_fogo", 0.88],
+	"funda_batedor": [1.25, -1.0, "el_terra", 1.15],
+	"cetro_sal": [1.15, -1.0, "el_gelo", 1.28],
+	"bastao_andarilho": [1.12, 0.0, "el_agua", 1.12],
+	"maca_sino": [0.9, 1.0, "el_sino", 1.08],
+	"machado_gancho": [0.96, 0.0, "metal", 0.8],
+	"harpa_bardo": [1.5, -9.0, "harpa_e", 1.0],
+	"arco_caca": [1.45, -4.0, "el_terra", 1.35],
 }
 ## Volume pela força do golpe: combo, pesado, carregado.
 const ASSOBIO := [-7.0, -4.0, -2.0]
@@ -42,7 +50,10 @@ const HABILIDADES := {"corte_do_sino": 0.95, "sino_rachado": 0.8, "casco_partilh
 	"orbe_profano": 0.95, "eclipse_profano": 0.75, "onda_de_choque": 0.75, "pele_de_bigorna": 0.85, "investida_escudo": 0.8, "rede": 0.85,
 	"arrastao": 0.7, "mare_funda": 0.65, "passo_do_eco": 1.35, "coro_de_trovoes": 1.2}
 ## Arma de corda: no lugar do assobio, a corda estica enquanto o ataque pesado é segurado e estala no tiro -> afinação do estalo.
-const DE_CORDA := {"arco_sentinela": 1.05}
+const DE_CORDA := {"arco_sentinela": 1.05, "arco_caca": 1.2}
+## A harpa do Bardo toca em vez de cortar o ar: cada golpe é uma nota, pela afinação (dó, mi, sol, e o acorde nos pesados).
+const NOTAS := {"nota_dedo": ["harpa_c", -8.0, 1.0], "nota_volta": ["harpa_c", -8.0, 1.26], "nota_leque": ["harpa_c", -7.0, 1.5],
+	"nota_cheia": ["harpa_e", -5.0, 1.0], "nota_cheia_forte": ["harpa_ataque", -4.0, 1.0]}
 ## Habilidades com som já no começo do gesto: [som, volume, afinação].
 const NO_COMECO := {"flecha_da_sentinela": ["arco_puxa", -6.0, 1.7], "chuva_de_vigilia": ["arco_puxa", -6.0, 1.6]}
 ## Habilidades em que a batida soa inteira, como a do ataque carregado: [[som, volume, afinação], ...]. O som do efeito
@@ -68,6 +79,10 @@ static func evento(p, nome: String, ev: Array) -> void:
 		elif aviso == "acerto" and NO_ACERTO.has(nome):
 			for c: Array in NO_ACERTO[nome]:
 				_tocar(p, String(c[0]), float(c[1]), 0.05, float(c[2]))
+		return
+	if NOTAS.has(nome):
+		if aviso == "acerto":
+			_tocar(p, NOTAS[nome][0], NOTAS[nome][1], 0.0, NOTAS[nome][2])
 		return
 	var a: Array = ARMAS.get(String(p.weapon_id), ARMAS["maos"])
 	var n := Combos.nivel(nome)
