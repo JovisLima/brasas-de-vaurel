@@ -1831,6 +1831,9 @@ func _run() -> void:
 	main.drops._tempo_t = 0.0
 	await wait(0.2)
 	check(main.drops.drops.values().any(func(d): return d["tipo"] == "gelo"), "na nevasca brota gelo perto de quem está lá fora")
+	# cada clima tem o seu céu, e a troca começa sozinha
+	check((main.tempo.TIPOS.keys() + ["trovoada"]).all(func(c): return main.ceu_pintado.CLIMAS.has(c)), "todo clima tem um céu próprio")
+	check(main.ceu_pintado._para == "nevasca", "na nevasca o céu vira o da nevasca (%s)" % main.ceu_pintado._para)
 	main.drops.limpar()
 	main.tempo.definir("")
 	p.global_position = Vector3(0, 1, 6)
