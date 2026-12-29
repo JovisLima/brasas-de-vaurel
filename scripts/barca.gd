@@ -58,6 +58,7 @@ static func criar(dono, com_piso := true) -> Node3D:
 	var b: Node3D = (load("res://scripts/barca.gd") as GDScript).new()
 	b.main = dono
 	b.set_meta("relevo", true)
+	b.add_to_group("barcas")
 	dono.add_child(b)
 	b._montar(com_piso)
 	return b
@@ -173,6 +174,37 @@ func piso(l: Vector3) -> float:
 
 func pronta() -> bool:
 	return prancha > 0.92
+
+
+## Leva o bicho do mar `b` até `alvo` contornando os `obstaculos` (travessia.obstaculos_no_mar): ele encosta na borda e
+## escorrega por fora até o caminho dele ficar livre. `corpo`: metros do meio à ponta do bicho; `vel`: a do nado (m/s).
+## Guarda em b["onde"] o lugar enquanto ele está desviado.
+static func contornar(b: Dictionary, alvo: Vector3, obstaculos: Array, corpo: float, vel: float, delta: float) -> Vector3:
+	if obstaculos.is_empty() and not b.has("onde"):
+		return alvo
+	var onde: Vector3 = b.get("onde", alvo)
+	var antes := onde
+	var falta := alvo - onde
+	onde += falta.limit_length((vel * 2.0 + 1.0 + falta.length()) * delta)
+	for volta in 2:  # sair de um pode ser entrar no outro
+		for o in obstaculos:
+			var t: Transform3D = o[0]
+			var meio: Vector2 = o[1] + Vector2.ONE * corpo
+			var l := t.affine_inverse() * onde
+			var u := Vector2(l.x / meio.x, (l.z - o[2]) / meio.y)
+			var k := u.length()
+			if k >= 1.0:
+				continue
+			u = Vector2(1, 0) if k < 0.01 else u / k
+			var fora := t * Vector3(u.x * meio.x, l.y, u.y * meio.y + o[2])
+			onde = Vector3(fora.x, onde.y, fora.z)
+	if b.has("onde"):  # apertado entre a barca e o cais, troca de lado nadando, sem pular
+		onde = antes + (onde - antes).limit_length(maxf(vel * 2.0, 20.0) * delta)
+	if obstaculos.is_empty() and onde.distance_squared_to(alvo) < 0.01:
+		b.erase("onde")
+		return alvo
+	b["onde"] = onde
+	return onde
 
 
 func mostrar(inteira: bool) -> void:

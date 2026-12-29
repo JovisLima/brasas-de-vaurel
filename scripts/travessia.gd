@@ -24,10 +24,12 @@ const Barca = preload("res://scripts/barca.gd")
 const ChestScript = preload("res://scripts/chest.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const RotaCaravana = preload("res://scripts/rota_caravana.gd")
+const RotaBarca = preload("res://scripts/rota_barca.gd")
 const Lanternas = preload("res://scripts/lanternas.gd")
 
 ## O vidro do lampião no arquivo do cais (trv_cais).
 const LAMPIAO := Vector3(-0.139, 0.227, -0.356)
+
 ## Quanto a Pedra-Portal pode virar para os lados (radianos): a câmera olha do sul e o portal tem de aparecer.
 const PORTAL_GIRO := 0.55
 
@@ -36,10 +38,10 @@ const CUSTO_PORTAL := {"brasa": 8}
 ## A barca das ilhotas é menor de consertar.
 const CUSTO_ILHOTA := {"madeira": 12}
 
-## A viagem: o caminho leva VIAGEM.x segundos nos braços de mar estreitos e VIAGEM.z a mais por metro além de PERTO, até VIAGEM.y;
+## A viagem: o caminho leva VIAGEM.x segundos nas travessias curtas e VIAGEM.z a mais por metro além de PERTO, até VIAGEM.y;
 ## no fim ela vira a popa para o cais (VIRA) e
 ## encosta de ré (ENCOSTA). Vazia, vindo buscar alguém, anda PRESSA vezes mais rápido.
-const VIAGEM := Vector3(8.8, 16.0, 0.07)
+const VIAGEM := Vector3(8.8, 29.0, 0.115)
 const PERTO := 45.0
 const VIRA := 3.0
 const ENCOSTA := 2.6
@@ -52,6 +54,8 @@ const ESTREITO := 24.0
 const ESPERA := 5.0
 ## Tempo com a barca parada do lado errado antes de voltar para quem tocou o sino.
 const DESCANSO := 3.0
+## Metros entre os meios de duas barcas que se cruzam.
+const ENTRE_BARCAS := 15.0
 ## O que pode acontecer no caminho (chance de cada um, por viagem com gente a bordo).
 const ACASOS := {"monstros": 0.22, "bau": 0.18, "nevoa": 0.15}
 const SOBE_A_BORDO := ["caranguejo", "marujo_sal", "peixe_homem", "lagosta"]
@@ -81,6 +85,7 @@ var _em := {}
 ## Cais por quadrado de CELULA m do mapa, para `piso` custar quase nada longe deles.
 const CELULA := 16.0
 var _celulas := {}
+var _cais_todos: Array = []
 var _mar: Node
 ## As rotas de planejar(), guardadas por preparar().
 var rotas: Array = []
@@ -104,13 +109,12 @@ func _init() -> void:
 
 ## Escolhe as rotas e abre no barranco a saída de cada cais. Chamado por main com o relevo pronto e o chão ainda por montar.
 func preparar() -> void:
-	rotas = planejar()
-	for r in rotas:
-		var dir: Vector3 = ((r["ate"] - r["de"]) * Vector3(1, 0, 1)).normalized()
-		main.relevo.abrir_saida(r["de"], -dir)
-		main.relevo.abrir_saida(r["ate"], dir)
-	# o cais por onde a Caravana do Sal chega e vai embora
+	# o cais por onde a Caravana do Sal chega e vai embora; as barcas usam a mesma grade do mar
 	var sal := RotaCaravana.new(main, self)
+	rotas = planejar(sal)
+	for r in rotas:
+		main.relevo.abrir_saida(r["de"], -r["dir_de"])
+		main.relevo.abrir_saida(r["ate"], -r["dir_ate"])
 	if sal.planejar(rotas):
 		_sal = sal
 		main.relevo.abrir_saida(sal.cais, -sal.para_agua)
@@ -118,7 +122,7 @@ func preparar() -> void:
 
 func montar() -> void:
 	for r in rotas:
-		_criar_barca(r["id"], r["dados"], r["de"], r["ate"], r["caminho"])
+		_criar_barca(r)
 	if _sal != null:
 		_cais("sal", "cais_sal", _sal.cais, _sal.para_agua)
 	main.caravana.montar(_sal)
@@ -136,10 +140,11 @@ func montar() -> void:
 	_atualizar()
 
 
-## Onde ficam os cais e por onde passa cada barca: [{"id", "dados", "de", "ate" (os dois cais), "caminho"}]. Só conta com o
-## relevo (tests/barca_rotas.gd confere muitos mapas de uma vez).
-func planejar() -> Array:
+## Onde ficam os cais e por onde passa cada barca: [{"id", "dados", "de", "ate" (os dois cais), "dir_de", "dir_ate" (de cada um
+## para a água), "caminho"}]. Só conta com o relevo (tests/barca_rotas.gd confere muitos mapas de uma vez).
+func planejar(sal) -> Array:
 	var r: Array = []
+	var longa := RotaBarca.new(main, self, sal)
 	for il in main.relevo.ilhas:
 		if il["trilha"] == null:
 			continue
@@ -164,11 +169,26 @@ func planejar() -> Array:
 			continue
 		# os cais ficam na beira do vau (a descida suave da trilha até a água), ao lado do caminho
 		var rota := {"id": String(il["bioma"]), "dados": {"nome": il["nome"]}, "raso": INF}
+		var saidas: Array = []
+		for q in [3.6, -3.6, 12.0, -12.0, 20.0, -20.0]:
+			var pe := _beira(de + lado * q, dir, entra + 6.0, -1.0)
+			saidas.append([pe, dir, absf(q) + longa.subida(pe, dir)])
+		var achada := longa.ate_a_ilha(saidas, ate, main.relevo.terra_de(ate), r)
+		if not achada.is_empty():
+			rota.merge(achada, true)
+			r.append(rota)
+			continue
+		# não coube: a travessia curta, de uma margem do vau à outra
 		for q in [3.6, -3.6]:
 			_melhor_rota(rota, _beira(de + lado * q, dir, entra + 6.0, -1.0), _beira(de + lado * q, dir, sai - 6.0, 1.0))
 		r.append(rota)
 	for il in main.relevo.ilhotas:
 		var rota := {"id": String(il["id"]), "dados": {"nome": il["nome"], "bote": true}, "raso": INF}
+		var achada := longa.ate_a_ilhota(il, r)
+		if not achada.is_empty():
+			rota.merge(achada, true)
+			r.append(rota)
+			continue
 		for e in _rotas_da_ilhota(il["centro"], float(il["raio"])):
 			_melhor_rota(rota, _beira(e[4], e[0], float(e[2]) - 3.0, 1.0), _beira(e[4], e[0], float(e[1]) + 3.0, -1.0))
 			if rota["raso"] == 0.0:
@@ -185,7 +205,7 @@ func _melhor_rota(rota: Dictionary, p_c: Vector3, p_i: Vector3) -> void:
 	var dir := ((p_i - p_c) * Vector3(1, 0, 1)).normalized()
 	var t := _tracar(_berco_de(p_c, dir), _berco_de(p_i, -dir))
 	if t[0] < rota["raso"]:
-		rota.merge({"raso": t[0], "caminho": t[1], "de": p_c, "ate": p_i}, true)
+		rota.merge({"raso": t[0], "caminho": t[1], "de": p_c, "ate": p_i, "dir_de": dir, "dir_ate": -dir}, true)
 
 
 ## As travessias possíveis da ilhota até uma terra, da melhor para a pior: [direção, onde começa a água, onde volta a terra,
@@ -242,7 +262,8 @@ func ladeira(p: Vector3, para_terra: Vector3) -> float:
 	var pior := 0.0
 	var lado := Vector3(-para_terra.z, 0, para_terra.x)
 	for q in [-1.6, 0.0, 1.6]:
-		var antes: float = main.relevo.altura(p + lado * q)
+		# o primeiro metro é do tablado
+		var antes: float = main.relevo.altura(p + lado * q + para_terra)
 		for k in range(1, 11):
 			var h: float = main.relevo.altura(p + lado * q + para_terra * float(k))
 			pior = maxf(pior, 1.5 if h < RelevoScript.MAR_NIVEL + 0.35 else absf(h - antes))
@@ -250,16 +271,17 @@ func ladeira(p: Vector3, para_terra: Vector3) -> float:
 	return pior
 
 
-## Os dois cais, um de frente para o outro, a barca e os dois caminhos dela.
-func _criar_barca(id: String, c: Dictionary, p_c: Vector3, p_i: Vector3, caminho: Array) -> void:
-	var dir := ((p_i - p_c) * Vector3(1, 0, 1)).normalized()
+## Os dois cais, a barca e os dois caminhos dela.
+func _criar_barca(rota: Dictionary) -> void:
+	var id: String = rota["id"]
+	var c: Dictionary = rota["dados"]
 	c.merge({"lado": 0, "viaja": false, "t": 0.0, "vazia": false, "conta": -1.0, "chamada": -1, "folga": 0.0, "acaso": "", "fez": false, "luta": 0.0})
 	ilhas[id] = c
 	_ordem.append(id)
-	c["cais_c"] = _cais(id, "cais_c", p_c, dir)
-	c["cais_i"] = _cais(id, "cais_i", p_i, -dir)
-	c["bercos"] = [_berco_de(p_c, dir), _berco_de(p_i, -dir)]
-	c["caminho"] = caminho
+	c["cais_c"] = _cais(id, "cais_c", rota["de"], rota["dir_de"])
+	c["cais_i"] = _cais(id, "cais_i", rota["ate"], rota["dir_ate"])
+	c["bercos"] = [_berco_de(rota["de"], rota["dir_de"]), _berco_de(rota["ate"], rota["dir_ate"])]
+	c["caminho"] = rota["caminho"]
 	var b := Barca.criar(main)
 	c["barca"] = b
 	b.global_transform = _berco(id, 0)
@@ -349,6 +371,36 @@ func _raso(c: Curve3D, raio: float = 0.0) -> float:
 	return r
 
 
+## Os pontos do casco que não podem encostar no raso: o mesmo contorno de `_raso`, com a barca em `b`.
+func _aperto(b: Transform3D) -> float:
+	var r := 0.0
+	for q in [Vector2(0, -7.2), Vector2(0, 5.6), Vector2(2.7, -2.0), Vector2(-2.7, -2.0), Vector2(2.7, 4.0), Vector2(-2.7, 4.0)]:
+		var o: Vector3 = b * Vector3(q.x, 0, q.y)
+		var h: float = main.relevo.altura(o) - RelevoScript.MAR_NIVEL
+		if h > -0.4 or Vector2(o.x, o.z).length() > main.MAPA_RAIO - 4.0:
+			r += 1.0 + maxf(h, 0.0)
+	return r
+
+
+## Quanto o casco raspa no fundo, na praia ou num dos dois cais, da partida à chegada, com as viradas (0 = passa livre).
+func aperto_da_viagem(de: Transform3D, ate: Transform3D, curva: Curve3D) -> float:
+	var r := 0.0
+	var dura := _tempo(curva) + VIRA + ENCOSTA
+	var t := 0.0
+	while t <= dura:
+		var b := _pose(de, ate, curva, t)
+		r += _aperto(b)
+		for berco in [de, ate]:
+			# a ponta do cais, vista do berço (que fica a ENCOSTADA dela)
+			var ponta: Vector3 = b.affine_inverse() * (berco * Vector3(0.108, 0, -ENCOSTADA.z + CAIS.position.y))
+			if absf(ponta.x) < 3.4 and ponta.z > -8.2 and ponta.z < 5.9:
+				r += 1.0
+		if r > 0.0:
+			return r
+		t += 0.4
+	return r
+
+
 ## Cais de tábuas que entra na água, com o sino de chamar a barca na entrada.
 func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D:
 	var n := Ponto.new()
@@ -424,6 +476,11 @@ func chao_livre() -> Array:
 					p.y = maxf(main.relevo.altura(p), RelevoScript.MAR_NIVEL + TABLADO) if z < 0.6 else main.relevo.altura(p)
 					r.append(p)
 				z += 0.6
+	for q in _a_pe(0.6):
+		for x in [-1.3, -0.65, 0.0, 0.65, 1.3]:
+			var p: Vector3 = q[0] + q[1] * x
+			p.y = main.relevo.altura(p)
+			r.append(p)
 	for id in _ordem:
 		for lado in 2:
 			var t := 0.0
@@ -437,6 +494,7 @@ func chao_livre() -> Array:
 
 
 func _guardar(n: Node3D) -> void:
+	_cais_todos.append(n)
 	var cel := Vector2i(floori(n.global_position.x / CELULA), floori(n.global_position.z / CELULA))
 	for dx in [-1, 0, 1]:
 		for dz in [-1, 0, 1]:
@@ -508,6 +566,24 @@ func pontos_ocupados() -> Array:
 		for i in mini(4, _sal.terra.size() - 1):
 			r.append(_sal.terra[i])
 			r.append(_sal.terra[i].lerp(_sal.terra[i + 1], 0.5))
+	for q in _a_pe(2.5):
+		r.append(q[0])
+	return r
+
+
+## O começo da trilha a pé de cada cais novo e a do Tobias, do cais dele até a trilha da vila, a cada `passo` m:
+## [[ponto, para o lado]].
+func _a_pe(passo: float) -> Array:
+	var r: Array = []
+	var trilhas: Array = rotas.map(func(o): return o.get("a_pe", []))
+	if _sal != null:
+		trilhas.append(_sal.terra.slice(0, 2))
+	for l in trilhas:
+		for i in l.size() - 1:
+			var lado: Vector3 = ((l[i + 1] - l[i]) * Vector3(1, 0, 1)).cross(Vector3.UP).normalized()
+			var n := maxi(1, ceili(Util.flat_dist(l[i], l[i + 1]) / passo))
+			for k in n + 1:
+				r.append([l[i].lerp(l[i + 1], float(k) / n), lado])
 	return r
 
 
@@ -522,6 +598,20 @@ func estacoes() -> Array:
 			r.append(c["barqueiro"])
 		if is_instance_valid(c.get("bau")) and not c["bau"].opened:
 			r.append(c["bau"])
+	return r
+
+
+## As barcas e os cais a menos de `raio` m de `p`, para quem nada contornar (barca.contornar): [lugar, meia largura e meio
+## comprimento, meio no eixo z].
+func obstaculos_no_mar(p: Vector3, raio: float) -> Array:
+	var r: Array = []
+	for n in _cais_todos:
+		if Util.flat_dist(n.global_position, p) < raio:
+			r.append([n.global_transform, Vector2(2.0, 5.6), -3.2])
+	# as barcas por último: apertado entre as duas, o bicho passa por baixo do cais, nunca por dentro do casco
+	for b in main.get_tree().get_nodes_in_group("barcas"):
+		if b.visible and Util.flat_dist(b.global_position, p) < raio:
+			r.append([b.global_transform, Vector2(3.5, 8.2), -0.9])
 	return r
 
 
@@ -747,7 +837,12 @@ func zarpar(id: String) -> void:
 
 
 func _ponte_no_caminho(id: String) -> bool:
-	return is_instance_valid(Efeitos.ponte) and Util.flat_dist(Efeitos.ponte.global_position, ilhas[id]["cais_c"].global_position) < 90.0
+	if not is_instance_valid(Efeitos.ponte):
+		return false
+	for p in (ilhas[id]["caminho"][0] as Curve3D).tessellate_even_length(5, 6.0):
+		if _longe_da_linha(p, Efeitos.ponte.de, Efeitos.ponte.ate) < 14.0:
+			return true
+	return false
 
 
 func _partir(id: String, vazia := false) -> void:
@@ -787,16 +882,21 @@ func duracao(id: String, lado: int) -> float:
 
 
 func _no_caminho(id: String, lado: int) -> float:
-	return clampf(VIAGEM.x + ((ilhas[id]["caminho"][lado] as Curve3D).get_baked_length() - PERTO) * VIAGEM.z, VIAGEM.x, VIAGEM.y)
+	return _tempo(ilhas[id]["caminho"][lado])
+
+
+func _tempo(curva: Curve3D) -> float:
+	return clampf(VIAGEM.x + (curva.get_baked_length() - PERTO) * VIAGEM.z, VIAGEM.x, VIAGEM.y)
 
 
 ## Onde a barca está a `t` segundos da partida do lado `lado`. A mesma conta no anfitrião e no convidado.
 func pose(id: String, lado: int, t: float) -> Transform3D:
-	var de := _berco(id, lado)
-	var ate := _berco(id, 1 - lado)
-	var curva: Curve3D = ilhas[id]["caminho"][lado]
+	return _pose(_berco(id, lado), _berco(id, 1 - lado), ilhas[id]["caminho"][lado], t)
+
+
+func _pose(de: Transform3D, ate: Transform3D, curva: Curve3D, t: float) -> Transform3D:
 	var comp := curva.get_baked_length()
-	var d1 := _no_caminho(id, lado)
+	var d1 := _tempo(curva)
 	var u := clampf(t / d1, 0.0, 1.0)
 	var s := comp * lerpf(u, u * u * (3.0 - 2.0 * u), 0.8)
 	var p := curva.sample_baked(s, true)
@@ -872,14 +972,53 @@ func _andar(id: String, delta: float) -> void:
 				q.alvo_pos = agora * (q.bordo_pos as Vector3)
 
 
-## Velocidade da barca agora (1 = normal): vazia ela corre, na névoa vai devagar e com monstro a bordo para.
+## Velocidade da barca agora (1 = normal): vazia ela corre, na névoa vai devagar; com monstro a bordo ou o caminho fechado, para.
 func _ritmo(id: String) -> float:
 	var c: Dictionary = ilhas[id]
-	if float(c["luta"]) > 0.0:
+	if float(c["luta"]) > 0.0 or _fechado(id):
 		return 0.0
 	if c["vazia"]:
 		return PRESSA
 	return 0.6 if c["acaso"] in ["nevoa", "bau"] and _no_meio(id) else 1.0
+
+
+## Tem outra barca passando na frente, ou a ponte de um colosso? Só para se parada ela ficar fora do caminho dele.
+func _fechado(id: String) -> bool:
+	var c: Dictionary = ilhas[id]
+	var aqui: Vector3 = c["barca"].global_position
+	var passo := PRESSA if c["vazia"] else 1.0
+	var t := float(c["t"])
+	if is_instance_valid(Efeitos.ponte) and Util.flat_dist(Efeitos.ponte.global_position, aqui) < 150.0:
+		var de: Vector3 = Efeitos.ponte.de
+		var ate: Vector3 = Efeitos.ponte.ate
+		if _longe_da_linha(aqui, de, ate) > 13.5 and _longe_da_linha(pose(id, int(c["lado"]), t + 1.2 * passo).origin, de, ate) < 13.5:
+			return true
+	# quem tem a vez: o Tobias e, entre as outras, a que vem antes na lista
+	var outras: Array = []
+	var tobias: Node3D = main.caravana.barca
+	if tobias != null and tobias.visible:
+		outras.append([tobias, main.caravana.barca_daqui_a])
+	for o in _ordem.slice(0, _ordem.find(id)):
+		var b: Dictionary = ilhas[o]
+		if b["viaja"]:
+			outras.append([b["barca"], func(s: float) -> Vector3: return pose(o, int(b["lado"]), float(b["t"]) + s * (PRESSA if b["vazia"] else 1.0)).origin])
+	for o in outras:
+		if Util.flat_dist(o[0].global_position, aqui) > 110.0:
+			continue
+		var bate := false
+		var parada := INF
+		for k in 9:
+			var dela: Vector3 = o[1].call(k * 0.7)
+			bate = bate or Util.flat_dist(dela, pose(id, int(c["lado"]), t + k * 0.7 * passo).origin) < ENTRE_BARCAS
+			parada = minf(parada, Util.flat_dist(dela, aqui))
+		if bate and parada >= ENTRE_BARCAS:
+			return true
+	return false
+
+
+static func _longe_da_linha(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(a.x, a.z), Vector2(b.x, b.z))
+	return q.distance_to(Vector2(p.x, p.z))
 
 
 ## O trecho do caminho em que os acasos acontecem.

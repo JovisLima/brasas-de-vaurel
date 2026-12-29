@@ -37,6 +37,7 @@ var entra: Curve3D
 var terra: Array[Vector3] = []
 var dir_portao := Vector3.ZERO
 var raso := INF
+var _mar: AStarGrid2D
 
 
 func _init(m, tr) -> void:
@@ -46,7 +47,8 @@ func _init(m, tr) -> void:
 
 ## `rotas`: as das barcas (travessia.planejar). Devolve se achou lugar.
 func planejar(rotas: Array) -> bool:
-	var mar := _grade_do_mar()
+	var mar := grade_do_mar()
+	_desviar_das_barcas(mar, rotas)
 	var melhor := {}
 	for r in rotas:
 		if r["dados"].get("bote", false) or r["de"].length() > main.MAPA_RAIO * 0.6:
@@ -77,7 +79,7 @@ func planejar(rotas: Array) -> bool:
 ## A trilha que vai da vila até perto de `p` ({} = nenhuma: é um atalho ou a de outra ilha).
 func _trilha_da_vila(p: Vector3) -> Dictionary:
 	for t in main.relevo.trilhas_perto(Vector2(p.x, p.z)):
-		if t["vila"] and main.relevo.proj_trilha(t, Vector2(p.x, p.z)).y < 12.0:
+		if t["vila"] and main.relevo.proj_trilha(t, Vector2(p.x, p.z)).y < 30.0:
 			return t
 	return {}
 
@@ -85,7 +87,7 @@ func _trilha_da_vila(p: Vector3) -> Dictionary:
 ## O Cais do Sal ao lado do cais da barca `r`, a `desvio` metros dele, entrando pela mesma trilha ({} = não dá).
 func _tentar(r: Dictionary, rotas: Array, tr: Dictionary, desvio: float, mar: AStarGrid2D) -> Dictionary:
 	var relevo = main.relevo
-	var dir: Vector3 = ((r["ate"] - r["de"]) * Vector3(1, 0, 1)).normalized()
+	var dir: Vector3 = r["dir_de"]
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var pe := _beira(r["de"] + lado * desvio - dir * 24.0, dir, 50.0)
 	if pe == Vector3.INF:
@@ -119,8 +121,40 @@ func _tentar(r: Dictionary, rotas: Array, tr: Dictionary, desvio: float, mar: AS
 		pes[i].y = relevo.altura(pes[i])
 	c["terra"] = pes
 	c["portao"] = rumo
-	c["nota"] = c["raso"] * 50.0 + c["sai"].get_baked_length() * 0.4 + melhor_ini + absf(desvio)
+	c["nota"] = c["raso"] * 50.0 + c["sai"].get_baked_length() * 0.4 + melhor_ini + absf(desvio) + 12.0 * _cruza(c["sai"], rotas)
 	return c
+
+
+## O Tobias não passa por cima de uma barca encostada e evita o caminho delas.
+func _desviar_das_barcas(mar: AStarGrid2D, rotas: Array) -> void:
+	for o in rotas:
+		for curva in o["caminho"]:
+			for p in curva.tessellate_even_length(5, 4.0):
+				var c := celula(p)
+				for dz in range(-2, 3):
+					for dx in range(-2, 3):
+						if mar.is_in_boundsv(c + Vector2i(dx, dz)):
+							mar.set_point_weight_scale(c + Vector2i(dx, dz), 5.0)
+			var berco: Vector3 = curva.get_point_position(0)
+			for dz in range(-3, 4):
+				for dx in range(-3, 4):
+					var c := celula(berco) + Vector2i(dx, dz)
+					if mar.is_in_boundsv(c) and ponto(c).distance_to(berco) < 21.0:
+						mar.set_point_solid(c)
+
+
+## Quantos trechos (de 8 m) do caminho `sai` passam pelo de alguma barca.
+func _cruza(fora: Curve3D, rotas: Array) -> int:
+	var n := 0
+	var s := 0.0
+	while s < fora.get_baked_length():
+		var p := fora.sample_baked(s)
+		for o in rotas:
+			if p.distance_to((o["caminho"][0] as Curve3D).get_closest_point(p)) < 15.0:
+				n += 1
+				break
+		s += 8.0
+	return n
 
 
 ## A primeira beira de praia indo de `base` para `dir`, da terra para a água (INF = nenhuma, ou é um barranco).
@@ -147,7 +181,7 @@ func _pelo_mar(pe: Vector3, dir: Vector3, rotas: Array, mar: AStarGrid2D) -> Dic
 				s += 3.0
 	# do berço até a beira do mapa
 	var frente: Vector3 = b.origin + dir * 6.0
-	var de := _cel(frente)
+	var de := celula(frente)
 	if not mar.is_in_boundsv(de) or mar.is_point_solid(de):
 		return {}
 	var ate := _saida(mar, de)
@@ -155,13 +189,13 @@ func _pelo_mar(pe: Vector3, dir: Vector3, rotas: Array, mar: AStarGrid2D) -> Dic
 		return {}
 	var pts: Array[Vector3] = []
 	for i in range(2, ate.size(), 2):
-		pts.append(_ponto(ate[i]))
+		pts.append(ponto(ate[i]))
 	pts.append(pts[-1] * ((pts[-1].length() + 40.0) / pts[-1].length()))
-	pts = _alisar(pts)
-	var fora: Curve3D = _curva([b.origin, frente] + pts, dir)
+	pts = alisar(pts)
+	var fora: Curve3D = curva([b.origin, frente] + pts, dir)
 	var volta := pts.duplicate()
 	volta.reverse()
-	var dentro: Curve3D = _curva(volta + [b.origin + dir * 5.5], Vector3.ZERO)
+	var dentro: Curve3D = curva(volta + [b.origin + dir * 5.5], Vector3.ZERO)
 	var raspa: float = travessia._raso(fora, main.MAPA_RAIO + 60.0) + travessia._raso(dentro, main.MAPA_RAIO + 60.0)
 	return {"cais": pe, "dir": dir, "berco": b, "sai": fora, "entra": dentro, "raso": raspa}
 
@@ -208,7 +242,7 @@ func _pela_costa(rotas: Array, mar: AStarGrid2D) -> Dictionary:
 		var c := _pelo_mar(f[1], f[2], rotas, mar)
 		if c.is_empty() or c["raso"] > 0.0:
 			continue
-		c["nota"] = c["sai"].get_baked_length() * 0.4 + f[0]
+		c["nota"] = c["sai"].get_baked_length() * 0.4 + f[0] + 12.0 * _cruza(c["sai"], rotas)
 		if melhor.is_empty() or c["nota"] < melhor["nota"]:
 			var pes: Array[Vector3] = [f[1] - f[2] * 2.6]
 			for i in range(1, f[4].size() - 1):
@@ -251,15 +285,17 @@ func _n() -> int:
 	return int(ceil((main.MAPA_RAIO + 8.0) / MAR_GRADE))
 
 
-func _cel(p: Vector3) -> Vector2i:
+func celula(p: Vector3) -> Vector2i:
 	return Vector2i(roundi(p.x / MAR_GRADE), roundi(p.z / MAR_GRADE))
 
 
-func _ponto(c: Vector2i) -> Vector3:
+func ponto(c: Vector2i) -> Vector3:
 	return Vector3(c.x * MAR_GRADE, RelevoScript.MAR_NIVEL, c.y * MAR_GRADE)
 
 
-func _grade_do_mar() -> AStarGrid2D:
+func grade_do_mar() -> AStarGrid2D:
+	if _mar != null:
+		return _mar
 	var n := _n()
 	var a := AStarGrid2D.new()
 	a.region = Rect2i(-n, -n, n * 2 + 1, n * 2 + 1)
@@ -267,7 +303,7 @@ func _grade_do_mar() -> AStarGrid2D:
 	a.update()
 	for z in range(-n, n + 1):
 		for x in range(-n, n + 1):
-			var p := _ponto(Vector2i(x, z))
+			var p := ponto(Vector2i(x, z))
 			var r := Vector2(p.x, p.z).length()
 			if r > main.MAPA_RAIO:
 				a.set_point_solid(Vector2i(x, z))
@@ -277,6 +313,7 @@ func _grade_do_mar() -> AStarGrid2D:
 						var c := Vector2i(x + dx, z + dz)
 						if a.is_in_boundsv(c):
 							a.set_point_solid(c)
+	_mar = a
 	return a
 
 
@@ -285,7 +322,7 @@ func _saida(mar: AStarGrid2D, de: Vector2i) -> Array:
 	var melhor: Array = []
 	for k in 40:
 		var fora: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 40.0) * (main.MAPA_RAIO - BEIRA)
-		var c := _cel(fora)
+		var c := celula(fora)
 		if mar.is_point_solid(c):
 			continue
 		var l := mar.get_id_path(de, c)
@@ -294,7 +331,7 @@ func _saida(mar: AStarGrid2D, de: Vector2i) -> Array:
 	return melhor
 
 
-func _alisar(pts: Array[Vector3]) -> Array[Vector3]:
+func alisar(pts: Array[Vector3]) -> Array[Vector3]:
 	for volta in 3:
 		var r: Array[Vector3] = [pts[0]]
 		for i in range(1, pts.size() - 1):
@@ -304,7 +341,7 @@ func _alisar(pts: Array[Vector3]) -> Array[Vector3]:
 	return pts
 
 
-func _curva(pts: Array, dir: Vector3) -> Curve3D:
+func curva(pts: Array, dir: Vector3) -> Curve3D:
 	var c := Curve3D.new()
 	c.bake_interval = 1.0
 	for i in pts.size():

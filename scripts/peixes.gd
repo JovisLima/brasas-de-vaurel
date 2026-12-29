@@ -9,6 +9,7 @@ const Qualidade = preload("res://scripts/qualidade.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Barca = preload("res://scripts/barca.gd")
 
 const VER := 48.0
 const TAMANHO := 0.62
@@ -136,6 +137,8 @@ func _achar_mar(c: Dictionary, eu: Vector3) -> void:
 			q.y = 0.0
 			c["centro"] = q
 			c["gelo"] = 0.0
+			for p in c["peixes"]:
+				p.erase("onde")
 			c["mmi"].global_position = Vector3(q.x, RelevoScript.MAR_NIVEL, q.z)
 			return
 
@@ -151,11 +154,19 @@ func _mover(c: Dictionary, delta: float) -> void:
 	var mm: MultiMesh = c["mmi"].multimesh
 	var raio: float = c["raio"]
 	var i := -1
+	var no_caminho: Array = main.travessia.obstaculos_no_mar(c["centro"], raio + 14.0) if mar else []
 	for p in c["peixes"]:
 		i += 1
 		var fase: float = p["fase"]
 		var pos := _nado(p, float(c["t"]), raio, seca)
 		var frente := (_nado(p, float(c["t"]) + 0.1, raio, seca) - pos)
+		if mar:
+			# contorna a barca e o cais; os lugares do mundo ficam em p["onde"]
+			var meio: Vector3 = c["centro"] * Vector3(1, 0, 1)
+			var antes: Vector3 = p.get("onde", meio + pos)
+			pos = Barca.contornar(p, meio + pos, no_caminho, 0.5, 1.5, delta) - meio
+			if p.has("onde") and (meio + pos).distance_to(antes) > 0.1 * delta:
+				frente = meio + pos - antes
 		var rumo := atan2(frente.x, frente.z)
 		# fundo do lago neste ponto, para ninguém entrar no chão
 		var leito := -2.0 if mar else float(main.altura(c["centro"] + pos)) - float(c["nivel"])
