@@ -9,7 +9,8 @@
 #   pescoco.frente/.lado/.giro  repartido pelos três ossos    boca.abre  mandíbula
 #   asa.manto   1 fechada como manto (a postura de guarda), 0 aberta; asa_d.manto e asa_e.manto somam só de um lado
 #   asa.bate    para cima (+) ou para baixo (-); asa.frente: varre para a frente (+); asa.estufa: a pele cheia de vento
-#   cauda.sobe/.lado  repartido pelos oito ossos    perna_d.jarrete  dobra o tornozelo    pe_d.ponta  dedos para trás
+#   cauda.sobe/.lado  repartido pelos oito ossos    cauda.onda/.vez  onda que desce por ela (força e hora, em voltas)
+#   perna_d.jarrete  dobra o tornozelo    pe_d.ponta  dedos para trás
 #   dedos_d.fecha     garra: + fecha, - abre        ar.vento  quanto o pano e a cauda ondulam (1 = o normal)
 BASE_SIL = {"asa.manto": 1.0, "ar.vento": 1.0, "dedos_d.fecha": 0.10, "dedos_e.fecha": 0.22, "perna_d.coxa": 0.10, "perna_e.coxa": -0.06, "perna_d.joelho": 0.16,
             "perna_e.joelho": 0.04, "braco_d.cotovelo": 0.10, "braco_e.cotovelo": 0.0, "braco_e.abre": 0.04}
@@ -20,6 +21,8 @@ DEDOS_SIL = [osso_da_asa(n, l) for l in "de" for n in ("dedo1_a", "dedo2_a", "de
 PONTAS_SIL = [osso_da_asa(n, l) for l in "de" for n in ("dedo1_b", "dedo2_b", "dedo3_b", "vela1", "vela2", "vela3")]
 PANO = [Mola(["punho_d", "punho_e"], 2.4, 0.55, 0.5), Mola(DEDOS_SIL, 1.7, 0.42, 0.7), Mola(PONTAS_SIL, 1.4, 0.34, 0.85),
         Mola(["cauda_" + c for c in "bcdefgh"], 1.5, 0.42, 0.6), Mola(["perna_d_c", "perna_e_c", "pe_d", "pe_e"], 1.9, 0.38, 0.6)]
+# voando, a asa bate de verdade: o pano mais firme, para a ponta vir atrás sem estalar
+PANO_VOO = [PANO[0], Mola(DEDOS_SIL, 2.4, 0.65, 0.5), Mola(PONTAS_SIL, 2.2, 0.7, 0.45), Mola(["cauda_" + c for c in "bcdefgh"], 2.2, 0.8, 0.35), PANO[4]]
 
 
 # ---------------------------------------------------------------- a pose
@@ -80,6 +83,7 @@ def vulto(v, t, olha=0.5):
     for i, c in enumerate("abcdefgh"):
         P.gira("cauda_" + c, X, q("cauda.sobe") * (0.07 + 0.0157 * i))
         P.gira("cauda_" + c, Z, q("cauda.lado") * (0.07 + 0.0157 * i))
+        P.gira("cauda_" + c, X, q("cauda.onda") * (0.4 + 0.12 * i) * math.sin(TAU * (q("cauda.vez") - 0.085 * i)))
     for l, sg in LADOS:
         b, p = f"braco_{l}", f"perna_{l}"
         braco(P, l, sg, frente=q(b + ".frente"), abre=q(b + ".abre"), cotovelo=q(b + ".cotovelo"), pulso=q(b + ".pulso"), gira=q(b + ".gira"))
@@ -190,6 +194,10 @@ def rente(esq, poses, folga=0.013, macio=0.006, cai=None):
             p, L, d = M[n].translation, esq.comp[n], rumo[c]
             z, piso = p.z + L * d.z, fundo + folga
             z = piso + macio * math.log1p(math.exp(min(60.0, (z - piso) / macio)))
+            if (z - p.z) / L - d.z < 1e-3:   # longe do chão: aponta para onde ia, mesmo a pino
+                esq.gira_mundo(po, M, n, (esq.ponta(M, n) - p).normalized().rotation_difference(d))
+                M[n] = esq.matriz(po, n, M)
+                continue
             dz = max(-0.98, min(0.98, (z - p.z) / L))
             chato = Vector((d.x, d.y, 0.0))
             quer = chato.normalized() * math.sqrt(1.0 - dz * dz) + Vector((0, 0, dz)) if chato.length > 1e-5 else d
@@ -477,12 +485,24 @@ SILENCIO = {
 }
 
 
+def _batida(q):
+    """Uma batida de asa em 60 quadros: desce aberta e puxa para a frente, dobra o punho e sobe meio fechada. De -1 a 1 ou de 0 a 1:
+    bate (alto e baixo), abre (quanto a asa está aberta), frente, estufa (o ar na pele), sobe (o corpo, que vem depois da asa)."""
+    q %= 60.0
+    return {"bate": tr(q, [(0, 1), (22, -0.9), (27, -1.0, 'f'), (52, 0.94), (60, 1)]),
+            "abre": tr(q, [(0, 1), (20, 0.95), (40, 0.42), (55, 0.98), (60, 1)]),
+            "frente": tr(q, [(0, -0.55), (24, 1), (42, 0.0), (60, -0.55)]),
+            "estufa": tr(q, [(0, 0), (11, -1), (24, -0.15), (38, 0.5), (52, 0), (60, 0)]),
+            "sobe": -math.cos(TAU * (q - 6.0) / 60.0)}
+
+
 def _parado(t):
-    """Quatro segundos: respira sem ar, procura com o pescoço comprido e, uma vez, a cabeça pende de lado de repente, como quem ouviu alguém."""
+    """Quatro segundos: rema devagar com as asas para ficar no ar, respira sem ar, procura com o pescoço comprido e, uma vez, a cabeça pende de lado de repente, como quem ouviu alguém."""
     q = t * 120.0
     v = dict(BASE_SIL)
     mais = lambda n, x: v.__setitem__(n, v.get(n, 0.0) + x)
-    mais("quadril.z", 0.011 * onda(t, 2) + 0.003 * onda(t, 4, 0.2))
+    b = _batida(q)
+    mais("quadril.z", 0.012 * b["sobe"])
     mais("quadril.x", 0.008 * onda(t, 1, 0.1))
     mais("quadril.frente", 0.012 * onda(t, 2, 0.3))
     mais("quadril.lado", 0.016 * onda(t, 1, 0.35))
@@ -497,8 +517,10 @@ def _parado(t):
     mais("cabeca.lado", 0.26 * pende)
     mais("pescoco.lado", 0.12 * pende)
     mais("boca.abre", 0.03 + 0.02 * onda(t, 2, 0.3) + tr(q, [(70, 0), (76, 0.2), (90, 0.16), (100, 0)]))
-    mais("asa.manto", -0.035 - 0.035 * onda(t, 2, 0.15))
-    mais("asa.frente", 0.03 * onda(t, 2, 0.1))
+    mais("asa.manto", -0.08 - 0.30 * b["abre"])
+    mais("asa.bate", 0.24 * b["bate"])
+    mais("asa.frente", 0.10 * b["frente"])
+    mais("asa.estufa", 0.16 * b["estufa"])
     mais("cauda.lado", 0.25 * onda(t, 1, 0.3))
     for l, sg in LADOS:
         f = 0.0 if sg > 0 else 0.37
@@ -514,29 +536,32 @@ def _parado(t):
 
 
 def _andar(t):
-    """Dois segundos: desliza deitado no ar. A cabeça puxa, os braços ficam para trás e as asas pulsam como uma água-viva: abrem um palmo e empurram."""
+    """Dois segundos: uma batida de asa inteira. O corpo vai deitado no ar, sobe depois da batida e afunda enquanto a asa volta; a cabeça puxa e os braços, as pernas e a cauda vêm atrás."""
     v = dict(BASE_SIL)
     mais = lambda n, x: v.__setitem__(n, v.get(n, 0.0) + x)
-    empurra = tr(t * 60.0, [(0, 0), (22, 1), (34, 0.0, 'b'), (44, -0.12, 'f'), (60, 0)])
-    mais("quadril.z", 0.012 * onda(t, 1, 0.45) + 0.004 * onda(t, 2))
+    b = _batida(t * 60.0)
+    mais("quadril.z", 0.019 * b["sobe"])
+    mais("quadril.y", -0.010 * onda(t, 1, 0.8))
     mais("quadril.x", 0.010 * onda(t, 1))
-    mais("quadril.frente", 0.26 + 0.03 * onda(t, 1, 0.3))
+    mais("quadril.frente", 0.32 - 0.05 * onda(t, 1, 0.0))
     mais("quadril.lado", 0.04 * onda(t, 1, 0.25))
     mais("quadril.giro", 0.04 * onda(t, 1, 0.1))
     mais("coluna.frente", 0.10 + 0.04 * onda(t, 1, 0.2))
     mais("coluna.giro", -0.05 * onda(t, 1, 0.05))
-    mais("peito.frente", 0.04 + 0.03 * onda(t, 1, 0.1))
+    mais("peito.frente", 0.05 - 0.05 * onda(t, 1, 0.05))
     mais("pescoco.frente", 0.12 + 0.05 * onda(t, 1, 0.0))
     mais("cabeca.frente", -0.08 + 0.03 * onda(t, 1, 0.9))
     mais("cabeca.lado", 0.05 * onda(t, 1, 0.4))
     mais("boca.abre", 0.04)
-    mais("asa.manto", -0.06 - 0.24 * max(0.0, empurra))
-    mais("asa.frente", -0.16 + 0.22 * empurra)
-    mais("asa.bate", 0.10 * empurra)
-    mais("asa.estufa", -0.25 * empurra)
-    mais("ar.vento", 0.35)
-    mais("cauda.sobe", 0.35 + 0.18 * onda(t, 1, 0.75))
-    mais("cauda.lado", 0.22 * onda(t, 1, 0.55))
+    mais("asa.manto", -0.76 * b["abre"])
+    mais("asa.bate", 0.06 + 0.56 * b["bate"])
+    mais("asa.frente", 0.02 + 0.20 * b["frente"])
+    mais("asa.estufa", 0.32 * b["estufa"])
+    mais("ar.vento", -0.65)
+    mais("cauda.sobe", 0.36)
+    mais("cauda.onda", 0.12)
+    mais("cauda.vez", t - 0.42)
+    mais("cauda.lado", 0.20 * onda(t, 1, 0.55))
     for l, sg in LADOS:
         f = 0.0 if sg > 0 else 0.5
         mais(f"braco_{l}.frente", -0.4 + 0.12 * onda(t, 1, f))
@@ -606,7 +631,7 @@ def anim_silencio(arm):
     if not so or "parado" in so:
         amostrar_fluido(arm, "parado", 120, _parado, True, molas=PANO, esq=esq)
     if not so or "andar" in so:
-        amostrar_fluido(arm, "andar", 60, _andar, True, molas=PANO, esq=esq)
+        amostrar_fluido(arm, "andar", 60, _andar, True, molas=PANO_VOO, esq=esq)
     if not so or "morrer" in so:
         rosto = Vulto(120, 0, {}, None, ROSTO_SIL)
 

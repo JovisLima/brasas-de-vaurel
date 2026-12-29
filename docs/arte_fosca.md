@@ -23,6 +23,8 @@ mexer cena por cena: os materiais são criados a partir deste arquivo.
 | Variação escala | 0,035 | Tamanho das manchas de tom presas ao mundo (menor = manchas maiores). |
 | Fissura força | 0,14 | Veios escuros em pedras, penhascos, ruínas e no chão de rocha/cinza/sal. |
 | Fissura escala | 0,45 | Tamanho dos veios. |
+| Rochedo contraste | 0,6 | Contraste da pintura dos rochedos e paredões (1 = inteiro; menor = quinas e frestas mais perto do tom médio, a pedra chama menos atenção). |
+| Rochedo relevo | 0,55 | Força do relevo (normal) dos mesmos rochedos. |
 
 A força da variação é por bioma (abaixo). No chão, a quebra de repetição de perto já existia
 (`chao.gdshader`, duas leituras misturadas por ruído); agora há também manchas largas de longe.

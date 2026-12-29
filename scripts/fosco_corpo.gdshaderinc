@@ -11,6 +11,8 @@ uniform vec4 cor : source_color = vec4(1.0);
 uniform bool cor_vertice = false;
 // 0–1: fissuras (pedras, penhascos, ruínas)
 uniform float rocha = 0.0;
+// rochedo do cenário (arte_fosca.eh_rochedo): contraste e relevo mais calmos
+uniform bool calmo = false;
 // 0–1: musgo/cinza/geada/sal por cima
 uniform float cobertura = 1.0;
 // 0–1: manchas de tom pelo mundo
@@ -135,6 +137,9 @@ void fragment() {
 			discard;
 		}
 	}
+	if (calmo && !na_sombra) {
+		t.rgb = fosco_calma(t.rgb, 0.5 * dot(textureLod(textura, UV, 12.0).rgb, vec3(0.3, 0.59, 0.11)));
+	}
 	vec3 alb = t.rgb * cor.rgb;
 	if (cor_vertice) {
 		alb *= COLOR.rgb;
@@ -185,5 +190,6 @@ void fragment() {
 	SPECULAR = esp;
 	if (tem_normal) {
 		NORMAL_MAP = texture(normal_map, UV).rgb;
+		NORMAL_MAP_DEPTH = calmo ? fosco_oclusao_cor.a : 1.0;
 	}
 }

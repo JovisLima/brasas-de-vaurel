@@ -92,7 +92,7 @@ const TIPOS := {
 	"silencio": {"arquivo": "col_silencio", "altura": 1.9, "alt_arq": 0.698, "modo": 3, "voa": 0.0,
 		"ritmo": 3.0, "olhos": 4, "forca_olhos": 3.0, "cor_brilho": Color(0.66, 0.42, 1.0), "contraluz": 0.14,
 		"brasa": Vector3(0.0, 0.429, -0.013), "brasa_pintada": true, "brasa_osso": "peito", "luz_furia": Vector3(0.0, 0.42, 0.1), "luz_osso": "peito", "cor_furia": Color(0.62, 0.42, 1.0), "furia_forca": 0.7,
-		"desfia": {"dedo2_d_b": 0.14, "dedo2_e_b": 0.14}, "anda_com": ["cauda"]},
+		"desfia": {"dedo2_d_b": 0.14, "dedo2_e_b": 0.14}, "anda_com": ["cauda"], "inclina": 0.24},  # "inclina": ver _na_curva
 	# fauna (lote 11): quatro patas em diagonal (modo 7); o Urso Cinzento anda de pé
 	"carneiro": {"arquivo": "fau_carneiro", "marcha": Vector2(0.43, 1.353), "altura": 1.0, "alt_arq": 0.862, "modo": 7,
 		"pata_y": 0.27, "casco": Vector2(0.0, 0.0), "garra_z": 0.28, "passo": 0.8, "ritmo": 5.0, "olhos": 1, "forca_olhos": 0.0},
@@ -211,6 +211,8 @@ const VARIANTES := {
 ## Legibilidade: borda fria em todos os inimigos e um mínimo de claridade nas texturas escuras.
 const CONTRALUZ := 0.28
 const CONTRALUZ_KIT := 0.08
+const CONTRALUZ_NOITE := 0.6
+const DO_JOGADOR := ["brasalisco", "corcel", "tartaruga", "draco", "cogumelo", "eremita", "fiapo"]
 const CLAREAR_MIN := 0.35
 const CLAREAR_AMIGO := 0.25
 
@@ -256,6 +258,7 @@ const TOMBO := {
 }
 
 static var _materiais := {}
+static var _noite := 0.0
 static var _amigo: Shader
 
 var kind := ""
@@ -556,10 +559,25 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 	# as criaturas dos kits têm muito relevo na malha: a borda cheia cobriria a pintura
 	var luz := CONTRALUZ_KIT if String(d.get("arquivo", "")).begins_with("kit_") else CONTRALUZ
 	# mascote não precisa saltar do chão como um inimigo: fica com a cor pintada, escura onde é escura
-	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ_KIT if amigo else luz)))
+	mat.set_meta("contraluz", float(d.get("contraluz", CONTRALUZ_KIT if amigo else luz)))
+	_borda_fria(k, mat)
 	mat.set_shader_parameter("clarear", float(d.get("clarear", CLAREAR_AMIGO)) if amigo else maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
+
+
+## De noite, montarias e companheiros ganham a borda fria do jogador (player.gd BORDA_NOITE): no chão escuro só a sela aparecia.
+static func luar(noite: float) -> void:
+	if is_equal_approx(noite, _noite):
+		return
+	_noite = noite
+	for k in _materiais:
+		_borda_fria(k, _materiais[k])
+
+
+static func _borda_fria(k: String, mat: ShaderMaterial) -> void:
+	var c := float(mat.get_meta("contraluz"))
+	mat.set_shader_parameter("contraluz", lerpf(c, maxf(c, CONTRALUZ_NOITE), _noite) if k in DO_JOGADOR or k.begins_with("masc_") else c)
 
 
 ## O Silêncio: a ponta das asas se desfaz em sombra, que escorre dela e fica para trás quando ele desliza.
@@ -682,6 +700,19 @@ func _passos(delta: float, ritmo: float) -> void:
 	_passo_k = lerpf(_passo_k, clampf(fase_s / (ritmo_ef * pa.y), 1.0, 2.6), minf(1.0, delta * 4.0))
 
 
+## Quem voa batendo asas ("inclina" em TIPOS) se deita para dentro da volta, tanto mais quanto mais depressa vira.
+var _rumo_ant := INF
+var _deita := 0.0
+
+
+func _na_curva(delta: float) -> float:
+	var rumo := global_rotation.y
+	var giro := angle_difference(_rumo_ant, rumo) / delta if _rumo_ant != INF and delta > 0.0 else 0.0
+	_rumo_ant = rumo
+	_deita = lerpf(_deita, clampf(giro * float(_d["inclina"]), -0.2, 0.2), 1.0 - exp(-2.5 * delta))
+	return _deita
+
+
 ## Fora da tela, o monstro comum não move os ossos (72 esqueletos que ninguém via custavam 3 ms por quadro). Os grandes
 ## (chefes e colossos) e a montaria com alguém em cima (o cavaleiro segue o lombo dela) animam sempre. Ao voltar para a
 ## tela, a animação pula o tempo que passou.
@@ -731,6 +762,8 @@ func _process(delta: float) -> void:
 		_corpo.position = Vector3(0, 0, _tranco * altura)
 		if int(_d["modo"]) == 3:
 			_corpo.position.y = altura * float(_d.get("voa", 0.07))  # flutua; o balanço vem da animação
+		if _d.has("inclina"):
+			_corpo.rotation.z = _na_curva(delta)
 		if _luz != null:
 			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
 		if _luz_furia != null:

@@ -270,7 +270,13 @@ func _run() -> void:
 	c.health = c.max_health
 	main.colossus.global_position = c.global_position + Vector3(0, 0.5, -9.0)
 	main.colossus.elementais.usar("erupcoes", c)
-	check(await ate(func(): return c.males.has("fogo"), 8.0), "o ataque do Carapaçu de Fogo põe o convidado em chamas")
+	check(await ate(func():
+		# os bichos bravos daquela terra derrubavam o convidado antes do golpe, e quem está caído não pega fogo
+		for m in get_tree().get_nodes_in_group("enemies"):
+			if m != main.colossus and not m.is_queued_for_deletion() and Util_dist(m.global_position, c.global_position) < 40.0:
+				print("HOST tira de perto do colosso: ", m.kind, " a ", Util_dist(m.global_position, c.global_position), " m")
+				m.queue_free()
+		return c.males.has("fogo"), 8.0), "o ataque do Carapaçu de Fogo põe o convidado em chamas")
 	# conjunto próprio: um golpe, a concha que quebra, a fúria e a morte acontecem aqui e chegam ao convidado
 	var car = main.colossus
 	await ate(func(): return car.livre(), 8.0)

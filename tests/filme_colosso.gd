@@ -3,7 +3,7 @@
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 30 \
 ##     --resolution 1920x1080 [--write-movie saida.avi] res://tests/filme_colosso.tscn -- <pasta> <cena>[,<cena>...] \
 ##     [colosso=carapacu] [lugar=x,z,graus] [hora=0.85] [limpo=0]
-## `cena`: chegada, perto, passos, golpes (ou o nome de um golpe do kit), concha (ou outro momento), ancoras, fase, elementos (ou
+## `cena`: chegada, perto, passos (voo, para quem voa), golpes (ou o nome de um golpe do kit), concha (ou outro momento), ancoras, fase, elementos (ou
 ## elemento=fogo), morte; "noite" e "dia" valem para as que vêm depois. limpo=0 deixa as árvores, as pedras e os muros do lugar.
 ## A linha FILME diz em que quadros do vídeo cada tomada está.
 ## O mapa inteiro usa uns 13 GB de memória e cada direção de câmera pede mais: poucas cenas por vez e uma corrida de cada vez.
@@ -17,7 +17,7 @@ const ELEMENTOS := ["terra", "agua", "fogo", "gelo", "raio", "sombra"]
 ## Quanto dura a tomada da morte de cada um (s); os outros, 7,6.
 const QUEDA := {"tecelao": 9.4, "eco": 14.2, "arauto": 10.6}
 ## Quantas vezes mais longe e mais alto a câmera fica para quem é maior que o Carapaçu.
-const PORTE := {"eco": 1.32, "mae_lodo": 1.35, "arauto": 1.3}
+const PORTE := {"eco": 1.32, "mae_lodo": 1.35, "arauto": 1.3, "silencio": 1.4}
 ## Onde cada um é filmado, se o comando não disser ("lugar="): [x, z, para onde ele olha em graus, hora do dia], em trilha aberta
 ## do bioma dele. Sem a hora, ou com "hora=" no comando, vale a do comando.
 const LUGARES := {
@@ -26,6 +26,7 @@ const LUGARES := {
 	"eco": [132.7, 448.7, -75.0, 0.35],  # Cânion Ecoante, entre os paredões; de manhã, porque no fim da tarde tudo ali fica da cor dele
 	"mae_lodo": [426.7, -162.9, -90.0, 0.35],  # Charco dos Sinos Afogados, no tablado à beira do lago
 	"arauto": [205.0, -199.0, 250.0, 0.35],  # Ruína do Sino Velho, na trilha entre as colunas; em 193.5,-158.2,-4 há neve ao fundo
+	"silencio": [-395.0, 168.6, 80.0, 0.2],  # Campo de Cinzas de manhã, com o vulcão ao fundo; à tarde ele fica contra a luz
 }
 ## Passeios de perto de cada um: [nome, de costas?, câmera do começo, câmera do fim, segundos]. Ver _anda().
 const PERTO := {
@@ -54,15 +55,20 @@ const PERTO := {
 		["perto_sino", false, [10.0, -6.0, 6.4, 0.4, 0.0, 6.6, 42.0], [11.0, 3.6, 3.2, 0.6, 1.0, 5.0, 44.0], 3.4],
 		["perto_costas", true, [15.5, -4.5, 4.0, 1.5, 0.0, 7.2, 46.0], [13.0, 5.0, 9.0, 1.0, 0.0, 8.8, 44.0], 3.4],
 	],
+	"silencio": [
+		["perto_cara", false, [12.5, 5.0, 6.5, 2.2, 0.0, 10.6, 42.0], [10.5, -2.4, 10.0, 2.2, 0.0, 11.0, 40.0], 3.4],
+		["perto_sino", false, [10.0, -6.5, 6.6, 1.0, 0.0, 8.0, 44.0], [11.5, 4.0, 3.4, 1.0, 0.0, 7.2, 48.0], 3.4],
+		["perto_costas", true, [17.0, -5.0, 4.6, 0.0, 0.0, 7.4, 48.0], [13.0, 4.5, 11.0, 0.0, 0.0, 8.6, 44.0], 3.4],
+	],
 }
 ## A que distância fica o jogador em cada golpe (m, fora o passo do chefe). Os outros: 4.
 const LONGE := {"geada": 9.5, "blocos": 5.2, "chicote": 7.0, "costura": 5.0, "teia": 9.0, "fusos": 9.0, "fissura": 7.0, "palmas": 8.0, "pedregulho": 11.0, "rugido": 9.0,
-	"barrigada": 6.5, "cuspe": 10.0, "geiser": 8.0, "onda": 11.0, "dobre": 9.0, "pregao": 11.0, "sinos": 9.0}
+	"barrigada": 6.5, "cuspe": 10.0, "geiser": 8.0, "onda": 11.0, "dobre": 9.0, "pregao": 11.0, "sinos": 9.0, "maos": 9.0, "onda_muda": 9.0, "lagrimas": 9.0, "sopro": 11.0}
 ## Quanto a câmera olha para a frente dele (m), nos golpes que caem longe: cabem ele e o lugar da queda. Os outros: 0.
-const ADIANTE := {"pedregulho": 5.0, "cuspe": 4.0, "geiser": 3.0, "onda": 4.5, "pregao": 5.0, "sinos": 3.5}
+const ADIANTE := {"pedregulho": 5.0, "cuspe": 4.0, "geiser": 3.0, "onda": 4.5, "pregao": 5.0, "sinos": 3.5, "maos": 3.5, "lagrimas": 3.5, "sopro": 5.0}
 ## Quanto a tomada segue depois da pancada (s). Os outros: 1,7.
 const SOBRA := {"pedregulho": 2.6, "rugido": 2.4, "soco": 2.1, "barrigada": 2.8, "cuspe": 2.8, "geiser": 3.2, "onda": 2.4, "dividir": 2.2,
-	"dobre": 3.6, "pregao": 2.0, "sinos": 2.8}
+	"dobre": 3.6, "pregao": 2.0, "sinos": 2.8, "manto": 2.0, "maos": 2.8, "onda_muda": 2.6, "lagrimas": 3.2, "sopro": 2.8}
 
 var main
 var p
@@ -271,6 +277,8 @@ func preparar() -> void:
 	lugar.y = main.altura(lugar)
 	p.global_position = lugar + Vector3(0, 0.5, 0)
 	main.nevoa_tampa.visible = false
+	main.fauna_viva.ceu = {}
+	main.fauna_viva._t_ceu = 1e9  # o bando que cruza o céu passaria por dentro dele
 	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh is CylinderMesh and mi.mesh.height > 39.0 and mi.mesh.height < 61.0:
 			mi.get_parent_node_3d().visible = false  # as chapadas lisas do horizonte (main.gd): de longe parecem caixas
@@ -301,6 +309,8 @@ func cena(c: String) -> void:
 			await _perto()
 		"passos":
 			await _passos()
+		"voo":
+			await _voo()
 		"golpes":
 			for g: String in Golpes.kit(kind):
 				if not bool(Golpes.kit(kind)[g].get("corrente", false)):
@@ -330,6 +340,18 @@ func _chegada() -> void:
 
 func _porte() -> float:
 	return PORTE.get(kind, 1.0)
+
+
+## Quem voa, de lado e um pouco de frente, com a câmera indo junto: três batidas de asa.
+func _voo() -> void:
+	await _por(-12.0, true)
+	_por_jogador(-60.0, 0.0)
+	await espera(1.4)
+	var lado := frente.cross(Vector3.UP)
+	await tomada("voo", 6.0, func(s: float) -> Array:
+		var c: Vector3 = b.global_position
+		var k := smoothstep(0.0, 6.0, s)
+		return [c + frente * lerpf(17.0, 10.0, k) + lado * lerpf(15.0, 20.0, k) + Vector3.UP * lerpf(2.4, 6.0, k), c + Vector3.UP * lerpf(8.6, 7.8, k), 58.0])
 
 
 ## Os pés dele de perto, com a câmera andando ao lado, rente ao chão.
