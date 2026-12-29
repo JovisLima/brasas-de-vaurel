@@ -23,8 +23,10 @@ TRONCO = r"(corpo|quadril|coluna|peito|abdome|casco$|torre|fumaca|cauda|base|cau
 CABECA = r"(cabeca|pescoco|focinho|queixo)"
 ## A cabeça (gola, bico) segura o corpo no alto: conta só o tronco.
 SO_TRONCO = ("kit_vespa", "kit_lagarto_gola", "kit_abutre")
-## Quanto da malha pode passar do chão (%). O Casco-Coral se apoiava nos corais, que são do osso do corpo; o Brumeiro é névoa.
-FOLGA = {"kit_casco_coral": 25, "kit_brumeiro": 15}
+## Quanto da malha pode passar do chão (%). O Casco-Coral se apoiava nos corais, que são do osso do corpo.
+FOLGA = {"kit_casco_coral": 25}
+## Os de fumaça e de lama não têm corpo para deitar: o próprio clipe leva o pano, os galhos e a lama até o chão (noite.py).
+DESFEITOS = ("ini_enfumado", "ini_vulto", "ini_brumeiro", "ini_lodinho")
 ## Diferença menor que isto (fração da altura) não se vê: fica como está no clipe.
 MINIMO = 0.025
 TIPO = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -149,7 +151,7 @@ if __name__ == "__main__":
 	linhas, vistos = [], set()
 	for tipo, (arq, alt) in tipos.items():
 		chave = tipo if tipo in tombos else arq
-		if chave in vistos or arq == "che_sentinela" and tipo not in tombos:
+		if chave in vistos or arq in DESFEITOS or arq == "che_sentinela" and tipo not in tombos:
 			continue
 		vistos.add(chave)
 		osso, chao = medir(tipo, arq, alt, tombos.get(tipo, {}))

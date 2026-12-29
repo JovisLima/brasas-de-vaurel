@@ -10,7 +10,6 @@ const Util = preload("res://scripts/util.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
-const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
@@ -357,13 +356,8 @@ func _ready() -> void:
 	add_child(visual)
 	if veterano != "":
 		Inimigos.veterano(self, veterano, s)
-	if kind == "enfumado":
-		# modelo do Tripo, sem esqueleto: flutua e golpeia por código (scripts/enfumado_visual.gd)
-		modelo = EnfumadoVisual.criar(visual, float(MODELOS[kind][2]) * s)
-		body_mesh = modelo.malha
-		return
 	if InimigoTripo.tem(kind):
-		# modelos do Tripo sem esqueleto, animados por código (scripts/inimigo_tripo.gd)
+		# modelos do Tripo (scripts/inimigo_tripo.gd)
 		modelo = InimigoTripo.criar(visual, kind, s, windup_time)
 		body_mesh = modelo.malha
 		if kind == "bruto_elite":

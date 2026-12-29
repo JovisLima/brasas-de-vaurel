@@ -34,6 +34,8 @@ INCLINA = {"aranha_musgo": (-30, -9), "lagarto_gola": (-9, 0), "salamandra": (-6
 DESLOCA = {"mosquito": (-0.075, 0.0)}
 TRI = {"aranha_musgo": 9000, "espantalho": 9500, "planta_boca": 8500, "golem_minerio": 8500, "ieti": 9000, "tigre_gelo": 9000, "jacare_lodo": 9000}
 TRI_PADRAO = 8000
+# até que distância dois pontos viram um só antes de reduzir; pele fina de asa precisa de menos, senão as duas faces se fundem e abre furo
+SOLDA = {}
 LADO = 1024
 
 
@@ -153,7 +155,7 @@ def reduzir(alta, nome):
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.mesh.remove_doubles(threshold=0.0004)
+    bpy.ops.mesh.remove_doubles(threshold=SOLDA.get(nome, 0.0004))
     bpy.ops.object.mode_set(mode="OBJECT")
     d = baixa.modifiers.new("d", "DECIMATE")
     d.ratio = TRI.get(nome, TRI_PADRAO) / len(baixa.data.polygons)

@@ -108,7 +108,7 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - `scripts/suaviza_corpo.gd`: passagem entre ações do jogador; uma ação nova do corpo precisa aparecer em `acao_agora()` (e em `DURA`, se quiser tempo próprio), sem mistura própria.
 - Clipes do jogador: `.glb` do Meshy (13–14 animações) via `Tripo._clipes_proprios`; Kenney em `assets/modelos/personagens/animacoes/` (attack, death, idle, punch, run, walk).
 - Conjurar não é um gesto só: cada habilidade tem o seu movimento em `movimentos_hab.gd`, e o efeito sai no "acerto" dele.
-- Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (ex.: `enfumado_visual.gd`). Apanhar passa por `Enemy.reagir()`: `"dano"` quando o golpe freou o bicho (as pernas param só `SUSTO` s) e `"dano_andando"` quando não freou (colosso, ou quem apanha sem parar): aí só o tronco sente e a passada segue, senão ele desliza de pernas paradas.
+- Monstros: `Modelos.tocar_monstro()` → `acao(nome)` no visual (`inimigo_tripo.gd`). Apanhar passa por `Enemy.reagir()`: `"dano"` quando o golpe freou o bicho (as pernas param só `SUSTO` s) e `"dano_andando"` quando não freou (colosso, ou quem apanha sem parar): aí só o tronco sente e a passada segue, senão ele desliza de pernas paradas.
 - Golpe que dá a volta no corpo usa `Movimentos._volta_inteira`: os 360° se dividem pelos quadros do golpe. Numa passagem só, a curva faz a volta em 0,1 s e o corpo parece piscar.
 
 ## Pontos de integração com VFX

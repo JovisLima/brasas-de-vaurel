@@ -7,7 +7,6 @@ const CorpoScript = preload("res://scripts/corpo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const Tripo = preload("res://scripts/tripo.gd")
-const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const VigiaScript = preload("res://scripts/vigia.gd")
 const VidaNpc = preload("res://scripts/vida_npc.gd")
@@ -168,10 +167,7 @@ func mostrar_criatura(kind: String, sombra: bool) -> void:
 	palco.add_child(pivo)
 	var no := Node3D.new()
 	pivo.add_child(no)
-	if InimigoTripo.tem(kind):
-		InimigoTripo.criar(no, kind, 1.0, 0.3)
-	else:
-		EnfumadoVisual.criar(no, 1.8)
+	InimigoTripo.criar(no, kind if InimigoTripo.tem(kind) else "enfumado", 1.0, 0.3)
 	if sombra:
 		# o fundo do quadro é transparente: uma cor só no que tem alfa deixa a silhueta
 		if _silhueta == null:

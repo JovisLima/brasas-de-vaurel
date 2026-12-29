@@ -114,9 +114,6 @@ def rig_kit_patas(nome):
 # ---------------------------------------------------------------- espíritos de névoa
 ESPIRITOS = {
     # cauda: da cintura até a ponta; braço: ombro, cotovelo, mão (x, z) de cada lado
-    "kit_brumeiro": dict(cintura=(-0.02, 0.45), peito=(-0.03, 0.58), nuca=(-0.06, 0.68), topo=(-0.02, 0.97),
-                         cauda=[(-0.02, 0.45), (-0.06, 0.32), (0.03, 0.2), (0.02, 0.02)],
-                         d=[(0.12, 0.62), (0.26, 0.55), (0.3, 0.4), (0.3, 0.22)], e=[(-0.14, 0.6), (-0.3, 0.52), (-0.32, 0.42), (-0.35, 0.25)]),
     "kit_fiapo": dict(cintura=(0.0, 0.34), peito=(-0.02, 0.44), nuca=(-0.03, 0.54), topo=(0.04, 0.95),
                       cauda=[(0.0, 0.34), (0.04, 0.17), (0.24, 0.13), (0.35, 0.22), (0.34, 0.04)],
                       d=[(0.1, 0.44), (0.2, 0.45), (0.3, 0.5), (0.4, 0.53)], e=[(-0.12, 0.42), (-0.22, 0.4), (-0.3, 0.42), (-0.4, 0.48)]),
@@ -135,8 +132,6 @@ def rig_kit_espirito(nome):
             {"nome": "cabeca", "cabeca": nu, "cauda": to, "pai": "peito", "liga": True},
         ]
         ossos += cadeia("cauda", [q(p) for p in L["cauda"]], "raiz")
-        if nome == "kit_brumeiro":  # farrapos soltos do lado da cintura: sem osso próprio, iam com a mão
-            ossos.append({"nome": "farrapo", "cabeca": q((-0.13, 0.36)), "cauda": q((-0.22, 0.18)), "pai": "cauda_a"})
         for lado in ("d", "e"):
             p = [q(x) for x in L[lado]]
             ossos += [{"nome": f"braco_{lado}_a", "cabeca": p[0], "cauda": p[1], "pai": "peito"},
