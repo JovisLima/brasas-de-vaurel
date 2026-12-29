@@ -16,6 +16,7 @@ const Iluminacao = preload("res://scripts/iluminacao.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
+const Barca = preload("res://scripts/barca.gd")
 const PASTA := "res://assets/modelos/tripo/viva_%s.glb"
 
 ## kit e peça; tam = maior medida em metros (os miúdos são maiores que os de verdade, para aparecerem da câmera do jogo); modo e números do shader (viva.gdshader, unidades do arquivo);
@@ -129,6 +130,8 @@ var _vazias := {}
 var _margens := {}
 var lagos: Array = []
 var mares: Array = []
+## Barcas e cais perto do jogador, que os bichos do mar contornam (travessia.obstaculos_no_mar).
+var _no_caminho: Array = []
 var ceu: Dictionary = {}
 var _t := 0.0
 var _conta := 0.0
@@ -285,6 +288,7 @@ func _process(delta: float) -> void:
 		for l in lagos:
 			if Util.flat_dist(l["centro"], eu) < LARGA:
 				_mexer_lago(l, delta)
+		_no_caminho = main.travessia.obstaculos_no_mar(eu, 75.0) if not mares.is_empty() else []
 		for c in mares:
 			_mexer_mar(c, eu, delta)
 		_mexer_ceu(eu, delta)
@@ -801,7 +805,12 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 	var clima = main.clima
 	# mar fervendo ou congelado: ninguém à vista
 	var ruim: bool = clima != null and (clima.fervura > 0.2 or clima.gelo > 0.35)
-	c["some"] = move_toward(float(c["some"]), 1.0 if longe or ruim else 0.0, delta * 0.7)
+	# a baleia não cabe entre a barca e a costa: mergulha e aparece noutro lugar
+	var espanta: bool = c["tipo"] == "baleia" and not longe and _barca_perto(centro, float(c["raio"]) + 13.0)
+	if espanta and float(c["some"]) >= 1.0:
+		c["centro"] = Vector3.INF
+		return
+	c["some"] = move_toward(float(c["some"]), 1.0 if longe or ruim or espanta else 0.0, delta * 0.7)
 	c["espera"] = float(c["espera"]) - delta
 	if longe and float(c["espera"]) <= 0.0:
 		c["espera"] = randf_range(1.5, 3.0)
@@ -822,6 +831,16 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 		var pos := centro + Vector3(cos(a) * r, 0, sin(a) * r * 0.8)
 		var a2 := a + 0.03
 		var dir := centro + Vector3(cos(a2) * r, 0, sin(a2) * r * 0.8) - pos
+		var antes: Vector3 = b.get("onde", pos)
+		pos = Barca.contornar(b, pos, _no_caminho, float(ESPECIES[tipo]["tam"]) * 0.5, vel, delta)
+		if b.has("onde"):
+			# desviado, o rumo é o do caminho que ele faz de verdade
+			var anda := pos - antes
+			var quer := atan2(anda.x, anda.z) if anda.length() > 0.15 * delta else float(b.get("rumo", atan2(dir.x, dir.z)))
+			b["rumo"] = rotate_toward(float(b.get("rumo", atan2(dir.x, dir.z))), quer, delta * 4.0)
+			dir = Vector3(sin(b["rumo"]), 0, cos(b["rumo"]))
+		else:
+			b.erase("rumo")
 		var fundo: float = c["fundo"]
 		var y := -fundo - 0.15 * sin(float(c["t"]) * 0.6 + fase * 11.0)
 		var arfa := 0.0
@@ -858,10 +877,17 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 			b["fora"] = fora
 			if tipo == "golfinho" and float(c["some"]) < 0.3:
 				Agua.respingo(main, Vector3(pos.x, nivel, pos.z), 1.0 if fora else 1.5)
-		# o fundo do mar pode ser raso perto da praia
-		y = maxf(y, main.altura(pos) + float(ESPECIES[tipo]["tam"]) * 0.12 - nivel)
+		# o fundo do mar pode ser raso perto da praia (o relevo, não main.altura: ela conta o convés e o tablado do cais)
+		var leito: float = main.relevo.altura(pos) + float(ESPECIES[tipo]["tam"]) * 0.12 - nivel
+		y = maxf(y, leito)
+		b["some"] = move_toward(float(b.get("some", 0.0)), 1.0 if leito > -0.12 else 0.0, delta * 2.0)
 		b["ciclo"] = fmod(float(b["ciclo"]) + delta * {"baleia": 1.3, "tartaruga_mar": 2.2, "arraia": 2.4, "tubarao": 3.6, "golfinho": 6.0}.get(tipo, 9.0), TAU * 8.0)
-		_por(tipo, Vector3(pos.x, nivel + y, pos.z), _giro(dir) * Basis(Vector3.RIGHT, arfa), float(b["tam"]), Color(forca, c["some"], b["ciclo"], 0))
+		b["lugar"] = Vector3(pos.x, nivel + y, pos.z)
+		_por(tipo, b["lugar"], _giro(dir) * Basis(Vector3.RIGHT, arfa), float(b["tam"]), Color(forca, maxf(c["some"], b["some"]), b["ciclo"], 0))
+
+
+func _barca_perto(p: Vector3, raio: float) -> bool:
+	return get_tree().get_nodes_in_group("barcas").any(func(b): return b.visible and Util.flat_dist(b.global_position, p) < raio)
 
 
 func _achar_mar(c: Dictionary, eu: Vector3) -> void:
@@ -880,12 +906,17 @@ func _achar_mar(c: Dictionary, eu: Vector3) -> void:
 			if main.altura(q + Vector3(cos(w), 0, sin(w)) * float(c["raio"])) > RelevoScript.MAR_NIVEL - 0.7:
 				cabe = false
 				break
+		if c["tipo"] == "baleia" and _barca_perto(q, float(c["raio"]) + 20.0):
+			cabe = false
 		for o in mares:
 			if o != c and o["centro"] != Vector3.INF and Util.flat_dist(o["centro"], q) < (float(o["raio"]) + float(c["raio"])) * 0.7:
 				cabe = false
 				break
 		if cabe:
 			c["centro"] = Vector3(q.x, 0, q.z)
+			for b in c["aves"]:
+				b.erase("onde")
+				b.erase("rumo")
 			return
 
 
