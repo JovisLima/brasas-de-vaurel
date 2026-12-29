@@ -11,9 +11,12 @@ const ILDA := {
 	4: "Quatro fragmentos. O Sino-Brasa está reforjado. Agora eu posso te contar: o Sino-Mãe não protegia a vila. Ele prendia alguma coisa. O Silêncio. Na última noite ele vem. Toque o sino quatro vezes ({interact}), e só então ele sente dor.",
 }
 
+const ILDA_CARAVANA := "A Caravana do Sal passa a cada dois dias. O Tobias fala demais, mas vende sal-cristal."
+## No lugar dela, enquanto nenhuma barca foi consertada (o Tobias ainda não vem).
+const ILDA_SEM_BARCA := "A Caravana do Sal não encosta onde toda barca está furada. Conserte uma, qualquer uma, que o Tobias volta a passar."
 const ILDA_EXTRA := [
 	"Na minha idade, a gente aprende que muro bom é muro que existe. Constrói antes de escurecer.",
-	"A Caravana do Sal passa a cada dois dias. O Tobias fala demais, mas vende sal-cristal.",
+	ILDA_CARAVANA,
 	"Dizem que nas ruínas do Sino Velho tem um poço que fala. Eu não acredito em poço falante. Mas vá lá ver.",
 	"A forja aceita qualquer coisa que você trouxer. Menos desculpa.",
 ]

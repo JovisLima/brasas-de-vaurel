@@ -3163,7 +3163,7 @@ func _sortear_evento(fase: String) -> void:
 		return
 	var opcoes: Array = []
 	for id in Game.EVENTOS:
-		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento and not Game.EVENTOS[id].get("raro", false):
+		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento and not Game.EVENTOS[id].get("raro", false) and (id != "caravana" or caravana.liberada()):
 			opcoes.append(id)
 	if opcoes.is_empty():
 		return
@@ -4302,7 +4302,7 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		f["aviso"] = "Precisa da forja nível %d." % int(w["oficina"])
 	elif not tem_receita(id):
 		o["estado"] = "receita"
-		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
+		f["aviso"] = _falta_receita()
 	else:
 		o["custo"] = w["custo"]
 	if da_classe:
@@ -4347,7 +4347,7 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 		f["aviso"] = "Precisa do curtume nível %d." % int(a["oficina"])
 	elif not tem_receita(id):
 		o["estado"] = "receita"
-		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
+		f["aviso"] = _falta_receita()
 	else:
 		o["custo"] = a["custo"]
 		f["nota"] = "A nova substitui a antiga."
@@ -4417,6 +4417,10 @@ func produtora_tem_morador(s) -> bool:
 	var lista: Array = get_tree().get_nodes_in_group("structures").filter(func(x): return Game.PRODUTORAS.has(String(x.kind)))
 	lista.sort_custom(func(a, b): return a.get_instance_id() < b.get_instance_id())
 	return lista.find(s) < resgates.na_vila.size()
+
+
+func _falta_receita() -> String:
+	return "Precisa da receita, que a Caravana do Sal traz." if CaravanaScript.liberada() else "Precisa da receita, que a Caravana do Sal traz.\nEla só vem depois que uma barca for consertada."
 
 
 ## As raras do Ivo e da Nena pedem a receita que a Caravana do Sal traz.
@@ -5818,6 +5822,8 @@ func _apply_save(data: Dictionary) -> void:
 	guiada.retomar(int(data.get("guiada", -1)))
 	# sem definir_evento: ele começaria a Caravana de hoje outra vez (quem decide é o fim desta função)
 	evento = String(data.get("evento", ""))
+	if evento == "caravana" and not caravana.liberada():
+		evento = ""  # salvo de antes de o Tobias depender da primeira barca
 	if evento != "":
 		_ultimo_evento = evento
 	tempo.definir(String(data.get("tempo", "")))
@@ -6345,6 +6351,8 @@ func _talk_ilda() -> void:
 		text = Dialogos.ILDA[mini(Game.fragments, 4)]
 	else:
 		text = Dialogos.ILDA_EXTRA[rng.randi_range(0, Dialogos.ILDA_EXTRA.size() - 1)]
+		if text == Dialogos.ILDA_CARAVANA and not caravana.liberada():
+			text = Dialogos.ILDA_SEM_BARCA
 	ilda_heard = Game.fragments
 	if not text.begins_with("\""):
 		text = "\"%s\"" % text

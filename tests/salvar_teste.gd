@@ -66,6 +66,7 @@ func _run() -> void:
 
 	# --- dia 6: caravana já chegou, contrato feito, baús e um relicário abertos, Fenda aberta, alguém perdido
 	main.day = 6
+	Game.unlocks["balsa:bosque"] = true  # o Tobias só vem depois da primeira barca consertada
 	main._update_caravan()
 	check(main.caravana.estado == "chegando", "dia par: a Caravana vem pelo mar")
 	main.tobias.global_position = main.caravana.destino()

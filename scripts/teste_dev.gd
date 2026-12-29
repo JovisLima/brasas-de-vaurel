@@ -423,6 +423,8 @@ func _tempo_do_dia(id: String) -> void:
 
 func _evento(id: String) -> void:
 	main.definir_evento(id)
+	if id == "caravana" and not main.caravana.aqui():
+		main.caravana.iniciar()  # no painel de teste ele vem mesmo sem barca consertada
 	main.hud.toast("Evento: %s." % Game.EVENTOS[id]["nome"])
 
 

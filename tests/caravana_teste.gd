@@ -43,6 +43,7 @@ func novo_dia(dia := 4) -> void:
 	main.levas.clear()
 	main.spawn_queue = 0
 	main.ataque_de_dia = 0
+	Game.unlocks["balsa:bosque"] = true  # ele só vem depois da primeira barca consertada
 	car.parar()
 	car.dia_iniciado = -1
 	p.ir_para(Vector3(0, 0.5, 8))

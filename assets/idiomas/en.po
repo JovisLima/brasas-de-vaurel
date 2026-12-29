@@ -10721,3 +10721,12 @@ msgstr "Tonight %s rises in its strongest form, for the whole party.\nWin withou
 
 msgid "Começar a prova"
 msgstr "Begin the trial"
+
+msgid "Precisa da receita, que a Caravana do Sal traz.\nEla só vem depois que uma barca for consertada."
+msgstr "Needs the recipe, which the Salt Caravan brings.\nIt only comes after a ferry has been repaired."
+
+msgid "A Caravana do Sal não encosta onde toda barca está furada. Conserte uma, qualquer uma, que o Tobias volta a passar."
+msgstr "The Salt Caravan won't dock where every ferry has a hole in it. Repair one, any of them, and Tobias will come by again."
+
+msgid "O Tobias soube da barca: a Caravana do Sal agora pode vir a Vaurel."
+msgstr "Tobias heard about the ferry: the Salt Caravan can now come to Vaurel."
