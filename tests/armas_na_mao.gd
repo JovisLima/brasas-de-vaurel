@@ -65,9 +65,11 @@ func _boneco(corpo: String, id: String, onde: Vector3) -> void:
 	c.set_arma(id)
 	var b := {"corpo": corpo, "id": id, "raiz": raiz, "visual": visual, "modelo": m, "punho": punho, "c": c, "fio": _lado_do_fio(punho)}
 	if corpo in ["m", "f"]:
-		b["guardada"] = Equipamento.nas_costas(c, id)
-		b["pontos"] = _amostra(b["guardada"])
-		b["carne"] = DE_CARNE.values().map(func(q): return Equipamento.anexo(m, q[0]))
+		var guardada = Equipamento.nas_costas(c, id)
+		if guardada != null:  # a harpa vai para as costas pela camada dela (camada_harpa.gd)
+			b["guardada"] = guardada
+			b["pontos"] = _amostra(guardada)
+			b["carne"] = DE_CARNE.values().map(func(q): return Equipamento.anexo(m, q[0]))
 	bonecos.append(b)
 
 

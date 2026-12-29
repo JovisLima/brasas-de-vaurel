@@ -9,7 +9,7 @@
 ## serem empurrados e puxados; `fica` são os segundos filmados depois de uma habilidade. As opções valem para os golpes
 ## escritos depois delas, então uma corrida só faz dia e noite (o mapa leva um minuto para carregar). `hud=1` mostra a tela
 ## e `aliados=2` põe mais jogadores em volta. `acao`: combo, pesado, carregado, arma_especial, arma_suprema, skill, skill2,
-## acorde ou, com oficio=bardo, a sequência ("cce"); sem arma (":skill,skill2") ele usa a que tem na mão. Cada golpe vira
+## acorde, inventario (abre a tela) ou, com oficio=bardo, a sequência ("cce"); sem arma (":skill,skill2") ele usa a que tem na mão. Cada golpe vira
 ## uma foto por instante de `depois` (segundos a partir do acerto). Com `--write-movie <saida>.avi` antes da cena ele filma,
 ## com som e sem música: o registro diz de que quadro a que quadro vai cada golpe, e o resto do filme é para cortar. Não
 ## grava nada na conta do jogador.
@@ -262,7 +262,11 @@ func _rodar(pedidos: Array) -> void:
 			await _arruma()
 		var arma := String(pedido).get_slice(":", 0)
 		if arma != "":  # ":skill" usa a arma que ele já tem na mão
-			p.weapon_id = arma
+			p.equipar(arma)  # como no jogo: a da classe é a primária, e outra qualquer é a secundária
+			if p.weapon_id != arma and p.arma_b == arma:
+				p.equipar(arma)  # pedir a que está nas costas a põe na mão
+			if p.weapon_id != arma:
+				p.weapon_id = arma  # a de outra classe não cabe na regra: só para a foto
 			p.apply_loadout()
 		for acao in String(pedido).get_slice(":", 1).split(","):
 			p.global_position = Vector3(lugar.x, p.global_position.y, lugar.z)
@@ -278,7 +282,7 @@ func _rodar(pedidos: Array) -> void:
 			p.arvore = ["o1", "o2", "o3"]  # a segunda habilidade da classe é um nó da árvore
 			await espera(0.5)
 			n += 1
-			var quem := oficio if acao.begins_with("skill") else arma
+			var quem: String = oficio if acao.begins_with("skill") else p.weapon_id
 			_item = "%02d-%s-%s" % [n, quem, acao]
 			_golpe_n = p.corpo.golpe_n
 			var de := Engine.get_process_frames()
@@ -288,11 +292,14 @@ func _rodar(pedidos: Array) -> void:
 				await espera(0.3)
 			match acao:
 				"combo":
-					await _segura("attack", 0.42 * (Combos.ARMAS[arma]["combo"] as Array).size() + 0.1)
+					await _segura("attack", 0.42 * (Combos.ARMAS[p.weapon_id]["combo"] as Array).size() + 0.1)
 				"pesado":
 					await _segura("ataque_pesado", 0.06)
 				"carregado":
 					await _segura("ataque_pesado", 1.15)
+				"inventario":
+					main.abrir_inventario()
+					_fotos.append([_agora + 1.0, _item])
 				_:
 					if oficio == "bardo" and acao.length() == 3:
 						await _toca(acao)
@@ -301,6 +308,8 @@ func _rodar(pedidos: Array) -> void:
 			await espera(float({"combo": 0.8, "pesado": 1.5, "carregado": 1.5}.get(acao, fica)) if filme else 1.6)
 			_item = ""
 			_fotos.clear()
+			if main.inventario.aberto:
+				main.inventario.fechar()
 			get_viewport().disable_3d = true
 			print("FILME ", quem, " ", acao, " ", de, " ", Engine.get_process_frames())
 			# o que ficou no chão (fonte, pauta, cristais) some antes do próximo; a torre e o laço que ele armou também

@@ -2,17 +2,19 @@
 ## menos de um minuto. Confere também o que o mouse, o teclado e a reabertura fazem.
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
 ##   res://tests/fotos_vitrine.tscn -- <pasta> [filtros: ivo nena moradores obras torre lugares montarias jeito] [texto=150] [idioma=en]
+##   `primaria` fotografa só a ficha da arma de cada classe.
 ## Em inglês, escreve em <pasta>/textos.txt cada texto das telas com a tradução dele, e diz os que ficaram em português.
 ## Não grava nada na conta do jogador.
 extends Node
 
 const IdiomaTeste = preload("res://tests/idioma.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 
 
 ## O mínimo de jogador que as lojas olham.
 class Fregues:
-	var weapon_id := "machado_madeira"
-	var arma_b := "espada_vigia"
+	var weapon_id := "marreta_fornalha"
+	var arma_b := "machado_madeira"
 	var armor_id := "gibao_casca"
 	var pele := "clara"
 	var cor := ""
@@ -26,9 +28,18 @@ class Fregues:
 	var peer_id := 1
 	var nivel := 5
 
+	func arma_da_classe() -> String:
+		return ArmasDeClasse.de(oficio)
+
+	func secundaria() -> String:
+		return arma_b if weapon_id == arma_da_classe() else weapon_id
+
 	func equipar(id: String) -> void:
-		arma_b = weapon_id
-		weapon_id = id
+		if id == arma_b:
+			arma_b = weapon_id
+			weapon_id = id
+		else:
+			arma_b = id
 
 	func apply_loadout() -> void:
 		pass
@@ -142,6 +153,8 @@ func _run() -> void:
 	for k in {"madeira": 33, "pedra": 25, "sal": 12, "brasa": 6, "ferro": 5, "la": 4, "couro": 2}:
 		Game.stock[k] = {"madeira": 33, "pedra": 25, "sal": 12, "brasa": 6, "ferro": 5, "la": 4, "couro": 2}[k]
 	Game.unlocks["arma:cajado_aprendiz"] = true
+	if "primaria" in filtros:
+		await _primarias(p)
 	if quer("ivo"):
 		await _ivo(p)
 	cena.ator_rede = p
@@ -237,6 +250,20 @@ func _ivo(p) -> void:
 	await foto("ivo_06_traje")
 	cena.menu.close()
 	await espera(0.3)
+
+
+## A primária de cada classe no balcão do Ivo, com a prévia de quem a usa.
+func _primarias(p) -> void:
+	for of in Game.OFICIOS:
+		p.oficio = of
+		p.weapon_id = ArmasDeClasse.de(of)
+		cena._open_forge(p, "arma")
+		await espera(0.3)
+		await focar(String(Game.WEAPONS[p.weapon_id]["nome"]))
+		_conferir_ficha("primaria")
+		await foto("primaria_" + of)
+		cena.menu.close()
+		await espera(0.2)
 
 
 func estoque(quanto: int) -> void:

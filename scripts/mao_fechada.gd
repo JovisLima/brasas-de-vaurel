@@ -122,6 +122,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	if nas_duas or (corpo != null and corpo.get("montado") == true and not corpo.mira):
 		quer_esq = true  # montado, a esquerda segura as rédeas
 	var quer_dir := direita
+	if corpo != null and corpo.tipo == "harpa":
+		quer_dir = false  # a direita toca as cordas
 	match gesto:
 		"duas", "direita", "abertas":
 			quer_dir = gesto != "abertas"

@@ -1,8 +1,8 @@
-## Ícones das seis armas elementais, no aro pintado das outras (o mesmo de tools/blender/icones_3d.py), com o brilho do
-## elemento por trás.
-## xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tools/icones_elementais.gd -- <pasta> [gravar]
-## Sem "gravar" só deixa os seis em <pasta>, para conferir; com ele, grava assets/interface/icones/arma_<id>.png e os
-## grandes de arte-interface/icones-armas.
+## Ícones das seis armas elementais e das armas de classe, no aro pintado das outras (o mesmo de tools/blender/icones_3d.py),
+## com o brilho do elemento por trás.
+## xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tools/icones_elementais.gd -- <pasta> [gravar] [id...]
+## Sem "gravar" só os deixa em <pasta>, para conferir; com ele, grava assets/interface/icones/arma_<id>.png e os grandes de
+## arte-interface/icones-armas. Sem ids, faz todos.
 extends "res://tools/gerar_cetro.gd"
 
 const MODELO := "res://assets/modelos/tripo/arm_%s.glb"
@@ -18,11 +18,28 @@ const QUAIS := {
 	"ancora_mare": ["agua", [[Vector3(0, 12, -45), 1.66, Vector3(0, 0, 0), false]]],
 	"presas_eco": ["raio", [[Vector3(0, 10, 44), 1.7, Vector3(-0.02, 0.03, -0.6), true], [Vector3(0, 10, -44), 1.7, Vector3(0.02, 0.03, 0.4), false]]],
 	"arco_sentinela": ["gelo", [[Vector3(0, 0, 45), 1.74, Vector3(0.06, 0.06, 0), false]]],
+	"marreta_fornalha": ["fogo", [[Vector3(0, 12, -45), 1.62, Vector3(-0.02, -0.02, 0), false]]],
+	"funda_batedor": ["terra", [[Vector3(24, 10, -24), 1.5, Vector3(0, 0, 0), false]]],
+	"cetro_sal": ["gelo", [[Vector3(0, 10, -45), 1.64, Vector3(0, 0, 0), false]]],
+	"bastao_andarilho": ["agua", [[Vector3(0, 10, -45), 1.64, Vector3(0, 0, 0), false]]],
+	"maca_sino": ["raio", [[Vector3(0, 12, -45), 1.7, Vector3(0, 0, 0), false]]],
+	"machado_gancho": ["terra", [[Vector3(0, 12, -45), 1.62, Vector3(-0.02, -0.02, 0), false]]],
+	"harpa_bardo": ["raio", [[Vector3(-37, 8, -14), 1.46, Vector3(0, 0, 0), false]]],
+	"arco_caca": ["terra", [[Vector3(0, 0, 45), 1.74, Vector3(0.06, 0.06, 0), false]]],
 }
+## Quem usa o modelo de outra peça (equipamento.gd MODELO_EMPRESTADO).
+const EMPRESTA := {"funda_batedor": "funda"}
 ## Quanto cada peça engrossa, para ler em 64 pixels.
-const GROSSA := {"montante_caldeira": 1.2, "foice_nevoa": 1.3, "ancora_mare": 1.15, "presas_eco": 1.25}
-## Altura das pontas do arco no modelo e até onde a corda foi puxada, em alturas do modelo (como em arco_jogador.gd).
-const CORDA := {"cima": Vector2(-0.058, 0.985), "baixo": Vector2(-0.058, 0.015), "puxa": Vector2(-0.36, 0.45)}
+const GROSSA := {"montante_caldeira": 1.2, "foice_nevoa": 1.3, "ancora_mare": 1.15, "presas_eco": 1.25, "cetro_sal": 1.5, "bastao_andarilho": 1.6,
+	"maca_sino": 1.3, "machado_gancho": 1.15, "marreta_fornalha": 1.1, "arco_caca": 1.25}
+## Altura das pontas de cada arco no modelo, até onde a corda foi puxada, em alturas do modelo (como em arco_jogador.gd), e
+## as cores da corda, da haste e do brilho dela, e da ponta da flecha.
+const CORDA := {
+	"arco_sentinela": {"cima": Vector2(-0.058, 0.985), "baixo": Vector2(-0.058, 0.015), "puxa": Vector2(-0.36, 0.45),
+		"cores": [Color(0.86, 0.97, 1.0), Color(0.55, 0.86, 1.0), Color(0.2, 0.55, 0.85), Color(0.86, 0.97, 1.0)]},
+	"arco_caca": {"cima": Vector2(-0.11, 0.985), "baixo": Vector2(-0.11, 0.015), "puxa": Vector2(-0.38, 0.5),
+		"cores": [Color(0.93, 0.86, 0.68), Color(0.62, 0.42, 0.24), Color(0.12, 0.07, 0.03), Color(0.82, 0.84, 0.88)]},
+}
 
 
 func _rodar() -> void:
@@ -30,8 +47,11 @@ func _rodar() -> void:
 	DirAccess.make_dir_recursive_absolute(args[0])
 	var tam := 512
 	var quadro := _aro(tam)
+	var so := Array(args).slice(1).filter(func(a): return a != "gravar")
 	for id in QUAIS:
-		var no: Node = load(MODELO % id).instantiate()
+		if not so.is_empty() and not id in so:
+			continue
+		var no: Node = load(MODELO % EMPRESTA.get(id, id)).instantiate()
 		var mi: MeshInstance3D = no.find_children("*", "MeshInstance3D", true, false)[0]
 		var mat := (mi.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 		mat.roughness = 0.85
@@ -108,8 +128,8 @@ func _pose(tam: int, mesh: Mesh, mat: Material, id: String) -> Image:
 		h.add_child(mi)
 		mi.scale = Vector3(gordo * (-1.0 if q[3] else 1.0), 1.0, gordo)
 		mi.position = -cx.get_center() * mi.scale
-		if id == "arco_sentinela":
-			_corda(h, -cx.get_center())
+		if CORDA.has(id):
+			_corda(h, -cx.get_center(), CORDA[id])
 	for i in 6:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -138,21 +158,23 @@ func _luz(quadro: Image, arma: Image, cor: Color) -> Image:
 	return out
 
 
-## A corda puxada e a flecha de gelo do arco: sem elas ele vira um risco em 64 pixels.
-func _corda(h: Node3D, meio: Vector3) -> void:
+## A corda puxada e a flecha do arco: sem elas ele vira um risco em 64 pixels.
+func _corda(h: Node3D, meio: Vector3, c: Dictionary) -> void:
 	var cor := StandardMaterial3D.new()
 	cor.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cor.albedo_color = Color(0.86, 0.97, 1.0)
-	var no := _em3(CORDA["puxa"]) + meio
+	cor.albedo_color = c["cores"][0]
+	var ferro := cor.duplicate() as StandardMaterial3D
+	ferro.albedo_color = c["cores"][3]
+	var no := _em3(c["puxa"]) + meio
 	for k in ["cima", "baixo"]:
-		_vara(h, no, _em3(CORDA[k]) + meio, 0.008, 0.008, cor)
-	var gelo := StandardMaterial3D.new()
-	gelo.albedo_color = Color(0.55, 0.86, 1.0)
-	gelo.emission_enabled = true
-	gelo.emission = Color(0.2, 0.55, 0.85)
+		_vara(h, no, _em3(c[k]) + meio, 0.008, 0.008, cor)
+	var haste := StandardMaterial3D.new()
+	haste.albedo_color = c["cores"][1]
+	haste.emission_enabled = true
+	haste.emission = c["cores"][2]
 	var bico := no + Vector3(0.74, 0, 0)
-	_vara(h, no, bico, 0.015, 0.015, gelo)
-	_vara(h, bico - Vector3(0.03, 0, 0), bico + Vector3(0.16, 0, 0), 0.055, 0.0, cor)
+	_vara(h, no, bico, 0.015, 0.015, haste)
+	_vara(h, bico - Vector3(0.03, 0, 0), bico + Vector3(0.16, 0, 0), 0.055, 0.0, ferro)
 	for v in [1.0, -1.0]:
 		_vara(h, no + Vector3(0.17, 0, 0), no + Vector3(0.0, 0.06 * v, 0), 0.006, 0.022, cor)
 

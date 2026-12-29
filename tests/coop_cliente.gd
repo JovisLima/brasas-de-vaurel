@@ -247,7 +247,7 @@ func _run() -> void:
 	var quadros: Array = main.menu.list.get_children().filter(func(b): return String(b.get_meta("forma", "")) == "quadro")
 	check(quadros.size() > 10 and quadros.all(func(b): return b.get_meta("opt").has("ficha") and b.get_meta("opt").has("imagem")) and main.menu.conversa.ficha.visible, "a loja chega em vitrine, com a foto e a ficha de cada arma")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
-	check(await ate(func(): return p.weapon_id == "machado_pedra", 20.0), "arma nova aparece na mão do convidado")
+	check(await ate(func(): return p.arma_b == "machado_pedra", 20.0) and p.weapon_id == "funda_batedor" and is_instance_valid(p._nas_costas), "arma nova aparece nas costas do convidado, e a da classe segue na mão")
 	main.menu.close()
 	# constrói um muro
 	p.global_position = Vector3(10, 0.5, 8)

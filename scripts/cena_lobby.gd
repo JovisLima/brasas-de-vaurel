@@ -230,9 +230,8 @@ func meu_cartao() -> Dictionary:
 		c.merge({"arma": salva.get("arma", "maos"), "armadura": salva.get("armadura", "nenhuma")}, true)
 	elif mando() and tipo == "nova":
 		for id in itens:
-			for parte in ["arma", "armadura"]:
-				if Game.ITENS_INICIAIS[id].has(parte):
-					c[parte] = Game.ITENS_INICIAIS[id][parte]
+			if Game.ITENS_INICIAIS[id].has("armadura"):
+				c["armadura"] = Game.ITENS_INICIAIS[id]["armadura"]  # a arma da bagagem é a secundária: na mão fica a da classe
 	c["pronto"] = pronto and not mando()
 	return Rede.sala.limpar(c)
 
