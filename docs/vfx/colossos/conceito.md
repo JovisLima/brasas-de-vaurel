@@ -53,9 +53,18 @@ Ideia: arquitetura. Blocos lavrados, retos, que sobem e caem em ordem.
 | `gancho` | roda 2,4 m | anda; punho vem de baixo para cima | coluna de blocos lavrados sobe sob o alvo, balança e desaba |
 | `dois_punhos` | linha 7 × 2,4 m | anda; dois punhos juntos por cima da cabeça | calçada de lajes retas se ergue em fila e tomba |
 | `marcha` | três rodas em fila | anda; três pisões, um pé de cada vez | anel de bronze e poeira quadrada em cada pisada |
-| `badalada` | roda 10,5 m com uma fresta de 60° | planta; dois punhos no chão | três arcos de bronze varrem tudo menos a fresta |
-| `muralha` | linha atravessada 12 × 1,6 m | planta; empurra o chão com as palmas | fileira de pilares sobe do meio para as pontas e esfarela |
-| `blocos` | três rodas em sequência | anda; arremesso de ombro | três blocos lavrados, um por vez |
+| `badalada` | roda 10,5 m com uma fresta de 60° | planta; ergue o punho e bate nas próprias portas, que se escancaram com o som | três arcos de bronze saem de dentro do peito e varrem tudo menos a fresta |
+| `muralha` | linha atravessada 12 × 1,6 m | planta; crava os punhos, faz força e ergue a parede com as mãos | fileira de pilares sobe do meio para as pontas e esfarela |
+| `blocos` | três rodas em sequência | anda; a pedra sobe do chão até as mãos, ele torce o corpo e a empurra do ombro | três blocos lavrados, um por vez |
+
+Corpo (29/12/2026): um templo de pedra que anda, no estilo dos mascotes novos. O peito é a fachada, com frontão, duas colunas e duas
+folhas de bronze; atrás delas há uma câmara acesa onde pende o sino velho que ele guarda. A cabeça é outro sino, de bronze, com uma
+fenda em brasa no lugar dos olhos; os ombros são telhados com um arco partido em cima de cada um, e entre as pernas pende uma placa de
+bronze. O ponto fraco é uma brecha nas costas, onde a parede cedeu e se vê a brasa. São 27 pedras inteiras, uma por osso, que giram em
+bolas de bronze: nada estica. Só o bronze ainda se mexe depois da pancada (o sino acena, as folhas saltam e batem, a placa balança).
+Na fúria ele agarra as próprias portas, puxa em três trancos e as arranca do batente; daí em diante elas ficam abertas, batem na passada,
+e o sino de dentro balança aceso. Na morte ele cai de joelhos, tenta se erguer, dobra uma última vez, e o templo desaba de cima para
+baixo: o sino velho sai rolando pelo vão das portas e o resto cai em volta dele, cada pedra no seu tempo e com o seu som.
 
 ## Carapaçu (torre na concha, gelo e casco)
 
@@ -162,7 +171,7 @@ corpo vira a matéria de que ele é feito.
 | Colosso | Fúria | O que escapa do corpo depois | Morte | Momento que não é golpe |
 |---|---|---|---|---|
 | Eco-de-Pedra | três batidas no peito, e a serra responde: o chão se ergue em rodas | lascas quentes caem dele e o chão racha onde pisa | a brasa apaga, as pedras desabam uma a uma e o eco do último rugido parte o monte em cascalho | `engasga`: o rugido volta para dentro e estoura nas costas |
-| Sentinela | abre o próprio peito e o templo se ergue em volta | o sino do peito aberto não para de zumbir | a última badalada, e a estátua vira ruína | |
+| Sentinela | agarra as portas do próprio peito e as arranca do batente, e o templo se ergue em volta | as portas ficam abertas e o sino velho lá dentro não para de zumbir | a última badalada, e o templo desaba em volta do sino que guardava | |
 | Carapaçu | as pedras voltam para a torre e o inverno sai dela | a torre despeja frio, que escorre pelo casco e gela o chão | o próprio inverno o congela, e ele estilhaça | `concha`: a torre larga as ameias e o frio desce até o chão |
 | Tecelão | a teia inteira pega fogo e volta para ele | os fios soltos das garras queimam enquanto ele anda | o boneco cujos fios arrebentam, e o fogo leva o pano | os fios-âncora se partem e queimam até ele (`anchor.gd`) |
 | Arauto | o sino da mão contra o do peito, até soltar lasca; as cinco trombetas respondem e cospem labareda | as juntas cospem faísca, a ferrugem escorre e as trombetas engasgam brasa | a fornalha apaga, a ferrugem toma tudo e a armadura vazia cai peça por peça | `afinado`: o som sai redondo e as letras acendem inteiras no chão |

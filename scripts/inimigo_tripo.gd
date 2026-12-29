@@ -12,6 +12,7 @@ const CorrenteArauto := preload("res://scripts/corrente_arauto.gd")
 const PatasVivas := preload("res://scripts/patas_vivas.gd")
 const PesVivos := preload("res://scripts/pes_vivos.gd")
 const QuatroPatas := preload("res://scripts/quatro_patas.gd")
+const PortasSentinela := preload("res://scripts/portas_sentinela.gd")
 const Vista := preload("res://scripts/vista.gd")
 const Modelos := preload("res://scripts/modelos.gd")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
@@ -54,11 +55,17 @@ const TIPOS := {
 	# Sapo-Badalo, com o sininho no papo
 	"lodinho": {"arquivo": "ini_lodinho", "marcha": Vector2(0.649, 2.286), "altura": 0.85, "alt_arq": 0.661, "modo": 5, "olhos": 1, "forca_olhos": 2.5},
 	"sapinho": {"arquivo": "ini_sapinho", "marcha": Vector2(0.774, 2.773), "altura": 1.1, "alt_arq": 0.569, "modo": 5, "olhos": 1, "forca_olhos": 2.0},
-	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): armadura de pedra, passo pesado
-	"sentinela": {"clarear": 0.45, "tinta": Color(0.74, 0.7, 0.6, 0.35), "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+	# Sentinela do Sino Velho (chefe da Arena da Terra do Sino): um templo que anda, com um sino de bronze no lugar da cabeça, portas no
+	# peito e um sino velho atrás delas. Corpo e clipes de tools/blender/chefes (corpo_sentinela.py, rig_sentinela.py) e
+	# golpes_sentinela.py; a brasa se vê pela brecha das costas. "portas": scripts/portas_sentinela.gd
+	"sentinela": {"arquivo": "col_sentinela", "marcha": Vector2(0.183, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
+		"ritmo": 3.0, "olhos": 3, "forca_olhos": 2.6, "contraluz": 0.1, "pesado": true, "portas": true,
+		"brasa": Vector3(0.0, 0.6765, -0.1), "brasa_pintada": true, "brasa_osso": "peito", "luz_furia": Vector3(0.0, 0.6, 0.05), "luz_osso": "peito", "cor_furia": Color(1.0, 0.46, 0.14), "furia_forca": 0.7,
+		"pes": [Vector3(0.165, 0.0, 0.085), Vector3(0.145, 0.0, -0.08)]},
+	# Armadura Oca: a guarda de pedra vazia da Ruína do Sino Velho (o corpo antigo da Sentinela, bem menor)
+	"armadura_oca": {"clarear": 0.2, "tinta": Color(0.74, 0.64, 0.5, 0.45), "arquivo": "che_sentinela", "marcha": Vector2(0.358, 0.966), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
 		"braco_x0": 0.18, "braco_x1": 0.21, "braco_y": 0.24, "ombro": Vector2(0.22, 0.7),
-		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.2, "olhos": 1, "forca_olhos": 3.0,
-		"pesado": true, "brasa": Vector3(0.0, 0.6, -0.15)},
+		"balanco_braco": 0.25, "quadril": 0.36, "passo": 0.3, "ritmo": 3.8, "olhos": 1, "forca_olhos": 3.0, "pesado": true},
 	# Eco-de-Pedra: gigante de lajes do cânion, com um arco de pedra nas costas e a brasa na fenda delas. Corpo e clipes de
 	# tools/blender/chefes (corpo_eco.py, rig_eco.py) e golpes_eco.py. "pes": a bola do pé e o calcanhar do lado "d", em descanso
 	"eco": {"arquivo": "col_eco", "marcha": Vector2(0.173, 0.0), "altura": 1.8, "alt_arq": 0.981, "modo": 0,
@@ -195,8 +202,6 @@ const VARIANTES := {
 	"ferrao_sal": ["escorpiao_sal", {"tinta": Color(0.95, 0.85, 0.72, 0.35), "cor_brilho": Color(1.0, 0.75, 0.5), "ritmo": 6.5}],
 	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
-	# sem a brasa das costas: ela marca o ponto fraco da Sentinela, que a armadura não tem, e era uma luz por inimigo
-	"armadura_oca": ["sentinela", {"tinta": Color(0.74, 0.64, 0.5, 0.45), "clarear": 0.2, "ritmo": 3.8, "marcha": Vector2(0.358, 0.966), "brasa": null}],
 	"bruto_pedra": ["bruto", {"tinta": Color(0.58, 0.66, 0.4, 0.75), "cor_brilho": Color(0.75, 1.0, 0.55)}],
 }
 
@@ -236,7 +241,7 @@ const DEITADO := {
 	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
-## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela, que se desmancha no fim), o
+## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela antiga, que se desmancha no fim), o
 ## Sapo-Badalo não tem clipe e a planta não murchava; na Aranha é só um acerto para o chão não cortar perna. "gira" = tombo
 ## final em graus, para trás (x) e para o lado (y); "achata" = largura e altura finais; "tempo" = de que segundo a que
 ## segundo ele cai; "para" = segundo em que o clipe congela (a armadura cai dura). Mudou aqui, rode tools/medir_mortes.py.
@@ -297,6 +302,8 @@ var _por_cima: SkeletonModifier3D
 ## Patas ou pés que pisam no mapa (scripts/patas_vivas.gd em quem tem "patas", scripts/pes_vivos.gd em quem tem "pes",
 ## scripts/quatro_patas.gd em quem tem "quatro").
 var patas: SkeletonModifier3D
+## As portas do peito da Sentinela e o sino atrás delas (scripts/portas_sentinela.gd), em quem tem "portas".
+var portas: SkeletonModifier3D
 ## Golpe de corpo inteiro tocando (golpe_inteiro): quanto falta para ele poder sair andando e para destravar.
 var _inteiro := false
 var _solta_left := 0.0
@@ -410,6 +417,8 @@ func _montar() -> void:
 			patas = PesVivos.prender_pes(esq, _d["pes"][0], _d["pes"][1])
 		elif _d.has("quatro"):
 			patas = QuatroPatas.prender_fera(esq, _d["quatro"])
+		if _d.get("portas", false):
+			portas = PortasSentinela.prender(esq)
 	if _d.get("brasa") != null:
 		# a brasa fica nas costas: a luz dela mostra de longe onde bater
 		_luz = OmniLight3D.new()
@@ -836,6 +845,8 @@ func _process(delta: float) -> void:
 ## Colosso: fase 2 (mais brilho na brasa) e concha rachada (fendas em brasa na torre, só o Carapaçu).
 func estado(furia: float, rachada: float) -> void:
 	_furia = furia
+	if portas != null:
+		portas.abrir(furia)
 	if furia > 0.0 and _luz_furia == null and _d.has("luz_furia") and _ap != null:
 		_acender_por_dentro()
 	if rachada != _rachada_quer:
@@ -1266,6 +1277,8 @@ func morrer() -> float:
 		_por_cima.parar()
 	if patas != null:
 		patas.soltar(0.5)
+	if portas != null:
+		portas.largar()
 	if not _tombo.has("para"):
 		_morte_dura = maxf(_morte_dura, _ap.get_animation("morrer").length)
 	_esq_morto = malha.get_node_or_null(malha.skeleton) as Skeleton3D

@@ -334,6 +334,49 @@ def _herdar(leve, alta):  # a redução embaralha os números: cada ponto da mal
     marcar(leve, osso[k], valor[k])
 
 
+def menos_aneis(o, lados, tris):
+    """A versão leve de uma peça torneada (raizes.grade): menos lados, e só os anéis que mais fazem falta no perfil. Nessas peças lisas o
+    decimador gasta tudo nos frisos e fecha o resto com meia dúzia de faces enormes, que o assado não acha."""
+    n, l = o["anel"]; co = coords(o)
+    p = co[:n * l].reshape(n, l, 3)[:, np.round(np.linspace(0, l, lados, endpoint=False)).astype(int)]
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=2).mean(1))])
+    usa = [0, n - 1]
+    while len(usa) < tris // (2 * lados):
+        pior, qual = 0.0, None
+        for a, b in zip(usa, usa[1:]):
+            k = np.arange(a + 1, b)
+            if len(k):
+                reto = p[a] + (p[b] - p[a]) * ((s[k] - s[a]) / max(s[b] - s[a], 1e-9))[:, None, None]
+                d = np.linalg.norm(p[k] - reto, axis=2).max(1); i = d.argmax()
+                if d[i] > pior:
+                    pior, qual = d[i], int(k[i])
+        if qual is None:
+            break
+        usa = sorted(usa + [qual])
+    p = p[usa]; n = len(usa)
+    i = np.arange(n * lados).reshape(n, lados); j = np.roll(i, -1, 1)
+    f = np.stack([i[:-1], i[1:], j[1:], j[:-1]], -1).reshape(-1, 4).tolist()
+    pontas = co[l * o["anel"][0]:]
+    for k, anel in enumerate((0, n - 1)[:len(pontas)]):
+        f += [(i[anel, a], j[anel, a], n * lados + k) if k == 0 else (j[anel, a], i[anel, a], n * lados + k) for a in range(lados)]
+    m = bpy.data.meshes.new("leve"); m.from_pydata(np.vstack([p.reshape(-1, 3), pontas]).tolist(), [], f); m.update()
+    bm = bmesh.new(); bm.from_mesh(m)
+    if bm.calc_volume(signed=True) < 0:
+        m.flip_normals()
+    bm.free()
+    b = bpy.data.objects.new("leve", m); cena.collection.objects.link(b)
+    return b
+
+
+def tapar(px, achou):
+    """O que o assado não achou (o raio passou por fora da peça) fica com a cor dos vizinhos mais perto, e não preto."""
+    if achou.all() or len(px) < 2:
+        return px
+    n = len(px) // 2; k = achou.reshape(n, 2, n, 2).sum((1, 3))
+    menor = tapar((px * achou[..., None]).reshape(n, 2, n, 2, -1).sum((1, 3)) / np.maximum(k, 1)[..., None], k > 0).astype(np.float32)
+    return np.where(achou[..., None], px, np.repeat(np.repeat(menor, 2, 0), 2, 1))
+
+
 def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=None, marca=None, peso=None, esqueleto=None):
     """Assa peças soltas numa malha leve e exporta. grupos: [([objetos em alta], [triângulos de cada um]), ...]; cada grupo é
     assado longe dos outros, para a junta de uma peça não sair pintada com a vizinha. Só a sombra de fresta vê todos juntos.
@@ -347,11 +390,14 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
             o.data.shade_smooth()
             if o.data.has_custom_normals:
                 so(o); bpy.ops.mesh.customdata_custom_splitnormals_clear()
-            b = o.copy(); b.data = o.data.copy(); cena.collection.objects.link(b)
-            so(b)
-            antes = sum(len(p.vertices) - 2 for p in o.data.polygons)
-            dec = b.modifiers.new("dec", "DECIMATE"); dec.ratio = min(1.0, n / antes); dec.use_collapse_triangulate = True
-            bpy.ops.object.modifier_apply(modifier="dec")
+            if o.get("lados"):   # peça torneada, com quantos lados a versão leve fica
+                b = menos_aneis(o, o["lados"], n)
+            else:
+                b = o.copy(); b.data = o.data.copy(); cena.collection.objects.link(b)
+                so(b)
+                antes = sum(len(p.vertices) - 2 for p in o.data.polygons)
+                dec = b.modifiers.new("dec", "DECIMATE"); dec.ratio = min(1.0, n / antes); dec.use_collapse_triangulate = True
+                bpy.ops.object.modifier_apply(modifier="dec")
             editar(b, lambda: bpy.ops.mesh.delete_loose(), lambda: bpy.ops.mesh.dissolve_degenerate(threshold=1e-5), lambda: bpy.ops.mesh.quads_convert_to_tris())
             for at in [x.name for x in b.data.color_attributes]:
                 b.data.color_attributes.remove(b.data.color_attributes[at])
@@ -416,15 +462,15 @@ def assar_corpo(grupos, saida, nome, cor=4096, relevo=2048, fresta=0.5, acesa=No
     # às vezes a malha leve sai estragada da redução e o assado inteiro fica preto: ver isso em segundos, não no fim
     if assar("EMIT", 128, 1).mean() < 0.02:
         sys.exit("assado preto: rodar de novo")
-    pc = assar("EMIT", cor, 1)
-    pn = assar("NORMAL", relevo * 2, 4, False) * 2.0 - 1.0
+    pc = assar("EMIT", cor, 1); pc = tapar(pc, pc.max(2) > 0)
+    pn = assar("NORMAL", relevo * 2, 4, False); pn[pn[:, :, 2] < 0.5] = (0.5, 0.5, 1.0); pn = pn * 2.0 - 1.0      # sem raio, ou batido pelo avesso
     pn = (pn[0::2, 0::2] + pn[1::2, 0::2] + pn[0::2, 1::2] + pn[1::2, 1::2]) / 4.0
     pn = pn / np.maximum(1e-6, np.linalg.norm(pn, axis=2, keepdims=True)) * 0.5 + 0.5
     afastar(0.0)
     if fresta > 0:
         cena.world = cena.world or bpy.data.worlds.new("w")
         cena.world.light_settings.distance = 0.12
-        ao = assar("AO", 2048, 24, False)[:, :, 0]
+        ao = assar("AO", 2048, 24, False)[:, :, :1]; ao = tapar(ao, ao[:, :, 0] > 0)[:, :, 0]
         ao = np.asarray(Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).resize((cor, cor), Image.BICUBIC)) / 255.0
         luz = acesa(pc) if acesa else 0.0
         pc = pc * (1.0 - fresta * (1.0 - luz) * (1.0 - np.clip(ao * 1.15, 0, 1)))[:, :, None]
