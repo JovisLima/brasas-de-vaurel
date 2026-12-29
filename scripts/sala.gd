@@ -25,7 +25,7 @@ signal recusado(motivo: String)
 
 ## id de rede -> cartão (ver `limpar`). O anfitrião, e quem está sozinho, é o 1.
 var membros := {}
-## O que vai ser jogado, para todos verem: {"tipo", "dia", "dificuldade", "itens", "semana"}.
+## O que vai ser jogado, para todos verem: {"tipo", "dia", "dificuldade", "itens", "semana", "semente"}.
 var escolha := {}
 var _enviado := {}
 
