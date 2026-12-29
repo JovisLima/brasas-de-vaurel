@@ -1,4 +1,4 @@
-## Caravana do Sal: nos dias de caravana, Tobias Quatro-Pés chega de barca, do mar aberto, ao Cais do Sal e segue a pé pela
+## Caravana do Sal: depois que o grupo conserta a primeira barca (`liberada`), nos dias de caravana Tobias Quatro-Pés chega de barca, do mar aberto, ao Cais do Sal e segue a pé pela
 ## trilha até a vila. Enfumados tentam emboscá-lo no caminho: quem o escolta garante as trocas. O portão se abre quando ele está
 ## chegando; ele entra, monta a banca num canto livre, passa um dia inteiro e, na manhã seguinte, volta ao cais e some no mar.
 ## Se cair na escolta, larga a carga e foge, e não há caravana nesse dia.
@@ -101,6 +101,12 @@ func aqui() -> bool:
 
 # ---------------------------------------------------------------- o dia
 
+## O Tobias só vem a Vaurel depois da primeira barca consertada na temporada, qualquer uma. O conserto fica em Game.unlocks,
+## que já vai no salvamento e na rede.
+static func liberada() -> bool:
+	return Game.unlocks.keys().any(func(k): return String(k).begins_with("balsa:"))
+
+
 ## Chamado quando o dia, a noite ou o evento muda. `hoje`: é dia de caravana.
 func atualizar(hoje: bool) -> void:
 	if main.preparo or main.state != "playing":
@@ -112,7 +118,8 @@ func atualizar(hoje: bool) -> void:
 		if a_caminho() or estado == "chegando":
 			_fugir("Anoiteceu antes de o Tobias chegar: ele voltou para o mar.\nSem Caravana do Sal hoje.")
 		return
-	if hoje and estado == "chegou" and (_quer_sair or dia_iniciado != main.day):
+	# numa partida salva de antes desta regra, a visita que já começou vai até o fim
+	if hoje and liberada() and estado == "chegou" and (_quer_sair or dia_iniciado != main.day):
 		_quer_sair = false
 		dia_iniciado = main.day
 		_sortear_ofertas()
@@ -128,7 +135,10 @@ func atualizar(hoje: bool) -> void:
 		_quer_sair = true
 		_arruma = ARRUMA
 	elif hoje and estado == "longe":
-		iniciar()
+		if liberada():
+			iniciar()
+		else:
+			dia_iniciado = main.day  # barca consertada no meio do dia: ele vem no próximo dia de caravana
 	_mostrar()
 
 

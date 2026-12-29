@@ -835,6 +835,20 @@ func _run() -> void:
 	check(Musica.faixa == "dia", "música do dia")
 	# eventos aleatórios
 	var dia0: int = main.day
+	# o Tobias só vem depois da primeira barca consertada: nem em dia par, nem no sorteio do evento dele
+	var barcas_antes: Array = Game.unlocks.keys().filter(func(k): return String(k).begins_with("balsa:"))
+	main.day = 6
+	main.caravana.dia_iniciado = -1
+	main._update_caravan()
+	var veio_antes: bool = main.caravana.aqui()
+	for i in 60:
+		main._sortear_evento("dia")
+		veio_antes = veio_antes or main.evento == "caravana"
+	main.definir_evento("")
+	check(barcas_antes.is_empty() and not veio_antes, "sem barca consertada, o Tobias não vem")
+	Game.unlocks["balsa:bosque"] = true
+	main._update_caravan()
+	check(not main.caravana.aqui(), "consertada no meio do dia, ele só vem no próximo dia de caravana")
 	main.day = 5
 	var vistos := {}
 	var anterior := ""
@@ -937,6 +951,7 @@ func _run() -> void:
 			e.take_hit(1e6, null)
 	main.day = dia_c
 	main._update_caravan()
+	Game.unlocks.erase("balsa:bosque")
 	main._open_forge(p, "armadura")
 	check(main.menu.title_label.text.contains("Nena"), "Nena Couraça vende armaduras")
 	main.menu.close()

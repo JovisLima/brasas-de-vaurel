@@ -5374,6 +5374,9 @@ msgstr "Four fragments. The Emberbell is reforged. Now I can tell you: the Mothe
 msgid "Na minha idade, a gente aprende que muro bom é muro que existe. Constrói antes de escurecer."
 msgstr "At my age, you learn that a good wall is a wall that exists. Build before it gets dark."
 
+msgid "A Caravana do Sal não encosta onde toda barca está furada. Conserte uma, qualquer uma, que o Tobias volta a passar."
+msgstr "The Salt Caravan won't dock where every ferry has a hole in it. Repair one, any of them, and Tobias will come by again."
+
 msgid "A Caravana do Sal passa a cada dois dias. O Tobias fala demais, mas vende sal-cristal."
 msgstr "The Salt Caravan comes by every two days. Tobias talks too much, but he sells salt crystal."
 
@@ -5601,6 +5604,9 @@ msgstr "Go to %s?"
 
 msgid "Atravessar o portal"
 msgstr "Go through the portal"
+
+msgid "O Tobias soube da barca: a Caravana do Sal agora pode vir a Vaurel."
+msgstr "Tobias heard about the ferry: the Salt Caravan can now come to Vaurel."
 
 msgid "A barca para %s está pronta! Suba a bordo e fale com o barqueiro."
 msgstr "The ferry to %s is ready! Climb aboard and talk to the ferryman."
@@ -9590,6 +9596,9 @@ msgstr "%s: rest of the sheet"
 
 msgid "receita"
 msgstr "recipe"
+
+msgid "Precisa da receita, que a Caravana do Sal traz.\nEla só vem depois que uma barca for consertada."
+msgstr "Needs the recipe, which the Salt Caravan brings.\nIt only comes after a ferry has been repaired."
 
 msgid "Precisa da receita, que a Caravana do Sal traz."
 msgstr "Needs the recipe, which the Salt Caravan brings."

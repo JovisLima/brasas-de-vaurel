@@ -716,9 +716,12 @@ func interagir(who, n) -> void:
 func consertar(id: String) -> void:
 	if balsa_pronta(id) or not Game.pay_cost(custo(id)):
 		return
+	var primeira: bool = not main.caravana.liberada()
 	Game.unlocks["balsa:" + id] = true
 	Fx.play("construir")
 	main.aviso_para_todos("A barca para %s está pronta! Suba a bordo e fale com o barqueiro." % ilhas[id]["nome"], true)
+	if primeira:
+		main.aviso_para_todos("O Tobias soube da barca: a Caravana do Sal agora pode vir a Vaurel.", false)
 	_atualizar()
 
 
