@@ -44,6 +44,8 @@ var col_bau: VBoxContainer
 var col_previa: VBoxContainer
 var col_montaria: VBoxContainer
 var bt_guardar: Button
+## Só no inventário: a ordem Buscar (pets.gd).
+var bt_pet: Button
 var dica: Label
 var info: Label
 var centro: CenterContainer
@@ -145,6 +147,12 @@ func _ready() -> void:
 	bt_guardar.add_theme_font_size_override("font_size", 18)
 	bt_guardar.pressed.connect(_guardar_tudo)
 	col_m.add_child(bt_guardar)
+	bt_pet = Button.new()
+	bt_pet.add_theme_font_size_override("font_size", 18)
+	bt_pet.pressed.connect(func():
+		fechar()
+		main.pets.pedir_buscar())
+	col_m.add_child(bt_pet)
 	# coluna da montaria
 	col_montaria = VBoxContainer.new()
 	col_montaria.add_theme_constant_override("separation", 8)
@@ -192,6 +200,7 @@ func abrir(qual: String) -> void:
 	col_previa.visible = modo == "inventario"
 	col_bau.visible = modo == "bau"
 	bt_guardar.visible = modo == "bau"
+	bt_pet.visible = modo == "inventario" and main.pets.quem_vai(main.player) != ""
 	if modo == "inventario":
 		titulo.text = "Inventário"
 		var p = main.player
@@ -289,6 +298,7 @@ func _atualizar() -> void:
 		rot_bau.text = "Baú  %d / %d" % [Game.espacos_bau(), Game.BAU_ESPACOS]
 		_preencher(grade_bau, Game.stock, Game.BAU_ESPACOS, "bau")
 	_atualizar_peso()
+	_atualizar_pet()
 	_atualizar_montaria()
 	info.text = "Até %d de cada material por quadradinho. O que não cabe fica no chão.\nPara construir e forjar, o que faltar na mochila sai do baú." % Game.MOCHILA_PILHA
 	var dono := get_viewport().gui_get_focus_owner()
@@ -301,11 +311,19 @@ func _atualizar_peso() -> void:
 	var kg: float = Game.peso(main.player)
 	var f: float = Game.fator_peso(main.player)
 	var cor := Tema.TEXTO_SUAVE if f <= 0.0 else Tema.BRASA_CLARA.lerp(Color(0.95, 0.35, 0.25), f)
-	rot_peso.text = "Carga  %d kg  ·  leve até %d" % [roundi(kg), int(Game.PESO_LEVE)] if f <= 0.0 \
+	rot_peso.text = "Carga  %d kg  ·  leve até %d" % [roundi(kg), int(Game.peso_leve(main.player))] if f <= 0.0 \
 		else "Carga  %d kg  ·  %d%% mais lento" % [roundi(kg), maxi(1, roundi(f * Game.PESO_LENTO * 100.0))]
 	rot_peso.add_theme_color_override("font_color", cor)
 	barra_peso.value = kg
 	barra_peso.add_theme_stylebox_override("fill", Tema.caixa(cor, cor, 0, 4, Vector2.ZERO))
+
+
+func _atualizar_pet() -> void:
+	if not bt_pet.visible:
+		return
+	var volta: float = main.pets.volta_em(main.player)
+	bt_pet.disabled = volta > 0.0 or main.preparo
+	bt_pet.text = "Pet a caminho: volta em %d s" % ceili(volta) if volta > 0.0 else Game.com_teclas("Mandar o pet levar ao Baú  ({buscar})")
 
 
 ## A coluna da montaria: os quadradinhos dela, ou por que ainda não dá para usar.

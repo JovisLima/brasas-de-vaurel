@@ -124,6 +124,8 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 			main.mascotes.ganhar(String(args[0]))
 		"montaria":
 			main.montarias.ganhar(String(args[0]))
+		"pet_leva":
+			main.pets.receber_leva(args)
 		"montaria_ativa":
 			main.montarias.ativar(String(args[0]))
 		"fx_arma":

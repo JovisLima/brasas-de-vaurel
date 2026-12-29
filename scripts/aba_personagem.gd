@@ -401,13 +401,13 @@ func _de_onde_vem(id: String) -> String:
 
 
 func _secao_mascote() -> void:
-	_corpo.add_child(Pecas.paragrafo("Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida.", 16))
+	_corpo.add_child(Pecas.paragrafo("Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida, ajuda do jeito dele e leva carga ao Baú da Vila quando você manda.", 16))
 	var g := _grade(2)
 	var atual: String = cena.mascotes.ativo()
 	for id in [""] + cena.mascotes.MASCOTES.keys():
 		var tenho: bool = id == "" or cena.mascotes.tem(id)
 		var d: Dictionary = cena.mascotes.MASCOTES.get(id, {"nome": "Sem mascote", "desc": "", "brilho": Color.WHITE})
-		var b := Pecas.botao_chato(Vector2(0, 92), func():
+		var b := Pecas.botao_chato(Vector2(0, 132 if id != "" else 92), func():
 			cena.mascotes.escolher(id)
 			_salvar(), id == atual, Color(d["brilho"]))
 		b.disabled = not tenho
@@ -419,6 +419,7 @@ func _secao_mascote() -> void:
 		v.add_child(Pecas.texto(d["nome"], 18, Color(d["brilho"]).lerp(Color.WHITE, 0.4) if tenho else Tema.TEXTO_APAGADO, true, 600))
 		if d["desc"] != "":
 			v.add_child(Pecas.paragrafo(d["desc"] if tenho else _de_onde_vem(id), 14, Tema.TEXTO_SUAVE if tenho else Tema.TEXTO_APAGADO))
+			v.add_child(Pecas.paragrafo(d["ajuda"], 14, Tema.TEXTO if tenho else Tema.TEXTO_APAGADO))
 		g.add_child(b)
 
 

@@ -496,6 +496,7 @@ const ACTIONS := {
 	"build_trap": [KEY_G],
 	"dash": [KEY_SHIFT],
 	"montar": [KEY_X],
+	"buscar": [KEY_Z],
 	"emote_1": [KEY_1],
 	"emote_2": [KEY_2],
 	"emote_3": [KEY_3],
@@ -544,7 +545,7 @@ const JOY_COMBOS := [
 	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
 	["ver_melhorias", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], ["ver_eventos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
-	["ver_tudo", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK],
+	["ver_tudo", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK], ["buscar", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_LEFT_STICK],
 	["zoom_mais", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X], ["zoom_menos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y],
 ]
 ## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
@@ -562,7 +563,7 @@ const JOY_AXES := [
 ## Ações que dá para trocar de tecla no menu Controles, com o nome que aparece lá.
 const NOMES_ACOES := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"], ["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
-	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["acorde", "Acorde da harpa (Bardo)"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"],
+	["attack", "Combo da arma"], ["ataque_pesado", "Ataque pesado"], ["trocar_arma", "Trocar de arma"], ["interact", "Falar e interagir"], ["skill", "Habilidade"], ["skill2", "Segunda habilidade"], ["acorde", "Acorde da harpa (Bardo)"], ["frasco", "Frasco de Brasa (cura)"], ["arvore", "Árvore de habilidades"], ["dash", "Rolar"], ["montar", "Montar"], ["buscar", "Mandar o pet ao Baú da Vila"],
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
@@ -860,18 +861,20 @@ func _aplicar_teclas() -> void:
 	for action in t:
 		if ACTIONS.has(action):
 			_trocar_principal(action, int(t[action]))
-	# quem já usava o botão do meio para outra ação antes de o acorde existir: ele fica com a tecla que ela largou
-	if not t.has("acorde"):
+	# quem já usava a tecla destas para outra ação antes de elas existirem: elas ficam com a que a outra largou
+	for nova_acao in ["acorde", "buscar"]:
+		if t.has(nova_acao):
+			continue
 		var usadas := {}
 		for action in ACTIONS:
-			if action != "acorde":
+			if action != nova_acao:
 				usadas[tecla_principal(action)] = action
-		var padrao := int(ACTIONS["acorde"][0])
+		var padrao := int(ACTIONS[nova_acao][0])
 		if usadas.has(padrao):
 			for nova in [int(ACTIONS[usadas[padrao]][0]), KEY_Z, KEY_O, KEY_5, KEY_6]:
 				if not usadas.has(nova):
-					t["acorde"] = nova
-					_trocar_principal("acorde", nova)
+					t[nova_acao] = nova
+					_trocar_principal(nova_acao, nova)
 					save_settings()
 					break
 	_acertar_extras()
@@ -1162,7 +1165,7 @@ func _por_nas_bolsas(quem, kind: String, n: int) -> int:
 	var cabe_a := cabe_no_alforje(quem, kind)
 	var na_m := mini(n, cabe_na_mochila(quem, kind))
 	if cabe_a > 0:
-		na_m = mini(na_m, maxi(0, floori((PESO_LEVE - peso(quem)) / peso_de(kind))))
+		na_m = mini(na_m, maxi(0, floori((peso_leve(quem) - peso(quem)) / peso_de(kind))))
 	var no_a := mini(n - na_m, cabe_a)
 	if na_m > 0:
 		m[kind] = int(m.get(kind, 0)) + na_m
@@ -1199,7 +1202,14 @@ func peso(quem = null) -> float:
 
 ## 0 = leve, 1 = o mais pesado que faz diferença.
 func fator_peso(quem = null) -> float:
-	return clampf((peso(quem) - PESO_LEVE) / (PESO_MAXIMO - PESO_LEVE), 0.0, 1.0)
+	return clampf((peso(quem) - peso_leve(quem)) / (PESO_MAXIMO - PESO_LEVE), 0.0, 1.0)
+
+
+## Até quantos quilos `quem` anda normal: PESO_LEVE e o que a Ruininha leva para ele (pets.gd).
+func peso_leve(quem = null) -> float:
+	if main_ref == null or not is_instance_valid(main_ref) or main_ref.get("pets") == null:
+		return PESO_LEVE
+	return PESO_LEVE + main_ref.pets.alivio(quem if quem != null else main_ref.player)
 
 
 ## Passa entre a mochila e o alforje ("montaria" ou "mochila" = para onde vai; `amount` < 0 = o quanto couber).

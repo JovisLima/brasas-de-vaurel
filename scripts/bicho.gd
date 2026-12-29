@@ -48,12 +48,12 @@ const ESPECIES := {
 	"eremita": {
 		"nome": "Casquinha", "montaria": false,
 		"custo": {"sal": 3, "pedra": 4},
-		"desc": "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa.",
+		"desc": "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa. Também fareja peixe: mostra o ponto de pesca mais perto, e com ela o peixe morde antes e foge menos.",
 	},
 	"fiapo": {
 		"nome": "Fiapo", "montaria": false,
 		"custo": {"sal": 4, "brasa": 3},
-		"desc": "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos.",
+		"desc": "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos. O que cai no chão perto de você, ele recolhe.",
 	},
 }
 const CURA_COGUMELO := 0.5
@@ -68,6 +68,9 @@ const CAVAR_ACHADOS := ["pedra", "sal", "pedra", "brasa"]
 ## Fiapo: a cada tantos segundos, os monstros a esta distância ficam lentos.
 const FIAPO_TEMPO := 5.0
 const FIAPO_RAIO := 6.0
+## Fiapo recolhendo o que caiu (drops.gd): a que distância ele pega e a que velocidade vai.
+const FIAPO_PEGA := 1.0
+const FIAPO_VEL := 11.0
 const PASSEIO := 1.6
 const SEGUIR := 9.0
 ## Seguindo o dono: começa a andar quando ele se afasta de COMECA e só para em PARA (com um limite só, piscava entre
@@ -113,6 +116,9 @@ var _sobe := 0.0
 var _curva := 0.0
 var _giro_ant := 0.0
 var _poder_cd := CAVAR_TEMPO
+var _de_viagem := ""
+var _busca = null  # o drop que o Fiapo está indo pegar
+var _busca_t := 0.0
 
 
 func _ready() -> void:
@@ -165,6 +171,8 @@ func _process(delta: float) -> void:
 		visual.position.y = absf(sin(_tempo * 7.0)) * 0.18 if _andando else 0.0
 	if especie == "fiapo":
 		_planar(delta)
+	if not selvagem() and _levar_carga(delta):
+		return
 	if Rede.cliente():
 		_processo_convidado(delta)
 		return
@@ -194,7 +202,8 @@ func _process(delta: float) -> void:
 			_levar(p, delta)
 		return
 	_sem_cavaleiro()
-	_seguir(p, delta)
+	if not (especie == "fiapo" and _recolher(p, delta)):
+		_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
 		if p.receber_cura(CURA_COGUMELO * delta):
 			p.na_area("cogumelo", CURA_COGUMELO)
@@ -294,6 +303,78 @@ func _parar_de_corcovear() -> void:
 		v.rotation.z = 0.0
 		v.position = Vector3(0, _quem_corcoveia.alto_sela, 0)
 	_quem_corcoveia = null
+
+
+## Levando carga ao Baú da Vila (pets.gd): corre para lá, some e volta ao lado do dono. Igual em todas as telas.
+func _levar_carga(delta: float) -> bool:
+	var agora: String = main.pets.estado(dono, "bicho") if not e_montaria() else ""
+	var antes := _de_viagem
+	_de_viagem = agora
+	if agora == "parte":
+		var bau: Vector3 = main.bau_vila.global_position
+		var d := Util.flat_dist(bau, global_position)
+		if d > 1.5:
+			_ir(global_position.lerp(Vector3(bau.x, global_position.y, bau.z), minf(1.0, 6.0 / d)), SEGUIR, delta)
+			Modelos.tocar_monstro(modelo, "andar")
+		return true
+	if agora == "fora" and antes != "fora":
+		visible = false
+		Bichos.montaria_vai(main, global_position, especie, 0.8)
+	elif agora == "" and antes != "":
+		visible = true
+		var p = main.jogador_por_peer(dono)
+		if p != null:
+			global_position = p.global_position - p.facing * 2.0
+			set_meta("alvo", global_position)
+			Bichos.montaria_chega(main, global_position, especie, 0.9)
+	return agora == "fora"
+
+
+## Fiapo: vai buscar o que caiu perto do dono, fora do alcance do ímã dele, e a coisa voa para o dono (só no anfitrião ou
+## solo). O que não cabe na bolsa e o que está mais perto de outro jogador ficam onde estão.
+func _recolher(p, delta: float) -> bool:
+	if p.dead or Util.flat_dist(global_position, p.global_position) > main.pets.RECOLHE + 4.0:
+		_busca = null
+		return false
+	var drops: Dictionary = main.drops.drops
+	if _busca == null or not drops.has(_busca) or drops[_busca]["alvo"] != null or not is_instance_valid(drops[_busca]["no"]) \
+			or Util.flat_dist(drops[_busca]["no"].global_position, p.global_position) > main.pets.RECOLHE + 2.0:
+		_busca = null
+		_busca_t -= delta
+		if _busca_t <= 0.0:
+			_busca = _o_que_caiu(p)
+			_busca_t = 0.0 if _busca != null else 0.25
+	if _busca == null:
+		return false
+	var no: Node3D = drops[_busca]["no"]
+	if Util.flat_dist(no.global_position, global_position) < FIAPO_PEGA:
+		drops[_busca]["alvo"] = p
+		_busca = null
+		return true
+	_ir(Vector3(no.global_position.x, global_position.y, no.global_position.z), FIAPO_VEL, delta)
+	Modelos.tocar_monstro(modelo, "andar")
+	return true
+
+
+func _o_que_caiu(p):
+	var melhor = null
+	var menos := INF
+	var outros: Array = get_tree().get_nodes_in_group("players").filter(func(q): return q != p and not q.dead)
+	for id in main.drops.drops:
+		var d: Dictionary = main.drops.drops[id]
+		if d["alvo"] != null or not is_instance_valid(d["no"]):
+			continue
+		var onde: Vector3 = d["no"].global_position
+		var longe := Util.flat_dist(onde, p.global_position)
+		if longe > main.pets.RECOLHE or absf(onde.y - p.global_position.y) > 5.0 or (d["tipo"] != "xp" and Game.cabe(p, String(d["tipo"])) <= 0):
+			continue
+		if outros.any(func(q): return Util.flat_dist(onde, q.global_position) < longe):
+			continue
+		var meu := Util.flat_dist(onde, global_position)
+		if meu < menos:
+			menos = meu
+			melhor = id
+	return melhor
 
 
 ## O jeito de ajudar da Casquinha e do Fiapo (só no anfitrião ou solo).

@@ -979,7 +979,7 @@ func _refresh_stock() -> void:
 		mochila_label.modulate = Color.WHITE.lerp(Color(1.0, 0.5, 0.35), minf(1.0, pesado * 2.0)) if pesado > 0.0 else Color.WHITE
 		if pesado > 0.0 and not _avisou_peso and visible:
 			_avisou_peso = true
-			toast("Mochila pesada: você anda e rola mais devagar. Guarde no Baú da Vila ou passe para a montaria.", 5.0)
+			toast("Mochila pesada: você anda e rola mais devagar. Guarde no Baú da Vila, passe para a montaria ou mande o seu pet levar ({buscar}).", 5.0)
 	for r in RECURSOS:
 		var n := int(moch.get(r[0], 0))
 		var it: Array = stock_itens[r[0]]
@@ -1178,10 +1178,10 @@ func atualizar_ajuda() -> void:
 	help_dica.text += "  ·  %s: ver tudo" % Game.tecla("ver_tudo")
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
-	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
+	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: mandar o pet ao Baú  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
 		mover, t.call("attack"), t.call("ataque_pesado"), t.call("trocar_arma"), t.call("dash"), t.call("skill"), t.call("skill2"), t.call("frasco"), t.call("arvore"), t.call("interact"),
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
-		t.call("montar"), Game.teclas_dos_emotes(), t.call("ping"), t.call("mapa"), t.call("bestiario"), t.call("modo_foto"), t.call("pause"),
+		t.call("montar"), t.call("buscar"), Game.teclas_dos_emotes(), t.call("ping"), t.call("mapa"), t.call("bestiario"), t.call("modo_foto"), t.call("pause"),
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
 	if slot_acorde != null and slot_acorde.visible:
 		help.text += "\n" + Bardo.explica()

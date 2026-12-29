@@ -215,13 +215,17 @@ func _run() -> void:
 	main.resgates.aparecer("bia", 0, false)
 	check(main.ruina_andante.surgir(), "a Ruína Andante surge no anfitrião")
 	main.masmorra.abrir()
+	var pet_c := {"levou": false}
 	check(await ate(func():
+		if main.pets.estado(c.peer_id, "mascote") == "fora" and not main.mascotes.nos[c.peer_id].visible:
+			pet_c["levou"] = true
 		# um guarda da região que passe perto da Bia impede o resgate: aqui ele sai de cena
 		var guarda = main.resgates.inimigo_perto() if main.resgates.perdido == "bia" else null
 		if guarda != null:
 			print("  (tirando de perto da Bia: ", guarda.kind, ")")
 			guarda.global_position += Vector3(60, 0, 60)
 		return main.masmorra.dentro(c.alvo_pos), 40.0), "convidado desce na Fenda na Névoa")
+	check(pet_c["levou"] and main.pets.estado(1, "mascote") == "", "o anfitrião vê o mascote do convidado sair com a carga")
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
 	# a R do convidado adiantada por um abate (Sombra da Névoa, Rei da Caçada) chega pela fotografia
 	c.skill2_cd = 600.0
@@ -231,6 +235,7 @@ func _run() -> void:
 	check(main.ruina_andante.tocaram.has(c.peer_id), "o convidado toca o sino da Ruína Andante")
 	await wait(3.0)  # o convidado confere o Guardião antes do anoitecer fechar a Fenda
 	await _foto("coop_anfitriao")
+	main.pets.encerrar(c.peer_id)  # o Badalinho do convidado já voltou, para avisar da primeira leva
 	main.phase_left = 0.01
 	check(await ate(func(): return main.is_night, 5.0), "anoitece")
 	main.definir_evento("calmaria")

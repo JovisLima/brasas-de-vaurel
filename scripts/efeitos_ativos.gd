@@ -53,7 +53,7 @@ static func _males(l: Array, main, p) -> void:
 	if p.confused_left > 0.0:
 		_por(l, "confuso", false, "Desorientado", "O sino desafinado troca os lados: você anda para o contrário.", "icones/arvore/sineiro_o6", p.confused_left)
 	if p.slow_left > 0.0 and p.armor_id != "capa_charco":
-		_por(l, "lento", false, "Lentidão", "Você anda 50% mais devagar.", "icones/arvore/batedor_o9", p.slow_left)
+		_por(l, "lento", false, "Lentidão", "Você anda %d%% mais devagar." % _pct(1.0 - p.vel_lento()), "icones/arvore/batedor_o9", p.slow_left)
 	if p.calado_left > 0.0:
 		_por(l, "calado", false, "Calado", "A Irmã Calada levou a sua voz: nenhuma habilidade sai.", "icones/arvore/sineiro_o6", p.calado_left)
 	if main.ordem.silencio_em(pos):
@@ -67,7 +67,9 @@ static func _males(l: Array, main, p) -> void:
 	if p.mist_left <= 0.0:
 		var clima: String = main.clima_em(pos)
 		var do_tempo: String = main.tempo.clima_em(pos) if not na_fenda else ""
-		if clima != "" and not main.protegido(p, clima):
+		if main.pets.tem(p, "carapacu") and main.pets.no_calor(p) and main.pets.folego(p) > 0.0:
+			_por(l, "carapacinho", true, "Fôlego do Carapacinho", "Ele segura o calor por você: nada queima até o tempo acabar. O fôlego dele volta fora do calor.", "icones/gelo", main.pets.folego(p))
+		elif clima != "" and not main.protegido(p, clima):
 			var perde := int(round(main.dano_clima(pos) * (1.0 - main.resistencia_clima(p))))
 			var desc := "Você perde %d de vida por segundo e não se cura. O Traje de Geada protege." if clima == "frio" \
 				else "Você perde %d de vida por segundo e não se cura. O Traje de Brasa protege."
@@ -87,8 +89,8 @@ static func _males(l: Array, main, p) -> void:
 		_por(l, "nevasca", false, "Nevasca", "A neve deixa todos %d%% mais lentos." % _pct(1.0 - main.tempo.vel()), "icones/arvore/vila_v4", -1.0, "Até o tempo mudar")
 	var pesado := Game.fator_peso(p)
 	if pesado > 0.0:
-		_por(l, "carga", false, "Carga pesada", "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha." % [roundi(Game.peso(p)), maxi(1, _pct(pesado * Game.PESO_LENTO))],
-			"mapa/bau", -1.0, "Até ficar com menos de %d kg" % int(Game.PESO_LEVE))
+		_por(l, "carga", false, "Carga pesada", "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha, e {buscar} manda o seu pet levar uma parte ao Baú da Vila." % [roundi(Game.peso(p)), maxi(1, _pct(pesado * Game.PESO_LENTO))],
+			"mapa/bau", -1.0, "Até ficar com menos de %d kg" % int(Game.peso_leve(p)))
 	if p._esgotado:
 		_por(l, "sem_folego", false, "Sem fôlego", "Você esgotou a estamina e só volta a correr com 25% dela.", "icones/arvore/vila_v6", -1.0, "Até recuperar o fôlego")
 	if main.desafio.tem("colheita_magra"):
@@ -170,6 +172,8 @@ static func _duradouras(l: Array, main, p) -> void:
 		_por(l, "defensor", true, "Defensor da Vila", "Você causa %d%% mais dano e leva %d%% menos." % [_pct(p.talento("defensor")), _pct(p.talento("defensor"))], "icones/arvore/vila_v9", -1.0, "Dentro da muralha")
 	if p.montado:
 		_montaria(l, main, p)
+	if main.pets.volta_em(p) > 0.0:
+		_por(l, "buscar", true, "Pet a caminho", "%s foi levar a sua carga ao Baú da Vila. Enquanto não volta, ele não ajuda você." % main.pets.nome_do_pet(p, main.pets.viagens[p.peer_id]["qual"]), "mapa/bau", main.pets.volta_em(p))
 	if Game.TRAJES.has(p.traje):
 		var clima: String = main.clima_em(pos)
 		if clima == "" and not main.masmorra.dentro(pos):

@@ -861,8 +861,8 @@ msgstr "A gift from the %s, very rarely."
 msgid "Cai do %s, muito raramente."
 msgstr "Drops from the %s, very rarely."
 
-msgid "Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida."
-msgstr "Each colossus that falls has a small chance of leaving a young one behind. It follows you in every match."
+msgid "Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida, ajuda do jeito dele e leva carga ao Baú da Vila quando você manda."
+msgstr "Each colossus that falls has a small chance of leaving a young one behind. It follows you in every match, helps in its own way and carries cargo to the Village Chest when you send it."
 
 msgid "Sem mascote"
 msgstr "No pet"
@@ -1623,8 +1623,8 @@ msgstr "Hold "
 msgid "Analógico esquerdo"
 msgstr "Left stick"
 
-msgid "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
-msgstr "%s: move  ·  %s: weapon combo  ·  %s: heavy attack (hold: charged strike)  ·  %s: swap weapon  ·  %s: roll (hold: run; against a rock: climb)\n%s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s: emotes  ·  %s: mark on the map  ·  %s: map (near, far, whole)  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
+msgid "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: mandar o pet ao Baú  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
+msgstr "%s: move  ·  %s: weapon combo  ·  %s: heavy attack (hold: charged strike)  ·  %s: swap weapon  ·  %s: roll (hold: run; against a rock: climb)\n%s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s: send the pet to the Chest  ·  %s: emotes  ·  %s: mark on the map  ·  %s: map (near, far, whole)  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
 
 msgid "Solte para disparar. Atacar ou Rolar cancela."
 msgstr "Release to fire. Attack or Roll cancels."
@@ -7811,14 +7811,14 @@ msgstr "Little short-winged dragon that lives in the wildest regions. It does no
 msgid "Casquinha"
 msgstr "Shelly"
 
-msgid "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa."
-msgstr "Curious hermit crab. It follows you and, from time to time, digs up a bit of salt, stone or ember."
+msgid "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa. Também fareja peixe: mostra o ponto de pesca mais perto, e com ela o peixe morde antes e foge menos."
+msgstr "Curious hermit crab. It follows you and, from time to time, digs up a bit of salt, stone or ember. It also sniffs out fish: it shows the nearest fishing spot, and with it the fish bite sooner and escape less."
 
 msgid "Fiapo"
 msgstr "Wisp"
 
-msgid "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos."
-msgstr "A spirit of the mist, half fox, half serpent, with pale antlers. It flies behind you, lights up the night and distracts nearby monsters, slowing them."
+msgid "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos. O que cai no chão perto de você, ele recolhe."
+msgstr "A spirit of the mist, half fox, half serpent, with pale antlers. It flies behind you, lights up the night and distracts nearby monsters, slowing them. Whatever drops on the ground near you, it gathers."
 
 msgid "%s agora segue você!"
 msgstr "%s now follows you!"
@@ -8417,8 +8417,8 @@ msgstr "The off-key bell swaps your sides: you walk the opposite way."
 msgid "Lentidão"
 msgstr "Slowed"
 
-msgid "Você anda 50% mais devagar."
-msgstr "You move 50% slower."
+msgid "Você anda %d%% mais devagar."
+msgstr "You move %d%% slower."
 
 msgid "Você perde %d de vida por segundo e não se cura. O Traje de Geada protege."
 msgstr "You lose %d health per second and can't heal. The Frost Suit protects you."
@@ -9308,8 +9308,8 @@ msgstr "Heavy load"
 msgid "Chamar o meu %s"
 msgstr "Call my %s"
 
-msgid "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha."
-msgstr "With %d kg in the backpack, you walk %d%% slower and roll more slowly. When riding, weight doesn't matter."
+msgid "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha, e %s manda o seu pet levar uma parte ao Baú da Vila."
+msgstr "With %d kg in the backpack, you walk %d%% slower and roll more slowly. When riding, weight doesn't matter, and %s sends your pet to carry part of it to the Village Chest."
 
 msgid "Elas ficam na sua conta, em todas as temporadas. Uma por vez anda com você."
 msgstr "They stay on your account in every season. One at a time travels with you."
@@ -9317,8 +9317,8 @@ msgstr "They stay on your account in every season. One at a time travels with yo
 msgid "Mandar para o estábulo"
 msgstr "Send to the stable"
 
-msgid "Mochila pesada: você anda e rola mais devagar. Guarde no Baú da Vila ou passe para a montaria."
-msgstr "Heavy backpack: you walk and roll more slowly. Store things in the Village Chest or move them to your mount."
+msgid "Mochila pesada: você anda e rola mais devagar. Guarde no Baú da Vila, passe para a montaria ou mande o seu pet levar (%s)."
+msgstr "Heavy backpack: you walk and roll more slowly. Store things in the Village Chest, move them to your mount or send your pet to carry them (%s)."
 
 msgid "Nível %d: agora você monta no %s (%s) e usa a bolsa dele!"
 msgstr "Level %d: you can now ride the %s (%s) and use its bag!"
@@ -10469,3 +10469,75 @@ msgstr "when needed"
 
 msgid "sempre todas"
 msgstr "always all"
+
+msgid "Mandar o pet ao Baú da Vila"
+msgstr "Send the pet to the Village Chest"
+
+msgid "Mandar o pet levar ao Baú  (%s)"
+msgstr "Send the pet to the Chest  (%s)"
+
+msgid "Pet a caminho: volta em %d s"
+msgstr "Pet on its way: back in %d s"
+
+msgid "Pet a caminho"
+msgstr "Pet on its way"
+
+msgid "Seu pet"
+msgstr "Your pet"
+
+msgid "%s foi levar a sua carga ao Baú da Vila. Enquanto não volta, ele não ajuda você."
+msgstr "%s went to take your cargo to the Village Chest. Until it is back, it doesn't help you."
+
+msgid "Você ainda não tem um pet. Dome um companheiro nas regiões de fora: o Cogumelo-Lanterna só pede madeira e sal."
+msgstr "You don't have a pet yet. Tame a companion in the outer regions: the Lantern Mushroom only asks for wood and salt."
+
+msgid "%s já foi ao Baú da Vila e volta em %d s."
+msgstr "%s already went to the Village Chest and will be back in %d s."
+
+msgid "Não há nada na mochila para levar."
+msgstr "There is nothing in the backpack to carry."
+
+msgid "O Baú da Vila está cheio de tipos diferentes."
+msgstr "The Village Chest is full of different kinds of material."
+
+msgid "%s leva %s ao Baú da Vila e volta em %d s."
+msgstr "%s takes %s to the Village Chest and will be back in %d s."
+
+msgid "%s voltou."
+msgstr "%s is back."
+
+msgid "Badalinho: a próxima leva chega em %d s, mais pelo %s (%d de %d)."
+msgstr "Little Toll: the next wave arrives in %d s, mostly from the %s (%d of %d)."
+
+msgid "Badalinho: a leva vem mais pelo %s (%d de %d)."
+msgstr "Little Toll: the wave comes mostly from the %s (%d of %d)."
+
+msgid "Fôlego do Carapacinho"
+msgstr "Little Carapaçu's Breath"
+
+msgid "Ele segura o calor por você: nada queima até o tempo acabar. O fôlego dele volta fora do calor."
+msgstr "It holds back the heat for you: nothing burns until the time runs out. Its breath comes back away from the heat."
+
+msgid "Mochila pesada longe de casa? %s manda o seu pet levar o que mais pesa ao Baú da Vila. E cada pet ajuda de um jeito quando está com você: veja qual no lobby, em Personagem."
+msgstr "Heavy backpack far from home? %s sends your pet to carry the heaviest things to the Village Chest. And each pet helps in its own way while it is with you: see how in the lobby, under Character."
+
+msgid "Segura o calor: você aguenta 25 s em terra quente sem se queimar."
+msgstr "Holds back the heat: you last 25 s in a hot land without burning."
+
+msgid "Clareia bem mais à sua volta, de noite e na Fenda."
+msgstr "Lights up much more around you, at night and in the Rift."
+
+msgid "O lodo não segura você, e qualquer outra lentidão pesa metade."
+msgstr "Mud doesn't hold you, and any other slowing counts for half."
+
+msgid "Aponta os minérios e cristais mais perto, de dia."
+msgstr "Points to the nearest ores and crystals, by day."
+
+msgid "Avisa de que lado vem a próxima leva da noite."
+msgstr "Warns which side the night's next wave comes from."
+
+msgid "Carrega 25 kg da sua mochila."
+msgstr "Carries 25 kg of your backpack."
+
+msgid "Mostra baús fechados e segredos por perto, de dia."
+msgstr "Shows closed chests and secrets nearby, by day."
