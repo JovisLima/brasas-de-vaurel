@@ -143,6 +143,9 @@ def separar_uma(o, dono, i, nome):
     return alta
 
 
+FINO = {}  # {nome: (pontos -> máscara, triângulos)}: parte com a sua própria conta (rosto, elmo), reduzida depois do resto
+
+
 def reduzir(alta, nome):
     baixa = alta.copy()
     baixa.data = alta.data.copy()
@@ -157,9 +160,19 @@ def reduzir(alta, nome):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.remove_doubles(threshold=SOLDA.get(nome, 0.0004))
     bpy.ops.object.mode_set(mode="OBJECT")
-    d = baixa.modifiers.new("d", "DECIMATE")
-    d.ratio = TRI.get(nome, TRI_PADRAO) / len(baixa.data.polygons)
-    bpy.ops.object.modifier_apply(modifier="d")
+    total, passos = TRI.get(nome, TRI_PADRAO), [(None, 0)]
+    if nome in FINO:
+        dentro = FINO[nome][0](coords(baixa))
+        g = baixa.vertex_groups.new(name="fino")
+        g.add([int(i) for i in np.nonzero(dentro)[0]], 1.0, "REPLACE")
+        intacto = sum(1 for p in baixa.data.polygons if dentro[p.vertices[0]] and dentro[p.vertices[1]] and dentro[p.vertices[2]])
+        passos = [(True, intacto - FINO[nome][1]), (False, 0)]
+    for guarda, sobra in passos:
+        d = baixa.modifiers.new("d", "DECIMATE")
+        d.ratio = (total + sobra) / len(baixa.data.polygons)
+        if guarda is not None:
+            d.vertex_group, d.invert_vertex_group = "fino", guarda
+        bpy.ops.object.modifier_apply(modifier="d")
     bpy.ops.object.shade_smooth()
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -169,6 +182,7 @@ def reduzir(alta, nome):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=3 / LADO)
     bpy.ops.object.mode_set(mode="OBJECT")
+    baixa.vertex_groups.clear()
     baixa.name = "corpo"
     return baixa
 

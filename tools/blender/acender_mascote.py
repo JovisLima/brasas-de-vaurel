@@ -69,8 +69,6 @@ VEIAS = {
 # A luz do jogo puxa o oliva escuro para o marrom e o bronze para o roxo. Tons corrigidos na pintura:
 # nome: [(matiz de, até, saturação mínima, matiz novo ou None, vezes saturação, vezes claridade[, saturação máxima])]
 TONS = {
-    # o telhado salmão passava no corte da brasa e acendia inteiro; janelas e fogo (saturação acima de 0,8) ficam
-    "and_ruina": [(0, 28, 0.3, None, 1.0, 0.62, 0.72), (28, 70, 0.0, None, 0.9, 0.9, 0.6)],
     "masc_lodinha": [(42, 100, 0.45, 82, 1.0, 1.5), (0, 42, 0.0, None, 0.95, 1.2)],
     "bic_cogumelo": [(48, 100, 0.45, 78, 1.0, 1.35), (0, 48, 0.0, None, 1.05, 1.15)],
     "masc_badalinho": [(22, 90, 0.12, None, 1.35, 1.35)],
