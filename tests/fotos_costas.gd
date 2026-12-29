@@ -1,5 +1,5 @@
 ## Fotos das armas guardadas nas costas (Equipamento.nas_costas), de costas e de três quartos, numa fila por foto:
-##   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x700 res://tests/fotos_costas.tscn -- <pasta> [vitrine] [sexo=f] [armadura=<id>] [capa=<id>] [arma ...]
+##   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x700 res://tests/fotos_costas.tscn -- <pasta> [vitrine] [sexo=f] [armadura=<id>] [capa=<id>] [pintura=<id>] [arma ...]
 ## Com "vitrine", como no lobby: mãos vazias e a arma no ombro direito.
 extends Node3D
 
@@ -52,7 +52,7 @@ func _ready() -> void:
 		var c = Corpo.montar(m, raiz, punho)
 		c.set_arma(na_mao)
 		c.guarda = "vitrine" if vitrine else ""
-		Equipamento.nas_costas(c, String(ids[i]), "", false, vitrine)
+		Equipamento.nas_costas(c, String(ids[i]), String(op.get("pintura", "")), false, vitrine)
 	cam.position = Vector3(0, 1.2, 1.4 * ids.size() + 1.0)
 	cam.look_at(Vector3(0, 1.0, 0))
 	for v in [["costas", 0.0], ["tres_quartos", 0.7], ["lado", PI / 2.0]]:

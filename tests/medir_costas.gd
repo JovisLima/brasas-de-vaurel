@@ -9,6 +9,7 @@ extends Node3D
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 const Costas = preload("res://scripts/costas.gd")
 
 const DE_FORA := ["Arm", "ForeArm", "Hand", "Leg", "Foot", "Toe", "Shoulder"]
@@ -28,7 +29,7 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false  # só contas: sem quadros
 	var x := 0.0
 	for sexo in ["m", "f"]:
-		for arm in ["nenhuma"] + (["couraca_ferro"] if confere else Game.ARMORS.keys()):
+		for arm in ["nenhuma"] + (["couraca_ferro"] if confere else Game.ARMORS.keys() + Game.TRAJES.keys() + Visuais.CONJUNTOS.keys()):
 			if arm == "nenhuma" and bonecos.any(func(b): return b["sexo"] == sexo and b["arm"] == arm):
 				continue
 			var raiz := Node3D.new()
@@ -38,7 +39,7 @@ func _run() -> void:
 			var m := VJ.montar(raiz, VJ.normalizar({"sexo": sexo, "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2"}), 1.85)
 			var punho := Equipamento.punho(m)
 			Equipamento.arma(punho, "machado_madeira")
-			if Game.ARMORS.has(arm):
+			if arm != "nenhuma":
 				Equipamento.armadura(m, arm)
 			var c = Corpo.montar(m, raiz, punho)
 			c.set_arma("machado_madeira")

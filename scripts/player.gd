@@ -20,6 +20,7 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 const Baluarte = preload("res://scripts/baluarte.gd")
 const Bardo = preload("res://scripts/bardo.gd")
 const Tiro = preload("res://scripts/tiro.gd")
@@ -370,9 +371,10 @@ var peer_id := 1
 var nome_lobby := "Viajante"
 ## Título da conta (conquistas), mostrado no lobby e em cima do personagem.
 var titulo := ""
-## Cosméticos da conta (Game.CAPAS / Game.PINTURAS): só enfeite.
+## Cosméticos da conta (Game.CAPAS; Game.PINTURAS ou Visuais.ARMAS; Visuais.CONJUNTOS): só enfeite.
 var capa := ""
 var pintura := ""
+var conjunto := ""
 var capa_parts: Array = []
 ## Armas lendárias: recarga da Especial (C) e golpes juntados para a Suprema (Tab).
 var arma_cd := 0.0
@@ -872,11 +874,12 @@ func _build_weapon() -> void:
 	_realcar_modelo.call_deferred()
 
 
-## Veste a capa e a pintura da arma escolhidas na loja.
-func enfeitar(nova_capa: String, nova_pintura: String) -> void:
+## Veste a capa, a pintura da arma e o conjunto visual escolhidos no lobby.
+func enfeitar(nova_capa: String, nova_pintura: String, novo_conjunto: String = "") -> void:
+	conjunto = novo_conjunto if Visuais.CONJUNTOS.has(novo_conjunto) else ""
 	var refaz_arma := nova_pintura != pintura
 	capa = nova_capa if Game.CAPAS.has(nova_capa) else ""
-	pintura = nova_pintura if Game.PINTURAS.has(nova_pintura) else ""
+	pintura = nova_pintura if Game.PINTURAS.has(nova_pintura) or Visuais.ARMAS.has(nova_pintura) else ""
 	for n in capa_parts:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -884,6 +887,8 @@ func enfeitar(nova_capa: String, nova_pintura: String) -> void:
 	_reassentar()
 	if refaz_arma and weapon != null:
 		_build_weapon()
+	if modelo != null and _veste_agora() != _veste:
+		_build_armor()
 	_realcar_modelo.call_deferred()
 
 
@@ -909,9 +914,11 @@ func _build_armor() -> void:
 	_realcar_modelo.call_deferred()
 
 
-## O que aparece no corpo: o traje de Geada/Brasa por cima de tudo enquanto se está no frio/calor
-## que ele protege; fora de lá, a armadura.
+## O que aparece no corpo: o conjunto visual da conta, se houver um; senão o traje de Geada/Brasa por cima de tudo
+## enquanto se está no frio/calor que ele protege; fora de lá, a armadura.
 func _veste_agora() -> String:
+	if conjunto != "":
+		return conjunto
 	if traje != "" and main != null and Game.TRAJES.has(traje) \
 			and main.clima_em(global_position) == Game.TRAJES[traje]["protege"]:
 		return traje

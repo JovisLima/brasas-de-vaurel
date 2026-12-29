@@ -78,6 +78,7 @@ func montar(direita) -> void:
 	_tiras.name = "Tiras"
 	_tiras.mesh = _malha
 	_tiras.material_override = mat
+	_tiras.set_meta("modelo", "arm_funda")  # de quem é a textura: os visuais das armas a trocam (visuais.gd)
 	add_child(_tiras)
 	_bolsa = Node3D.new()
 	_bolsa.name = "Bolsa"
@@ -87,6 +88,7 @@ func montar(direita) -> void:
 		mi.name = k.capitalize()
 		mi.mesh = _pecas[k]
 		mi.material_override = mat
+		mi.set_meta("modelo", "arm_funda")
 		mi.scale = Vector3.ONE * BOLSA
 		_bolsa.add_child(mi)
 		if k == "pedra":

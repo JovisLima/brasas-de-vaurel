@@ -10,6 +10,7 @@ const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
 const Adornos = preload("res://scripts/adornos.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -628,9 +629,12 @@ static func caixa(no: Node3D) -> AABB:
 	return c
 
 
-## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
+## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois). `id` também pode ser um
+## conjunto visual (visuais.gd), que só o personagem criado veste: os outros corpos ficam com a armadura do peitoral dele.
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
+	if Visuais.CONJUNTOS.has(id) and not modelo.has_meta("corpo"):
+		id = Visuais.CONJUNTOS[id]["pecas"]["peitoral"]
 	modelo.set_meta("armadura", id)
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
@@ -802,6 +806,8 @@ const FURO_DA_PECA := 0.015
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
 static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var arquivo := Tripo.RAIZ + "tripo/kit_%s.glb" % id
+	if Visuais.CONJUNTOS.has(id):
+		return _kit_na_pele(modelo, id, "", feitas)
 	if not ResourceLoader.exists(arquivo):
 		return false
 	if modelo.has_meta("clipes") or (modelo.has_meta("personagem") and Tripo.tem_clipes(modelo)):
@@ -922,8 +928,11 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	if corpo_mi == null:
 		return false
 	var corpo := String(modelo.get_meta("corpo", "corpo%d" % corpo_mi.mesh.get_rid().get_id()))
-	var kit: Node3D = load(arquivo).instantiate()
+	var visual := arquivo == ""  # conjunto visual: a malha vem sempre pronta e a pintura é a dele
 	var malha := ArmaduraPele.malha_do_kit(corpo, id)
+	if malha == null and visual:
+		return false
+	var kit: Node3D = Node3D.new() if visual else load(arquivo).instantiate()
 	if malha == null:
 		malha = _fazer_kit_na_pele(modelo, sk, corpo_mi, id, kit)
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
@@ -945,11 +954,18 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 			tampam.append(peca)
 		tem_elmo = tem_elmo or peca == "elmo"
 		tem_peitoral = tem_peitoral or peca == "peitoral"
-		var fonte := Modelos.malha(kit.find_child(peca, true, false))
+		var fonte := Modelos.malha(kit.find_child(peca, true, false)) if not visual else null
 		var base_mat := fonte.get_active_material(0) if fonte != null else null
 		if base_mat is StandardMaterial3D:
 			var m := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 			m.roughness = 0.85
+			mi.set_surface_override_material(s, m)
+		elif visual:
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = Visuais.textura_da_peca(id, peca)
+			m.roughness = 0.85
+			if peca == "tabardo":
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mi.set_surface_override_material(s, m)
 	feitas.append(mi)
 	kit.free()
@@ -1207,16 +1223,19 @@ static func capa(modelo: Node3D, id: String) -> Array:
 	return feitas
 
 
-## Pintura cosmética (Game.PINTURAS) em todas as peças da arma em `p`.
+## Pintura cosmética (Game.PINTURAS) ou visual das armas (Visuais.ARMAS) em todas as peças da arma em `p`.
 static func pintar(p: Node3D, id: String) -> void:
-	if not Game.PINTURAS.has(id):
+	if not (Game.PINTURAS.has(id) or Visuais.ARMAS.has(id)):
 		return
-	var c: Dictionary = Game.PINTURAS[id]
+	var c: Dictionary = Game.PINTURAS.get(id, {})
 	var malhas := p.find_children("*", "MeshInstance3D", true, false)
 	# a arma da mão esquerda (NA_ESQ) fica noutro osso e leva a mesma pintura
 	if p.has_meta("modelo") and is_instance_valid(p.get_meta("modelo")):
 		for esq in (p.get_meta("modelo") as Node3D).find_children("PunhoEsq", "Node3D", true, false):
 			malhas.append_array(esq.find_children("*", "MeshInstance3D", true, false))
+	if c.is_empty():
+		Visuais.pintar_arma(malhas, id)
+		return
 	for n in malhas:
 		var mi := n as MeshInstance3D
 		if mi.name == "Forro":
