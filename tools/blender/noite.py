@@ -1278,12 +1278,95 @@ def papo_sapinho(esq, poses, acao):
         po["papo"].append(Vector((k, k, k)))
 
 
+def descolar(m, partes, pares):
+    """Corta a pele entre partes que o modelo trouxe coladas (o braço e a perna do sapo sentado), que esticava como borracha no
+    pulo, e tampa os dois lados do corte. partes: {nome: (prefixos de osso)}; pares: [(parte, parte)] que não se tocam."""
+    import numpy as np
+    nomes = list(partes)
+    de = {g.index: next((k for k, o in enumerate(nomes) if g.name.startswith(partes[o])), -1) for g in m.vertex_groups}
+    peso = np.zeros((len(m.data.vertices), len(nomes) + 1))
+    for v in m.data.vertices:
+        for g in v.groups:
+            peso[v.index, de[g.group]] += g.weight
+    dono = peso.argmax(1)
+    solta = {frozenset((nomes.index(a), nomes.index(b))) for a, b in pares}
+    # cada lado do corte fica só com os ossos dele, senão a beirada ainda vai atrás do vizinho
+    inimigos = {k: {j for par in solta if k in par for j in par if j != k} for k in range(len(nomes))}
+    _, junto = np.unique(pontos_da_malha(m).round(4), axis=0, return_inverse=True)
+    junto = junto.ravel()
+    bm = bmesh.new()
+    bm.from_mesh(m.data)
+    bm.verts.ensure_lookup_table()
+    chave = lambda e: frozenset((int(junto[e.verts[0].index]), int(junto[e.verts[1].index])))
+    ruins = [f for f in bm.faces if any(frozenset((int(dono[a.index]), int(dono[b.index]))) in solta for a in f.verts for b in f.verts)]
+    antes = {}
+    for f in bm.faces:
+        for e in f.edges:
+            antes.setdefault(chave(e), set()).add(f)
+    ruins_ = set(ruins)
+    beira = {k for k, fs in antes.items() if fs & ruins_ and fs - ruins_}
+    uv = bm.loops.layers.uv.active
+    lado = {}  # de que canto de face sai cada aresta da beirada: ponto -> (ponto seguinte, vértices, uvs, material)
+    for f in bm.faces:
+        if f in ruins_:
+            continue
+        for l in f.loops:
+            a, b = l.vert, l.link_loop_next.vert
+            if frozenset((int(junto[a.index]), int(junto[b.index]))) in beira:
+                lado[int(junto[b.index])] = (int(junto[a.index]), b, a, l.link_loop_next[uv].uv.copy(), l[uv].uv.copy(), f.material_index)
+    lacos, vistos = [], set()
+    for ini in lado:
+        anel, k = [], ini
+        while k in lado and k not in vistos:
+            vistos.add(k)
+            anel.append(lado[k])
+            k = lado[k][0]
+        if len(anel) > 2:
+            lacos.append(anel)
+    camada = bm.verts.layers.deform.active
+    for v in bm.verts:
+        w = v[camada]
+        if dono[v.index] < len(nomes):
+            for g in [g for g in w.keys() if de[g] in inimigos[int(dono[v.index])]]:
+                del w[g]
+        t = sum(w.values())
+        for g in w.keys():
+            w[g] /= max(t, 1e-6)
+    for anel in lacos:
+        c = bm.verts.new(sum((x[1].co for x in anel), Vector()) / len(anel))
+        soma = {}
+        for x in anel:
+            for g, w in x[1][camada].items():
+                soma[g] = soma.get(g, 0.0) + w / len(anel)
+        for g, w in soma.items():
+            c[camada][g] = w
+        for _, a, b, ua, ub, mat in anel:
+            f = bm.faces.new((a, b, c))
+            f.smooth, f.material_index = True, mat
+            for l, q in zip(f.loops, (ua, ub, (ua + ub) / 2)):
+                l[uv].uv = q
+    bmesh.ops.delete(bm, geom=ruins, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(m.data)
+    bm.free()
+    print("DESCOLADO", len(ruins), "faces, tampas", [len(a) for a in lacos])
+
+
+def pesos_sapinho(m, arm):
+    b, c = {}, []
+    for l in "de":
+        b |= {f"braco_{l}": (f"pata1_{l}_a",), f"mao_{l}": (f"pata1_{l}_b", f"pe1_{l}"), f"coxa_{l}": (f"pata2_{l}_a",), f"pe_{l}": (f"pata2_{l}_b", f"pe2_{l}")}
+        c += [(f"braco_{l}", f"coxa_{l}"), (f"braco_{l}", f"pe_{l}"), (f"mao_{l}", f"coxa_{l}"), (f"mao_{l}", f"pe_{l}"), (f"mao_{l}", "corpo"), (f"pe_{l}", "corpo")]
+    b["corpo"] = ("quadril", "peito", "cabeca", "papo", "raiz")
+    descolar(m, b, c)
+
+
 NOITE["ini_sapinho"] = dict(
     rig=rig_pulador([(0, 0.2, 0.42), (0, 0.05, 0.56), (0, -0.06, 0.74), (0, -0.28, 0.88)], [(0, -0.12, 0.6), (0, -0.33, 0.62)],
                     [(0.24, 0.02, 0.6), (0.36, 0.04, 0.41), (0.28, -0.02, 0.1), (0.33, -0.15, 0.015)],
                     [(0.15, 0.2, 0.36), (0.32, 0.12, 0.27), (0.2, 0.2, 0.12), (0.25, 0.05, 0.015)]),
     anim=anim_pulador("ini_sapinho", (24, 0.42, 0.13, 0.12), (17, 0.28, 0.24, 0.26), "cuspe", molas=[Mola(["cabeca"], 3.4, 0.45, 0.5)]),
-    junto=dict(fim=papo_sapinho))
+    junto=dict(fim=papo_sapinho), pesos=pesos_sapinho, voxel=0.015)  # com 0.01 ele saía oco (tem furos na malha) e o braço puxava as costas
 
 
 GALHOS = {"d": [(0.17, -0.25, 0.49), (0.2, -0.26, 0.58), (0.22, -0.25, 0.62)], "e": [(-0.17, -0.27, 0.5), (-0.22, -0.26, 0.58), (-0.23, -0.24, 0.64)]}
