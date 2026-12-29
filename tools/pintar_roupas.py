@@ -66,6 +66,9 @@ ROUPAS = {
                             enfeite=(190, 172, 138), couro=(48, 38, 36), ate=0.98),
     'silencio': dict(torso=('malha', (58, 56, 76)), manga=('acolchoado', (46, 42, 60)), perna=('la', (38, 34, 48)),
                      enfeite=(158, 124, 68), couro=(40, 34, 44), ate=0.98),
+    # as roupas de tecido das classes: aqui só o que fica colado no corpo, debaixo dos panos (tools/costurar_roupas.py)
+    'roupa_sineiro': dict(torso=('la', (96, 46, 48)), manga=('linho', (150, 122, 92)), perna=('la', (66, 40, 38)),
+                          enfeite=(92, 42, 44), couro=(78, 48, 36), bota=(74, 44, 36), ate=0.98, cano=0.86, sem_saia=True),
 }
 
 
@@ -94,7 +97,7 @@ def ler_glb(caminho):
     J, W = acc(at['JOINTS_0']).astype(int), acc(at['WEIGHTS_0'])
     return dict(P=acc(at['POSITION']), N=acc(at['NORMAL']), UV=acc(at['TEXCOORD_0']),
                 F=acc(p['indices']).reshape(-1, 3).astype(int), dom=J[np.arange(len(J)), W.argmax(1)],
-                nomes=nomes, juntas=juntas, img=img.convert('RGB'))
+                J=J, W=W, nomes=nomes, juntas=juntas, img=img.convert('RGB'))
 
 
 def assar_posicoes(c, lado):
@@ -449,6 +452,8 @@ def main():
     quais = sys.argv[1:] or list(ROUPAS)
     os.makedirs(os.path.join(RAIZ, 'roupas'), exist_ok=True)
     for id_ in quais:
+        if ROUPAS[id_].get('sem_saia'):
+            continue
         Image.fromarray((pintar_saia(ROUPAS[id_]) * 255).round().astype(np.uint8)).save(
             os.path.join(RAIZ, 'roupas', f'saia__{id_}.webp'), quality=92)
     tarefas = [(corpo, quais[i::2]) for corpo in CORPOS for i in range(2) if quais[i::2]]

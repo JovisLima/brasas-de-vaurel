@@ -416,11 +416,11 @@ static func guardar(chave: String, m: ArrayMesh) -> void:
 
 
 ## Os ossos do tornozelo e do pulso para baixo (pedaço do nome): a pele deles some dentro da bota e da luva.
-const SOB_A_PECA := {"bota": ["Foot", "Toe"], "luva": ["Hand"]}
+const SOB_A_PECA := {"bota": ["Foot", "Toe"], "luva": ["Hand"], "saia": ["UpLeg"]}
 static var _sem_pele := {}
 
 
-## A malha do corpo sem os pés ou as mãos, para usar debaixo de `pecas` (SOB_A_PECA): a peça dobra por conta própria e a
+## A malha do corpo sem os pés, as mãos ou as coxas, para usar debaixo de `pecas` (SOB_A_PECA): a peça dobra por conta própria e a
 ## sola e os dedos do corpo furavam a dela. Os vértices ficam (só os triângulos saem), e os níveis de detalhe também.
 static func sem_pele(malha: ArrayMesh, skin: Skin, pecas: Array) -> ArrayMesh:
 	var chave := [malha.get_rid(), pecas]

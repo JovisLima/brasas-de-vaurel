@@ -45,6 +45,11 @@ RAMPAS = {
     'ouro_velho': [(28, 18, 14), (82, 58, 30), (140, 106, 54), (186, 152, 86), (222, 198, 138)],
     'violeta': [(26, 10, 44), (70, 34, 118), (120, 70, 184), (166, 122, 226), (214, 188, 250)],
     'couro_noite': [(12, 10, 16), (34, 28, 40), (56, 48, 62), (82, 72, 88), (116, 104, 122)],
+    # as roupas de tecido das classes (tools/costurar_roupas.py)
+    'acafrao': [(36, 19, 16), (92, 52, 32), (148, 91, 50), (190, 134, 78), (222, 180, 124)],
+    'vinho': [(22, 9, 14), (54, 22, 28), (86, 38, 42), (116, 58, 56), (150, 92, 80)],
+    'latao': [(34, 20, 12), (92, 60, 28), (152, 108, 48), (200, 156, 80), (238, 210, 146)],
+    'cru': [(48, 34, 24), (110, 86, 60), (164, 138, 102), (204, 182, 146), (234, 220, 192)],
 }
 
 # Peça -> [armadura de onde ela vem, matéria do aço, do couro, da folha e do cristal].
@@ -81,6 +86,7 @@ CONJUNTOS = {
         'luva': ('couraca_brasa', 'noite', 'ouro_velho', 'noite', 'noite'),
         'bota': ('couraca_brasa', 'noite', 'ouro_velho', 'noite', 'noite'),
     },
+    # roupas das classes: só o que vem dos kits (o resto é pano, de costurar_roupas.py)
 }
 
 # Armas: matéria do aço, do cabo, do ornato (o que é quente na cabeça da arma), da folha e do cristal.
@@ -345,10 +351,11 @@ def main():
     quais = [a for a in sys.argv[1:] if not a.startswith('--')] or list(CONJUNTOS)
     so = [a.split('=')[1] for a in sys.argv if a.startswith('--arma=')]
     kits = sorted({(v, d[0]) for v in quais for d in CONJUNTOS[v].values()}) if '--so-armas' not in sys.argv and not so else []
-    armas = [(quais, a) for a in (so or CABECA)] if '--so-armaduras' not in sys.argv else []
+    armas = [([v for v in quais if v in ARMAS], a) for a in (so or CABECA)] if '--so-armaduras' not in sys.argv else []
     if '--so-armas' not in sys.argv and not so:
         for v in quais:
-            enfeites(v)
+            if v in ENFEITES:
+                enfeites(v)
     with Pool(4) as p:
         r1 = p.map_async(pintar_kit, kits, 1)
         r2 = p.map_async(pintar_arma, armas, 1)

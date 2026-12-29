@@ -643,7 +643,7 @@ static func caixa(no: Node3D) -> AABB:
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
 	if Visuais.CONJUNTOS.has(id) and not modelo.has_meta("corpo"):
-		id = Visuais.CONJUNTOS[id]["pecas"]["peitoral"]
+		id = Visuais.CONJUNTOS[id]["pecas"].get("peitoral", "nenhuma")
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
@@ -955,7 +955,7 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
 	var tem_peitoral := false
-	var tampam: Array = []  # as peças que escondem a pele de baixo
+	var tampam: Array = Visuais.CONJUNTOS[id].get("tampa", []).duplicate() if visual else []  # as peças que escondem a pele de baixo
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
 		if peca in ArmaduraPele.SOB_A_PECA and not peca in tampam:
@@ -972,8 +972,11 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 			var m := StandardMaterial3D.new()
 			m.albedo_texture = Visuais.textura_da_peca(id, peca)
 			m.roughness = 0.85
-			if peca == "tabardo":
+			var pano: bool = Visuais.CONJUNTOS[id].get("panos", false) and not Visuais.CONJUNTOS[id]["pecas"].has(peca)
+			if peca == "tabardo" or pano:
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.vertex_color_use_as_albedo = pano  # o claro-escuro das pregas
+			m.vertex_color_is_srgb = true
 			mi.set_surface_override_material(s, m)
 	feitas.append(mi)
 	kit.free()

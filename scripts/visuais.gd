@@ -28,6 +28,9 @@ const CONJUNTOS := {
 	"silencio": {"nome": "Calador do Silêncio", "desc": "Aço da noite e um aro partido do Sino-Mãe.", "conquista": "vitoria",
 		"pecas": {"elmo": "couraca_brasa", "peitoral": "traje_brasa", "cinto": "armadura_eco", "ombreira": "armadura_eco", "luva": "couraca_brasa", "bota": "couraca_brasa"},
 		"enfeites": ["aro", "tabardo"]},
+	# as roupas de tecido, uma por classe
+	"roupa_sineiro": {"nome": "Manto do Sineiro", "desc": "Lã cor de açafrão, capuz fundo e sininhos na barra.", "preco": 120, "renome": 2, "classe": "sineiro",
+		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"]},
 }
 ## Visuais das armas: vestem todas as armas, o escudo e a harpa. Ocupam o lugar da pintura ("pintura" na conta).
 const ARMAS := {
