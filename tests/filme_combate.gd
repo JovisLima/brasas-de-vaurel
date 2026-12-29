@@ -12,7 +12,7 @@
 ## acorde, inventario (abre a tela) ou, com oficio=bardo, a sequência ("cce"); sem arma (":skill,skill2") ele usa a que tem na mão. Cada golpe vira
 ## uma foto por instante de `depois` (segundos a partir do acerto). Com `--write-movie <saida>.avi` antes da cena ele filma,
 ## com som e sem música: o registro diz de que quadro a que quadro vai cada golpe, e o resto do filme é para cortar. Não
-## grava nada na conta do jogador.
+## grava nada na conta do jogador. `conjunto=vigilia` e `pintura=arma_vigilia` vestem os visuais (visuais.gd).
 extends Node
 
 const Combos = preload("res://scripts/combos.gd")
@@ -102,6 +102,8 @@ func _opcao(a: String) -> bool:
 			fica = float(v)
 		"oficio":
 			oficio = v
+		"conjunto", "pintura":
+			Save.account[a.get_slice("=", 0)] = v
 		"hud":
 			hud = v == "1"
 		"aliados":
@@ -120,6 +122,7 @@ func _arruma() -> void:
 	if oficio != _tem:
 		_tem = oficio
 		main._choose_oficio(p, oficio, false)
+	main._apply_cosmetic()
 	main.hud.visible = hud
 	_ponha_aliados()
 	main.is_night = noite

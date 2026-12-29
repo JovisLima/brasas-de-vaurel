@@ -1,7 +1,10 @@
 ## Conquistas e títulos: ficam na conta e valem para todas as temporadas. Cada conquista libera um título,
 ## que aparece embaixo do nome no lobby e na partida em grupo (escolha no lobby, em Personagem).
+## Algumas dão também um visual de armadura ou de armas (visuais.gd, "conquista").
 ## Quase todas são conferidas no fim da temporada, pelo diário de quem jogou (cada um confere as suas).
 extends Node
+
+const Visuais = preload("res://scripts/visuais.gd")
 
 ## id -> [nome, como ganhar, título]
 const LISTA := {
@@ -57,9 +60,17 @@ func ganhar(id: String) -> bool:
 	Save.save_account()
 	Game.steam.conquista(id)
 	if main != null and main.hud != null:
-		main.hud.toast("Conquista: %s! Título liberado: %s." % [LISTA[id][0], LISTA[id][2]])
+		var aviso := "Conquista: %s! Título liberado: %s." % [LISTA[id][0], LISTA[id][2]]
+		for v in Visuais.premios(id):
+			aviso += "\nVisual novo: %s." % Visuais.item(v)["nome"]
+		main.hud.toast(aviso)
 		Fx.play("sino", -4.0, 0.0)
 	return true
+
+
+## "  ·  visual Quebra-Colossos", se a conquista dá um.
+static func _texto_premio(id: String) -> String:
+	return "".join(Visuais.premios(id).map(func(v): return "  ·  visual %s" % Visuais.item(v)["nome"]))
 
 
 ## Confere o que dá para conferir a qualquer hora (conta e mascotes).
@@ -112,11 +123,11 @@ func abrir(voltar: Callable) -> void:
 		var c: Array = LISTA[id]
 		if tem(id):
 			var usando: bool = atual == id
-			ops.append(main._opt("%s  ·  título \"%s\"%s" % [c[0], c[2], "  (em uso)" if usando else ""], not usando, _escolher.bind(id, voltar), Color(1.0, 0.85, 0.5)))
+			ops.append(main._opt("%s  ·  título \"%s\"%s%s" % [c[0], c[2], _texto_premio(id), "  (em uso)" if usando else ""], not usando, _escolher.bind(id, voltar), Color(1.0, 0.85, 0.5)))
 		else:
-			ops.append(main._opt("%s  ·  %s" % [c[0], c[1]], false, Callable()))
+			ops.append(main._opt("%s  ·  %s%s" % [c[0], c[1], _texto_premio(id)], false, Callable()))
 	ops.append(main._opt("Voltar", true, voltar))
-	main.menu.open("Conquistas e Títulos", "Conquistas: %d de %d. Cada uma libera um título, que aparece no lobby e em cima do seu personagem no coop.\nTítulo em uso: %s" % [ganhas().size(), LISTA.size(), titulo_ativo() if titulo_ativo() != "" else "nenhum"], ops, false)
+	main.menu.open("Conquistas e Títulos", "Conquistas: %d de %d. Cada uma libera um título, que aparece no lobby e em cima do seu personagem no coop, e algumas dão um visual de armadura ou de armas.\nTítulo em uso: %s" % [ganhas().size(), LISTA.size(), titulo_ativo() if titulo_ativo() != "" else "nenhum"], ops, false)
 
 
 func _escolher(id: String, voltar: Callable) -> void:
