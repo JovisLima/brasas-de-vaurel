@@ -130,9 +130,14 @@ func _no_alvo(de: WeakRef, em: WeakRef, el: String, desenho: Array, raio: float,
 		_bate(de, alvo.global_position, el, desenho, raio, tempo, dano)
 
 
+## Um golpe avisado no chão para quem não usa o da terra (bicho_fundo.gd): os mesmos números do `_bate`.
+func bater(e, onde: Vector3, el: String, desenho: Array, raio: float, tempo: float, dano: float, ri: float = 0.0) -> void:
+	_bate(weakref(e), onde, el, desenho, raio, tempo, dano, ri)
+
+
 ## Marca o chão agora e fere, daqui a `tempo`, quem estiver na roda (ou no anel, com `ri`).
 func _bate(de: WeakRef, onde: Vector3, el: String, desenho: Array, raio: float, tempo: float, dano: float, ri: float = 0.0) -> void:
-	if main.masmorra.dentro(onde) or main.relevo.no_mar(onde, 0.5):
+	if not main.masmorra.no_fundo(onde) and (main.masmorra.dentro(onde) or main.relevo.no_mar(onde, 0.5)):
 		return
 	onde.y = main.altura(onde)
 	main.impactos.efeito("elemento", onde, desenho)

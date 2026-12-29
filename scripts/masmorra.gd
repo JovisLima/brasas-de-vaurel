@@ -11,6 +11,7 @@ const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const ProfundasScript = preload("res://scripts/fendas_profundas.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
 const CENTRO := Vector3(0, -150, -70)
@@ -40,10 +41,16 @@ var saida: Node3D
 var bau: Node3D
 var inimigos: Array = []
 var _avisou := false
+## Os andares embaixo da caverna (DLC): null com a chave desligada, e aí nada deles existe no jogo.
+var profundas = null
 
 
 func _ready() -> void:
 	_montar_caverna()
+	if ProfundasScript.ligada():
+		profundas = ProfundasScript.new()
+		profundas.main = main
+		add_child(profundas)
 	entrada = _portal("Fenda na Névoa  (F)", "entrada")
 	entrada.visible = false
 	saida = _portal("Saída da Fenda  (F)", "saida")
@@ -69,7 +76,17 @@ func aberta() -> bool:
 
 ## Está dentro da caverna ou de uma Arena das terras? (ali a névoa não sufoca e não há relevo)
 func dentro(pos: Vector3) -> bool:
-	return na_fenda(pos) or (pos.y < CENTRO.y + 50.0 and main != null and main.exploracao != null and main.exploracao.na_arena(pos))
+	return na_fenda(pos) or no_fundo(pos) or (pos.y < CENTRO.y + 50.0 and main != null and main.exploracao != null and main.exploracao.na_arena(pos))
+
+
+## Está nas Fendas Profundas?
+func no_fundo(pos: Vector3) -> bool:
+	return profundas != null and profundas.dentro(pos)
+
+
+## O tempo da superfície: metade enquanto o grupo inteiro está nas Fendas Profundas.
+func ritmo() -> float:
+	return profundas.ritmo() if profundas != null else 1.0
 
 
 ## Só a caverna da Fenda, sem as Arenas das terras.
@@ -85,11 +102,21 @@ func estacoes() -> Array:
 		l.append(saida)
 	if bau.visible:
 		l.append(bau)
+	if profundas != null:
+		l.append_array(profundas.estacoes())
 	return l
 
 
 func eh_estacao(n) -> bool:
-	return n == entrada or n == saida or n == bau
+	return n == entrada or n == saida or n == bau or (profundas != null and profundas.eh_estacao(n))
+
+
+const PROMPTS := {"entrada": "F: descer na Fenda na Névoa", "saida": "F: sair da Fenda", "bau": "F: abrir o baú raro"}
+
+
+func texto_prompt(n) -> String:
+	var t := String(n.get_meta("tipo"))
+	return PROMPTS[t] if PROMPTS.has(t) else profundas.texto_prompt(n)
 
 
 # ---------------------------------------------------------------- montagem
@@ -169,6 +196,8 @@ func _montar_caverna() -> void:
 
 ## Ao amanhecer: talvez abra uma Fenda hoje.
 func sortear() -> void:
+	if profundas != null and profundas.em_uso():
+		return  # há gente lá embaixo: a Fenda fica como está até eles voltarem
 	if aberta():
 		fechar()
 	# a primeira Fenda nunca passa do dia 3 (o Sino precisa da cinza-viva)
@@ -222,7 +251,7 @@ func _povoar() -> String:
 
 ## Para o salvamento: "Continuar" traz de volta a Fenda de hoje (com os guardas inteiros) ou o baú que faltava abrir.
 func para_salvar() -> Dictionary:
-	return {"foto": foto(), "abertas": vezes_aberta, "vencidas": vezes_vencida}
+	return {"foto": foto().slice(0, 5), "abertas": vezes_aberta, "vencidas": vezes_vencida}
 
 
 func restaurar(d: Dictionary) -> void:
@@ -271,6 +300,8 @@ func fechar() -> void:
 			if na_fenda(d.global_position):
 				d.queue_free()
 	estado = "fechada"
+	if profundas != null:
+		profundas.fechar_porta()
 	_aplicar_visual()
 	main.aviso_para_todos("A Fenda na Névoa se fechou.", false)
 
@@ -352,12 +383,15 @@ func interagir(who, n) -> void:
 			])
 		"bau":
 			abrir_bau(who)
+		_:
+			if profundas != null:
+				profundas.interagir(who, n)
 
 
 func _process(delta: float) -> void:
 	if main == null or Rede.cliente() or not aberta():
 		return
-	if main.state != "playing":
+	if main.state != "playing" or (profundas != null and profundas.em_uso()):
 		return
 	resta -= delta
 	if estado == "aberta":
@@ -371,6 +405,8 @@ func _process(delta: float) -> void:
 			_aplicar_visual()
 			Fx.play("sino", 0.0, 0.0)
 			main.aviso_para_todos("O Guardião da Fenda caiu! O baú raro está aberto para quem chegar.", true)
+			if profundas != null:
+				profundas.abrir_porta()
 	if resta <= 20.0 and not _avisou:
 		_avisou = true
 		main.aviso_para_todos("A Fenda na Névoa fecha em 20 s!", false)
@@ -411,7 +447,10 @@ func _mexer_boca(sobe: bool) -> void:
 # ---------------------------------------------------------------- rede
 
 func foto() -> Array:
-	return [estado, entrada_pos, resta, bau_aberto, regiao]
+	var f := [estado, entrada_pos, resta, bau_aberto, regiao]
+	if profundas != null:
+		f.append(profundas.foto())
+	return f
 
 
 func aplicar_rede(d: Array) -> void:
@@ -427,3 +466,5 @@ func aplicar_rede(d: Array) -> void:
 	regiao = String(d[4])
 	if mudou:
 		_aplicar_visual()
+	if profundas != null and d.size() > 5:
+		profundas.aplicar_rede(d[5])

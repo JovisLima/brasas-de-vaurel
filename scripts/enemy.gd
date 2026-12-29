@@ -161,13 +161,19 @@ const KINDS := {
 	"isca_palida": {"vida": 130.0, "vel": Vector2(3.8, 4.4), "dano": 18.0, "alcance": 1.6, "raio": 0.75, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.22, 0.25, 0.34), "brasa": 3, "bote": 6.0},
 	"porteiro_bronze": {"vida": 420.0, "vel": Vector2(1.8, 2.1), "dano": 28.0, "alcance": 2.0, "raio": 1.2, "intervalo": 2.0, "preparo": 0.65, "aggro": 10.0, "escala": 1.4, "cor": Color(0.36, 0.38, 0.32), "brasa": 6},
 	"cicatriz": {"vida": 160.0, "vel": Vector2(4.6, 5.4), "dano": 17.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.2, "preparo": 0.3, "aggro": 14.0, "escala": 1.0, "cor": Color(0.75, 0.72, 0.66), "brasa": 3},
-	"coro_fundo": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 20.0, "alcance": 1.8, "raio": 0.8, "intervalo": 2.0, "preparo": 0.5, "aggro": 13.0, "escala": 1.1, "cor": Color(0.2, 0.24, 0.34), "brasa": 6},
+	"cicatriz_filhote": {"vida": 55.0, "vel": Vector2(5.0, 5.8), "dano": 10.0, "alcance": 1.2, "raio": 0.55, "intervalo": 1.1, "preparo": 0.3, "aggro": 14.0, "escala": 0.62, "cor": Color(0.75, 0.72, 0.66), "brasa": 1},
+	"coro_fundo": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 20.0, "alcance": 6.5, "raio": 0.8, "intervalo": 2.0, "preparo": 0.5, "aggro": 13.0, "escala": 1.1, "cor": Color(0.2, 0.24, 0.34), "brasa": 6},
 	"vaza_bronze": {"vida": 330.0, "vel": Vector2(1.9, 2.2), "dano": 24.0, "alcance": 2.1, "raio": 1.1, "intervalo": 2.2, "preparo": 0.65, "aggro": 11.0, "escala": 1.35, "cor": Color(0.34, 0.33, 0.24), "brasa": 5},
 	"sineta": {"vida": 45.0, "vel": Vector2(4.4, 5.6), "dano": 6.0, "alcance": 1.3, "raio": 0.5, "intervalo": 1.6, "preparo": 0.35, "aggro": 13.0, "escala": 0.8, "cor": Color(0.26, 0.3, 0.33), "brasa": 2},
 	"enguia": {"vida": 210.0, "vel": Vector2(3.0, 3.4), "dano": 23.0, "alcance": 2.4, "raio": 0.95, "intervalo": 1.8, "preparo": 0.5, "aggro": 13.0, "escala": 1.3, "cor": Color(0.2, 0.28, 0.38), "brasa": 4},
 	"revoada": {"vida": 38.0, "vel": Vector2(4.8, 5.6), "dano": 8.0, "alcance": 1.3, "raio": 0.55, "intervalo": 1.3, "preparo": 0.35, "aggro": 14.0, "escala": 0.9, "cor": Color(0.3, 0.36, 0.32), "brasa": 1, "voa": 1.3},
 	"carcereiro": {"vida": 230.0, "vel": Vector2(2.5, 2.9), "dano": 18.0, "alcance": 2.2, "raio": 0.8, "intervalo": 1.8, "preparo": 0.5, "aggro": 12.0, "escala": 1.2, "cor": Color(0.3, 0.33, 0.32), "brasa": 4},
 	"santo_vitral": {"vida": 190.0, "vel": Vector2(2.2, 2.6), "dano": 17.0, "alcance": 8.0, "raio": 0.75, "intervalo": 2.4, "preparo": 0.55, "aggro": 14.0, "escala": 1.2, "cor": Color(0.24, 0.34, 0.5), "brasa": 6, "cuspe": Color(1.0, 0.42, 0.3)},
+	# chefes dos andares 1 a 4 (o do 5 é o da terra onde a Fenda abriu)
+	"sineiro_mor": {"vida": 1100.0, "vel": Vector2(2.6, 2.8), "dano": 26.0, "alcance": 2.8, "raio": 1.4, "intervalo": 1.9, "preparo": 0.65, "aggro": 20.0, "escala": 2.2, "cor": Color(0.24, 0.25, 0.32), "brasa": 14},
+	"isca_mae": {"vida": 1300.0, "vel": Vector2(3.4, 3.7), "dano": 28.0, "alcance": 2.6, "raio": 1.5, "intervalo": 1.8, "preparo": 0.6, "aggro": 20.0, "escala": 2.1, "cor": Color(0.22, 0.25, 0.34), "brasa": 16, "bote": 9.0},
+	"porteiro_rei": {"vida": 1500.0, "vel": Vector2(2.0, 2.2), "dano": 34.0, "alcance": 3.0, "raio": 1.9, "intervalo": 2.2, "preparo": 0.75, "aggro": 20.0, "escala": 2.5, "cor": Color(0.36, 0.38, 0.32), "brasa": 18, "bote": 10.0},
+	"cicatriz_velha": {"vida": 1650.0, "vel": Vector2(4.0, 4.4), "dano": 32.0, "alcance": 2.6, "raio": 1.7, "intervalo": 1.6, "preparo": 0.55, "aggro": 20.0, "escala": 2.4, "cor": Color(0.75, 0.72, 0.66), "brasa": 20, "bote": 10.0},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 4.3, "raio": 3.1, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 5.6, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 4.3, "raio": 3.2, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
@@ -588,7 +594,7 @@ func _physics_process(delta: float) -> void:
 		home.y = main.altura(home) if main != null and main.relevo != null else home.y
 	elif is_guard:
 		# volta para o acampamento
-		var back := home - global_position
+		var back := _para_casa() - global_position
 		back.y = 0.0
 		if back.length() > 1.5:
 			move = back.normalized() * speed * (0.7 if ronda == Vector3.INF or back.length() > RONDA_RAIO * 2.0 else 0.4)
@@ -1007,6 +1013,11 @@ func _na_fila() -> bool:
 		return false
 	var d: Vector3 = global_position - target.global_position
 	return d.dot(target.dir) < FILA_LONGE and absf(d.dot(target.dir.cross(Vector3.UP))) < FILA_LADO
+
+
+## Por onde o guarda volta para casa (nas Fendas Profundas há abismo no meio: bicho_fundo.gd).
+func _para_casa() -> Vector3:
+	return home
 
 
 func _subida(dest: Vector3) -> Vector3:

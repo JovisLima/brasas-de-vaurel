@@ -1575,6 +1575,10 @@ func cor_do_chao(p: Vector3, ruido: FastNoiseLite = null) -> Color:
 func altura(p: Vector3) -> float:
 	if relevo == null:
 		return 0.0
+	if p.x > MAPA_RAIO + 20.0 and masmorra != null and masmorra.profundas != null:
+		var fundo: float = masmorra.profundas.piso(p)
+		if fundo > -INF:
+			return fundo
 	var h: float = relevo.altura(p)
 	# o tablado dos cais e o convés das barcas, na beira e em cima da água
 	if h < RelevoScript.MAR_NIVEL + 2.6 and travessia != null:
@@ -2826,6 +2830,8 @@ func nome_do_lugar(pos: Vector3) -> String:
 	var arena: String = exploracao.terra_da_arena(pos) if exploracao != null else ""
 	if arena != "":
 		return "Arena · %s" % exploracao.terras[arena]["nome"]
+	if masmorra != null and masmorra.no_fundo(pos):
+		return masmorra.profundas.nome_do_lugar()
 	if masmorra != null and masmorra.dentro(pos):
 		return "Fenda na Névoa"
 	var pl = regiao_em(pos)
@@ -2909,7 +2915,7 @@ func _process(delta: float) -> void:
 	_sufocar(delta)
 	_sofrer_clima(delta)
 	if not cenas.segura_o_dia() and not tutorial.segura_o_dia():  # a badalada e a aula dos controles não gastam o dia
-		phase_left -= delta
+		phase_left -= delta * masmorra.ritmo()
 	if is_night and not levas.is_empty():
 		_chegar_levas()
 	if phase_left <= 0.0:
@@ -2922,7 +2928,7 @@ func _process(delta: float) -> void:
 			_start_night()
 
 	if spawn_queue > 0:
-		spawn_timer -= delta
+		spawn_timer -= delta * masmorra.ritmo()
 		# 3x mais Enfumados (pedido de 10/12): saem 3 vezes mais rápido para a leva chegar junta.
 		# Laço: num quadro lento (FPS baixo) saem todos os que já deviam ter saído, não só um.
 		var saidos := 0
@@ -4820,6 +4826,8 @@ func colosso_da_vez():
 		for e in (inimigos_rede if Rede.cliente() else exploracao.chefes).values():
 			if is_instance_valid(e) and e.is_colossus and e.health > 0.0 and e.global_position.distance_to(player.global_position) < 60.0:
 				return e
+	if player != null and masmorra != null and masmorra.no_fundo(player.global_position):
+		return masmorra.profundas.chefe_a_vista()
 	return colossus if is_instance_valid(colossus) else ordem.na_luta()
 
 
@@ -4876,7 +4884,7 @@ var _fundo_alvo := 0.0
 ## A câmera do jogo desenha, e o sol e a lua fazem sombra, só até o chão mais fundo que aparece na tela. Cenas e modo
 ## foto enxergam longe: ficam com o alcance livre e a sombra larga, em faixas.
 func _focar_vista(delta: float) -> void:
-	if player == null or camera_cena or camera_foto:
+	if player == null or camera_cena or camera_foto or masmorra.no_fundo(player.global_position):
 		_abrir_vista()
 		return
 	camera.far = alcance.medir(camera, player.global_position, delta)
@@ -4945,6 +4953,8 @@ func _update_lighting(delta: float) -> void:
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+	if na_fenda and masmorra.no_fundo(player.global_position):
+		masmorra.profundas.iluminar(env, sun, lua)
 
 
 ## Bioma que manda na luz de quem está jogando aqui (conferido duas vezes por segundo).
@@ -5184,7 +5194,7 @@ func _update_hud() -> void:
 	elif st != null and encontros.eh_estacao(st):
 		hud.set_prompt(encontros.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
-		hud.set_prompt({"entrada": "F: descer na Fenda na Névoa", "saida": "F: sair da Fenda", "bau": "F: abrir o baú raro"}[String(st.get_meta("tipo"))])
+		hud.set_prompt(masmorra.texto_prompt(st))
 	else:
 		hud.set_prompt("")
 	# retorno de emergência em andamento, ou o aviso do V perto do que dá para melhorar
@@ -7173,6 +7183,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			comunicacao.difundir("ping", id, [args[0]])
 		"cair":
 			p.global_position = p.spawn_point
+			p.take_damage(25.0)
+		"cair_fundo":
 			p.take_damage(25.0)
 		"opcao":
 			var ops: Array = menus_remotos.get(id, [])
