@@ -300,7 +300,7 @@ func _levas() -> void:
 	main.phase_left = 90.0
 	main.spawn_queue = 30
 	main.colossus = null
-	pets._avisada = Vector2i(-1, -1)
+	pets._avisados.clear()
 	main._montar_levas()
 	var fila: Array = main._fila_rampas.duplicate()
 	check(fila.size() == 14 and fila == main.rampas_da_leva(1, 14), "a primeira leva já tem lado (%s)" % [fila])

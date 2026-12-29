@@ -5,12 +5,14 @@ const Util = preload("res://scripts/util.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const Combos = preload("res://scripts/combos.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
+const CeuScript = preload("res://scripts/ceu.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
@@ -1008,11 +1010,10 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = DAY_SKY
-	# céu pintado (scripts/ceu.gdshader): degradê, nuvens em pincelada e estrelas; cores pela hora do dia
-	ceu_mat = ShaderMaterial.new()
-	ceu_mat.shader = load("res://scripts/ceu.gdshader")
+	# céu pintado (scripts/ceu.gd): um para cada clima, com as cores da hora do dia
+	ceu_pintado = CeuScript.new(ShaderMaterial.new())
 	var ceu_sky := Sky.new()
-	ceu_sky.sky_material = ceu_mat
+	ceu_sky.sky_material = ceu_pintado.mat
 	ceu_sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.sky = ceu_sky
 	env.background_mode = Environment.BG_SKY
@@ -3604,9 +3605,9 @@ func entregar_do_chefe(id: String, onde: Vector3) -> String:
 		_avisar_dono(quem, "A relíquia ficou com você: %s." % nome)
 		return "%s ficou com a relíquia: %s. O Ivo forja a lendária na forja nível 3." % [dono, nome]
 	if not quem.cabe_arma(id):
-		_avisar_dono(quem, "Você ganhou %s. Suas armas são tão boas quanto ela: o Ivo guarda para você." % nome)
+		_avisar_dono(quem, "Você ganhou %s. Sua secundária é tão boa quanto ela: o Ivo guarda para você." % nome)
 		return "%s ficou com a arma lendária: %s. Está guardada com o Ivo." % [dono, nome]
-	_avisar_dono(quem, "Você ganhou %s! {trocar_arma} troca de arma." % nome)
+	_avisar_dono(quem, "Você ganhou %s! Ela é a sua secundária: {trocar_arma} troca de arma." % nome)
 	# no fim do quadro: o golpe que derrubou o chefe ainda está usando a arma da mão
 	_receber_do_chefe.call_deferred(quem, id)
 	return "%s ficou com a arma lendária: %s!" % [dono, nome]
@@ -3615,9 +3616,6 @@ func entregar_do_chefe(id: String, onde: Vector3) -> String:
 func _receber_do_chefe(quem, id: String) -> void:
 	if not is_instance_valid(quem) or not quem.is_inside_tree():
 		return
-	for antiga in [quem.weapon_id, quem.arma_b]:
-		if not antiga in ["", "maos"]:
-			Game.unlocks["arma:" + antiga] = true  # a que sair da mão ou do cinto o Ivo devolve de graça
 	quem.receber_arma(id)
 	Fx.play("forja")
 	Festa.lendaria(self, quem.global_position, Equipamento.COR_RARIDADE["lendario"])
@@ -3689,7 +3687,7 @@ func _pegar_arma(who, d) -> void:
 	who.equipar(id)
 	Fx.play("forja")
 	Festa.lendaria(self, d.global_position, Equipamento.COR_RARIDADE.get(String(w.get("raridade", "lendario")), Equipamento.COR_RARIDADE["lendario"]))
-	hud.toast("Você pegou: %s. %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
+	hud.toast("Você pegou: %s, que ficou na secundária ({trocar_arma} troca). %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
 	d.queue_free()
 
 
@@ -4117,7 +4115,8 @@ func _open_forge(who, modo: String = "arma") -> void:
 		# comuns, raras e lendárias, nesta ordem
 		var armas: Array = []
 		for rar in GRUPO_DE:
-			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar and not Game.WEAPONS[k].get("oculta", false))
+			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar and not Game.WEAPONS[k].get("oculta", false) and not ArmasDeClasse.eh(k))
+		armas.push_front(who.arma_da_classe())
 		for id in armas:
 			var o_a := _opcao_arma(who, id, nivel)
 			if id == armas[0]:
@@ -4125,7 +4124,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
 			var rar_a := String(Game.WEAPONS[id].get("raridade", "comum"))
-			o_a["grupo"] = GRUPO_DE[rar_a]
+			o_a["grupo"] = GRUPO_DE[rar_a] if id != who.arma_da_classe() else "Primária"
 			if nivel < int(FORJA_DE[rar_a]):
 				o_a["grupo_nota"] = "abrem na forja nível %d" % int(FORJA_DE[rar_a])
 			options.append(o_a)
@@ -4191,7 +4190,7 @@ func _open_forge(who, modo: String = "arma") -> void:
 	options.append(o_fechar)
 	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
 	if modo == "arma":
-		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. {trocar_arma} troca as duas. Armas que você já teve voltam de graça." % oficina, options)
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua classe é sua e melhora com a minha forja; a que você levar vai na secundária.\"\nOficina: %s. {trocar_arma} troca as duas. Armas que você já teve voltam de graça." % oficina, options)
 	else:
 		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
 
@@ -4221,15 +4220,27 @@ func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
 
 func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 	var w: Dictionary = Game.WEAPONS[id]
-	var atual: Dictionary = Game.WEAPONS[who.weapon_id]
+	# a nova entra no lugar da secundária: é com ela que se compara, ou com a da classe enquanto não há outra
+	var contra: String = who.secundaria() if who.secundaria() != "" and who.secundaria() != id else who.arma_da_classe()
+	var atual: Dictionary = Game.WEAPONS[contra]
 	var rar: String = w.get("raridade", "comum")
 	var na_mao: bool = who.weapon_id == id
-	var cmp = null if na_mao else atual
-	var ritmo := func(x: Dictionary) -> float: return snappedf(1.0 / float(x["recarga"]), 0.1)
+	var da_classe: bool = id == who.arma_da_classe()
+	var ve := func(qual: String, arma: String) -> float:
+		var x: Dictionary = Game.WEAPONS[arma]
+		match qual:
+			"dano":
+				return ArmasDeClasse.dano(arma)
+			"coleta":
+				return float(ArmasDeClasse.coleta(arma))
+			"ritmo":
+				return snappedf(1.0 / float(x["recarga"]), 0.1)
+		return float(x[qual])
+	var topo := func(qual: String) -> float:
+		return Game.WEAPONS.keys().reduce(func(m, k): return m if Game.WEAPONS[k].get("oculta", false) else maxf(m, ve.call(qual, k)), 0.0)
 	var stats: Array = []
-	for a in [["Dano", func(x): return float(x["dano"]), ""], ["Alcance", func(x): return float(x["alcance"]), " m"],
-			["Golpes por segundo", ritmo, ""], ["Coleta", func(x): return float(x["coleta"]), ""]]:
-		stats.append([a[0], a[1].call(w), a[1].call(cmp) if cmp != null else null, false, a[2], _topo_de(Game.WEAPONS, a[1])])
+	for a in [["Dano", "dano", ""], ["Alcance", "alcance", " m"], ["Golpes por segundo", "ritmo", ""], ["Coleta", "coleta", ""]]:
+		stats.append([a[0], ve.call(a[1], id), ve.call(a[1], contra) if contra != id else null, false, a[2], topo.call(a[1])])
 	var texto: Array = []
 	var el := Elementos.da_arma(id)
 	if w.has("habilidade"):
@@ -4240,13 +4251,13 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		texto.append(["{arma_suprema} · %s" % w["suprema"]["nome"], w["suprema"]["desc"]])
 	if el != "":
 		texto.append([Elementos.nome(el), Elementos.DADOS[el]["golpes"]])
-	var tipo := "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
+	var tipo := "Arma da sua classe" if da_classe else "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
 	if w.has("tipo"):
 		tipo += "  ·  %s" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if el != "":
 		tipo += "  ·  %s" % Elementos.nome(el)
 	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "elemento": el, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
-	if cmp != null:
+	if contra != id:
 		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(w["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
 	o["forma"] = "quadro"
@@ -4258,7 +4269,7 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		o["selo"] = "uso"
 		f["nota"] = "É a arma que você está usando."
 	elif who.arma_b == id:
-		o["estado"] = "no cinto"
+		o["estado"] = "nas costas"
 		o["selo"] = "uso"
 		o["verbo"] = "Pôr na mão"
 		f["nota"] = "É a sua outra arma: {trocar_arma} troca as duas a qualquer hora."
@@ -4281,7 +4292,17 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		f["aviso"] = "Precisa da receita, que a Caravana do Sal traz."
 	else:
 		o["custo"] = w["custo"]
+	if da_classe:
+		f["nota"] = _nota_da_primaria(id)
 	o["ficha"] = f
+
+
+## O que a forja ainda faz pela arma da classe.
+func _nota_da_primaria(id: String) -> String:
+	var nivel := ArmasDeClasse.forja()
+	if nivel >= ArmasDeClasse.EVOLUI.size():
+		return "É a sua primária: ninguém a tira de você. Já está no máximo da forja."
+	return "É a sua primária: ninguém a tira de você. Na forja nível %d ela passa a ter dano %d, sem custo." % [nivel + 1, int(ArmasDeClasse.dano(id, nivel + 1))]
 
 
 func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
@@ -4409,7 +4430,7 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 	if who.weapon_id == id:
 		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
 	if who.arma_b == id:
-		return _opt("%s  (no cinto): passar para a mão%s" % [titulo, hab], true, _craft.bind(who, "arma", id), cor)
+		return _opt("%s  (nas costas): passar para a mão%s" % [titulo, hab], true, _craft.bind(who, "arma", id), cor)
 	if w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
 		return _opt("%s  ·  relíquia guardada: forjo na forja nível 3%s" % [titulo, hab], false, Callable(), cor)
 	if Game.unlocks.has("arma:" + id) and int(w.get("oficina", 1)) > nivel:
@@ -4429,19 +4450,22 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 func _craft(who, slot: String, id: String) -> void:
 	var table: Dictionary = Game.WEAPONS if slot == "arma" else Game.ARMORS
 	var item: Dictionary = table[id]
+	if slot == "arma" and id in [who.weapon_id, who.arma_b]:
+		who.equipar(id)  # já é dele: só passa para a mão
+		_open_forge(who, slot)
+		return
 	var guardada := slot == "arma" and Game.unlocks.has("arma:" + id)
 	if not guardada and not Game.pay_cost(item["custo"]):
 		hud.toast("Falta material.")
 		return
 	if slot == "arma":
-		Game.unlocks["arma:" + who.weapon_id] = true
 		Game.unlocks["arma:" + id] = true
 		who.equipar(id)
 	else:
 		who.armor_id = id
 		who.apply_loadout()
 	Fx.play("forja")
-	hud.toast(("Você pegou de volta: %s." if guardada else "Você comprou: %s.") % item["nome"])
+	hud.toast(("Você pegou de volta: %s." if guardada else "Você comprou: %s.") % item["nome"] + (" É a sua secundária: {trocar_arma} troca de arma." if slot == "arma" else ""))
 	_open_forge(who, slot)
 
 
@@ -4472,6 +4496,11 @@ func set_oficina(dono: String, n: int) -> void:
 	n = clampi(n, 1, Game.OFICINAS[dono].size())
 	var subiu: bool = n > int(oficinas[dono])
 	oficinas[dono] = n
+	if dono == "ivo":
+		for p in get_tree().get_nodes_in_group("players"):
+			p.gather = ArmasDeClasse.coleta(p.weapon_id) + int(p.talento("coleta"))  # a arma da classe melhora com a forja
+		if subiu and player != null:
+			hud.toast("Sua arma primária melhorou com a forja: %s, dano %d." % [Game.WEAPONS[player.arma_da_classe()]["nome"], int(ArmasDeClasse.dano(player.arma_da_classe()))])
 	var npc = ivo if dono == "ivo" else nena
 	npc.set_oficina(oficinas[dono])
 	if dono == "ivo":
@@ -4678,19 +4707,10 @@ func abrir_arvore_de(who) -> void:
 		Rede.sinal.rpc_id(who.peer_id, "arvore", who.peer_id, [])
 
 
-## Arma com que a classe começa (Game.OFICIOS "arma": a espada do Baluarte; o resto, de mãos nuas). Só mexe em quem
-## ainda está com uma arma de começo: quem já forjou ou pegou outra fica com ela. Devolve true se trocou.
+## A arma da classe é a primária de todos (armas_de_classe.gd). Trocar de classe antes de o sino tocar troca a arma junto,
+## e o que se ganhou continua na secundária. Devolve true se mudou.
 func arma_da_classe(p) -> bool:
-	var de_comeco := ["maos"]
-	for id in Game.OFICIOS:
-		de_comeco.append(String(Game.OFICIOS[id].get("arma", "maos")))
-	var arma := String(Game.OFICIOS[p.oficio].get("arma", "maos"))
-	if arma != "maos":
-		Game.unlocks["arma:" + arma] = true
-	if p.weapon_id == arma or not p.weapon_id in de_comeco:
-		return false
-	p.weapon_id = arma
-	return true
+	return p.firmar_arma_da_classe()
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
@@ -4888,8 +4908,10 @@ func _update_lighting(delta: float) -> void:
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
-	_pintar_ceu(n, na_fenda)
-	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
+	_pintar_ceu(delta, h["ceu"], na_fenda)
+	# o mar de névoa puxa para a cor do clima: claro debaixo de um céu de fumaça ou de trovoada, ele destoava
+	var mar: Color = h["mar"]
+	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else mar.lerp(tempo.ceu(mar), 0.7), k)
 	_atualizar_nevoa_pintada()
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
@@ -4910,26 +4932,14 @@ func _bioma_da_luz(delta: float) -> String:
 	return _luz_bioma
 
 
-## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
-var ceu_mat: ShaderMaterial
-var _nuvem_t := 0.0
+## Céu pintado: horizonte = cor da névoa (sem linha dura) e o desenho do clima de agora; na Fenda, só a cor do fundo.
+var ceu_pintado: CeuScript
 
 
-func _pintar_ceu(n: float, na_fenda: bool) -> void:
-	if ceu_mat == null:
-		return
-	var hor: Color = env.background_color
-	var topo := hor.darkened(0.28).lerp(Color(0.32, 0.46, 0.66), 0.35 * (1.0 - n))
-	if na_fenda:
-		topo = hor
-	ceu_mat.set_shader_parameter("cor_horizonte", hor)
-	ceu_mat.set_shader_parameter("cor_topo", topo)
-	ceu_mat.set_shader_parameter("noite", _noite_luz)
-	ceu_mat.set_shader_parameter("nuvens", 0.0 if na_fenda else 0.55)
-	ceu_mat.set_shader_parameter("cor_nuvem", hor.lightened(0.35).lerp(Color(1.0, 0.93, 0.84), 0.4))
-	ceu_mat.set_shader_parameter("sombra_nuvem", hor.darkened(0.12).lerp(Color(0.6, 0.58, 0.7), 0.4))
-	_nuvem_t += get_process_delta_time() * 0.004
-	ceu_mat.set_shader_parameter("tempo_nuvem", _nuvem_t)
+func _pintar_ceu(delta: float, hora: Color, na_fenda: bool) -> void:
+	ceu_pintado.andar(delta, tempo.codigo(), {"horizonte": env.background_color, "hora": hora, "noite": _noite_luz, "aberto": not na_fenda,
+		"sol": sun.global_basis.z, "lua": lua.global_basis.z})
+	ceu_pintado.relampago(tempo.relampago())
 
 
 const SATURACAO_DIA := 0.97
@@ -5184,7 +5194,7 @@ func _update_hud() -> void:
 		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
 		"bardo": player.bardo.para_a_tela() if player.bardo.eh() else {},
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
-		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
+		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")), "na_primaria": player.weapon_id == player.arma_da_classe(),
 		"arma_icone": icone_arma(player.weapon_id),
 		"arma_elemento": player.elemento_da_mao(),
 		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
@@ -5763,8 +5773,11 @@ func _apply_save(data: Dictionary) -> void:
 	player.diario.merge(Dictionary(data.get("diario", {})), true)
 	player.weapon_id = data.get("arma", "maos")
 	player.arma_b = String(data.get("arma_b", ""))
+	if not Game.WEAPONS.has(player.weapon_id):
+		player.weapon_id = "maos"
 	if not Game.WEAPONS.has(player.arma_b) or player.arma_b in ["maos", player.weapon_id]:
 		player.arma_b = ""
+	arma_da_classe(player)
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.traje = String(data.get("traje", ""))
 	player.trajes = []
@@ -6807,7 +6820,7 @@ func begin_season() -> void:
 func _dia_1() -> void:
 	if desafio.ativo:
 		return
-	hud.show_message("Dia 1\nVocê chegou quase sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+	hud.show_message("Dia 1\nVocê chegou só com a arma da sua classe. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa.", 6.0)
 	if not cenas.em_teste():
 		_oferecer_tutorial()
 
@@ -6979,6 +6992,7 @@ func devolver_ao_convidado(p) -> void:
 		p.arma_b = String(d.get("arma_b", ""))
 		if not Game.WEAPONS.has(p.arma_b) or p.arma_b in ["maos", p.weapon_id]:
 			p.arma_b = ""
+		arma_da_classe(p)
 	if Game.ARMORS.has(String(d.get("armadura", ""))):
 		p.armor_id = String(d["armadura"])
 	p.trajes = Array(d.get("trajes", [])).filter(func(t): return Game.TRAJES.has(String(t)))

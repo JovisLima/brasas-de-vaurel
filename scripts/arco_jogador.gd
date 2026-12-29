@@ -12,6 +12,7 @@ const Util = preload("res://scripts/util.gd")
 ## as duas metades dobram (o aro da frente: no punho, ele se partia em dois), cor da corda e cor da flecha.
 const ARCOS := {
 	"arco_sentinela": {"cima": Vector2(-0.005, 0.735), "baixo": Vector2(-0.005, -0.565), "solta": -0.085, "eixo": 0.21, "corda": Color(0.72, 0.93, 1.0), "luz": Color(0.45, 0.85, 1.0)},
+	"arco_caca": {"cima": Vector2(-0.18, 0.635), "baixo": Vector2(-0.18, -0.635), "solta": -0.185, "eixo": 0.02, "corda": Color(0.8, 0.72, 0.55), "luz": Color(0.62, 0.62, 0.66), "madeira": true},
 }
 ## Flechas encaixadas em cada golpe: [quantas, abertura entre elas (graus), quanto a flecha engrossa com a corda toda puxada].
 const NO_ARCO := {
@@ -20,6 +21,9 @@ const NO_ARCO := {
 	"arco_perfura_forte": [1, 0.0, 2.2],
 	"flecha_da_sentinela": [1, 0.0, 2.4],
 	"chuva_de_vigilia": [1, 0.0, 1.8],
+	"caca_dupla": [2, 6.0, 1.1],
+	"caca_certeira": [1, 0.0, 1.3],
+	"caca_certeira_forte": [1, 0.0, 1.5],
 }
 ## Quanto as duas metades do arco dobram para trás com a corda toda puxada.
 const DOBRA := deg_to_rad(8.0)
@@ -112,16 +116,17 @@ static func _partir(malha: Mesh, corte: float) -> Array:
 	return r
 
 
-## Flecha de gelo com a ponta em +X e a pena na origem.
+## Flecha com a ponta em +X e a pena na origem: de gelo, ou de madeira e ferro no arco comum.
 func _nova_flecha() -> Node3D:
 	var n := Node3D.new()
 	var luz: Color = _dados["luz"]
-	var haste := Util.mesh(n, Util.cyl(0.007, 0.007, 0.74, 6), Color(0.5, 0.72, 0.84), Vector3(0.37, 0, 0), 0.25)
+	var comum: bool = _dados.get("madeira", false)
+	var haste := Util.mesh(n, Util.cyl(0.007, 0.007, 0.74, 6), Color(0.46, 0.32, 0.19) if comum else Color(0.5, 0.72, 0.84), Vector3(0.37, 0, 0), 0.0 if comum else 0.25)
 	haste.rotation.z = -PI / 2.0
-	var bico := Util.mesh(n, Util.cyl(0.0, 0.026, 0.13, 5), luz, Vector3(0.79, 0, 0), 1.0)
+	var bico := Util.mesh(n, Util.cyl(0.0, 0.026, 0.13, 5), luz, Vector3(0.79, 0, 0), 0.0 if comum else 1.0)
 	bico.rotation.z = -PI / 2.0
 	for k in 3:
-		var pena := Util.mesh(n, Util.box(Vector3(0.1, 0.045, 0.004)), Color(0.55, 0.8, 0.92), Vector3(0.06, 0, 0), 0.15)
+		var pena := Util.mesh(n, Util.box(Vector3(0.1, 0.045, 0.004)), Color(0.36, 0.5, 0.26) if comum else Color(0.55, 0.8, 0.92), Vector3(0.06, 0, 0), 0.0 if comum else 0.15)
 		pena.rotation.x = TAU * k / 3.0
 		pena.position += Basis(Vector3.RIGHT, TAU * k / 3.0) * Vector3(0, 0.022, 0)
 	for m in n.find_children("*", "MeshInstance3D", true, false):

@@ -30,7 +30,7 @@ const TIPOS := {
 		"desc": "O vento levanta a terra seca e descobre os veios: cada golpe de ferramenta numa pedra rende +1.",
 		"neblina": 3.4, "ceu": Color(1.14, 0.87, 0.53)},
 }
-const TROVOADA := {"nome": "Trovoada",
+const TROVOADA := {"nome": "Trovoada", "ceu": Color(0.52, 0.55, 0.66),
 	"desc": "Chuva com raios: apaga as queimadas e as chamas da vila, como qualquer chuva, mas o que sobe da névoa num dia assim vem carregado."}
 const CHANCE := 0.4
 const CHANCE_COLOSSO := 0.8
@@ -198,6 +198,9 @@ func _relampejar(delta: float) -> void:
 		return
 	_raio_em = randf_range(RELAMPAGOS.x, RELAMPAGOS.y)
 	_clarao.visible = true
+	# o raio desenhado no céu cai mais ou menos para onde a câmera olha
+	var olha: Vector3 = -main.camera.global_basis.z
+	main.ceu_pintado.mirar_raio(Vector2(olha.x, olha.z).rotated(randf_range(-0.7, 0.7)), randf() * 50.0)
 	var tw := _clarao.create_tween()
 	tw.tween_property(_clarao, "light_energy", 0.9, 0.05).from(0.0)
 	tw.tween_property(_clarao, "light_energy", 0.25, 0.09)
@@ -280,8 +283,14 @@ func neblina() -> float:
 	return float(TIPOS[atual]["neblina"]) if TIPOS.has(atual) else 1.0
 
 
+## Força do relâmpago agora, de 0 a 1 (o céu clareia junto com o mapa).
+func relampago() -> float:
+	return clampf(_clarao.light_energy / 0.9, 0.0, 1.0) if _clarao.visible else 0.0
+
+
+## Cor da névoa e do horizonte neste tempo. O desenho do céu de cada um está em scripts/ceu.gd.
 func ceu(base: Color) -> Color:
-	return base * TIPOS[atual]["ceu"] if TIPOS.has(atual) else base
+	return base * _dados()["ceu"] if TIPOS.has(atual) else base
 
 
 func vel() -> float:

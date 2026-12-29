@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const MiraDisparo = preload("res://scripts/mira_disparo.gd")
 
@@ -118,7 +119,7 @@ func tocar(letra: String) -> void:
 
 
 func _dano(vezes: float) -> float:
-	return float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * vezes
+	return ArmasDeClasse.dano(p.weapon_id) * p.damage_mult() * vezes
 
 
 ## C: a nota voa até o inimigo mais na mira; sem ninguém, some no ar.

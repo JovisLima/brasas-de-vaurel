@@ -176,7 +176,7 @@ func _run() -> void:
 				print("HOST tira do campo de tiro: ", m.kind, " a ", Util_dist(m.global_position, alvo_funda.global_position), " m")
 				m.queue_free()
 		return alvo_funda.mark_left > 0.0, 40.0), "a funda mirada do convidado marca o alvo no anfitrião")
-	check(await ate(func(): return c.weapon_id == "machado_pedra", 60.0), "convidado compra arma com o Ivo")
+	check(await ate(func(): return c.arma_b == "machado_pedra", 60.0) and c.weapon_id == "funda_batedor", "convidado compra arma com o Ivo: vai para a secundária, e a da classe fica na mão (%s)" % c.weapon_id)
 	alvo_funda.queue_free()  # só agora: antes disso o convidado ainda pode não ter visto o dano nele
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").size() > 0, 20.0), "convidado constrói um muro")
 	check(await ate(func(): return _toda("peixe") + _toda("enguia") >= 1, 30.0), "peixe pescado pelo convidado vai para a mochila dele")

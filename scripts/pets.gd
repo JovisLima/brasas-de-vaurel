@@ -56,7 +56,7 @@ var viagens := {}
 var folegos := {}
 ## O último aviso do Badalinho neste computador: {"pos": Vector3, "resta": s}.
 var leva := {}
-var _avisada := Vector2i(-1, -1)
+var _avisados := {}  # peer -> (dia, leva) do último aviso do Badalinho dele
 var _setas := {}
 var _alvos := {}
 var _t := 0.0
@@ -250,9 +250,11 @@ func alivio(p) -> float:
 ## Anfitrião: de que lado vem a maior parte da leva `n_leva`, para os donos do Badalinho. `em` = daqui a quantos segundos.
 func avisar_leva(n_leva: int, quantos: int, em: float) -> void:
 	var esta := Vector2i(main.day, n_leva)
-	if _avisada == esta or quantos <= 0 or main.relevo.rampas.is_empty():
+	if quantos <= 0 or main.relevo.rampas.is_empty():
 		return
-	_avisada = esta
+	var quem: Array = get_tree().get_nodes_in_group("players").filter(func(p): return tem(p, "arauto") and _avisados.get(p.peer_id) != esta)
+	if quem.is_empty():
+		return
 	var conta := {}
 	for r in main.rampas_da_leva(n_leva, quantos):
 		conta[r] = int(conta.get(r, 0)) + 1
@@ -260,9 +262,8 @@ func avisar_leva(n_leva: int, quantos: int, em: float) -> void:
 	for r in conta:
 		if conta[r] > conta[maior]:
 			maior = r
-	for p in get_tree().get_nodes_in_group("players"):
-		if not tem(p, "arauto"):
-			continue
+	for p in quem:
+		_avisados[p.peer_id] = esta
 		var args := [maior, conta[maior], quantos, em]
 		if p == main.player:
 			receber_leva(args)
