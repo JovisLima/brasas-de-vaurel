@@ -351,6 +351,56 @@ func _testar_mira(p, alvo) -> void:
 
 
 ## Todo o texto que está dentro de `n`, para conferir o que uma tela mostra.
+## Visuais de armadura e de armas (visuais.gd): ver antes de comprar, comprar, ganhar por conquista, e tudo com pintura.
+func _visuais(cena, loja, eu) -> void:
+	var V = load("res://scripts/visuais.gd")
+	var veste := func(id: String) -> bool: return eu.corpo.find_child("Pele_" + id, true, false) != null
+	var conta: Dictionary = Save.account.duplicate(true)
+	Save.account["lascas"] = 100
+	Save.account["xp_conta"] = 0
+	loja.ir("conjunto")
+	loja.provando = "vigilia"
+	loja._mostrar_previa()
+	check(veste.call("vigilia") and String(Save.account.get("conjunto", "")) == "", "dá para ver o conjunto no personagem antes de comprar")
+	check(not cena.loja.comprar("vigilia") and cena.loja.motivo("vigilia").begins_with("precisa do título"), "o conjunto da loja pede renome")
+	Save.account["xp_conta"] = 999999
+	loja._comprar()
+	check(Save.account.get("conjunto", "") == "vigilia" and cena.loja.lascas() == 0 and veste.call("vigilia"), "comprado, ele já fica vestido")
+	loja.provando = "quebra_colossos"
+	loja._refazer()
+	check(not cena.loja.tem("quebra_colossos") and not cena.loja.comprar("quebra_colossos") and textos_em(loja._pe).contains("Quebra-Colossos") and textos_em(loja._pe).contains("3 colossos"), "o visual de conquista não se vende e diz como ganhar")
+	cena.conquistas.ganhar("colossos3")
+	check(cena.loja.tem("quebra_colossos"), "a conquista libera o visual dela")
+	loja._vestir("pintura", "arma_vigilia")
+	var arma: Node3D = eu.corpo.find_child("ArmaGuardada", true, false)
+	check(eu.pintura == "arma_vigilia" and arma != null, "o visual das armas vai para o personagem")
+	loja._vestir("pintura", "")
+	loja._vestir("conjunto", "")
+	check(not veste.call("vigilia"), "dá para voltar à armadura de verdade")
+	Save.account.clear()
+	Save.account.merge(conta)
+	var faltam: PackedStringArray = []
+	for id in V.CONJUNTOS:
+		var pecas: Array = V.CONJUNTOS[id]["pecas"].values() + ["enfeites"]
+		for k in pecas:
+			if not ResourceLoader.exists(V.PASTA + "%s__%s.jpg" % [id, k]):
+				faltam.append("%s__%s" % [id, k])
+		for corpo in ["jog_base_masculino", "jog_base_feminino"]:
+			for arq in ["pele/%s__%s.res", "roupas/%s__%s.webp"]:
+				if not ResourceLoader.exists("res://assets/modelos/tripo/" + arq % [corpo, id]):
+					faltam.append(arq % [corpo, id])
+	for id in V.ARMAS:
+		for w in Game.WEAPONS.keys() + ["escudo_vigia", "escudo_ambar"]:
+			var modelo: String = EquipamentoTeste.MODELO_EMPRESTADO.get(w, [w])[0]
+			if w != "maos" and not ResourceLoader.exists(V.PASTA + "%s__arm_%s.jpg" % [V.ARMAS[id]["de"], modelo]):
+				faltam.append("%s em %s" % [id, w])
+	for id in V.CONJUNTOS.keys() + V.ARMAS.keys():
+		var c := String(V.item(id).get("conquista", ""))
+		if V.miniatura(id) == null or (c == "") == (int(V.item(id).get("preco", 0)) == 0) or (c != "" and not cena.conquistas.LISTA.has(c)):
+			faltam.append(id)
+	check(faltam.is_empty(), "todo visual tem malha, pintura para cada arma, miniatura e um jeito de ganhar %s" % ", ".join(faltam))
+
+
 func textos_em(n: Node) -> String:
 	var t := ""
 	for c in n.find_children("*", "", true, false):
@@ -430,11 +480,13 @@ func _lobby() -> void:
 	Save.account["compras"] = []
 	tela.ir_para("loja")
 	var al = tela.paginas["loja"]
+	al.ir("capa")
 	al.provando = "capa_la"
 	al._mostrar_previa()
 	check(eu.capa == "capa_la" and String(Save.account.get("capa", "")) == "", "dá para ver a capa no personagem antes de comprar")
 	al._comprar()
 	check(cena.loja.tem("capa_la") and Save.account["capa"] == "capa_la" and cena.loja.lascas() == 5, "comprar na Loja já veste e desconta as Lascas")
+	_visuais(cena, al, eu)
 	# mascotes e título
 	Save.account["mascotes"] = ["tecelao"]
 	tela.ir_para("personagem")

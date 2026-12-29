@@ -14,6 +14,7 @@ const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
 const Encaixe = preload("res://scripts/encaixe.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 ## Segundos até a barra começar a encher.
 const INICIO_BARRA := 0.9
@@ -372,6 +373,8 @@ static func conquistas_da_temporada(pacote: Dictionary, meu: Dictionary) -> Arra
 			var nome_c := String(ConqScript.LISTA[id][0])
 			var tit_c := String(ConqScript.LISTA[id][2])
 			r.append(["escudo", ("Conquista e título: %s" % nome_c) if nome_c == tit_c else ("Conquista: %s (título \"%s\")" % [nome_c, tit_c]), Tema.BRASA_CLARA])
+		for v in Visuais.premios(id):
+			r.append(["armadura", "Visual novo: %s" % Visuais.item(v)["nome"], Tema.BRASA_CLARA])
 	var MascScript = load("res://scripts/mascotes.gd")
 	for id in meu.get("mascotes", []):
 		if MascScript.MASCOTES.has(id):
@@ -419,9 +422,9 @@ static func liberados(meu: Dictionary) -> Array:
 	var ti := int(meu.get("titulo_ini", 0))
 	var tf := int(meu.get("titulo_fim", ti))
 	if tf > ti:
-		for d in [Game.CAPAS, Game.PINTURAS]:
+		for d in [Game.CAPAS, Game.PINTURAS, Visuais.CONJUNTOS, Visuais.ARMAS]:
 			for id in d:
-				var tr := int(d[id]["renome"])
+				var tr := int(d[id].get("renome", 0))  # sem "renome": prêmio de conquista, não se vende
 				if tr > ti and tr <= tf:
 					r.append(["armadura", "Na loja: %s" % d[id]["nome"], Tema.TEXTO])
 	# próximos desbloqueios: a classe mais perto de sair e a próxima recompensa do renome

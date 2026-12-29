@@ -57,6 +57,15 @@ ROUPAS = {
                         perna=('acolchoado', (78, 104, 130)), enfeite=(70, 124, 166), couro=(150, 156, 162), ate=0.98),
     'traje_brasa': dict(torso=('acolchoado', (98, 88, 78)), manga=('linho', (118, 104, 90)), perna=('la', (72, 62, 58)),
                         enfeite=(134, 72, 44), couro=(78, 56, 42), ate=0.98),
+    # os conjuntos visuais (scripts/visuais.gd)
+    'vigilia': dict(torso=('malha', (128, 104, 78)), manga=('linho', (112, 40, 38)), perna=('la', (62, 40, 38)),
+                    enfeite=(176, 132, 72), couro=(74, 44, 34), ate=0.98),
+    'rastreador': dict(torso=('trico', (104, 122, 126)), manga=('trico', (104, 122, 126)), perna=('la', (62, 62, 62)),
+                       enfeite=(182, 172, 154), couro=(76, 64, 56), ate=0.98),
+    'quebra_colossos': dict(torso=('escama', (86, 74, 66)), manga=('couro', (62, 50, 48)), perna=('couro', (56, 46, 44)),
+                            enfeite=(190, 172, 138), couro=(48, 38, 36), ate=0.98),
+    'silencio': dict(torso=('malha', (58, 56, 76)), manga=('acolchoado', (46, 42, 60)), perna=('la', (38, 34, 48)),
+                     enfeite=(158, 124, 68), couro=(40, 34, 44), ate=0.98),
 }
 
 
