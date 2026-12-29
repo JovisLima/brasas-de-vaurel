@@ -245,13 +245,21 @@ static func marca() -> ShaderMaterial:
 ## A silhueta do jogador na cor `cor`, quando algo o tampa. O que ele leva nas `maos` fica fora dela: no golpe a arma passa por
 ## trás e por dentro do inimigo (ou do tronco) e piscava por cima dele. Leva só a marca: comprida, ela passa a mais de 1 m da
 ## perna, e a silhueta da perna saía pintada no cabo.
-static func silhueta(modelo: Node, cor: Color, maos: Array) -> void:
+## Devolve as marcas do corpo: é nelas que vai a luz de contorno (`borda`, personagem_borda.gdshaderinc). As das mãos ficam de
+## fora: a lâmina é chapada e acendia inteira.
+static func silhueta(modelo: Node, cor: Color, maos: Array) -> Array[ShaderMaterial]:
 	realcar(modelo, Color(0, 0, 0, 0), 0.0, cor)
 	var m := marca()
 	for mao in maos:
 		if mao != null:
 			for mi in mao.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_overlay = m
+	var marcas: Array[ShaderMaterial] = []
+	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+		var s := (mi as MeshInstance3D).material_overlay as ShaderMaterial
+		if s != null and s != m and not s in marcas:
+			marcas.append(s)
+	return marcas
 
 
 ## Distância no plano horizontal (ignora altura).

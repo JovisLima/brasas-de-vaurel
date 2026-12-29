@@ -215,6 +215,8 @@ const VARIANTES := {
 ## Legibilidade: borda fria em todos os inimigos e um mínimo de claridade nas texturas escuras.
 const CONTRALUZ := 0.28
 const CONTRALUZ_KIT := 0.08
+const CONTRALUZ_NOITE := 0.6
+const DO_JOGADOR := ["brasalisco", "corcel", "tartaruga", "draco", "cogumelo", "eremita", "fiapo"]
 const CLAREAR_MIN := 0.35
 const CLAREAR_AMIGO := 0.25
 
@@ -266,6 +268,7 @@ const TOMBO := {
 }
 
 static var _materiais := {}
+static var _noite := 0.0
 static var _amigo: Shader
 
 var kind := ""
@@ -563,10 +566,25 @@ static func _material_para(mi: MeshInstance3D, k: String, d: Dictionary, rig: bo
 	# as criaturas dos kits têm muito relevo na malha: a borda cheia cobriria a pintura
 	var luz := CONTRALUZ_KIT if String(d.get("arquivo", "")).begins_with("kit_") else CONTRALUZ
 	# mascote não precisa saltar do chão como um inimigo: fica com a cor pintada, escura onde é escura
-	mat.set_shader_parameter("contraluz", float(d.get("contraluz", CONTRALUZ_KIT if amigo else luz)))
+	mat.set_meta("contraluz", float(d.get("contraluz", CONTRALUZ_KIT if amigo else luz)))
+	_borda_fria(k, mat)
 	mat.set_shader_parameter("clarear", float(d.get("clarear", CLAREAR_AMIGO)) if amigo else maxf(float(d.get("clarear", 0.0)), CLAREAR_MIN))
 	_materiais[k] = mat
 	return mat
+
+
+## De noite, montarias e companheiros ganham a borda fria do jogador (player.gd BORDA_NOITE): no chão escuro só a sela aparecia.
+static func luar(noite: float) -> void:
+	if is_equal_approx(noite, _noite):
+		return
+	_noite = noite
+	for k in _materiais:
+		_borda_fria(k, _materiais[k])
+
+
+static func _borda_fria(k: String, mat: ShaderMaterial) -> void:
+	var c := float(mat.get_meta("contraluz"))
+	mat.set_shader_parameter("contraluz", lerpf(c, maxf(c, CONTRALUZ_NOITE), _noite) if k in DO_JOGADOR or k.begins_with("masc_") else c)
 
 
 ## O Silêncio: a ponta das asas se desfaz em sombra, que escorre dela e fica para trás quando ele desliza.

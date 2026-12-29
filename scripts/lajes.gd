@@ -487,7 +487,6 @@ uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relevo : hint_normal, filter_linear_mipmap_anisotropic;
 uniform bool tem_relevo = true;
 uniform float media = 0.36;
-uniform float forca_relevo = 1.0;
 varying vec3 cima;
 varying float quanto;
 varying float alto;
@@ -521,7 +520,7 @@ void fragment() {
 	if (!IN_SHADOW_PASS && fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 t = texture(textura, UV).rgb;
+	vec3 t = fosco_calma(texture(textura, UV).rgb, media * 0.42);
 	float luz = clamp(dot(t, vec3(0.3, 0.59, 0.11)) / media, 0.35, 1.6);
 	float topo = smoothstep(0.45, 0.8, alto) * quanto;
 	vec3 tingida = mix(COLOR.rgb, cima, topo) * luz;
@@ -539,7 +538,7 @@ void fragment() {
 	alb *= mix(0.86, 1.06, alt_mundo);
 	if (tem_relevo) {
 		NORMAL_MAP = texture(relevo, UV).rgb;
-		NORMAL_MAP_DEPTH = forca_relevo;
+		NORMAL_MAP_DEPTH = fosco_oclusao_cor.a;
 	}
 	// acabamento fosco (arte_fosca.gd): manchas de tom pelo mundo, fissuras, escuro no pé;
 	// a cobertura por cima já vem do bioma (cima/quanto), então aqui fica fraca

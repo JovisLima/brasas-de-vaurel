@@ -25,6 +25,11 @@ const ChestScript = preload("res://scripts/chest.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const RotaCaravana = preload("res://scripts/rota_caravana.gd")
 const RotaBarca = preload("res://scripts/rota_barca.gd")
+const Lanternas = preload("res://scripts/lanternas.gd")
+
+## O vidro do lampião no arquivo do cais (trv_cais).
+const LAMPIAO := Vector3(-0.139, 0.227, -0.356)
+
 ## Quanto a Pedra-Portal pode virar para os lados (radianos): a câmera olha do sul e o portal tem de aparecer.
 const PORTAL_GIRO := 0.55
 
@@ -439,6 +444,7 @@ func _cais(id: String, tipo: String, pos: Vector3, para_agua: Vector3) -> Node3D
 	else:
 		_laje(corpo, Vector3(0, y - 0.8, 2.6), Vector3(0, y, 0.5))
 	n.set_meta("cais", true)
+	Lanternas.marcar(cais, LAMPIAO)
 	_guardar(n)
 	if id == "sal":
 		Util.sign_label(n, "Cais do Sal", Vector3(0, 2.4, 1.0)).modulate = Color(0.95, 0.9, 0.75)
