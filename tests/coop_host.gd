@@ -386,6 +386,7 @@ func _run() -> void:
 	check(main.diario.ultimo["jogadores"].size() == 2, "diário fecha com os dois jogadores")
 	check(main.diario.ultimo["jogadores"].all(func(j): return int(j.get("xp", 0)) > 0), "o fim da temporada leva o XP de cada jogador")
 	check(c.capa == "capa_vinho" and c.pintura == "pintura_cobre" and not c.capa_parts.is_empty(), "a capa e a pintura do convidado aparecem no anfitrião")
+	check(c.conjunto == "rastreador" and c._veste == "rastreador" and c.modelo.find_child("Pele_rastreador", true, false) != null, "e o conjunto visual dele também, por cima da armadura")
 	check(c.titulo == "Veterano de Vaurel" and c.nome_placa != null and c.nome_placa.text.contains("«Veterano de Vaurel»"), "o título do convidado aparece em cima dele no anfitrião")
 	# o convidado ainda confere o fim da temporada dele: avisa pelo gesto quando acabou
 	check(await ate(func(): return main.comunicacao.balao_de(c) != null and main.comunicacao.balao_de(c).text == "Valeu!", 60.0), "o convidado termina a parte dele")

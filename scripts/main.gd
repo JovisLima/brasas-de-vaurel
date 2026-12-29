@@ -4224,9 +4224,10 @@ static func _topo_de(tabela: Dictionary, conta: Callable) -> float:
 	return topo
 
 
-## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
+## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...); trocando a armadura,
+## é ela que aparece, e não o conjunto visual que a cobriria.
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
-	var v := {"arma": who.weapon_id, "cinto": who.arma_b, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
+	var v := {"arma": who.weapon_id, "cinto": who.arma_b, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "conjunto": "" if troca.has("armadura") else who.conjunto, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
 	v.merge(troca, true)
 	return v
 
@@ -5748,7 +5749,7 @@ func _apply_cosmetic() -> void:
 	if not Game.PELES.has(pele):
 		pele = "adventurer"
 	player.vestir(pele, cor)
-	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")))
+	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), String(Save.account.get("conjunto", "")))
 
 
 ## Tinta da roupa a partir do id salvo na conta ("" = natural; cores do renome valem metade).
@@ -7174,7 +7175,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				p.personagem = String(args[4])
 			p.vestir(String(args[0]), String(args[1]))
 			if args.size() > 3:
-				p.enfeitar(String(args[2]), String(args[3]))
+				p.enfeitar(String(args[2]), String(args[3]), String(args[5]) if args.size() > 5 else "")
 
 
 ## Personagem do jogador `id` (1 = anfitrião ou solo) neste computador, ou null.
@@ -7248,7 +7249,7 @@ func _foto_jogador(p) -> Array:
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p), p.mascote_fase]
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p), p.mascote_fase, p.conjunto]
 
 
 const ALCANCE_FOTO := 90.0
@@ -7589,8 +7590,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				if d.size() > 39:
 					p.arma_b_cd = float(d[38])
 					p.furia_b = int(d[39])
-			if d.size() > 28 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28])):
-				p.enfeitar(String(d[27]), String(d[28]))
+			if d.size() > 43 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28]) or p.conjunto != String(d[43])):
+				p.enfeitar(String(d[27]), String(d[28]), String(d[43]))
 			if d.size() > 26 and p != player and p.titulo != String(d[26]):
 				p.titulo = String(d[26])
 				p.mostrar_nome(p.nome_lobby)

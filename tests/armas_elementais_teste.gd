@@ -269,7 +269,7 @@ static func conferir(mundo, p, check: Callable) -> void:
 	p.health = antes["vida"]
 
 
-## Um lugar plano e sem nada no caminho, longe das torres da vila, que ferem os alvos e estragariam a conta. O mapa é sorteado:
+## Um lugar plano e sem nada no caminho (na frente, atrás e dos lados), longe das torres da vila, que ferem os alvos e estragariam a conta. O mapa é sorteado:
 ## num ponto fixo, de vez em quando uma pedra ou uma ladeira segurava o Arrastão e o Passo do Eco.
 static func _campo(mundo, p) -> Vector3:
 	var melhor := Vector3(0, 0, 100)
@@ -281,7 +281,7 @@ static func _campo(mundo, p) -> Vector3:
 			if torto >= menor or mundo.em_lago(c, 12.0):
 				continue
 			var de := Transform3D(Basis.IDENTITY, Vector3(c.x, mundo.altura(c) + 0.6, c.z))
-			if [Vector3(0, 0, -10), Vector3(6.5, 0, 0), Vector3(-6.5, 0, 0)].any(func(v): return p.test_move(de, v)):
+			if [Vector3(0, 0, -10), Vector3(0, 0, 5.5), Vector3(6.5, 0, 0), Vector3(-6.5, 0, 0)].any(func(v): return p.test_move(de, v)):
 				continue
 			melhor = c
 			menor = torto

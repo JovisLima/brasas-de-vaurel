@@ -1,4 +1,4 @@
-## A aba Personagem: corpo, cabelo, rosto (bigode, barba, cicatrizes, pintura), adornos, roupa, enfeites, mascote, montaria, nome
+## A aba Personagem: corpo, cabelo, rosto (bigode, barba, cicatrizes, pintura), adornos, roupa, visuais, enfeites, mascote, montaria, nome
 ## e título. O que se escolhe aparece no personagem na
 ## hora e já fica na conta. Na conta nova ela é a criação do personagem, que só vale depois de confirmar.
 ## A aba Loja (aba_loja.gd) é esta mesma, só com os enfeites.
@@ -7,6 +7,7 @@ extends "res://scripts/aba.gd"
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Adornos = preload("res://scripts/adornos.gd")
 const Montarias = preload("res://scripts/montarias.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 const Bicho = preload("res://scripts/bicho.gd")
 const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 
@@ -19,8 +20,9 @@ const SECOES := {
 	"rosto": ["Rosto", "rosto"],
 	"adornos": ["Adornos", "rosto"],
 	"roupa": ["Roupa", "inteiro"],
+	"conjunto": ["Armadura", "inteiro"],
+	"pintura": ["Armas", "costas"],
 	"capa": ["Capa", "costas"],
-	"pintura": ["Pintura", "costas"],
 	"mascote": ["Mascote", "mascote"],
 	"montaria": ["Montaria", "inteiro"],
 	"nome": ["Nome", "inteiro"],
@@ -126,13 +128,15 @@ func _mostrar_previa() -> void:
 	if provando != "":
 		p[secao] = provando
 	if tela.criando or secao in ["corpo", "cabelo", "rosto", "adornos"]:
-		p.merge({"arma": "maos", "armadura": "nenhuma", "escudo": false})  # elmo e escudo tapariam o que se escolhe
+		p.merge({"arma": "maos", "armadura": "nenhuma", "conjunto": "", "escudo": false})  # elmo e escudo tapariam o que se escolhe
 		if secao == "adornos" and parte[secao] == "pescoco":
 			p["capa"] = ""  # a gola da capa taparia o colar
 	elif secao == "capa":
 		p.merge({"arma": "maos", "escudo": false})  # nas costas, tapariam a capa
 	elif secao == "pintura" and String(cena.meu_cartao()["arma"]) == "maos":
 		p["arma"] = "machado_pedra"  # de mãos vazias não dá para ver a pintura
+	if secao == "pintura":
+		p["capa"] = ""  # a capa taparia a arma das costas
 	cena.experimentar(p)
 
 
@@ -154,7 +158,7 @@ func _refazer() -> void:
 			_secao_partes()
 		"roupa":
 			_secao_roupa()
-		"capa", "pintura":
+		"conjunto", "capa", "pintura":
 			_secao_enfeite()
 		"mascote":
 			_secao_mascote()
@@ -338,20 +342,38 @@ func _vestir(campo: String, id: String) -> void:
 
 
 func _secao_enfeite() -> void:
-	var tabela: Dictionary = Game.CAPAS if secao == "capa" else Game.PINTURAS
+	var visuais: Dictionary = {"conjunto": Visuais.CONJUNTOS, "pintura": Visuais.ARMAS}.get(secao, {})
+	var lisos: Dictionary = {"capa": Game.CAPAS, "pintura": Game.PINTURAS}.get(secao, {})
 	var atual := String(Save.account.get(secao, ""))
-	var g := _grade()
-	g.add_child(_cartao_enfeite("", {"nome": "Sem capa" if secao == "capa" else "Sem pintura"}, provando == "" and atual == ""))
-	for id in tabela:
-		if vendendo or cena.loja.tem(id):
-			g.add_child(_cartao_enfeite(id, tabela[id], id == provando if provando != "" else id == atual))
+	if secao == "conjunto":
+		_corpo.add_child(Pecas.paragrafo("O conjunto aparece por cima de qualquer armadura que você vestir. A vida e a defesa continuam as dela.", 16))
+	elif secao == "pintura":
+		_corpo.add_child(Pecas.paragrafo("Vale para todas as suas armas, com o escudo e a harpa. O dano não muda.", 16))
+	var sem := {"nome": {"conjunto": "A armadura de verdade", "capa": "Sem capa", "pintura": "Como a arma é"}[secao]}
+	var primeiro := _cartao_enfeite("", sem, provando == "" and atual == "")
+	if not visuais.is_empty():
+		primeiro.custom_minimum_size.y = 44
+		_corpo.add_child(primeiro)
+	for tabela in [visuais, lisos]:
+		var g := _grade(2 if tabela == visuais else COLUNAS)
+		if tabela == lisos and secao == "capa":
+			g.add_child(primeiro)
+		for id in tabela:
+			if vendendo or cena.loja.tem(id):
+				g.add_child(_cartao_enfeite(id, tabela[id], id == provando if provando != "" else id == atual))
 	if not vendendo:
 		_pe.add_child(Pecas.botao("Ver as da Loja", func():
 			tela.ir_para("loja")
 			tela.paginas["loja"].ir(secao), Vector2(0, 44), 17))
 	if provando == "":
 		return
-	var it: Dictionary = tabela[provando]
+	var it: Dictionary = cena.loja.item(provando)
+	if it.has("desc"):
+		_pe.add_child(Pecas.paragrafo(it["desc"], 16))
+	if it.has("conquista"):
+		var c: Array = cena.conquistas.LISTA[it["conquista"]]
+		_pe.add_child(Pecas.paragrafo(tr("Prêmio da conquista %s: %s") % [tr(c[0]), tr(c[1])], 17, Tema.BRASA_CLARA))
+		return
 	var motivo: String = cena.loja.motivo(provando)
 	var b := Pecas.botao(tr("Comprar por %d Lascas") % int(it["preco"]), _comprar, Vector2(0, 52), 20)
 	b.disabled = motivo != ""
@@ -361,7 +383,8 @@ func _secao_enfeite() -> void:
 
 func _cartao_enfeite(id: String, it: Dictionary, aceso: bool) -> Button:
 	var minha: bool = id == "" or cena.loja.tem(id)
-	var b := Pecas.botao_chato(Vector2(0, 112), func():
+	var visual := Visuais.eh(id)
+	var b := Pecas.botao_chato(Vector2(0, 196 if visual else 112), func():
 		if minha:
 			_vestir(secao, id)
 		else:
@@ -374,12 +397,12 @@ func _cartao_enfeite(id: String, it: Dictionary, aceso: bool) -> Button:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.add_child(v)
 	if id != "":
-		v.add_child(Pecas.imagem(cena.loja.amostra(id), Vector2(44, 44)))
+		v.add_child(Pecas.imagem(Visuais.miniatura(id), Vector2(136, 136)) if visual else Pecas.imagem(cena.loja.amostra(id), Vector2(44, 44)))
 	var nome := Pecas.paragrafo(it["nome"], 15, Tema.TEXTO)
 	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nome)
 	if not minha:
-		var p := Pecas.texto(tr("%d Lascas") % int(it["preco"]), 14, Pecas.DOURADO)
+		var p := Pecas.texto("Prêmio de conquista" if it.has("conquista") else tr("%d Lascas") % int(it["preco"]), 14, Pecas.DOURADO)
 		p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(p)
 	return b
@@ -388,7 +411,7 @@ func _cartao_enfeite(id: String, it: Dictionary, aceso: bool) -> Button:
 func _comprar() -> void:
 	var nome: String = cena.loja.item(provando)["nome"]
 	if cena.loja.comprar(provando):
-		tela.toast(tr("%s é sua!") % tr(nome))
+		tela.toast(tr("%s é seu!" if Visuais.eh(provando) else "%s é sua!") % tr(nome))
 		provando = ""
 		tela.atualizar()
 		_mostrar_previa()

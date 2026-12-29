@@ -786,8 +786,8 @@ msgstr "Waiting for %s to start."
 msgid "Falar com a sala (T)"
 msgstr "Talk to the room (T)"
 
-msgid "Capas e pinturas são só enfeite. %s numa para ver em você."
-msgstr "Capes and paints are only for looks. %s on one to see it on you."
+msgid "Tudo aqui é só enfeite: não muda vida, defesa nem dano. %s num para ver em você."
+msgstr "Everything here is only for looks: health, defense and damage stay the same. %s on one to see it on you."
 
 msgid "Toda partida rende Lascas de Sino, ganha ou perdida: 5, mais 1 por noite e 5 por colosso, e mais 20 na vitória."
 msgstr "Every match earns Bell Shards, won or lost: 5, plus 1 per night and 5 per colossus, and 20 more for a victory."
@@ -1104,8 +1104,8 @@ msgstr "Welcome to Vaurel, %s! Now choose your class."
 msgid "Conquistas e Títulos"
 msgstr "Achievements and Titles"
 
-msgid "Conquistas: %d de %d. Cada uma libera um título, que aparece no lobby e em cima do seu personagem no coop.\nTítulo em uso: %s"
-msgstr "Achievements: %d of %d. Each one unlocks a title, shown in the lobby and above your character in coop.\nTitle in use: %s"
+msgid "Conquistas: %d de %d. Cada uma libera um título, que aparece no lobby e em cima do seu personagem no coop, e algumas dão um visual de armadura ou de armas.\nTítulo em uso: %s"
+msgstr "Achievements: %d of %d. Each one unlocks a title, shown in the lobby and above your character in coop, and some give an armor or weapon look.\nTitle in use: %s"
 
 msgid "Viajante"
 msgstr "Wanderer"
@@ -10736,3 +10736,81 @@ msgstr "No mount with you right now."
 
 msgid "%s: montar  ·  segure: trocar de montaria"
 msgstr "%s: ride  ·  hold: change mount"
+
+msgid "Armas"
+msgstr "Weapons"
+
+msgid "Vigília do Sino"
+msgstr "Bell Vigil"
+
+msgid "Bronze polido e pano carmim da antiga guarda."
+msgstr "Polished bronze and the crimson cloth of the old guard."
+
+msgid "Rastreador da Névoa"
+msgstr "Mist Tracker"
+
+msgid "Capuz, lã clara e uma galhada para quem caça na bruma."
+msgstr "A hood, pale wool and antlers for those who hunt in the haze."
+
+msgid "Osso e casca dos colossos que você viu cair."
+msgstr "Bone and shell from the colossi you saw fall."
+
+msgid "Aço da noite e um aro partido do Sino-Mãe."
+msgstr "Night steel and a broken ring of the Mother Bell."
+
+msgid "Armas da Vigília"
+msgstr "Vigil Weapons"
+
+msgid "Bronze, couro cor de vinho e amarras carmim."
+msgstr "Bronze, wine-colored leather and crimson bindings."
+
+msgid "Armas do Rastreador"
+msgstr "Tracker Weapons"
+
+msgid "Aço de névoa em cabo de couro cinza."
+msgstr "Mist steel on a gray leather grip."
+
+msgid "Armas de Osso"
+msgstr "Bone Weapons"
+
+msgid "Lâminas talhadas em osso de colosso."
+msgstr "Blades carved from colossus bone."
+
+msgid "Armas do Silêncio"
+msgstr "Weapons of The Silence"
+
+msgid "Aço da noite com ouro velho."
+msgstr "Night steel with old gold."
+
+msgid "A armadura de verdade"
+msgstr "The real armor"
+
+msgid "Como a arma é"
+msgstr "The weapon as it is"
+
+msgid "O conjunto aparece por cima de qualquer armadura que você vestir. A vida e a defesa continuam as dela."
+msgstr "The set shows over any armor you wear. Health and defense stay the same as the real one."
+
+msgid "Vale para todas as suas armas, com o escudo e a harpa. O dano não muda."
+msgstr "Applies to all your weapons, including the shield and the harp. Damage does not change."
+
+msgid "Prêmio da conquista %s: %s"
+msgstr "Reward for the achievement %s: %s"
+
+msgid "Prêmio de conquista"
+msgstr "Achievement reward"
+
+msgid "%s é seu!"
+msgstr "%s is yours!"
+
+msgid "é prêmio de conquista"
+msgstr "is an achievement reward"
+
+msgid "Visual novo: %s"
+msgstr "New look: %s"
+
+msgid "Visual novo: %s."
+msgstr "New look: %s."
+
+msgid "visual %s"
+msgstr "look: %s"
