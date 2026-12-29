@@ -22,14 +22,26 @@ KITS = {
     "kit_a": [("fun_piso", 5000), ("fun_ponte", 5000), ("fun_ponte_quebrada", 4500), ("fun_mureta", 3500)],
     "kit_b": [("fun_ancora", 5000), ("fun_arco", 5000), ("fun_lanterna", 3500), ("fun_poco", 6000)],
     "kit_c": [("fun_sino_caido", 6000), ("fun_estatua", 6000), ("fun_cristal", 4500), ("fun_bau", 4500)],
+    "kit_d": [("fun_porta", 6000), ("fun_altar", 6000), ("fun_coluna", 4000), ("fun_gaiola", 6000)],
+    "kit_e": [("fun_sarcofago", 5500), ("fun_ossos", 5000), ("fun_estandarte", 3500), ("fun_urna", 3000)],
+    "kit_f": [("fun_pedaco", 5000), ("fun_sino_partida", 5500), ("fun_rocha", 4500)],
+    # o mapa redondo da imagem de referência: a plataforma e a ponte vêm sozinhas no arquivo
+    "plataforma": [("fun_plataforma", 9000)], "ponte_arcos": [("fun_ponte_arcos", 7500)],
+    "kit_g": [("fun_torre", 3200), ("fun_aqueduto", 2600), ("fun_arcada", 6000), ("fun_peso", 2500)],
 }
+# lado da textura, quando não é 1024
+LADO = {"fun_plataforma": 2048, "fun_ponte_arcos": 2048}
 # onde passa o corte entre as peças, de 0 a 1: na largura da fila de cima, na da fila de baixo e na altura
 CORTE = {"kit_a": (0.6, 0.41, 0.5)}
 # sem corte: as quatro maiores peças ligadas, da que tem mais triângulos na malha cheia para a que tem menos
-TAMANHO = {"kit_b": [3, 1, 0, 2], "kit_c": [0, 1, 2, 3]}
-REDONDAS = ("fun_poco", "fun_cristal", "fun_sino_caido")
+TAMANHO = {"kit_b": [3, 1, 0, 2], "kit_c": [0, 1, 2, 3], "kit_d": [0, 1, 3, 2], "kit_e": [1, 0, 3, 2], "kit_f": [0, 2, 1], "plataforma": [0], "ponte_arcos": [0], "kit_g": [2, 1, 3, 0]}
+REDONDAS = ("fun_poco", "fun_cristal", "fun_sino_caido", "fun_altar", "fun_coluna", "fun_ossos", "fun_urna", "fun_pedaco", "fun_plataforma", "fun_peso")
 # nestas o prumo vem do piso em que se apoiam (a face de baixo do casco): em cima não há nada plano
-APOIO = ("fun_ancora", "fun_arco", "fun_lanterna", "fun_sino_caido", "fun_estatua", "fun_cristal", "fun_bau")
+APOIO = ("fun_ancora", "fun_arco", "fun_lanterna", "fun_sino_caido", "fun_estatua", "fun_cristal", "fun_bau", "fun_porta", "fun_altar", "fun_coluna", "fun_gaiola", "fun_sarcofago", "fun_ossos", "fun_estandarte",
+         "fun_urna", "fun_pedaco", "fun_sino_partida", "fun_arcada")
+
+# nestas o prumo vem das paredes: o pé é cortado torto
+PAREDES = ("fun_torre", "fun_aqueduto")
 
 
 def apoio(P):
@@ -87,6 +99,10 @@ def aprumar(o, nome):
             y = np.cross(cima, x)
         else:
             y = pico(np.array([-np.sin(g), np.cos(g), 0]), True)
+        if nome in PAREDES:
+            y -= x * (x @ y)
+            y /= np.linalg.norm(y)
+            cima = np.cross(x, y)
         A = np.stack([x, y, cima])
     print("PRUMO", nome, "tombo %.1f" % np.degrees(np.arccos(cima[2])), "giro %.1f" % np.degrees(np.arctan2(A[0, 1], A[0, 0])),
           "esquadro %.1f" % np.degrees(np.arccos(np.clip(A[0] @ A[1], -1, 1))))
@@ -102,6 +118,43 @@ def achatar(o, piso=0.446, resto=0.2):
     P = kit.coords(o)
     alto = P[:, 2] > piso
     P[alto, 2] = piso + (P[alto, 2] - piso) * resto
+    o.data.vertices.foreach_set("co", P.astype("f4").ravel())
+    o.data.update()
+
+
+def nivelar(o):
+    """O aqueduto veio em ladeira e enviesado: a passarela de cima volta a correr reta no eixo x."""
+    P = kit.coords(o)
+    faixa = np.floor((P[:, 0] + 0.45) / 0.9 * 24).astype(int)
+    xs, zs, ys = [], [], []
+    for i in range(24):
+        q = P[faixa == i]
+        if len(q) > 50:
+            xs.append(q[:, 0].mean())
+            zs.append(np.percentile(q[:, 2], 90))
+            alto = q[q[:, 2] > zs[-1] - 0.08]
+            ys.append((alto[:, 1].min() + alto[:, 1].max()) / 2)
+    P[:, 2] -= np.polyfit(xs, zs, 1)[0] * P[:, 0]
+    P[:, 1] -= np.polyfit(xs, ys, 1)[0] * P[:, 0]
+    P[:, 2] -= P[:, 2].min()
+    o.data.vertices.foreach_set("co", P.astype("f4").ravel())
+    o.data.update()
+
+
+def arredondar(o):
+    """O Tripo entrega o círculo um pouco oval e fora do centro: acerta a beira pelo contorno visto de cima."""
+    P = kit.coords(o)
+    for vez in range(3):
+        a, r = np.arctan2(P[:, 1], P[:, 0]), np.hypot(P[:, 0], P[:, 1])
+        k = ((a + np.pi) / (2 * np.pi) * 72).astype(int) % 72
+        beira = np.array([np.percentile(r[k == i], 99) for i in range(72)])
+        t = (np.arange(72) + 0.5) / 72 * 2 * np.pi - np.pi
+        x, y = beira * np.cos(t), beira * np.sin(t)
+        P[:, :2] -= [(np.percentile(x, 96) + np.percentile(x, 4)) / 2, (np.percentile(y, 96) + np.percentile(y, 4)) / 2]
+        ex, ey = np.sqrt((x * x).mean()), np.sqrt((y * y).mean())
+        P[:, 0] *= np.sqrt(ey / ex)
+        P[:, 1] *= np.sqrt(ex / ey)
+    print("REDONDA oval %.3f" % (ex / ey), "beira", beira.min().round(3), np.median(beira).round(3), beira.max().round(3))
     o.data.vertices.foreach_set("co", P.astype("f4").ravel())
     o.data.update()
 
@@ -129,7 +182,7 @@ def donos(o, letra):
         for k in ordem[:6]:
             q = c[lab == ids[k]]
             print("PEDACO", letra, cont[k], "de", q.min(0).round(2), "a", q.max(0).round(2))
-        arv = [cKDTree(c[lab == ids[k]][::7]) for k in ordem[:4]]
+        arv = [cKDTree(c[lab == ids[k]][::7]) for k in ordem[:len(KITS[letra])]]
         for i in ids:
             dono[lab == i] = TAMANHO[letra][int(np.argmin([a.query(c[lab == i][::50])[0].min() for a in arv]))]
         return dono
@@ -156,6 +209,11 @@ if __name__ == "__main__":
             kit.TRI[nome] = tris
             alta = kit.separar_uma(o, dono, i, nome)
             aprumar(alta, nome)
+            if nome == "fun_plataforma":
+                arredondar(alta)
+            if nome == "fun_aqueduto":
+                nivelar(alta)
+            kit.LADO = LADO.get(nome, 1024)
             if os.environ.get("SO_PRUMO"):
                 bpy.data.objects.remove(alta)
                 continue

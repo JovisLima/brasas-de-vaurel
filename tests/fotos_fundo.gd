@@ -47,7 +47,7 @@ func _luz() -> void:
 	e.background_color = Color(0.028, 0.04, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.5, 0.62, 0.82)
-	e.ambient_light_energy = 0.8
+	e.ambient_light_energy = Andar.AMBIENTE
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
 	e.fog_enabled = true
@@ -58,7 +58,7 @@ func _luz() -> void:
 	add_child(amb)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-48, 35, 0)
-	sol.light_energy = 0.34
+	sol.light_energy = Andar.LUAR
 	sol.light_color = Color(0.86, 0.9, 1.0)
 	sol.shadow_enabled = true
 	add_child(sol)
@@ -131,8 +131,8 @@ func _inimigos() -> void:
 
 
 func _ares(luz: Dictionary) -> void:
-	ar.background_color = luz["ar"]
-	ar.fog_light_color = luz["ar"]
+	ar.background_color = luz["nevoa"]
+	ar.fog_light_color = luz["nevoa"]
 	ar.ambient_light_color = luz["ambiente"]
 
 
@@ -161,16 +161,31 @@ func _cena() -> void:
 		Tripo.peca(palco, "fun_bau", 1.3, b["pos"], b["giro"], 0)
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
-	for v in p["dono"]:
-		lo = lo.min(Planta.lugar(v))
-		hi = hi.max(Planta.lugar(v))
+	for s in p["salas"]:
+		lo = lo.min(s["meio"] - Vector3.ONE * s["raio"])
+		hi = hi.max(s["meio"] + Vector3.ONE * s["raio"])
 	var meio := (lo + hi) / 2.0
 	var tam := maxf((hi.x - lo.x) / 1.5, hi.z - lo.z) + 14.0
 	_olhar(meio + Vector3(0, tam * 1.05, tam * 0.75), meio, 45.0)
 	await _foto("andar%d" % andar)
+	_como_a_referencia(p)
+	await _foto("andar%d_referencia" % andar, 0.1)
 	for tipo in ["entrada", "combate", "elite", "descanso", "chefe"]:
 		for s in p["salas"]:
 			if s["tipo"] == tipo:
 				_olhar(s["meio"] + Vector3(0, 14.5, 11.0), s["meio"], 50.0)
 				await _foto("andar%d_%s" % [andar, tipo], 0.1)
 				break
+
+
+## O enquadramento da imagem de referência: uma sala de combate com duas pontes ou mais, um pouco de longe.
+func _como_a_referencia(p: Dictionary) -> void:
+	var melhor: Dictionary = p["salas"][0]
+	var nota := -1.0
+	for s in p["salas"]:
+		if s["tipo"] in ["combate", "elite"]:
+			var n: float = s["bocas"].size() + s["raio"] * 0.1 + p["pecas"].filter(func(o): return o["sala"] == s["id"]).size() * 0.3
+			if n > nota:
+				nota = n
+				melhor = s
+	_olhar(melhor["meio"] + Vector3(2.0, 18.0, 21.5), melhor["meio"] + Vector3(0, -2.5, 0), 52.0)

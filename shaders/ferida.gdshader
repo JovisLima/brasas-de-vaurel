@@ -1,35 +1,35 @@
-// A Ferida no fundo do abismo das Fendas Profundas: rocha escura rasgada por veios em brasa que respiram.
-// Um plano só, sem luz; `forca` sobe a cada andar.
+// O fundo do abismo das Fendas Profundas: um mar de névoa azul que anda devagar, com a Ferida acesa por baixo dele.
+// Um plano só, sem luz; `forca` sobe a cada andar. O desenho de onde ela está aberta é o mesmo de cidade_funda.gdshader.
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
-uniform vec3 cor_brasa : source_color = vec3(1.0, 0.34, 0.22);
-uniform vec3 cor_funda : source_color = vec3(0.45, 0.05, 0.07);
-uniform vec3 cor_pedra : source_color = vec3(0.075, 0.09, 0.14);
-uniform vec3 cor_ar : source_color = vec3(0.045, 0.062, 0.095);
-uniform float forca : hint_range(0.0, 3.0) = 1.0;
+uniform vec3 nevoa : source_color = vec3(0.2, 0.25, 0.36);
+uniform vec3 brasa : source_color = vec3(1.0, 0.34, 0.22);
+uniform vec3 funda : source_color = vec3(0.5, 0.06, 0.07);
+uniform float forca = 1.0;
 uniform float raio = 120.0;
+uniform vec3 origem = vec3(0.0);
 
-varying vec2 no_mundo;
+varying vec3 mundo;
 
 void vertex() {
-	no_mundo = VERTEX.xz;
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origem;
 }
 
 void fragment() {
-	vec2 p = no_mundo / 95.0;
-	vec2 torto = vec2(texture(ruido, p * 0.5 + TIME * 0.0025).r, texture(ruido, p * 0.5 + 0.37).r) - 0.5;
-	float a = abs(texture(ruido, p + torto * 0.22).r - 0.5) * 2.0;
-	// só parte do fundo está aberta: o resto é rocha escura, e o vapor passa por cima
-	float aberta = smoothstep(0.3, 0.55, texture(ruido, p * 0.37 + 0.71).r);
-	float vapor = texture(ruido, p * 0.8 + vec2(TIME * 0.006, -TIME * 0.004)).r;
-	float respira = 0.78 + 0.22 * sin(TIME * 0.8 + vapor * 9.0);
-	float clarao = exp(-a * 3.6) * aberta;
-	float brasa = exp(-a * 26.0) * aberta;
-	float beira = 1.0 - smoothstep(raio * 0.35, raio, length(no_mundo));
-	vec3 c = cor_pedra * (0.7 + 0.6 * vapor);
-	c += cor_funda * clarao * 0.75 * respira * forca;
-	c += cor_brasa * brasa * 0.8 * respira * forca * (1.25 - vapor);
-	ALBEDO = mix(cor_ar, c, beira * (0.55 + 0.45 * smoothstep(0.3, 0.7, 1.0 - vapor)));
+	vec2 p = mundo.xz;
+	float aberta = smoothstep(0.54, 0.72, texture(ruido, p / 150.0).r);
+	vec2 torto = vec2(texture(ruido, p / 70.0 + TIME * 0.003).r, texture(ruido, p / 70.0 + 0.37).r) - 0.5;
+	float veio = abs(texture(ruido, p / 95.0 + torto * 0.2).r - 0.5) * 2.0;
+	float nuvem = texture(ruido, p / 80.0 + torto * 0.25 + vec2(TIME * 0.006, -TIME * 0.004)).r;
+	float fina = texture(ruido, p / 26.0 - torto * 0.4 + vec2(-TIME * 0.008, TIME * 0.005)).r;
+	float respira = 0.85 + 0.15 * sin(TIME * 0.8 + nuvem * 9.0);
+	vec3 c = nevoa * (0.62 + 0.5 * nuvem + 0.2 * (fina - 0.5));
+	// a brasa aparece onde a névoa rareia, espalhada como luz atrás de fumaça
+	float rala = 1.0 - smoothstep(0.35, 0.75, nuvem + 0.3 * (fina - 0.5));
+	c = mix(c, funda * (0.6 + 0.8 * rala), aberta * (0.3 + 0.45 * rala) * min(forca, 1.4) * 0.6);
+	c += brasa * exp(-veio * 5.0) * aberta * (0.25 + 0.75 * rala) * respira * forca * 0.36;
+	float beira = 1.0 - smoothstep(raio * 0.55, raio, length(p));
+	ALBEDO = mix(nevoa, c, beira);
 }
