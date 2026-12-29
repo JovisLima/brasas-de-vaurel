@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Tiro = preload("res://scripts/tiro.gd")
@@ -92,7 +93,7 @@ func dano_base() -> float:
 
 
 func dano_da_arma() -> float:
-	return float(Game.WEAPONS[p.weapon_id]["dano"]) * (CETRO_DANO if eh() and p.weapon_id == CETRO else 1.0)
+	return ArmasDeClasse.dano(p.weapon_id) * (CETRO_DANO if eh() and p.weapon_id == CETRO else 1.0)
 
 
 ## O que a classe e a árvore mudam no golpe de tiro `nome` (g é uma cópia dos números dele).

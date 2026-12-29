@@ -38,8 +38,7 @@ func _run() -> void:
 	p.global_position = main.ivo.global_position + Vector3(2.0, 0.5, 3.5)
 	await espera(1.5)
 	await foto("6_falar_com_ivo")
-	p.weapon_id = "machado_madeira"
-	p.apply_loadout(true)
+	p.equipar("machado_madeira")  # vai para a secundária: a da classe fica na mão
 	await espera(1.0)
 	Game.coletar(p, "madeira", 20)
 	Game.coletar(p, "pedra", 10)
@@ -49,6 +48,7 @@ func _run() -> void:
 	await espera(1.5)
 	await foto("7_defesa")
 	Save.account["aula_troca"] = false
+	main.tutorial._troca_vista = false
 	p.equipar("martelo_pedra")
 	await espera(1.0)
 	await foto("7b_troca_de_arma")

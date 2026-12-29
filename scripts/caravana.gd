@@ -684,7 +684,6 @@ func comprar(who, i: int) -> void:
 		return
 	match String(o["tipo"]):
 		"arma":
-			Game.unlocks["arma:" + who.weapon_id] = true
 			Game.unlocks["arma:" + o["id"]] = true
 			who.equipar(o["id"])
 		"armadura":

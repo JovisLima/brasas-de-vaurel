@@ -1011,14 +1011,15 @@ func set_estado(d: Dictionary) -> void:
 	# arma e habilidades
 	var arma_cd := float(d.get("arma_cd", -1.0))
 	slot_arma.icone = Tema.icone(String(d.get("arma_icone", "machado")))
-	slot_arma.dica = String(d.get("arma", ""))
+	var primaria := bool(d.get("na_primaria", false))
+	slot_arma.dica = "%s: %s" % ["Primária" if primaria else "Secundária", d.get("arma", "")]
 	var arma_el := String(d.get("arma_elemento", ""))
 	slot_arma.selo = Tema.icone(Elementos.icone(arma_el))
 	slot_arma.reserva = Tema.icone(String(d.get("arma_b_icone", ""))) if String(d.get("arma_b", "")) != "" else null
 	if arma_el != "":
 		slot_arma.dica += "\n%s · %s" % [Elementos.nome(arma_el), Elementos.texto_arma(arma_el)]
 	if String(d.get("arma_b", "")) != "":
-		slot_arma.dica += "\nNo cinto: %s (%s troca)" % [d["arma_b"], Game.tecla("trocar_arma")]
+		slot_arma.dica += "\n%s: %s (%s troca)" % ["Secundária" if primaria else "Primária", d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
 	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
 	_habilidade(slot_q, ArvoreTela.icone_habilidade(of_id, false, String(d.get("skill_vez", ""))))

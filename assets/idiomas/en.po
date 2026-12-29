@@ -624,8 +624,8 @@ msgstr "learned in the tree"
 msgid "Ver a árvore inteira"
 msgstr "See the whole tree"
 
-msgid "Começa com"
-msgstr "Starts with"
+msgid "Arma da classe (primária)"
+msgstr "Class weapon (primary)"
 
 msgid "ESCOLHER"
 msgstr "CHOOSE"
@@ -3004,8 +3004,8 @@ msgstr "Stored embers"
 msgid "+6 brasa"
 msgstr "+6 ember"
 
-msgid "começa com ele na mão"
-msgstr "starts with it in hand"
+msgid "começa com ele na secundária"
+msgstr "starts with it as your secondary"
 
 msgid "começa vestindo"
 msgstr "starts wearing it"
@@ -3028,8 +3028,8 @@ msgstr "Full brazier"
 msgid "+15 brasa"
 msgstr "+15 ember"
 
-msgid "começa com ela na mão"
-msgstr "starts with it in hand"
+msgid "começa com ela na secundária"
+msgstr "starts with it as your secondary"
 
 msgid "Contrabandista"
 msgstr "Smuggler"
@@ -3490,8 +3490,8 @@ msgstr "Weapon stored: %s. Ivo hands it over when his forge reaches level %d."
 msgid "Você já tem: %s."
 msgstr "You already have: %s."
 
-msgid "Você pegou: %s. %s"
-msgstr "You got: %s. %s"
+msgid "Você pegou: %s, que ficou na secundária (%s troca). %s"
+msgstr "You got: {1}, now your secondary ({2} swaps). {3}"
 
 msgid "O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s\n%s\nAperte %s para uma nova temporada."
 msgstr "The Emberbell went out on night %d of Endless Mode.\n%s\n%s\nPress %s for a new season."
@@ -6193,8 +6193,8 @@ msgstr "Bought: %s!"
 msgid "Faça um machado"
 msgstr "Make an axe"
 
-msgid "Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."
-msgstr "Tools: with the axe, each hit yields material right away. Better tools yield more."
+msgid "Ferramentas: o machado fica na secundária e tira mais material a cada golpe. %s troca de arma."
+msgstr "Tools: the axe is your secondary and yields more material with each hit. %s switches weapons."
 
 msgid "Junte madeira e pedra"
 msgstr "Gather wood and stone"
@@ -6436,8 +6436,8 @@ msgstr "Forge, tannery and relics unlocked."
 msgid "Pegar arma"
 msgstr "Take weapon"
 
-msgid "A arma vai direto para a sua mão."
-msgstr "The weapon goes straight to your hand."
+msgid "Ela vira a sua secundária e já vem para a mão."
+msgstr "It becomes your secondary and goes straight to your hand."
 
 msgid "Na mão: %s."
 msgstr "In hand: %s."
@@ -8825,8 +8825,8 @@ msgstr "ember %d/%d"
 msgid "cinza-viva %d/%d"
 msgstr "living ash %d/%d"
 
-msgid "Dia 1\nVocê chegou quase sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa."
-msgstr "Day 1\nYou arrived with almost nothing. Gather wood and stone, make an axe and, when the mist rises, protect the Emberbell."
+msgid "Dia 1\nVocê chegou só com a arma da sua classe. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa."
+msgstr "Day 1\nYou arrived with only your class weapon. Gather wood and stone, make an axe and, when the mist rises, protect the Emberbell."
 
 msgid "Sim, me mostre os controles"
 msgstr "Yes, show me the controls"
@@ -8852,26 +8852,26 @@ msgstr "Show me the controls"
 msgid "Me guie nesta temporada, como na primeira vez"
 msgstr "Guide me this season, like the first time"
 
-msgid "no cinto"
-msgstr "on the belt"
+msgid "nas costas"
+msgstr "on your back"
 
-msgid "%s  (no cinto): passar para a mão%s"
-msgstr "%s  (on the belt): move to hand%s"
+msgid "%s  (nas costas): passar para a mão%s"
+msgstr "%s  (on your back): move to hand%s"
 
-msgid "No cinto (%s)"
-msgstr "On the belt (%s)"
+msgid "Secundária (%s troca)"
+msgstr "Secondary (%s swaps)"
 
-msgid "No cinto: %s (%s troca)"
-msgstr "On the belt: %s (%s swaps)"
+msgid "Secundária: %s (%s troca)"
+msgstr "Secondary: %s (%s swaps)"
 
 msgid "É a sua outra arma: %s troca as duas a qualquer hora."
 msgstr "It is your other weapon: %s swaps the two at any time."
 
-msgid "Você só tem uma arma. O Ivo Malho forja outra, e a da mão vai para o cinto."
-msgstr "You only have one weapon. Ivo Malho forges another, and the one in your hand goes to the belt."
+msgid "Você só tem a arma da sua classe. O Ivo Malho forja outra, que fica como secundária."
+msgstr "You only have your class weapon. Ivo Malho forges another, which becomes your secondary."
 
-msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça."
-msgstr "\"Wood, stone and embers on the table, and I hammer the blade. The one in your hand goes to the belt.\"\nWorkshop: %s. %s swaps the two. Weapons you already owned come back for free."
+msgid "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua classe é sua e melhora com a minha forja; a que você levar vai na secundária.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça."
+msgstr "\"Wood, stone and embers on the table, and I hammer the blade. Your class weapon is yours and gets better with my forge; whatever you take becomes your secondary.\"\nWorkshop: %s. %s swaps the two. Weapons you already owned come back for free."
 
 msgid "Golpes seguidos põem o alvo em chamas."
 msgstr "Repeated hits set the target on fire."
@@ -8990,14 +8990,14 @@ msgstr "Strike a tree or rock (%s). Without an axe, 3 hits yield 1 material."
 msgid "Dê um ataque pesado (%s). Segure para carregar e bater mais forte."
 msgstr "Make a heavy attack (%s). Hold to charge it and hit harder."
 
-msgid "Aperte %s para trocar a arma da mão pela do cinto (%s)."
-msgstr "Press %s to swap the weapon in your hand for the one on your belt (%s)."
+msgid "Aperte %s para trocar a arma da mão pela outra (%s)."
+msgstr "Press %s to swap the weapon in your hand for the other one (%s)."
 
 msgid "Troque de arma"
 msgstr "Swap weapons"
 
-msgid "Isso! Cada arma guarda a própria recarga enquanto está no cinto."
-msgstr "That's it! Each weapon keeps its own cooldown while on your belt."
+msgid "Isso! Cada arma guarda a própria recarga enquanto está guardada."
+msgstr "That's it! Each weapon keeps its own cooldown while it is put away."
 
 msgid "Acorde da harpa (Bardo)"
 msgstr "Harp chord (Bard)"
@@ -9434,14 +9434,14 @@ msgstr "The relic is yours: %s."
 msgid "%s ficou com a relíquia: %s. O Ivo forja a lendária na forja nível 3."
 msgstr "{1} got the relic: {2}. Ivo forges the legendary at the level 3 forge."
 
-msgid "Você ganhou %s. Suas armas são tão boas quanto ela: o Ivo guarda para você."
-msgstr "You won %s. Your weapons are just as good: Ivo is keeping it for you."
+msgid "Você ganhou %s. Sua secundária é tão boa quanto ela: o Ivo guarda para você."
+msgstr "You won %s. Your secondary is just as good: Ivo is keeping it for you."
 
 msgid "%s ficou com a arma lendária: %s. Está guardada com o Ivo."
 msgstr "{1} got the legendary weapon: {2}. Ivo is keeping it."
 
-msgid "Você ganhou %s! %s troca de arma."
-msgstr "You won {1}! {2} switches weapons."
+msgid "Você ganhou %s! Ela é a sua secundária: %s troca de arma."
+msgstr "You won {1}! It is your secondary: {2} switches weapons."
 
 msgid "%s ficou com a arma lendária: %s!"
 msgstr "{1} got the legendary weapon: {2}!"
@@ -10451,3 +10451,75 @@ msgstr "A Saboteur is tearing off the bolt of %s from the inside! One hit interr
 
 msgid "O Sabotador arrancou a tranca do %s! Ele só volta a fechar em %d s."
 msgstr "The Saboteur tore off the bolt of %s! It can't close again for %d s."
+
+msgid "Primária: %s (%s troca)"
+msgstr "Primary: %s (%s swaps)"
+
+msgid "Primária"
+msgstr "Primary"
+
+msgid "Secundária"
+msgstr "Secondary"
+
+msgid "Arma da sua classe"
+msgstr "Your class weapon"
+
+msgid "É a sua primária: ninguém a tira de você. Já está no máximo da forja."
+msgstr "It is your primary: no one can take it from you. It is already at the forge's best."
+
+msgid "É a sua primária: ninguém a tira de você. Na forja nível %d ela passa a ter dano %d, sem custo."
+msgstr "It is your primary: no one can take it from you. At forge level %d its damage becomes %d, at no cost."
+
+msgid " É a sua secundária: %s troca de arma."
+msgstr " It is your secondary: %s switches weapons."
+
+msgid "Sua arma primária melhorou com a forja: %s, dano %d."
+msgstr "Your primary weapon improved with the forge: %s, damage %d."
+
+msgid "Marreta da Fornalha"
+msgstr "Furnace Sledge"
+
+msgid "Passiva · Fornalha: a cada 3 golpes que acertam, o alvo pega fogo por 3 s. Quem já está queimando leva 25% mais dano."
+msgstr "Passive · Furnace: every 3 hits that land, the target burns for 3 s. Anyone already burning takes 25% more damage."
+
+msgid "Funda do Batedor"
+msgstr "Scout's Sling"
+
+msgid "Passiva · Ricochete: as pedras acertam a até 11 m. A cada 3 que acertam, uma quica em até 2 inimigos por perto com metade do dano."
+msgstr "Passive · Ricochet: the stones hit up to 11 m away. Every 3 that land, one bounces to up to 2 nearby enemies for half damage."
+
+msgid "Cetro de Sal"
+msgstr "Salt Scepter"
+
+msgid "Passiva · Sal que cura: a cada 4 golpes que acertam, você e o aliado mais ferido a até 9 m recuperam 4% da vida."
+msgstr "Passive · Healing Salt: every 4 hits that land, you and the most wounded ally within 9 m recover 4% health."
+
+msgid "Bastão do Andarilho"
+msgstr "Wayfarer's Quarterstaff"
+
+msgid "Passiva · Pé na estrada: cada golpe que acerta te deixa 12% mais rápido por 2,5 s."
+msgstr "Passive · On the Road: each hit that lands makes you 12% faster for 2.5 s."
+
+msgid "Maça-Sino"
+msgstr "Bell Mace"
+
+msgid "Passiva · Ressonância: a cada 4 golpes que acertam, o sino toca, atordoa por 0,7 s quem está a até 3 m e adianta suas habilidades em 1 s."
+msgstr "Passive · Resonance: every 4 hits that land, the bell rings, stuns everyone within 3 m for 0.7 s and brings your abilities back 1 s sooner."
+
+msgid "Machado-Gancho"
+msgstr "Hook Axe"
+
+msgid "Passiva · Terreno armado: a cada 4 golpes que acertam, estacas brotam em volta do alvo, ferem e prendem por 1 s."
+msgstr "Passive · Rigged Ground: every 4 hits that land, stakes sprout around the target, wounding and holding for 1 s."
+
+msgid "Harpa de Vaurel"
+msgstr "Harp of Vaurel"
+
+msgid "Passiva · Nota viva: as notas acertam a até 10 m. A cada 5 que acertam, você e quem está a até 7 m recuperam 3% da vida."
+msgstr "Passive · Living Note: the notes hit up to 10 m away. Every 5 that land, you and anyone within 7 m recover 3% health."
+
+msgid "Arco de Caça"
+msgstr "Hunting Bow"
+
+msgid "Passiva · Primeira flecha: acerta a até 11 m e fere 50% mais quem ainda está com quase toda a vida."
+msgstr "Passive · First Arrow: hits up to 11 m away and deals 50% more to anyone still at nearly full health."

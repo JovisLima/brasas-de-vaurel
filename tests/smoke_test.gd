@@ -143,7 +143,7 @@ func _lado_livre(bicho: CharacterBody3D):
 	return null
 
 
-## Combo próprio de cada arma, ataque pesado que cancela com a esquiva e segunda arma no cinto.
+## Combo próprio de cada arma, ataque pesado que cancela com a esquiva, a arma da classe na primária e as outras na secundária.
 func _combos_e_troca(p) -> void:
 	var arma_b0: String = p.arma_b
 	p.arma_b = ""
@@ -179,23 +179,26 @@ func _combos_e_troca(p) -> void:
 	await wait(0.5)
 	check(is_equal_approx(saco.health, h1) and p.corpo.golpe == "", "rolar no meio do preparo cancela o golpe e o dano")
 	saco.queue_free()
-	p.furia = 3
+	p.furia = 7
+	var classe: String = p.arma_da_classe()
+	Game.unlocks.erase("arma:martelo_pedra")
 	p.equipar("lanca_sal")
-	check(p.weapon_id == "lanca_sal" and p.arma_b == "martelo_pedra" and is_instance_valid(p._nas_costas), "arma nova na mão, a antiga vai para o cinto e aparece nas costas")
+	check(p.weapon_id == "lanca_sal" and p.arma_b == classe and p.furia == 0 and Game.unlocks.has("arma:martelo_pedra") and is_instance_valid(p._nas_costas),
+		"arma nova entra no lugar da secundária, que fica com o Ivo; a da classe continua lá, nas costas")
 	p.furia = 5
+	p.furia_b = 3
 	p.trocar_arma()
 	while p._troca_t >= 0.0:
 		await wait(0.02)
-	check(p.weapon_id == "martelo_pedra" and p.arma_b == "lanca_sal" and p.furia == 3 and p.furia_b == 5, "Tab troca a arma da mão com a do cinto, cada uma com a sua fúria (%s/%d, %s/%d)" % [p.weapon_id, p.furia, p.arma_b, p.furia_b])
+	check(p.weapon_id == classe and p.arma_b == "lanca_sal" and p.furia == 3 and p.furia_b == 5, "Tab troca as duas, cada uma com a sua fúria (%s/%d, %s/%d)" % [p.weapon_id, p.furia, p.arma_b, p.furia_b])
 	p.trocar_arma()
 	while p._troca_t >= 0.0:
 		await wait(0.02)
 	check(p.weapon_id == "lanca_sal" and p.furia == 5, "e destroca")
+	p.equipar(classe)
+	check(p.weapon_id == classe and p.arma_b == "lanca_sal", "pedir a arma da classe só troca as duas")
 	p.equipar("machado_madeira")
-	check(p.weapon_id == "machado_madeira" and p.arma_b == "martelo_pedra", "o cinto fica com a mais forte das duas")
-	var so_uma: bool = p.arma_b != p.weapon_id
-	p.equipar("martelo_pedra")
-	check(so_uma and p.weapon_id == "martelo_pedra" and p.arma_b == "machado_madeira", "escolher a arma do cinto só troca as duas")
+	check(p.weapon_id == classe and p.arma_b == "machado_madeira" and Game.unlocks.has("arma:lanca_sal"), "com a da classe na mão, a nova vai para as costas e a da mão não muda")
 	# habilidade: cada uma com o seu movimento; o efeito sai quando a arma chega, e rolar antes não gasta a recarga
 	p.weapon_id = "malho_lodo"
 	p.apply_loadout()
@@ -485,7 +488,7 @@ func _lobby() -> void:
 		cena.trocar_item(it)
 	var esc_p: Dictionary = cena.escolha()
 	check(esc_p["tipo"] == "nova" and esc_p["dificuldade"] == "brasa_fraca" and Array(esc_p["itens"]).size() == cena.itens_permitidos(), "a partida escolhida leva a dificuldade e a bagagem, com o limite de itens")
-	check(eu.weapon_id == "machado_pedra", "o machado da bagagem já aparece na mão")
+	check(eu.weapon_id == String(Game.OFICIOS[eu.oficio]["arma"]), "o machado da bagagem não tira a arma da classe (%s)" % eu.weapon_id)
 	cena.escolher_dificuldade(dif_antes)
 	# o convite: a mensagem copiada leva aos dois endereços do anfitrião, nas duas línguas
 	Rede.codigo_internet = CS.codificar("187.12.34.56")
@@ -652,7 +655,7 @@ func _run() -> void:
 	var fase0: float = main.phase_left
 	await wait(0.3)
 	check(main.preparo and main.phase_left == fase0, "antes de o sino tocar o tempo não corre")
-	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "maos", "começa sem recursos e de mãos nuas")
+	check(Game.START_STOCK.values().all(func(x): return int(x) == 0) and p.weapon_id == "marreta_fornalha" and p.arma_b == "", "começa sem recursos, só com a arma da classe (%s)" % p.weapon_id)
 	main._talk(main.pipa)
 	check(main.menu.title_label.text == "Pipa Faísca", "falar com a Pipa")
 	main.menu.close()
@@ -664,10 +667,17 @@ func _run() -> void:
 			break
 	var mad_s := Game.total("madeira")
 	arv_m.take_hit(1.0, p)
+	check(Game.total("madeira") == mad_s + 1, "a arma da classe tira 1 madeira por golpe")
+	mad_s += 1
+	p.weapon_id = "maos"
+	p.vestir_arma()
+	arv_m.take_hit(1.0, p)
 	arv_m.take_hit(1.0, p)
 	check(Game.total("madeira") == mad_s, "mãos nuas: 2 socos ainda não dão madeira")
 	arv_m.take_hit(1.0, p)
 	check(Game.total("madeira") == mad_s + 1, "mãos nuas: o 3º soco dá 1 madeira")
+	check(p.firmar_arma_da_classe() and p.weapon_id == "marreta_fornalha" and p.arma_b == "", "quem estiver sem arma recebe a da classe")
+	p.vestir_arma()
 	var galho = null
 	var pedrinha = null
 	for it in main.coleta_chao.itens:
@@ -685,7 +695,7 @@ func _run() -> void:
 	main.escolher_item("lenha")
 	main.escolher_item("machado")
 	main.escolher_item("pedras")
-	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "machado_pedra", "a bagagem dá os itens iniciais")
+	check(Game.total("madeira") == mad0 + 12 and p.weapon_id == "marreta_fornalha" and p.arma_b == "machado_pedra", "a bagagem dá os itens iniciais, e o machado vai para a secundária")
 	check(main.escolhidos.size() == main.itens_permitidos(), "a bagagem respeita o limite de itens")
 	Save.account["pele"] = "cyborg-feminine"
 	main._apply_cosmetic()
@@ -728,10 +738,10 @@ func _run() -> void:
 	await wait(0.1)
 	Input.action_release("skill")
 	check(not tut.ativo() and bool(Save.account.get("tutorial", false)) and not main.hud.objetivo.visible, "a aula termina e fica na conta")
-	# a troca de arma tem a sua vez: a primeira segunda arma no cinto
+	# a troca de arma tem a sua vez: quando chega a primeira secundária
 	var arma_tr: String = p.weapon_id
 	var cinto_tr: String = p.arma_b
-	p.weapon_id = "machado_madeira"
+	p.weapon_id = p.arma_da_classe()
 	p.arma_b = "lanca_sal"
 	Save.account["aula_troca"] = false
 	tut._troca = 0.0
@@ -815,15 +825,16 @@ func _run() -> void:
 	Game.add("brasa", 100)
 	Game.add("sal", 100)
 	var oferta: Dictionary = car.ofertas[0]
-	var antes_compra := [p.weapon_id, p.armor_id, Game.unlocks.duplicate()]
+	var antes_compra := [p.weapon_id, p.armor_id, Game.unlocks.duplicate(), p.arma_b]
 	var n_ofertas: int = car.ofertas.size()
 	car.comprar(p, 0)
 	main.menu.close()
-	var comprou: bool = (oferta["tipo"] == "arma" and p.weapon_id == oferta["id"]) or (oferta["tipo"] == "armadura" and p.armor_id == oferta["id"]) or oferta["tipo"] == "sino"
+	var comprou: bool = (oferta["tipo"] == "arma" and p.secundaria() == oferta["id"] and p.arma_da_classe() in [p.weapon_id, p.arma_b]) or (oferta["tipo"] == "armadura" and p.armor_id == oferta["id"]) or oferta["tipo"] == "sino"
 	check(comprou and car.ofertas.size() == n_ofertas - 1, "comprar raro da Caravana (%s)" % car.nome_oferta(oferta))
 	p.weapon_id = antes_compra[0]
 	p.armor_id = antes_compra[1]
 	Game.unlocks = antes_compra[2]
+	p.arma_b = antes_compra[3]
 	p.apply_loadout(true)
 	# as pistas da história: o pedaço de bronze, a conversa do barqueiro e o sino do fundo da névoa
 	var pst = main.pistas
@@ -858,9 +869,14 @@ func _run() -> void:
 
 	for k in Game.stock.keys():
 		Game.add(k, 200)
+	p.equipar(p.arma_da_classe())
 	main._craft(p, "arma", "martelo_pedra")
 	main.menu.close()
-	check(p.weapon_id == "martelo_pedra" and p.gather == 3, "forja troca a arma")
+	check(p.weapon_id == p.arma_da_classe() and p.arma_b == "martelo_pedra" and p.gather == 1, "a arma forjada vai para a secundária")
+	var pago := Game.total("madeira")
+	main._craft(p, "arma", "martelo_pedra")
+	main.menu.close()
+	check(p.weapon_id == "martelo_pedra" and p.arma_b == p.arma_da_classe() and p.gather == 3 and Game.total("madeira") == pago, "e o Ivo a põe na mão sem cobrar de novo")
 	main._craft(p, "armadura", "couraca_pedra")
 	main.menu.close()
 	check(p.defense > 0.0, "forja troca a armadura")
@@ -1034,6 +1050,10 @@ func _run() -> void:
 	main._melhorar_oficina(p, "ivo")
 	main.menu.close()
 	check(main.oficinas["ivo"] == 2 and main.ivo.placa.text.contains("nível 2"), "melhorar a forja do Ivo")
+	const DeClasse = preload("res://scripts/armas_de_classe.gd")
+	var da_classe: String = p.arma_da_classe()
+	check(DeClasse.dano(da_classe) > float(Game.WEAPONS[da_classe]["dano"]) * 1.5 and DeClasse.coleta(da_classe) == int(Game.WEAPONS[da_classe]["coleta"]) + 1 and DeClasse.dano("martelo_pedra") == 38.0,
+		"a arma da classe melhora com a forja (dano %d), e as outras não" % int(DeClasse.dano(da_classe)))
 	main._open_forge(p, "arma")
 	var txt_rc := ""
 	for b_rc in main.menu.list.get_children():
@@ -1113,18 +1133,19 @@ func _run() -> void:
 	var caida = main._soltar_arma("lamina_sino", Vector3(0, 0, 12))
 	main._pegar_arma(p, caida)
 	check(p.weapon_id == "lamina_sino" and Game.unlocks.has("arma:lamina_sino"), "pegar arma lendária caída (forja nível 3)")
-	# a do chefe chega sozinha: vai para o cinto, e a da mão continua
+	# a do chefe chega sozinha: só toma o lugar de uma secundária mais fraca, e a da mão continua
 	var cinto_antes: String = p.arma_b
+	p.weapon_id = p.arma_da_classe()
 	p.arma_b = "machado_pedra"
+	Game.unlocks.erase("arma:machado_pedra")
 	var linha: String = main.entregar_do_chefe("tenaz_carapacu", p.global_position)
 	await wait(0.1)
-	check(p.weapon_id == "lamina_sino" and p.arma_b == "tenaz_carapacu" and linha.begins_with("Você ficou com a arma lendária") and Game.unlocks.has("arma:machado_pedra"), "a arma do chefe vai para o cinto no lugar da mais fraca (%s)" % linha)
-	p.weapon_id = "malho_lodo"
-	p.arma_b = "lamina_sino"
+	check(p.weapon_id == p.arma_da_classe() and p.arma_b == "tenaz_carapacu" and linha.begins_with("Você ficou com a arma lendária") and Game.unlocks.has("arma:machado_pedra"), "a arma do chefe vira a secundária no lugar da mais fraca (%s)" % linha)
+	p.arma_b = "malho_lodo"
 	var cabe: bool = p.cabe_arma("tenaz_carapacu")
 	linha = main.entregar_do_chefe("tenaz_carapacu", p.global_position)
 	await wait(0.1)
-	check(cabe or (p.weapon_id == "malho_lodo" and p.arma_b == "lamina_sino" and linha.contains("guardada com o Ivo")), "duas armas melhores que a do chefe ficam, e o Ivo guarda a nova (%s)" % linha)
+	check(not cabe and p.weapon_id == p.arma_da_classe() and p.arma_b == "malho_lodo" and linha.contains("guardada com o Ivo"), "secundária melhor que a do chefe fica, e o Ivo guarda a nova (%s)" % linha)
 	main.oficinas["ivo"] = 2
 	linha = main.entregar_do_chefe("tenaz_carapacu", p.global_position)
 	main.oficinas["ivo"] = 3
@@ -2353,6 +2374,8 @@ func _run() -> void:
 	p.global_position = Vector3(0, 1, 6)
 	# as seis armas elementais: passivas, Especiais, Supremas e a flecha do arco
 	await load("res://tests/armas_elementais_teste.gd").conferir(main, p, check)
+	# as armas de classe: a primária que ninguém tira e a passiva de cada uma
+	await load("res://tests/armas_de_classe_teste.gd").conferir(main, p, check)
 	# acessibilidade: teclas, controle e tamanho do texto
 	Game.restaurar_teclas()
 	Game.remapear("interact", KEY_K, false)
@@ -3335,7 +3358,7 @@ func _run() -> void:
 			var drops := get_tree().get_nodes_in_group("armas_caidas").filter(func(dd): return dd.arma == main.arma_do_chefe(kind))
 			var arma_ch: String = main.arma_do_chefe(kind)
 			check(drops.is_empty() and Game.unlocks.has("arma:" + arma_ch) and (arma_ch in [p.weapon_id, p.arma_b] or not p.cabe_arma(arma_ch)),
-					"%s entrega a arma lendária sem deixar nada no chão (na mão %s, no cinto %s)" % [kind, p.weapon_id, p.arma_b])
+					"%s entrega a arma lendária sem deixar nada no chão (na mão %s, nas costas %s)" % [kind, p.weapon_id, p.arma_b])
 	check(Game.fragments == 4, "4 fragmentos do sino")
 	check(main.bencaos.size() >= 5, "uma bênção por colosso (%d)" % main.bencaos.size())
 	check(Game.unlocks.has("carapaca") and Game.unlocks.has("resina") and Game.unlocks.has("gancho"), "recompensas dos colossos")
@@ -3579,7 +3602,7 @@ func _run() -> void:
 	main.menu.close()
 	check(main.oficinas["ivo"] == 3 and main.oficinas["nena"] == 3 and Game.unlocks.get("carapaca", false), "menu de teste libera forja e curtume")
 	td._pegar_arma("lamina_sino" if Game.WEAPONS.has("lamina_sino") else Game.WEAPONS.keys()[-1])
-	check(p.weapon_id != "machado_madeira", "menu de teste põe a arma na mão")
+	check(p.weapon_id == "lamina_sino" and p.arma_b == p.arma_da_classe(), "menu de teste põe a arma na mão, e a da classe continua com ele")
 	# o jogador pode estar caído de um teste anterior (o colosso derrotado bate antes de cair)
 	if p.dead:
 		p._respawn()

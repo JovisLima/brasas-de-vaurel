@@ -266,6 +266,14 @@ const ARMA_TRIPO := {
 	"presas_eco": [0.86, 0.11, 0.0, -0.02],
 	"punhos_rocha": [0.36, 0.24, 0.0, 0.0],
 	"arco_sentinela": [1.42, 0.625, 0.0, -0.115],
+	# de classe (tools/separar_kits_classe.py)
+	"marreta_fornalha": [1.11, 0.25, 0.0, 0.013],
+	"bastao_andarilho": [1.62, 0.42, 0.0, -0.045],
+	"machado_gancho": [0.82, 0.11, 0.0, -0.046],
+	"cetro_sal": [0.82, 0.12, 0.0, 0.0],
+	"maca_sino": [0.84, 0.12, 0.0, 0.0],
+	"arco_caca": [1.36, 0.676, -0.358, 0.07],
+	"funda": [0.62, 0.05, 0.0, 0.0],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -277,12 +285,12 @@ const BRILHO_TRIPO := {
 	"presas_eco": Color(0.55, 0.75, 1.0), "punhos_rocha": Color(1.0, 0.66, 0.25),
 }
 ## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
-const MODELO_EMPRESTADO := {}
+const MODELO_EMPRESTADO := {"funda_batedor": ["funda", Color.WHITE]}
 
 
 ## Armas que ocupam a mão esquerda também: "par" = uma lâmina em cada mão; "luva" = veste as duas mãos; "arco" = só na
-## esquerda (a direita puxa a corda, ver arco_jogador.gd).
-const NA_ESQ := {"presas_eco": "par", "punhos_rocha": "luva", "arco_sentinela": "arco"}
+## esquerda (a direita puxa a corda, ver arco_jogador.gd); "harpa" = a do Bardo, que a camada_harpa.gd põe na mão e nas costas.
+const NA_ESQ := {"presas_eco": "par", "punhos_rocha": "luva", "arco_sentinela": "arco", "arco_caca": "arco", "harpa_bardo": "harpa"}
 ## Luva na mão, nos eixos da empunhadura: quanto o meio do punho de pedra fica à frente de onde a mão seguraria (m).
 const LUVA_FRENTE := 0.02
 const LUVA_FORRO := 0.06
@@ -325,6 +333,9 @@ static func arma(p: Node3D, id: String) -> void:
 			var a = load("res://scripts/arco_jogador.gd").new()
 			(esq if esq != null else p).add_child(a)
 			a.montar(id, p if esq != null else null)
+		"harpa":
+			if not na_mao:
+				load("res://scripts/camada_harpa.gd").sozinha(p)
 		_:
 			_uma_arma(p, id)
 
@@ -542,7 +553,7 @@ const COSTAS_CRUZA := 0.05  # o quanto a segunda fica por cima da primeira, para
 ## Das que são um par (lâminas gêmeas, luvas) vai uma de cada lado, a segunda por cima da primeira.
 static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false, vitrine: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
-	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
+	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos" or NA_ESQ.get(id, "") == "harpa":
 		return null
 	var tipo := String(corpo.TIPO_ARMA.get(id, "machado"))
 	var par: bool = NA_ESQ.get(id, "") in ["par", "luva"]

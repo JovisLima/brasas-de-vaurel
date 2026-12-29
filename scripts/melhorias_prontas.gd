@@ -5,6 +5,7 @@ extends RefCounted
 
 const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 
 const VERDE := Color(0.5, 0.8, 0.36)
 const AZUL := Color(0.45, 0.72, 0.95)
@@ -124,13 +125,12 @@ static func _lote(l: Array, main, no) -> void:
 
 ## O que o Ivo e a Nena já podem fazer e é melhor do que o que o jogador usa.
 static func _ivo_e_nena(l: Array, main, p) -> void:
-	var arma: Dictionary = Game.WEAPONS[p.weapon_id]
-	var dano := maxf(float(arma["dano"]), float(Game.WEAPONS.get(p.arma_b, {}).get("dano", 0.0)))
+	var dano := float(Game.WEAPONS.get(p.secundaria(), {}).get("dano", 0.0))  # a da classe não se troca
 	# quem usa cajado procura outro cajado, e quem não usa não procura nenhum
 	var de_tiro := func(id: String) -> bool: return id.begins_with("cajado")
 	var armas: Array = Game.WEAPONS.keys().filter(func(id):
 		var w: Dictionary = Game.WEAPONS[id]
-		return not w.get("oculta", false) and not w.has("chefe") and not Game.unlocks.has("arma:" + id) and float(w["dano"]) > dano \
+		return not w.get("oculta", false) and not ArmasDeClasse.eh(id) and not w.has("chefe") and not Game.unlocks.has("arma:" + id) and float(w["dano"]) > dano \
 			and int(w.get("oficina", 1)) <= int(main.oficinas["ivo"]) and main.tem_receita(id) and de_tiro.call(id) == (p.oficio == "mago") and Game.can_pay(w["custo"]))
 	armas.sort_custom(func(a, b): return float(Game.WEAPONS[a]["dano"]) > float(Game.WEAPONS[b]["dano"]))
 	_loja(l, "armas", "Armas melhores no Ivo", armas, Game.WEAPONS, "dano", "%s: dano %d, por %s", main.icone_arma(armas[0]) if not armas.is_empty() else "", "Fale com o Ivo ({interact})")
