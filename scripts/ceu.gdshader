@@ -33,7 +33,7 @@ uniform float cortina : hint_range(0.0, 1.0) = 0.0;
 // Bancos de neblina deitados sobre o horizonte.
 uniform float bancos : hint_range(0.0, 1.0) = 0.0;
 // Clarão de fogo por baixo da fumaça.
-uniform vec3 cor_brasa : source_color = vec3(1.0, 0.35, 0.1);
+uniform vec3 cor_brasa : source_color = vec3(1.0, 0.43, 0.1);
 uniform float brasa = 0.0;
 // Sol e lua: para onde ficam, cor, tamanho (1 = céu limpo), halo e quanto atravessam as nuvens.
 uniform vec3 dir_sol = vec3(-0.5, 0.6, -0.5);
@@ -153,7 +153,7 @@ void sky() {
 		vec3 cn = mix(sombra_nuvem, cor_nuvem, luz);
 		// brasa: o fogo do chão pinta o bojo das nuvens de fumaça perto do horizonte
 		float baixo = exp(-y * 4.5);
-		cn += cor_brasa * brasa * (1.0 - luz) * (0.03 + baixo);
+		cn += cor_brasa * brasa * mix(0.7, 1.0, noite) * (1.0 - luz) * (0.03 + baixo);
 		// clarão do relâmpago dentro das nuvens, mais forte do lado dele
 		float lado = 0.0;
 		if (raio > 0.001) {

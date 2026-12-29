@@ -4865,7 +4865,9 @@ func _update_lighting(delta: float) -> void:
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
 	_pintar_ceu(delta, h["ceu"], na_fenda)
-	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
+	# o mar de névoa puxa para a cor do clima: claro debaixo de um céu de fumaça ou de trovoada, ele destoava
+	var mar: Color = h["mar"]
+	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else mar.lerp(tempo.ceu(mar), 0.7), k)
 	_atualizar_nevoa_pintada()
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)

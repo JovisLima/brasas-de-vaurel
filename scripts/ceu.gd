@@ -26,8 +26,8 @@ const CLIMAS := {
 		"astro_tam": 1.3, "halo": 0.4, "atravessa": 0.35, "estrelas": 0.6, "aurora": 0.9, "cor_sol": Color(0.75, 0.8, 0.86)},
 	# fumaça em gomos, com o fogo do chão acendendo o bojo dela; sol vermelho
 	"chuva_cinzas": {"forma": Vector4(0.75, 1.2, 0.95, 0.3), "jeito": Vector2(0.6, 0.7), "vel": 0.012, "hora": 0.3,
-		"topo": [Color(0.2, 0.16, 0.16), Color(0.09, 0.07, 0.08)], "nuvem": [Color(0.43, 0.375, 0.345), Color(0.29, 0.23, 0.225)],
-		"sombra": [Color(0.15, 0.12, 0.12), Color(0.1, 0.075, 0.08)], "brasa": 0.4, "veu_alto": 0.05, "veu_forca": 0.5,
+		"topo": [Color(0.2, 0.17, 0.145), Color(0.09, 0.07, 0.08)], "nuvem": [Color(0.42, 0.38, 0.325), Color(0.29, 0.23, 0.225)],
+		"sombra": [Color(0.15, 0.125, 0.1), Color(0.1, 0.075, 0.08)], "brasa": 0.34, "veu_alto": 0.05, "veu_forca": 0.5,
 		"astro_tam": 1.5, "halo": 0.3, "atravessa": 0.55, "estrelas": 0.0, "cor_sol": Color(1.0, 0.28, 0.1), "cor_lua": Color(0.9, 0.36, 0.2)},
 	# camadas cinza-azuladas e panos de chuva lá longe
 	"chuva": {"forma": Vector4(0.6, 2.0, 0.92, 0.4), "jeito": Vector2(0.5, 0.0), "vel": 0.014, "hora": 0.5,
