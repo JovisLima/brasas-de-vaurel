@@ -408,7 +408,7 @@ func _secao_mascote() -> void:
 	for id in [""] + cena.mascotes.MASCOTES.keys():
 		var tenho: bool = id == "" or cena.mascotes.tem(id)
 		var d: Dictionary = cena.mascotes.MASCOTES.get(id, {"nome": "Sem mascote", "desc": "", "brilho": Color.WHITE})
-		var b := Pecas.botao_chato(Vector2(0, 156 if id != "" else 92), func():
+		var b := Pecas.botao_chato(Vector2(0, 208 if tenho and id != "" else 132 if id != "" else 92), func():
 			cena.mascotes.escolher(id)
 			_salvar(), id == atual, Color(d["brilho"]))
 		b.disabled = not tenho
