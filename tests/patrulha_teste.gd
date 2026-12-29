@@ -1,8 +1,8 @@
 ## Teste dos portões e da ronda dos vigias no mapa de verdade (patrulha.gd): abrem de manhã, nível 2 vai até a ponte e volta,
-## nível 3 dá a volta nos muros, voltam correndo ao anoitecer e fecham, saem atrás dos que atiram de longe, desviam de
+## nível 3 dá a volta nos muros, voltam correndo ao anoitecer e fecham, saem atrás dos que sobraram da leva, desviam de
 ## árvores e só escalam rochas.
 ## Uso: godot --headless --path . --fixed-fps 30 res://tests/patrulha_teste.tscn [-- <partes> semente=<n>]
-## Partes: manha ponte muro noite cuspidores rocha
+## Partes: manha ponte muro noite cuspidores sobras rocha
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -104,7 +104,7 @@ func _run() -> void:
 	vigias = get_tree().get_nodes_in_group("vigias")
 	print("semente=%d" % main.semente)
 	var partes := Array(OS.get_cmdline_user_args()).filter(func(a): return not a.begins_with("semente="))
-	for p in ["manha", "ponte", "muro", "noite", "cuspidores", "rocha"]:
+	for p in ["manha", "ponte", "muro", "noite", "cuspidores", "sobras", "rocha"]:
 		if partes.is_empty() or p in partes:
 			print("--- ", p)
 			await call(p)
@@ -283,11 +283,14 @@ func cuspidores() -> void:
 	for g in portoes:
 		g.reerguer()
 	var e1 = monstro("cuspidor", portoes[0].dir * 36.0)
-	var comum = monstro("enfumado", portoes[1].dir * 60.0)
-	comum.stun(100.0)
+	var comuns := []
+	for i in main.patrulha.POUCOS:
+		comuns.append(monstro("enfumado", portoes[1].dir * (60.0 + i * 2.0)))
+		comuns[i].stun(100.0)
 	await ate(func(): return false, 6.0)
-	ver(not portoes[0].aberto and raio(vigias[0]) < main.MURO_RAIO, "com um comum vivo, ninguém sai atrás do cuspidor")
-	comum.take_hit(99999.0, null)
+	ver(not portoes[0].aberto and raio(vigias[0]) < main.MURO_RAIO, "com muitos ainda vivos, ninguém sai atrás do cuspidor")
+	for c in comuns:
+		c.take_hit(99999.0, null)
 	var abriu := [false]
 	var saiu := [false]
 	var t := await ate(func(): return not is_instance_valid(e1) or e1.health <= 0.0, 30.0, func():
@@ -296,10 +299,59 @@ func cuspidores() -> void:
 	ver(t > 0.0 and abriu[0] and saiu[0], "só o cuspidor sobrou: o de nível 3 abre o portão, sai e o derruba (%.0f s)" % t)
 	t = await ate(func(): return vigias.all(no_posto) and portoes.all(func(g): return not g.aberto), 40.0)
 	ver(t > 0.0, "depois volta e o portão fica fechado (%.0f s)" % t)
-	# no portão do nível 2 quem vai é um de nível 3, de outro portão
-	var e2 = monstro("cuspidor", portoes[2].dir * 36.0)
-	t = await ate(func(): return not is_instance_valid(e2) or e2.health <= 0.0, 60.0)
-	ver(t > 0.0 and raio(vigias[2]) < main.MURO_RAIO, "cuspidor no portão de um nível 2: um de nível 3 dá a volta e o derruba (%.0f s)" % t)
+	# muitos, mas só dos que atiram de longe, no portão do nível 2: quem vai são os de nível 3, dos outros portões
+	var bando := []
+	for i in main.patrulha.POUCOS + 1:
+		bando.append(monstro("cuspidor", portoes[2].dir * (36.0 + i) + portoes[2].dir.cross(Vector3.UP) * (i % 3 - 1)))
+	var nivel2_saiu := [false]
+	t = await ate(func(): return bando.any(func(e): return not is_instance_valid(e) or e.health <= 0.0), 60.0, func():
+		nivel2_saiu[0] = nivel2_saiu[0] or raio(vigias[2]) > main.MURO_RAIO + 1.0)
+	ver(t > 0.0 and not nivel2_saiu[0], "bando de cuspidores no portão de um nível 2: um de nível 3 dá a volta e bate neles (%.0f s)" % t)
+	t = await ate(func(): return main.atacantes().is_empty(), 60.0)
+	ver(t > 0.0, "e os vigias acabam com o bando (%.0f s)" % t)
+
+
+## Poucos vivos: até os recrutas abrem o portão e vão bater neles; não com outra leva chegando, e quem se fere volta.
+func sobras() -> void:
+	await novo_dia(1)
+	main._start_night()
+	main.menu.close()
+	main.levas.clear()
+	main.spawn_queue = 0
+	await limpar()
+	main.phase_left = 200.0
+	for g in portoes:
+		g.reerguer()
+	var sino: float = main.bell.health
+	# outra leva a segundos de chegar: ficam no posto
+	main.levas = [[195.0, 0]]
+	var l := [monstro("enfumado", portoes[0].dir * 30.0), monstro("enfumado", portoes[0].dir * 31.5), monstro("cuspidor", portoes[2].dir * 34.0)]
+	for e in l:
+		e.set_physics_process(false)
+	await ate(func(): return false, 3.0)
+	ver(vigias.all(func(v): return raio(v) < main.MURO_RAIO) and portoes.all(func(g): return not g.aberto), "com outra leva chegando, ninguém sai")
+	main.levas.clear()
+	for e in l:
+		e.set_physics_process(true)
+	var saiu := {}
+	var t := await ate(func(): return main.atacantes().is_empty(), 60.0, func():
+		for v in vigias:
+			if raio(v) > main.MURO_RAIO + 1.0:
+				saiu[v] = true)
+	ver(t > 0.0 and saiu.size() >= 1, "poucos vivos: os recrutas saem (%d) e derrubam os três (%.0f s)" % [saiu.size(), t])
+	t = await ate(func(): return vigias.all(func(v): return v.dead or no_posto(v)) and portoes.all(func(g): return not g.aberto), 45.0)
+	ver(t > 0.0 and main.bell.health >= sino, "voltam, os portões se fecham e o Sino não levou nada (%.0f s)" % t)
+	# ferido lá fora: larga a caça e volta
+	for v in vigias:
+		v.levantar()
+		v.health = v.max_health
+	var longe = monstro("cuspidor", portoes[0].dir * 40.0)
+	longe.max_health = 1e6
+	longe.health = 1e6
+	t = await ate(func(): return raio(vigias[0]) > main.MURO_RAIO + 3.0, 25.0)
+	vigias[0].health = vigias[0].max_health * 0.2
+	var t2 := await ate(func(): return no_posto(vigias[0]), 25.0)
+	ver(t > 0.0 and t2 > 0.0, "ferido, volta para o posto (%.0f s)" % t2)
 
 
 ## Fecha a passagem do vigia 0 ao lado da estrada com rochas, e depois com árvores.

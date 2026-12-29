@@ -392,6 +392,8 @@ func _run() -> void:
 	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
 	check(await ate(func(): return main.mascotes.essencias("arauto") == 3 and main.mascotes.nos[-1].fase == 1, 10.0), "as essências ficam na conta do convidado e o mascote cresce")
 	Save.account["mascotes"].append("silencio")
+	# a Ruína Andante, tocada adiante, dá a Ruininha em 3% das vezes, e ela tomaria o lugar do Badalinho: esta conta já a tem
+	Save.account["mascotes"].append("ruina")
 	Save.account["essencias"]["silencio"] = 10
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")

@@ -405,7 +405,7 @@ const CHANCE_EVENTO_NOITE := 0.35
 const TREINO_VIGIAS := [
 	{"nome": "Recruta", "vida": 140.0, "dano": 14.0, "custo": {}},
 	{"nome": "Veterano", "vida": 220.0, "dano": 22.0, "custo": {"madeira": 4, "pedra": 4, "brasa": 3}, "desc": "Elmo, ombreiras e escudo de ferro. De dia vai até a ponte e volta, batendo no que achar."},
-	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, sai atrás dos cuspidores que sobrarem."},
+	{"nome": "Guarda do Sino", "vida": 320.0, "dano": 32.0, "custo": {"pedra": 6, "sal": 3, "brasa": 5}, "desc": "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, vai atrás dos Cuspidores mesmo quando são muitos."},
 ]
 
 ## Bagagem: o que dá para levar para a partida (o anfitrião escolhe no lobby).
@@ -479,14 +479,15 @@ const PORTOES := [
 ## Vida dos muros que os jogadores erguem, por nível da muralha da vila.
 const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
 
+## "dano_sem_fim": o dano na dificuldade Noite sem Fim, se for outro (pedido de 29/12: 14, 22 e 32 por tiro; nela, 18, 27 e 38).
 ## O alcance do nível 2 passa de onde os Cuspidores param para atirar no portão (até 17,4 m da torre de lá; tests/alcance_torres).
 ## Torres-brasa: cada torre sobe sozinha (V perto dela). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
 const TORRES := [
-	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0, "municao": 60},
-	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.4, "queima": 2.0, "municao": 80,
+	{"nome": "Torre-brasa", "custo": {}, "dano": 0.78, "dano_sem_fim": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0, "municao": 60},
+	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.22, "dano_sem_fim": 1.5, "vida": 1.7, "alcance": 1.4, "queima": 2.0, "municao": 80,
 		"desc": "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros."},
-	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.55, "queima": 4.0, "municao": 100,
-		"desc": "Dano dobrado, vida bem maior, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 1.78, "dano_sem_fim": 2.1, "vida": 2.4, "alcance": 1.55, "queima": 4.0, "municao": 100,
+		"desc": "Dano e vida bem maiores, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [
