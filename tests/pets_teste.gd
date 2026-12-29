@@ -62,6 +62,10 @@ func companheiro(esp: String):
 func ir(pos: Vector3) -> void:
 	p.global_position = Vector3(pos.x, main.altura(pos) + 0.2, pos.z)
 	p.velocity = Vector3.ZERO
+	# sem monstros em volta: eles tirariam vida e empurrariam o jogador no meio da conferência
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if Util.flat_dist(e.global_position, pos) < 60.0:
+			e.free()
 	await espera(0.2)
 
 
@@ -242,7 +246,7 @@ func _setas() -> void:
 	await ir(alvo.global_position + Vector3(8, 0, 0))
 	await espera(0.6)
 	var l: Array = pets.alvos("eco")
-	check(l.size() >= 1 and l.size() <= 2 and l[0][0] < 9.0 and pets._setas["eco"][0].visible, "o Ecozinho aponta o minério mais perto")
+	check(l.size() >= 1 and l.size() <= 2 and l[0][0] < 9.0 and pets._setas["eco"][0].visible, "o Ecozinho aponta o minério mais perto (%s)" % [l.map(func(a): return snappedf(a[0], 0.1))])
 	main.is_night = true
 	await espera(0.7)
 	check(not pets._setas["eco"][0].visible, "de noite as setas somem")

@@ -72,10 +72,10 @@ func _run() -> void:
 	await _mascote("silencio")
 	await _perto_de(main.chests.filter(func(c): return not c.opened and not main.na_nevoa(c.global_position))[0], 7.0)
 	await foto("05_silencinho")
-	p.global_position = Vector3(0, main.altura(Vector3(0, 0, 58)) + 0.2, 58)
+	p.global_position = Vector3(26, main.altura(Vector3(26, 0, 66)) + 0.2, 66)
 	main.is_night = true
 	main.phase_left = 80.0
-	main.levas = [[70.0, 11, false]]
+	main.levas = [[20.0, 11, false]]
 	main.leva_atual = 1
 	await _mascote("carapacu")
 	await espera(2.5)

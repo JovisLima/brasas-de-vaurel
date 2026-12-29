@@ -42,7 +42,7 @@ const RONDA_VEL := 2.6
 const LUZ_ALCANCE := 3.4
 const LUZ_FORCA := 0.5
 ## A do Tecelãozinho, na tela do dono: é a utilidade dele (pets.gd).
-const LUZ_FIADA := {"alcance": 9.0, "forca": 1.4, "alto": 1.5}
+const LUZ_FIADA := {"alcance": 14.0, "forca": 6.0, "alto": 2.8, "cai": 0.7}
 
 var main
 var id := ""
@@ -120,8 +120,9 @@ func _iluminar(p, delta: float) -> void:
 	var escuro: bool = main.is_night or main.masmorra.dentro(global_position)
 	var fia: bool = id == "tecelao" and p == main.get("player")
 	_luz.omni_range = LUZ_FIADA["alcance"] if fia else LUZ_ALCANCE
+	_luz.omni_attenuation = LUZ_FIADA["cai"] if fia else 1.0
 	_luz.position.y = _altura + (LUZ_FIADA["alto"] if fia else 0.3)
-	_luz.light_energy = move_toward(_luz.light_energy, (LUZ_FIADA["forca"] if fia else LUZ_FORCA) if escuro else 0.0, delta * 0.7)
+	_luz.light_energy = move_toward(_luz.light_energy, (LUZ_FIADA["forca"] if fia else LUZ_FORCA) if escuro else 0.0, delta * (3.0 if fia else 0.5))
 	_luz.visible = _luz.light_energy > 0.0
 
 
