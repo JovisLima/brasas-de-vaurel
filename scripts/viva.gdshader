@@ -6,8 +6,9 @@
 //   3 = sentado (lebre, sapo, esquilo): respira, encolhe e estica no pulo;
 //   4 = rasteiro (lagarto, salamandra): o corpo serpenteia ao andar;
 //   5 = siri: patinhas dos lados;
-//   6 = nadando na superfície (pato): balança com a água.
-// INSTANCE_CUSTOM = (andar 0–1, cabeça baixa 0–1, ciclo dos passos ou das asas, agitar 0–1).
+//   6 = nadando na superfície (pato): balança com a água;
+//   7 = levantando voo com o próprio corpo (tools/aves_em_fuga.py): da pose parada (UV2) à de voo (VERTEX).
+// INSTANCE_CUSTOM = (andar 0–1, cabeça baixa 0–1 ou, no 7, quanto já está na pose de voo, ciclo dos passos ou das asas, agitar 0–1).
 // COLOR = tinta (rgb) e quanto dela entra (a).
 shader_type spatial;
 render_mode cull_back, specular_disabled;
@@ -18,6 +19,9 @@ uniform int modo = 0;
 uniform float pata_y = 0.3;
 uniform vec2 pescoco = vec2(0.5, 0.1);
 uniform float passo = 0.1;
+// modo 7: envergadura e altura do ombro, em unidades do arquivo
+uniform float asa = 1.4;
+uniform float ombro = 0.6;
 varying vec4 tinta;
 
 vec3 gira_x(vec3 p, float a) {
@@ -94,6 +98,21 @@ void vertex() {
 		v.x += cos(mov.z + v.z * 16.0) * 0.05 * pata * mov.x;
 		// de vez em quando acena com as pinças
 		v.y += smoothstep(pata_y, pata_y + 0.2, v.y) * smoothstep(0.15, 0.4, abs(v.x)) * max(sin(t * 3.0 + lado), 0.0) * 0.07 * step(0.3, sin(t * 0.5));
+	} else if (modo == 7) {
+		float voo = mov.y;
+		if (UV2.x < -1.5) {
+			// asa: sai de dentro do corpo, abre a partir do ombro e bate dobrando na ponta, como no modo 2
+			float ax = abs(v.x) / asa;
+			float r = max(ax - 0.05, 0.0) * asa * voo;
+			float a = (sin(mov.z) * 0.8 - 0.1) * mov.w + sin(mov.z - 1.1) * 0.5 * mov.w * smoothstep(0.2, 0.5, ax);
+			float dy = (v.y - ombro) * voo;
+			v.z = mix(UV2.y, v.z, voo) - r * (1.0 - voo);
+			v.y = mix(UV2.x + 4.0, ombro, voo) + dy * cos(a) + r * sin(a);
+			v.x = lado * (0.05 * asa + r * cos(a) - dy * sin(a));
+		} else {
+			v.yz = mix(UV2, v.yz, voo);
+		}
+		v.y -= sin(mov.z) * 0.035 * mov.w * voo;
 	} else {
 		float a = sin(t * 1.9) * 0.05;
 		v = gira_x(v, a);

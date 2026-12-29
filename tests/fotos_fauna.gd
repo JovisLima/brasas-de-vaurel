@@ -1,6 +1,7 @@
 ## Fotos dos bichos de enfeite (scripts/fauna_viva.gd). Precisa de tela ou xvfb:
 ## godot --path . --resolution 1600x900 res://tests/fotos_fauna.tscn -- <pasta>
 ## PARTE=estudio  todas as espécies lado a lado, sem carregar o mapa (rápido): parada, andando e comendo.
+## PARTE=voo  as aves que fogem voando, do chão ao alto e no pouso, sem carregar o mapa.
 ## PARTE=peso  chamadas de desenho e triângulos com e sem os bichos.
 ## PARTE=terra,lago,mar,ceu,noite  no mapa, com a câmera do jogo e de perto; SO=nome1,nome2 tira só essas.
 extends "res://tests/fotos_mundo_vivo.gd"
@@ -9,7 +10,7 @@ const Fauna = preload("res://scripts/fauna_viva.gd")
 
 
 func _ready() -> void:
-	if OS.get_environment("PARTE") != "estudio":
+	if not OS.get_environment("PARTE") in ["estudio", "voo"]:
 		var q := OS.get_environment("QUALIDADE")
 		Game.settings["qualidade"] = q if q != "" else "media"
 		super._ready()
@@ -40,6 +41,9 @@ func _estudio() -> void:
 	add_child(f)
 	f.set_process(false)
 	f._carregar()
+	if OS.get_environment("PARTE") == "voo":
+		await _voo(f, c)
+		return
 	var nomes: Array = Fauna.ESPECIES.keys()
 	for quadro in 6:
 		f._limpar()
@@ -54,6 +58,40 @@ func _estudio() -> void:
 		f._mostrar()
 		await quadros(3)
 		await foto("estudio_%d" % quadro)
+	get_tree().quit()
+
+
+## Uma linha por ave, uma coluna por instante: a fuga (0 a 1,6 s) e o fim do pouso. De lado e pela câmera do jogo.
+func _voo(f, c: Camera3D) -> void:
+	var aves := ["flamingo", "garca", "coruja", "pintarroxo", "urubu"]
+	var tempos := [0.0, 0.15, 0.3, 0.5, 0.8, 1.2, 1.6, -3.3, -3.6, -3.79]
+	for vista in 2:
+		c.size = 9.8
+		c.position = Vector3(0, 3, 20) if vista == 0 else Vector3(0, 14, 11)
+		c.look_at(Vector3(0, 0.6, 0))
+		f._limpar()
+		for i in aves.size():
+			var d: Dictionary = Fauna.ESPECIES[aves[i]]
+			for k in tempos.size():
+				var t: float = tempos[k]
+				var pousa := t < 0.0
+				var b := {"estado": "pousa" if pousa else "voa", "voo": 0.0, "tam": 1.45 / float(d["tam"]), "de": Vector3.ZERO, "pos": Vector3.ZERO, "rumo": PI * 0.5, "giro": -PI / 6.0 if pousa else 0.2,
+					"dir": Vector3.RIGHT, "alto": 6.0, "ciclo": 0.0, "andar": 0.0, "atraso": 0.0, "t": 0.0}
+				var passos := 30
+				var tipo: String = d["voa"][0]
+				var antes: int = f._desenho[tipo]["n"]
+				for j in passos:
+					f._desenho[tipo]["n"] = antes
+					f._voar({"tipo": aves[i]}, b, d, absf(t) / passos)
+				var mm: MultiMesh = f._desenho[tipo]["mm"]
+				var tr := mm.get_instance_transform(antes)
+				tr.origin = Vector3((k - 4.5) * 1.7, (2 - i) * 1.75 - 0.4 if vista == 0 else 0.0, 0.0 if vista == 0 else (i - 2) * 2.1)
+				mm.set_instance_transform(antes, tr)
+				f._desenho[tipo]["min"] = Vector3.ONE * -9.0
+				f._desenho[tipo]["max"] = Vector3.ONE * 9.0
+		f._mostrar()
+		await quadros(3)
+		await foto("voo_%s" % ["lado", "jogo"][vista])
 	get_tree().quit()
 
 

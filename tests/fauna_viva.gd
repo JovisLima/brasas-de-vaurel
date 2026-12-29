@@ -58,6 +58,8 @@ func _run() -> void:
 	main.is_night = false
 	for nome in f.ESPECIES:
 		ver(f._desenho.has(nome), "modelo carregado: %s" % nome)
+		if f.ESPECIES[nome].has("voa"):
+			ver(f.ESPECIES[nome]["voa"][0] == nome + "_voando", "%s foge voando com o próprio corpo" % nome)
 	var vistos := {}
 	var custo := 0.0
 	var medidas := 0
