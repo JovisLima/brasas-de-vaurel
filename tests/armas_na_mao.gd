@@ -165,6 +165,14 @@ func _run() -> void:
 				check(frente > 0.5, "%s, %s: o fio do machado olha para a frente (%+.2f)" % [corpo, estado, frente])
 			if corpo in ["m", "f"]:
 				_confere_costas(corpo, estado)
+	if pasta == "":  # roda também o pes_combo.gd: ninguém flutua nos combos
+		for b in bonecos:
+			(b["raiz"] as Node3D).queue_free()
+		bonecos.clear()
+		var pes = load("res://tests/pes_combo.tscn").instantiate()
+		pes.sozinho = false
+		add_child(pes)
+		check(await pes.acabou == 0, "nos combos há sempre um pé no chão, menos nos pulos que o golpe pede")
 	print("ARMAS NA MÃO OK" if falhas == 0 else "ARMAS NA MÃO: %d FALHAS" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
 

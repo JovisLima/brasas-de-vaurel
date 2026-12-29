@@ -250,42 +250,88 @@ func recolher(b) -> void:
 	b.queue_free()
 
 
-## `who` troca de montaria (`esp` da conta dele, ou "" = manda a de agora para o estábulo).
-func trocar(who, esp: String) -> void:
+## `who` troca de montaria (`esp` da conta dele, ou "" = manda a de agora para o estábulo). Quem estava montado continua
+## montado, na nova. `mesmo_assim`: não recusa por causa da carga (o jogo é que está trocando, não ele).
+func trocar(who, esp: String, mesmo_assim := false) -> void:
 	if who.dead or (esp != "" and not conta_de(who.peer_id)["tem"].has(esp)):
 		return
 	var b = debaixo_de(who.peer_id)
 	if b != null and b.domando != 0:
 		return
+	if not mesmo_assim and (b == null or b.especie != esp):
+		var nao := _por_que_nao(who, esp)
+		if nao != "":
+			avisar(who, nao)
+			return
 	_ativar_de(who, esp)
+	var em_cima := false
 	if b != null:
 		if b.especie == esp:
 			return
+		em_cima = b.montado
 		recolher(b)
-	_sobra_da_bolsa(who, espacos_de(esp) if esp != "" and pode_usar(who, esp) else 0)
+	_sobra_da_bolsa(who, _espacos_com(who, esp))
 	if esp == "":
 		_espacos(who)
-		main.hud.toast("Sua montaria foi descansar no estábulo. Chame de volta com {montar}.")
+		avisar(who, "Sua montaria foi descansar no estábulo. Chame de volta com {montar}.")
 		return
 	chamar(who, esp)
-	if pode_usar(who, esp):
-		main.hud.toast("%s veio! Aperte {montar} para montar." % BichoScript.ESPECIES[esp]["nome"])
+	if not pode_usar(who, esp):
+		avisar(who, _falta_nivel(who, esp))
+	elif em_cima:
+		montar(who)
 	else:
-		main.hud.toast(_falta_nivel(who, esp))
+		avisar(who, "%s veio! Aperte {montar} para montar." % BichoScript.ESPECIES[esp]["nome"])
 
 
-## A bolsa nova tem menos quadradinhos: o que não coube na troca vai para o Baú da Vila, ou fica no chão se ele está longe dela.
+## Quantos quadradinhos `who` teria com a montaria `esp` ("" = sem nenhuma).
+func _espacos_com(who, esp: String) -> int:
+	return espacos_de(esp) if esp != "" and pode_usar(who, esp) else 0
+
+
+func _na_vila(who) -> bool:
+	return main.bau_vila != null and Util.flat_dist(who.global_position, main.bau_vila.global_position) < main.MURO_RAIO
+
+
+## Nas Fendas e nas Arenas, debaixo do mapa, a montaria não chega.
+func _embaixo(who) -> bool:
+	return who.global_position.y < -100.0 or main.masmorra.dentro(who.global_position)
+
+
+## O que impede `who` de trocar para `esp` agora ("" = nada). Longe do Baú da Vila, a carga tem de caber: nada se perde.
+func _por_que_nao(who, esp: String) -> String:
+	if _embaixo(who):
+		return "Aqui embaixo a montaria não chega. Troque lá fora."
+	if not _na_vila(who) and not Game.sobra_na_troca(who, _espacos_com(who, esp)).is_empty():
+		return "A carga da montaria não cabe na nova bolsa nem na mochila. Gaste um pouco, ou troque dentro da vila."
+	return ""
+
+
+## A bolsa nova tem menos quadradinhos. Na vila, o que não coube vai para o Baú; longe dela, para a mochila e, sem lugar,
+## para o chão.
 func _sobra_da_bolsa(who, espacos: int) -> void:
-	var na_vila: bool = main.bau_vila != null and Util.flat_dist(who.global_position, main.bau_vila.global_position) < main.MURO_RAIO
+	var na_vila := _na_vila(who)
+	var no_chao := false
 	var sobra := Game.tirar_sobra_do_alforje(who, espacos)
 	if sobra.is_empty():
 		return
 	for k in sobra:
+		var n := int(sobra[k])
 		if na_vila:
-			Game.add(k, int(sobra[k]))
-		else:
-			main.drops.largar(k, int(sobra[k]), who.global_position)
-	avisar(who, "O que não coube na bolsa da montaria foi para o Baú da Vila." if na_vila else "O que não coube na bolsa da montaria ficou no chão.")
+			Game.add(k, n)
+			continue
+		var entra := mini(n, Game.cabe_na_mochila(who, k))
+		if entra > 0:
+			var m: Dictionary = Game.mochila(who)
+			m[k] = int(m.get(k, 0)) + entra
+		if n > entra:
+			no_chao = true
+			main.drops.largar(k, n - entra, who.global_position)
+	Game.stock_changed.emit()
+	if na_vila:
+		avisar(who, "O que não coube na bolsa da montaria foi para o Baú da Vila.")
+	else:
+		avisar(who, "O que não coube na bolsa da montaria ficou no chão." if no_chao else "O que não coube na bolsa da montaria foi para a sua mochila.")
 
 
 ## Quantos quadradinhos a montaria de `who` dá agora.
@@ -306,6 +352,19 @@ static func resumo(esp: String) -> String:
 	return "+%d%% de velocidade  ·  bolsa de %d espaços  ·  nível %d" % [_rapidez(esp), espacos_de(esp), nivel_de(esp)]
 
 
+## Tecla de montar segurada, ou o botão do inventário: troca de montaria de qualquer lugar, a pé ou montado.
+func pedir_troca(who) -> void:
+	var b = debaixo_de(who.peer_id)
+	if who.dead or b != null and b.domando != 0:
+		return
+	if conta_de(who.peer_id)["tem"].is_empty():
+		avisar(who, "Você não tem montaria. Dome uma nas regiões de fora.")
+	elif _embaixo(who):
+		avisar(who, _por_que_nao(who, ""))
+	else:
+		abrir_estabulo(who)
+
+
 ## Estábulo, em vitrine: as montarias da conta (uma por vez anda com o jogador) e as que ainda faltam domar.
 func abrir_estabulo(who) -> void:
 	var tem: Array = conta_de(who.peer_id)["tem"]
@@ -320,6 +379,10 @@ func abrir_estabulo(who) -> void:
 			o["ficha"]["aviso"] = _falta_nivel(who, esp)
 		if esp == atual:
 			o.merge({"label": "Mandar para o estábulo", "verbo": "Mandar para o estábulo", "estado": "com você", "selo": "uso", "foco": true, "action": trocar.bind(who, "")}, true)
+		var nao := _por_que_nao(who, "" if esp == atual else esp)
+		if nao != "":
+			o["enabled"] = false
+			o["ficha"]["aviso"] = nao
 		ops.append(o)
 	for esp in BichoScript.ESPECIES:
 		var info: Dictionary = BichoScript.ESPECIES[esp]
@@ -479,7 +542,7 @@ func ficar_com(who, b) -> void:
 	_sobra_da_bolsa(who, espacos_de(b.especie) if pode_usar(who, b.especie) else 0)
 	_espacos(who)
 	if pode_usar(who, b.especie):
-		main.hud.toast("O %s é seu para sempre! Aperte {montar} para montar e desmontar. A bolsa dele leva %d tipos de material." % [b.nome(), espacos_de(b.especie)], 5.0)
+		main.hud.toast("O %s é seu para sempre! Aperte {montar} para montar e desmontar; segure para trocar de montaria. A bolsa dele leva %d tipos de material." % [b.nome(), espacos_de(b.especie)], 5.0)
 		return
 	desmontar(who)
 	main.hud.toast("O %s é seu para sempre! %s" % [b.nome(), _falta_nivel(who, b.especie)], 6.0)
@@ -502,7 +565,7 @@ func soltar(b, avisar: bool = true) -> void:
 		main.hud.toast("O %s voltou a ser selvagem." % b.nome())
 
 
-## Tecla F: monta ou desmonta.
+## Toque na tecla de montar: monta ou desmonta (segurar abre a troca: pedir_troca).
 func alternar(who) -> void:
 	if debaixo_de(who.peer_id) != null and debaixo_de(who.peer_id).domando != 0:
 		return
@@ -524,7 +587,9 @@ func montar(who) -> void:
 	if b == null or b.montado or who.dead:
 		return
 	if not pode_usar(who, b.especie):
-		main.hud.toast(_falta_nivel(who, b.especie))
+		avisar(who, _falta_nivel(who, b.especie))
+		if conta_de(who.peer_id)["tem"].any(func(e): return pode_usar(who, e)):
+			pedir_troca(who)  # outra da conta dele já serve
 		return
 	if Util.flat_dist(b.global_position, who.global_position) > ALCANCE_CHAMADO:
 		main.hud.toast("Seu %s está longe demais para ouvir o chamado." % b.nome())

@@ -46,6 +46,7 @@ var col_montaria: VBoxContainer
 var bt_guardar: Button
 ## Só no inventário: a ordem Buscar (pets.gd).
 var bt_pet: Button
+var bt_montaria: Button
 var dica: Label
 var info: Label
 var centro: CenterContainer
@@ -169,6 +170,13 @@ func _ready() -> void:
 	aviso_montaria.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aviso_montaria.custom_minimum_size = Vector2(LADO * 3 + 12, 0)
 	col_montaria.add_child(aviso_montaria)
+	bt_montaria = Button.new()
+	bt_montaria.text = "Trocar de montaria"
+	bt_montaria.add_theme_font_size_override("font_size", 16)
+	bt_montaria.pressed.connect(func():
+		fechar()
+		main.player._pedir_montaria("trocar_montaria"))
+	col_montaria.add_child(bt_montaria)
 	dica = Label.new()
 	dica.add_theme_font_size_override("font_size", 14)
 	dica.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
@@ -343,7 +351,8 @@ func _atualizar_montaria() -> void:
 	var itens: Dictionary = Game.alforje(p)
 	var espacos: int = Game.espacos_alforje(p)
 	var usados := Game.ocupados(itens)
-	col_montaria.visible = b != null or usados > 0
+	bt_montaria.visible = modo == "inventario" and not main.montarias.da_conta().is_empty()
+	col_montaria.visible = b != null or usados > 0 or bt_montaria.visible
 	if not col_montaria.visible:
 		return
 	if b == null:
@@ -351,7 +360,9 @@ func _atualizar_montaria() -> void:
 	else:
 		rot_montaria.text = "%s  %d / %d" % [b.nome(), usados, espacos] if espacos > 0 else b.nome()
 	_preencher(grade_montaria, itens, maxi(espacos, usados), "montaria")
-	if b != null and espacos <= 0:
+	if b == null and usados <= 0:
+		aviso_montaria.text = "Nenhuma montaria com você agora."
+	elif b != null and espacos <= 0:
 		aviso_montaria.text = "A bolsa dele se abre no nível %d desta temporada." % main.montarias.nivel_de(b.especie)
 	else:
 		aviso_montaria.text = "O que vai aqui não pesa em você."

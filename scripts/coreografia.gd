@@ -36,6 +36,8 @@ const VEL_PULSO := 32.0
 const GIRO_PASSAGEM := 15.0
 ## Em quantos segundos a pose do golpe freia quando começa a volta à guarda.
 const FREIO := 0.05
+## De que altura de "salto" (m) em diante os pés ficam onde o movimento põe, encolhidos no ar. Abaixo disso, o mais baixo pisa.
+const SALTO_LIVRE := 0.06
 ## Quanto a ponta da arma pode entrar no chão (m); o golpe que crava tem a chave "crava".
 const NO_CHAO := 0.06
 ## A que distância (m) do meio da cabeça a arma passa na volta à guarda.
@@ -401,7 +403,7 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 	var tc := t + float(ADIANTA["cabeca"])
 	var gira := Basis(Vector3.UP, deg_to_rad(_valor(c[GIRO], t)))
 	var salto := _valor(c[SALTO], t)
-	corpo.no_ar = salto > 0.03
+	corpo.no_ar = salto * smoothstep(0.0, 1.0, _peso_pernas) * _peso > 0.03  # andando as pernas não pulam: os pés seguem no chão
 	# pose de baixo: para onde o corpo volta no fim
 	var o: Dictionary = corpo._o
 	var antes := {}
@@ -478,6 +480,11 @@ func _pose(sk: Skeleton3D, c: Array, f: Dictionary, dt: float) -> void:
 			_assentar(sk, n, antes, _peso)
 		if _peso < 1.0 or _falta > 0.0:
 			_firmar(lado)
+	# sem salto, o pé mais baixo encosta no chão: com o quadril alto e os dois calcanhares erguidos a perna não alcançava, e
+	# o corpo inteiro ficava no ar
+	var sobra := minf(_sola("Left"), _sola("Right")) * pernas * (1.0 - smoothstep(0.0, SALTO_LIVRE, salto))
+	if sobra > 0.0:
+		sk.set_bone_pose_position(hip, sk.get_bone_pose_position(hip) - corpo._a_inv * Vector3(0, sobra, 0) / corpo._k)
 
 	# ---- braço direito e arma. As duas pontas do golpe (sair da pose anterior e voltar à guarda) são feitas na mão e na
 	# arma, não nas juntas: a mão contorna o peito e a arma gira direto de uma posição para a outra.
@@ -734,6 +741,11 @@ func _firmar(lado: String) -> void:
 	var coxa: Vector3 = corpo._pos(lado + "UpLeg")
 	var joelho: Vector3 = (corpo._pos(lado + "Leg") as Vector3) - (coxa + pe) * 0.5
 	corpo._perna(lado, Vector3(pe.x, piso - 0.01, pe.z), joelho.normalized() if joelho.length() > 0.02 else Vector3(0, 0, 1), corpo._base(lado + "Foot"))
+
+
+## A que altura (m) a sola está do chão: 0 com a ponta ou o calcanhar no lugar do descanso.
+func _sola(lado: String) -> float:
+	return minf((corpo._pos(lado + "Foot") as Vector3).y - (corpo._p(lado + "Foot") as Vector3).y, (corpo._pos(lado + "ToeBase") as Vector3).y - (corpo._p(lado + "ToeBase") as Vector3).y)
 
 
 ## A clavícula acompanha um pouco o braço: o ombro sobe quando a mão sobe e vai à frente quando ela estica.
