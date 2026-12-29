@@ -139,7 +139,8 @@ a coroa tomba para o lado e o corpo derrete na poça.
 
 Ideia: os outros acendem, ele apaga. Um dragão de sombra em pé no ar, com as asas fechadas como manto, um sino rachado no peito e a
 única brasa num rasgo das costas. Cada golpe tira luz (mancha no chão e uma lâmpada que subtrai) e som antes de bater. A tinta é
-preta; o que a desenha é uma luz fria de um lado só. Ele flutua: a altura e o deslizar estão nos clipes.
+preta; o que a desenha é uma luz fria de um lado só. Ele voa batendo as asas: a batida, o corpo que sobe com ela e a cauda atrás estão
+nos clipes, e nas curvas o jogo inclina o corpo (`"inclina"` em `inimigo_tripo.TIPOS`).
 
 | Golpe | Aviso | Corpo | Efeito principal |
 |---|---|---|---|
