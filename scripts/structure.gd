@@ -521,7 +521,10 @@ static func alcance_do_nivel(n: int) -> float:
 ## Dano de um tiro desta torre, antes da chuva e do elemento do alvo.
 func dano_do_tiro() -> float:
 	var tn: Dictionary = Game.TORRES[nivel() - 1]
-	return TOWER_DAMAGE * float(tn["dano"]) * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
+	var do_nivel := float(tn["dano"])
+	if main != null and main.dificuldade == "noite_sem_fim":
+		do_nivel = float(tn.get("dano_sem_fim", do_nivel))
+	return TOWER_DAMAGE * do_nivel * (1.4 if buff_left > 0.0 else 1.0) * (1.5 if Game.unlocks.has("resina") else 1.0) * (1.3 if main != null and main.tem_bencao("torres_ardentes") else 1.0) * (main.resgates.mult_torre() if main != null else 1.0) * (1.0 + (bonus("bolso_dano") if de_bolso else 0.0)) * (1.0 + (main.coracao_da_vila() if main != null else 0.0))
 
 
 func _bolt_hit(target, tipo: String, fria: bool) -> void:
