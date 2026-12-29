@@ -48,13 +48,14 @@ func passos(n: int) -> void:
 
 
 ## Bardo com só estes nós, parado longe da vila, sem ninguém em volta e com tudo pronto.
-func com(nos: Array, classe: String = "bardo") -> void:
+func com(nos: Array, classe: String = "bardo", na_harpa: bool = false) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.free()
 	p.oficio = classe
 	p.nivel = 30
 	p.arvore = nos
-	p.weapon_id = "lamina_sino"
+	p.weapon_id = "harpa_bardo" if na_harpa else "lamina_sino"
+	p.arma_b = "lamina_sino" if na_harpa else p.arma_da_classe()
 	p.apply_loadout(true)
 	for k in ["skill_cd", "skill2_cd", "attack_cd", "buff_left", "protecao_left", "esquiva_left", "cancao_left", "cantando_left", "refrao_guerra_left", "hino_left", "_trava_t"]:
 		p.set(k, 0.0)
@@ -125,6 +126,74 @@ func toca(acao: String) -> void:
 		t += 1
 
 
+## Com a harpa na primária e na mão: ela fica na esquerda o tempo todo e os golpes são notas (armas/harpa_bardo.gd).
+func _a_harpa_e_a_arma() -> void:
+	com([])
+	await passos(4)
+	var h = p.corpo.harpa
+	var antes: bool = h.sou_arma()
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await passos(1)
+	await passos(6)
+	check(not antes and p.weapon_id == "harpa_bardo" and h.sou_arma() and h.na_mao() and p.corpo.punho_esq.is_visible_in_tree(), "Tab: a harpa vem para a mão esquerda")
+	await espera(Harpa.FICA + Harpa.GUARDA_DUR + 0.6)
+	check(h.na_mao(), "e fica nela, mesmo sem tocar")
+
+	com([], "bardo", true)
+	var e1 = alvo(6.0)
+	await passos(2)
+	p.golpear()
+	check(p.corpo.golpe == "nota_dedo" and p.corpo.golpe_na_coreo, "o golpe dela é a nota dedilhada")
+	await espera(0.9)
+	check(perdeu(e1) > 0.0, "e a nota fere quem está a 6 m")
+	b.parar()
+	await toca("acorde")
+	check(p.corpo.golpe == "acorde_c" and p.corpo.golpe_na_harpa and h.na_mao(), "os acordes saem com ela na mão")
+	await espera(0.5)
+	check(b.tocados == "c", "e entram na pauta")
+
+	main.montarias.carregar_salvos(["brasalisco"], p)
+	main.montarias.alternar(p)
+	await espera(0.6)
+	check(p.montado and not h.na_mao(), "na sela a harpa vai para as costas")
+	main.montarias.alternar(p)
+	await espera(0.6)
+	check(not p.montado and h.na_mao(), "desceu: ela volta para a mão")
+	p.corpo.acao = "beber"
+	await passos(4)
+	var bebendo: bool = not h.na_mao()
+	p.corpo.acao = ""
+	await passos(4)
+	check(bebendo and h.na_mao(), "para beber ela sai da mão e volta")
+
+	p.trocar_arma()
+	while p._troca_t >= 0.0:
+		await passos(1)
+	await passos(6)
+	check(p.weapon_id == "lamina_sino" and not h.na_mao() and p.corpo.punho.visible and not is_instance_valid(h._harpa_mao) and h._harpa_costas.visible, "Tab de novo: a espada na mão, a harpa nas costas e a mão esquerda vazia")
+
+	com([], "bardo", true)
+	p.cair_morto()
+	await passos(20)
+	p._respawn()
+	await passos(6)
+	check(h.na_mao() and not p.corpo.em_golpe(), "caiu e voltou: a harpa está na mão")
+
+	# a passiva: a cada 5 notas que acertam, quem está perto recupera vida
+	com([], "bardo", true)
+	p.health = p.max_health * 0.5
+	p.hit_count = 0
+	e1 = alvo(4.0)
+	for i in 5:
+		p.attack_cd = 0.0
+		p._attack(false, false, "nota_dedo")
+		await espera(0.35)
+		if i == 3:
+			check(p.health < p.max_health * 0.515, "quatro notas ainda não curam")
+	check(p.health > p.max_health * 0.525, "Nota viva: a quinta cura quem está perto (%.0f de %.0f)" % [p.health, p.max_health])
+
+
 func _run() -> void:
 	await espera(2.0)
 	main.menu.close()
@@ -161,7 +230,7 @@ func _run() -> void:
 	b.somar("d")
 	check(b.tocados == "", "C D D não leva a nada: a pauta limpa")
 	b.somar("c")
-	b.passo(b.LEMBRA + 0.1)
+	b.passo(b.LEMBRA + 0.1, 0.0)
 	check(b.tocados == "", "depois de %d s sem tocar a sequência se perde" % int(b.LEMBRA))
 
 	# ---------- botão do meio: acorde C e nenhuma marca no mapa
@@ -338,6 +407,8 @@ func _run() -> void:
 	com([], "batedor")
 	await passos(4)
 	check(p.corpo.punho.visible and p.corpo._sk.get_node("MaoFechada").gesto != "harpa", "trocar de classe com a harpa na mão devolve a arma")
+
+	await _a_harpa_e_a_arma()
 
 	# ---------- tecla já usada por quem jogava antes de o acorde existir; e a explicação em inglês
 	Game.settings["teclas"] = {"frasco": -MOUSE_BUTTON_MIDDLE}

@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const VfxBaluarte = preload("res://scripts/vfx_baluarte.gd")
@@ -141,7 +142,7 @@ func _varrer(delta: float) -> void:
 		andou = clampf((p.global_position - _varre_de).dot(_varre_dir), 0.0, _varre_dist) + 0.6
 		fim = not investindo
 	var ate := _varre_de + _varre_dir * andou
-	var dano: float = float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * INVESTIDA_DANO * (1.0 + p.talento("investida_dano"))
+	var dano: float = ArmasDeClasse.dano(p.weapon_id) * p.damage_mult() * INVESTIDA_DANO * (1.0 + p.talento("investida_dano"))
 	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if e in _varridos or Util.dist_linha(e.global_position, _varre_de, ate) > INVESTIDA_RAIO + float(e.hit_radius):
 			continue
@@ -199,7 +200,7 @@ func _segurar_muralha(delta: float) -> void:
 	HabArma.visual(p.main, ["pancada_escudo", p.global_position, PANCADA_RAIO, cor(), 0.0], true)
 	if not p.remoto:
 		Fx.shake(0.45)
-	var dano: float = float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * PANCADA_DANO
+	var dano: float = ArmasDeClasse.dano(p.weapon_id) * p.damage_mult() * PANCADA_DANO
 	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, p.global_position) - float(e.hit_radius) > PANCADA_RAIO:
 			continue

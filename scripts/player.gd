@@ -2,6 +2,7 @@
 extends CharacterBody3D
 
 const Util = preload("res://scripts/util.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const SaltCircle = preload("res://scripts/salt_circle.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
@@ -215,6 +216,8 @@ var mago := Mago.new(self)
 var armor_parts: Array = []
 ## Golpes que acertaram (o Badalo do Arauto badala a cada 5).
 var hit_count := 0
+## Bastão do Andarilho: quanto ainda dura a pressa de quem acabou de acertar.
+var estrada_left := 0.0
 var base_color := Color(0.22, 0.45, 0.72)
 var walk_time := 0.0
 var modelo: Node3D
@@ -737,7 +740,7 @@ func apply_loadout(full_heal: bool = false) -> void:
 	defense = float(armor["defesa"]) + talento("defesa")
 	max_health *= 1.0 + talento("vida") + main.resgates.bonus_vida()
 	health = max_health * ratio
-	gather = int(Game.WEAPONS[weapon_id]["coleta"]) + int(talento("coleta"))
+	gather = ArmasDeClasse.coleta(weapon_id) + int(talento("coleta"))
 
 	var sash_mat := sash.material_override as StandardMaterial3D
 	sash_mat.albedo_color = of["cor"]
@@ -747,48 +750,84 @@ func apply_loadout(full_heal: bool = false) -> void:
 	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
 
 
-## Arma nova na mão. A que estava nela vai para o cinto, que fica com a mais forte das duas; a outra fica com o Ivo,
-## de graça. Quem decide é o anfitrião: o convidado recebe pela foto do mundo.
+## A arma da classe: a primária, que ninguém tira (armas_de_classe.gd).
+func arma_da_classe() -> String:
+	return ArmasDeClasse.de(oficio)
+
+
+## A outra arma, esteja na mão ou no cinto; "" enquanto só há a da classe.
+func secundaria() -> String:
+	var classe := arma_da_classe()
+	for id in [weapon_id, arma_b]:
+		if not id in ["", "maos", classe]:
+			return id
+	return ""
+
+
+## Arma nova: vai sempre para a secundária, e a que estava lá fica com o Ivo, de graça. Entra no mesmo lugar em que a
+## antiga estava (mão ou cinto); se nenhuma havia, no cinto. Pedir uma das duas que já se tem é trocar de mão. Quem decide
+## é o anfitrião: o convidado recebe pela foto do mundo.
 func equipar(id: String) -> void:
 	if id == weapon_id or not Game.WEAPONS.has(id):
+		return
+	firmar_arma_da_classe()
+	if id == weapon_id or id == "maos" or (ArmasDeClasse.eh(id) and id != arma_b):
 		return
 	if id == arma_b:
 		_trocar_armas()
 		return
-	if weapon_id != "maos" and (arma_b == "" or _forca_da_arma(weapon_id) >= _forca_da_arma(arma_b)):
-		arma_b = weapon_id
-		arma_b_cd = arma_cd
-		furia_b = furia
-	weapon_id = id
-	arma_cd = 0.0
-	furia = 0
-	apply_loadout()
-
-
-## Arma ganha sem escolher (a do chefe): entra no cinto, para não trocar a da mão no meio da luta. Só vai para a mão de
-## quem está sem arma ou tem no cinto uma tão boa quanto ela.
-func receber_arma(id: String) -> void:
-	if not cabe_arma(id):
-		return
-	if weapon_id == "maos" or (arma_b != "" and _forca_da_arma(arma_b) >= _forca_da_arma(id)):
-		equipar(id)
-		return
-	arma_b = id
-	arma_b_cd = 0.0
-	furia_b = 0
+	if secundaria() != "":
+		Game.unlocks["arma:" + secundaria()] = true
+	if weapon_id == arma_da_classe():
+		arma_b = id
+		arma_b_cd = 0.0
+		furia_b = 0
+	else:
+		weapon_id = id
+		arma_cd = 0.0
+		furia = 0
 	vestir_arma()
 
 
-## Há lugar para a arma, ou alguma das duas é mais fraca que ela?
+## Arma ganha sem escolher (a do chefe): só toma o lugar de uma secundária mais fraca.
+func receber_arma(id: String) -> void:
+	if cabe_arma(id):
+		equipar(id)
+
+
+## Há lugar para a arma, ou a secundária é mais fraca que ela?
 func cabe_arma(id: String) -> bool:
-	if id in [weapon_id, arma_b]:
+	var outra := secundaria()
+	return id != outra and not ArmasDeClasse.eh(id) and (outra == "" or _forca_da_arma(outra) < _forca_da_arma(id))
+
+
+## Põe a arma da classe num dos dois lugares e tira a que for de outra classe. Uma só arma comum continua onde está (mão
+## ou cinto) como secundária; se havia duas (temporada salva antes desta regra), a do cinto fica com o Ivo. Não refaz o
+## visual: devolve true se algo mudou.
+func firmar_arma_da_classe() -> bool:
+	var classe := arma_da_classe()
+	var outra := secundaria()
+	if ArmasDeClasse.eh(outra):
+		outra = arma_b if weapon_id == outra and not ArmasDeClasse.eh(arma_b) else ""
+	var certo := [outra, classe] if outra != "" and weapon_id == outra else [classe, outra]
+	if certo == [weapon_id, arma_b]:
 		return false
-	return weapon_id == "maos" or arma_b == "" or minf(_forca_da_arma(weapon_id), _forca_da_arma(arma_b)) < _forca_da_arma(id)
+	if not arma_b in ["", "maos"] and not arma_b in certo and not ArmasDeClasse.eh(arma_b):
+		Game.unlocks["arma:" + arma_b] = true
+	if weapon_id != certo[0]:
+		weapon_id = certo[0]
+		arma_cd = 0.0
+		furia = 0
+	if arma_b != certo[1]:
+		arma_b = certo[1]
+		arma_b_cd = 0.0
+		furia_b = 0
+	return true
 
 
 static func _forca_da_arma(id: String) -> float:
 	var w: Dictionary = Game.WEAPONS[id]
-	return float(["comum", "raro", "lendario"].find(String(w.get("raridade", "comum")))) * 1000.0 + float(w["dano"])
+	return float(["comum", "raro", "lendario"].find(String(w.get("raridade", "comum")))) * 1000.0 + ArmasDeClasse.dano(id)
 
 
 ## A troca em si: mão e cinto trocam de lugar, com a recarga e a fúria de cada uma.
@@ -809,7 +848,7 @@ func _trocar_armas() -> void:
 
 ## Só a arma mudou: refaz o que está na mão e nas costas, sem mexer na armadura nem na vida.
 func vestir_arma() -> void:
-	gather = int(Game.WEAPONS[weapon_id]["coleta"]) + int(talento("coleta"))
+	gather = ArmasDeClasse.coleta(weapon_id) + int(talento("coleta"))
 	_build_weapon()
 	load("res://scripts/iluminacao.gd").marcar_personagem(visual)
 
@@ -920,7 +959,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.01 and not _golpe_pendente and not mirando and _trava_t <= 0.0 and not escalando:
 		facing = dir.normalized()
 	_virar_corpo(delta)
-	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0)
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0) * (ArmasDeClasse.ESTRADA_VEL if estrada_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
 	if main != null and main.tempo != null:
@@ -1086,6 +1125,7 @@ func _physics_process(delta: float) -> void:
 func _tempo_de_status(delta: float) -> void:
 	buff_left -= delta
 	cancao_left -= delta
+	estrada_left -= delta
 	_cantar(delta)
 	var recarga: float = delta * _vel_recarga()
 	arma_cd -= recarga
@@ -1703,7 +1743,7 @@ func trocar_arma() -> void:
 		return
 	if arma_b == "":
 		if not remoto:
-			main.hud.toast("Você só tem uma arma. O Ivo Malho forja outra, e a da mão vai para o cinto.")
+			main.hud.toast("Você só tem a arma da sua classe. O Ivo Malho forja outra, que fica como secundária.")
 		return
 	if montado or escalando:
 		_trocar_armas()
@@ -2288,6 +2328,8 @@ func _alvos_no_arco(reach_max: float, g: Dictionary) -> Array:
 
 ## Sensação do acerto para quem bateu: tremor, pausa curta na própria animação e um tranco na câmera.
 func _sentir_golpe(forte: bool) -> void:
+	if weapon_id == "bastao_andarilho":
+		estrada_left = ArmasDeClasse.ESTRADA_TEMPO
 	Fx.shake(0.4 if forte else 0.15)
 	Fx.pausa_acerto([modelo], 0.11 if forte else 0.06)
 	if Rede.cliente():
@@ -2322,7 +2364,7 @@ func _habilidade_antes(alvo: Node3D, dmg: float) -> float:
 			receber_cura(dmg * 0.15)
 			HabArma.visual(main, ["fio", alvo.global_position, 1.0, Color(0.7, 0.45, 1.0), 0.0, global_position], true)
 		_:
-			return ArmasElementais.antes(self, alvo, dmg)
+			return ArmasDeClasse.antes(self, alvo, dmg) if ArmasDeClasse.eh(weapon_id) else ArmasElementais.antes(self, alvo, dmg)
 	return dmg
 
 
@@ -2380,7 +2422,10 @@ func _habilidade_depois(acertos: Array, dmg: float) -> void:
 							e.stun(1.5)
 							HabArma.visual(main, ["tonto", e.global_position, 1.0, Color(1.0, 0.78, 0.3), 1.5], true)
 		_:
-			ArmasElementais.depois(self, acertos, dmg)
+			if ArmasDeClasse.eh(weapon_id):
+				ArmasDeClasse.depois(self, acertos, dmg)
+			else:
+				ArmasElementais.depois(self, acertos, dmg)
 
 
 ## Cajado da Tríade: a cada tantos golpes, uma centelha pula do primeiro alvo para o vizinho mais perto.

@@ -174,7 +174,7 @@ func _mostrar_ficha() -> void:
 	_ficha.add_child(galhos)
 	_ficha.add_child(Pecas.botao("Ver a árvore inteira", cena.ver_arvore.bind(foco, func(): cena.menu.close()), Vector2(0, 38), 16))
 	if d.has("arma"):
-		_ficha.add_child(Pecas.secao("Começa com"))
+		_ficha.add_child(Pecas.secao("Arma da classe (primária)"))
 		_ficha.add_child(_arma(String(d["arma"])))
 	if livre:
 		var atual := foco == _atual()
