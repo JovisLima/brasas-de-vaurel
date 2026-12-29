@@ -8306,8 +8306,23 @@ msgstr "Skin"
 msgid "Cor do cabelo"
 msgstr "Hair color"
 
-msgid "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
-msgstr "High: as the art intends. Medium: shorter shadows and lights. Low: for weaker PCs. If the game stutters, try Low with a 30 or 60 FPS limit."
+msgid "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. O FSR desenha a cena menor e amplia com nitidez: mais FPS em qualquer nível. O tamanho das texturas muda ao reiniciar o jogo."
+msgstr "High: as the art intends. Medium: shorter shadows and lights. Low: for weaker PCs. FSR draws the scene smaller and upscales it sharply: more FPS at any level. Texture size changes when you restart the game."
+
+msgid "FSR (mais FPS)"
+msgstr "FSR (more FPS)"
+
+msgid "do nível"
+msgstr "from the level"
+
+msgid "qualidade"
+msgstr "quality"
+
+msgid "equilibrado"
+msgstr "balanced"
+
+msgid "desempenho"
+msgstr "performance"
 
 msgid "%s para escolher e ajustar  ·  %s trocam de aba  ·  %s ou %s volta"
 msgstr "%s to choose and adjust  ·  %s switch tabs  ·  %s or %s goes back"

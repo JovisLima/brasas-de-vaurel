@@ -19,11 +19,9 @@ const PERSONAGEM := 1 << 9
 ## Camada do que está parado em volta do Sino-Brasa, no lugar da camada 1 (ver `so_quem_se_mexe`).
 const PARADO := 1 << 10
 
-## Tamanho aparente do sol e da lua no céu, em graus, por qualidade (0 = sem penumbra, só o desfoque).
+## O tamanho aparente do sol e da lua no céu vem da Qualidade ("penumbra", em graus; 0 = sem penumbra, só o desfoque).
 ## Perto do sol real (0,5°). Com 2,2° o chão fazia sombra nele mesmo: uma trama de pontinhos na tela inteira,
 ## imagem ~10% mais escura e a sombra do personagem desfeita. Para alargar, medir antes o chão liso ao sol.
-const PENUMBRA_SOL := {"alta": 0.6, "media": 0.5, "baixa": 0.0}
-const PENUMBRA_LUA := {"alta": 0.6, "media": 0.5, "baixa": 0.0}
 
 ## Direção (graus, como rotation_degrees) do sol ao longo do dia: x = altura (negativo), y = giro.
 ## Giro negativo = a luz vem da esquerda da câmera. t = 0 manhã, 1 entardecer.
@@ -51,8 +49,8 @@ const LUZ_BIOMA := {
 }
 
 
-static func penumbra(tabela: Dictionary) -> float:
-	return float(tabela.get(Qualidade.atual(), 0.0))
+static func penumbra() -> float:
+	return float(Qualidade.dados()["penumbra"])
 
 
 ## Sol e lua da cena. Devolve [sol, lua].
@@ -121,12 +119,12 @@ static func abrir_sombra(sol: DirectionalLight3D, lua: DirectionalLight3D) -> vo
 ## Reaplica a penumbra (troca de qualidade).
 static func aplicar(sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
 	if sol != null:
-		sol.light_angular_distance = penumbra(PENUMBRA_SOL)
+		sol.light_angular_distance = penumbra()
 		# com penumbra o próprio PCSS amacia; sem ela, um desfoque leve evita a borda em degraus
-		sol.shadow_blur = 1.0 if sol.light_angular_distance > 0.0 else 1.5
+		sol.shadow_blur = 1.0 if sol.light_angular_distance > 0.0 else 0.7
 	if lua != null:
-		lua.light_angular_distance = penumbra(PENUMBRA_LUA)
-		lua.shadow_blur = 0.9 if lua.light_angular_distance > 0.0 else 2.0
+		lua.light_angular_distance = penumbra()
+		lua.shadow_blur = 0.9
 
 
 ## Direção do sol na hora `t` (0 manhã, 1 entardecer).
@@ -165,7 +163,7 @@ static func fogo(l: OmniLight3D, forte: bool = false) -> OmniLight3D:
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 55.0
 	l.distance_fade_length = 15.0
-	if forte and Qualidade.atual() == "alta":
+	if forte and bool(Qualidade.dados()["fogo_sombra"]):
 		l.shadow_enabled = true
 		l.shadow_bias = 0.08
 		l.shadow_normal_bias = 1.5
