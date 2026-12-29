@@ -1,6 +1,7 @@
 ## Fotos do clima mudando o mapa (clima_mapa.gd): neve, enxofre e chuva nos mesmos lugares e câmeras.
 ## Precisa de tela ou xvfb: godot --path . --resolution 1600x900 res://tests/fotos_clima.tscn -- <pasta>
-## CLIMA=nevasca,chuva_cinzas,chuva,normal escolhe os tempos; PARTE=vila,lago,mar,campo,bosque escolhe os lugares;
+## CLIMA=nevasca,chuva_cinzas,chuva,normal escolhe os tempos; PARTE=vila,lago,mar,campo,bosque,ceu escolhe os lugares
+## (ceu = a vila com o céu do clima atrás, como no modo foto, de dia e de noite; céu sozinho: tests/fotos_ceu.tscn);
 ## QUALIDADE=alta|media|baixa.
 extends "res://tests/fotos_estilo2.gd"
 
@@ -87,6 +88,16 @@ func _lugares(t: String) -> void:
 		await _passar()
 		await foto(t + "_2_vila_perto")
 		await _filmar(t + "_vila")
+	if _quer("ceu"):
+		p.global_position = Vector3(0, h0 + 0.5, 12)
+		for noite in [false, true]:
+			main.is_night = noite
+			main.ceu_pintado.pular(main.tempo.codigo())
+			main._update_lighting(3.0)
+			cam(Vector3(4.0, h0 + 3.0, 30.0), Vector3(0, h0 + 9.0, 0), 60.0)
+			await quadros(3)
+			await foto(t + ("_6_ceu_noite" if noite else "_6_ceu_dia"))
+		main.is_night = false
 	if _quer("lago"):
 		var l: Array = main.lagos[2]
 		var c := Vector3(l[0].x, main.relevo.nivel_lago(2), l[0].z)

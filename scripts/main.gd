@@ -11,6 +11,7 @@ const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
+const CeuScript = preload("res://scripts/ceu.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
@@ -1000,11 +1001,10 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = DAY_SKY
-	# céu pintado (scripts/ceu.gdshader): degradê, nuvens em pincelada e estrelas; cores pela hora do dia
-	ceu_mat = ShaderMaterial.new()
-	ceu_mat.shader = load("res://scripts/ceu.gdshader")
+	# céu pintado (scripts/ceu.gd): um para cada clima, com as cores da hora do dia
+	ceu_pintado = CeuScript.new(ShaderMaterial.new())
 	var ceu_sky := Sky.new()
-	ceu_sky.sky_material = ceu_mat
+	ceu_sky.sky_material = ceu_pintado.mat
 	ceu_sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.sky = ceu_sky
 	env.background_mode = Environment.BG_SKY
@@ -4864,7 +4864,7 @@ func _update_lighting(delta: float) -> void:
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
-	_pintar_ceu(n, na_fenda)
+	_pintar_ceu(delta, h["ceu"], na_fenda)
 	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
 	_atualizar_nevoa_pintada()
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
@@ -4886,26 +4886,14 @@ func _bioma_da_luz(delta: float) -> String:
 	return _luz_bioma
 
 
-## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
-var ceu_mat: ShaderMaterial
-var _nuvem_t := 0.0
+## Céu pintado: horizonte = cor da névoa (sem linha dura) e o desenho do clima de agora; na Fenda, só a cor do fundo.
+var ceu_pintado: CeuScript
 
 
-func _pintar_ceu(n: float, na_fenda: bool) -> void:
-	if ceu_mat == null:
-		return
-	var hor: Color = env.background_color
-	var topo := hor.darkened(0.28).lerp(Color(0.32, 0.46, 0.66), 0.35 * (1.0 - n))
-	if na_fenda:
-		topo = hor
-	ceu_mat.set_shader_parameter("cor_horizonte", hor)
-	ceu_mat.set_shader_parameter("cor_topo", topo)
-	ceu_mat.set_shader_parameter("noite", _noite_luz)
-	ceu_mat.set_shader_parameter("nuvens", 0.0 if na_fenda else 0.55)
-	ceu_mat.set_shader_parameter("cor_nuvem", hor.lightened(0.35).lerp(Color(1.0, 0.93, 0.84), 0.4))
-	ceu_mat.set_shader_parameter("sombra_nuvem", hor.darkened(0.12).lerp(Color(0.6, 0.58, 0.7), 0.4))
-	_nuvem_t += get_process_delta_time() * 0.004
-	ceu_mat.set_shader_parameter("tempo_nuvem", _nuvem_t)
+func _pintar_ceu(delta: float, hora: Color, na_fenda: bool) -> void:
+	ceu_pintado.andar(delta, tempo.codigo(), {"horizonte": env.background_color, "hora": hora, "noite": _noite_luz, "aberto": not na_fenda,
+		"sol": sun.global_basis.z, "lua": lua.global_basis.z})
+	ceu_pintado.relampago(tempo.relampago())
 
 
 const SATURACAO_DIA := 0.97
