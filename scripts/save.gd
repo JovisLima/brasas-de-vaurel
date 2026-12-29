@@ -205,6 +205,7 @@ func delete_season() -> void:
 ## Ao amanhecer salva o começo do dia. Com `meio`, salva o momento exato: hora, onde o jogador está,
 ## a noite em andamento (levas que faltam, Enfumados vivos e o colosso) e o pedido do dia.
 func save_season(main, meio: bool = false) -> void:
+	main.pets.entregar_tudo()
 	var structures: Array = []
 	for s in main.get_tree().get_nodes_in_group("structures"):
 		if main.masmorra.dentro(s.global_position):

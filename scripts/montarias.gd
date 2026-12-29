@@ -476,6 +476,9 @@ func ficar_com(who, b) -> void:
 func soltar(b, avisar: bool = true) -> void:
 	if not is_instance_valid(b):
 		return
+	if not b.e_montaria():
+		main.pets.encerrar(b.dono, "bicho")
+		b.visible = true
 	if b.montado:
 		var p = main.jogador_por_peer(b.dono)
 		b.montado = false

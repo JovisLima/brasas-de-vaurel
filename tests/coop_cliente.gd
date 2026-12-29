@@ -392,6 +392,11 @@ func _run() -> void:
 	main.menu.close()
 	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele, ou ido para a montaria)
 	check(await ate(func(): return int(Game.carregado(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
+	# Buscar: o mascote do convidado leva a carga dele ao Baú; quem decide é o anfitrião, e a viagem volta na fotografia
+	var kg_pet: float = Game.peso(null)
+	main.pets.pedir_buscar()
+	check(await ate(func(): return Game.peso(null) < kg_pet and main.pets.estado(p.peer_id, "mascote") == "fora" and not main.mascotes.nos[-1].visible, 10.0), "o mascote do convidado leva a carga e some (%.1f kg)" % kg_pet)
+	check(main.pets.volta_em(p) > 20.0 and not main.pets.tem(p, "arauto"), "o convidado sabe quanto falta para ele voltar")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
 	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
@@ -445,6 +450,7 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	check(await ate(func(): return not main.pets.leva.is_empty() and main.mascotes.nos[-1].visible, 10.0), "o Badalinho do convidado volta e diz a ele de que lado vem a leva")
 	check(await ate(func(): return p.skill2_cd < 520.0, 10.0), "a habilidade R adiantada por um abate chega ao convidado")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return not ra.ativa and not ra.visible, 10.0), "a Ruína Andante vai embora no convidado ao anoitecer")

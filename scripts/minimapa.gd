@@ -537,7 +537,7 @@ func _desenhar_topo() -> void:
 		if b.selvagem():
 			if not inteiro() and visto(b.global_position):
 				icone("bicho", b.global_position, false, false, Color.WHITE, 0.7)
-		elif b.dono == Rede.meu_id():
+		elif b.dono == Rede.meu_id() and b.visible:
 			icone("montaria", b.global_position, false, false, Color.WHITE, 0.85)
 	_desenhar_vila()
 	# a andarilha rara só aparece onde o grupo já explorou
@@ -551,6 +551,8 @@ func _desenhar_topo() -> void:
 		icone("perdido", main.resgates.perdido_pos, true, true)
 	if main.missoes.ativo() and main.missoes.atual["tipo"] == "visitar":
 		icone("quadro", main.missoes.atual["pos"], true, true)
+	if main.pets != null:
+		main.pets.desenhar(self)
 	if main.marca_guia != null:
 		main.marca_guia.desenhar(self)
 	for pg in main.comunicacao.pings:

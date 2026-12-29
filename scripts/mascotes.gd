@@ -1,6 +1,7 @@
 ## Mascotes dos colossos: quando um colosso cai, cada jogador tem uma chance muito baixa de ganhar a
 ## versão mascote dele. O mascote fica na conta e acompanha o jogador em todas as temporadas seguintes
-## (escolha qual no lobby, em Personagem). Só enfeite: não luta e não dá bônus.
+## (escolha qual no lobby, em Personagem). Não luta: ajuda o dono numa coisa pequena ("ajuda") e leva carga ao Baú da
+## Vila (pets.gd).
 ## A Ruininha é a exceção: vem da Ruína Andante, a andarilha rara (ruina_andante.gd).
 ## No coop, o anfitrião sorteia para cada jogador e avisa o sortudo; cada um guarda na própria conta.
 ## O mascote ativo de cada jogador vai na fotografia rápida e cada computador desenha o seu.
@@ -13,22 +14,30 @@ const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 const CHANCE := 0.03
 const CHANCE_SILENCIO := 0.015
 ## "voa": altura do voo em metros (sem isso, anda no chão); "deita": o corpo acompanha a ladeira (quatro patas ou mais);
+## "ajuda": o que ele faz pelo dono (as regras estão em pets.gd);
 ## "rastro": o que se solta dele (Bichos.rastro), na cor "brilho"; "luz": cor da luz da noite, se não
 ## for a do "brilho".
 const MASCOTES := {
 	"carapacu": {"nome": "Carapacinho", "desc": "Um caranguejo encouraçado de gelo, com uma torre em ruínas nas costas.",
+		"ajuda": "Segura o calor: você aguenta 25 s em terra quente sem se queimar.",
 		"brilho": Color(0.72, 0.9, 1.0), "rastro": "geada", "deita": true},
 	"tecelao": {"nome": "Tecelãozinho", "desc": "Uma aranha de osso que fia a cinza do caminho enquanto anda ao seu lado.",
+		"ajuda": "Clareia bem mais à sua volta, de noite e na Fenda.",
 		"brilho": Color(0.72, 0.62, 1.0), "rastro": "fio", "deita": true},
 	"mae_lodo": {"nome": "Lodinha", "desc": "Uma fera do charco, com galhada de raízes e seiva acesa entre o musgo.",
+		"ajuda": "O lodo não segura você, e qualquer outra lentidão pesa metade.",
 		"brilho": Color(0.72, 0.95, 0.4), "luz": Color(1.0, 0.8, 0.45), "rastro": "luzes", "deita": true},
 	"eco": {"nome": "Ecozinho", "desc": "Um golem de arenito do cânion, com brasa viva nas rachaduras.",
+		"ajuda": "Aponta os minérios e cristais mais perto, de dia.",
 		"brilho": Color(1.0, 0.5, 0.18), "rastro": "brasas"},
 	"arauto": {"nome": "Badalinho", "desc": "Um cavaleiro de bronze. Os sinos dele tocam baixinho quando você corre.",
+		"ajuda": "Avisa de que lado vem a próxima leva da noite.",
 		"brilho": Color(1.0, 0.76, 0.36), "rastro": "luzes"},
 	"ruina": {"nome": "Ruininha", "desc": "Uma casa em ruínas que anda, com a lareira acesa e o sino rachado no peito.",
+		"ajuda": "Carrega 25 kg da sua mochila.",
 		"brilho": Color(1.0, 0.6, 0.25), "rastro": "brasas"},
 	"silencio": {"nome": "Silencinho", "desc": "Um dragão de sombra que voa ao seu lado. Quase ninguém tem.",
+		"ajuda": "Mostra baús fechados e segredos por perto, de dia.",
 		"brilho": Color(0.5, 0.44, 0.78), "rastro": "sombra", "voa": 1.35},
 }
 ## Altura em metros de um mascote sem modelo próprio em inimigo_tripo.gd (os outros têm a sua lá).
@@ -73,7 +82,7 @@ func ganhar(id: String) -> bool:
 		main.conquistas.conferir_conta()
 	if main != null and main.player != null:
 		main.player.mascote = id
-		main.hud.show_message("Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas." % [_nome_colosso(id), MASCOTES[id]["nome"], MASCOTES[id]["desc"]], 8.0)
+		main.hud.show_message("Sorte rara! %s deixou um mascote: %s!\n%s Ele vai com você em todas as temporadas." % [_nome_colosso(id), MASCOTES[id]["nome"], MASCOTES[id]["ajuda"]], 8.0)
 		Fx.play("sino", -2.0, 0.0)
 		Bichos.mascote(main, main.player.global_position + Vector3(0, 2.0, 0), MASCOTES[id]["brilho"])
 	return true
@@ -131,6 +140,13 @@ func _process(delta: float) -> void:
 			n = _criar(id)
 			n.aparecer(p)
 			nos[chave] = n
+		var pets = main.get("pets")
+		var viagem: String = pets.estado(p.peer_id, "mascote") if pets != null else ""
+		if viagem != "":
+			n.levar_carga(delta, viagem)
+			continue
+		if n.fora:
+			n.voltar(p)
 		n.seguir(p, delta)
 	for chave in nos.keys():
 		if not vivos.has(chave):

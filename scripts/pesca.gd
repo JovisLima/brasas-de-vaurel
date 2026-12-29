@@ -10,6 +10,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const VaraPesca = preload("res://scripts/vara_pesca.gd")
 const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Pets = preload("res://scripts/pets.gd")
 
 ## Segundos até o peixe morder e janela para puxar.
 const ESPERA := Vector2(1.5, 4.0)
@@ -106,6 +107,11 @@ func ativo() -> bool:
 	return estado != ""
 
 
+## A Casquinha está com quem joga aqui? Ela fareja o peixe: ele morde antes, dá mais tempo de puxar e vem mais enguia (pets.gd).
+func _casquinha() -> bool:
+	return main.pets.tem_companheiro(main.player, "eremita")
+
+
 ## E do jogador local: começa a pescar, puxa a linha ou deixa passar para o resto do jogo.
 func quer_interagir(who) -> bool:
 	if who != main.player:
@@ -128,7 +134,7 @@ func comecar(n: Node3D) -> void:
 	_ponto = n
 	estado = "esperando"
 	# a boia ainda voa até a água antes de o peixe poder morder
-	_t = VaraPesca.SOLTA + VaraPesca.VOO + randf_range(ESPERA.x, ESPERA.y)
+	_t = VaraPesca.SOLTA + VaraPesca.VOO + randf_range(ESPERA.x, ESPERA.y) * (Pets.PESCA_ESPERA if _casquinha() else 1.0)
 	_desde = 0.0
 	_anda = 0.0
 	var p = main.player
@@ -176,7 +182,7 @@ func parar(fim: String = "pesca_recolhe") -> void:
 
 
 func _pegar() -> void:
-	var tipo := "enguia" if randf() < CHANCE_ENGUIA else "peixe"
+	var tipo := "enguia" if randf() < (Pets.PESCA_ENGUIA if _casquinha() else CHANCE_ENGUIA) else "peixe"
 	parar("pesca_enguia" if tipo == "enguia" else "pesca_puxa")
 	pescados += 1
 	Fx.play("sal")
@@ -209,7 +215,7 @@ func _process(delta: float) -> void:
 	if estado == "esperando":
 		if _t <= 0.0:
 			estado = "fisgou"
-			_t = JANELA
+			_t = Pets.PESCA_JANELA if _casquinha() else JANELA
 			var onde := alvo_de(p.global_position)
 			if p.corpo != null and p.corpo.acao.begins_with("pesca"):
 				onde = p.corpo.acao_ponto

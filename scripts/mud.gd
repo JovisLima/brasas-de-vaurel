@@ -19,4 +19,5 @@ func _physics_process(delta: float) -> void:
 		return
 	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if Util.flat_dist(p.global_position, global_position) < radius:
-			p.slow_left = maxf(p.slow_left, 0.2)
+			if not p.main.pets.tem(p, "mae_lodo"):  # com a Lodinha a lama não segura
+				p.slow_left = maxf(p.slow_left, 0.2)

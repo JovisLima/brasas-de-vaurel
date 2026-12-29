@@ -339,6 +339,6 @@ func _process(delta: float) -> void:
 		if p.dead or p.mist_left > 0.0 or main.masmorra.dentro(p.global_position):
 			continue
 		var c := clima_em(p.global_position)
-		if c == "" or main.protegido(p, c) or main.clima_em(p.global_position) != "":
+		if c == "" or main.protegido(p, c) or main.pets.segura(p, c) or main.clima_em(p.global_position) != "":
 			continue  # dentro de um bioma frio/quente, quem manda é o clima do bioma
 		p.take_damage(DANO)

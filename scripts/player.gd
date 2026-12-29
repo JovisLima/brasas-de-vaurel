@@ -959,7 +959,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.01 and not _golpe_pendente and not mirando and _trava_t <= 0.0 and not escalando:
 		facing = dir.normalized()
 	_virar_corpo(delta)
-	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (0.5 if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0) * (ArmasDeClasse.ESTRADA_VEL if estrada_left > 0.0 else 1.0)
+	var spd := SPEED * speed_mult * (1.4 if mist_left > 0.0 else 1.0) * (vel_lento() if slow_left > 0.0 and armor_id != "capa_charco" else 1.0) * (CANCAO_VEL if cancao_left > 0.0 else 1.0) * (ArmasDeClasse.ESTRADA_VEL if estrada_left > 0.0 else 1.0)
 	if main != null and main.evento == "vento":
 		spd *= 1.2
 	if main != null and main.tempo != null:
@@ -2496,6 +2496,11 @@ func damage_mult() -> float:
 	if perto_de_bardo():
 		m *= TOADA_DANO
 	return m
+
+
+## Lento (lama, golpe que prende): quanto da velocidade sobra. A Lodinha corta a lentidão pela metade (pets.gd).
+func vel_lento() -> float:
+	return main.pets.vel_lento(self) if main != null and main.get("pets") != null else 0.5
 
 
 ## Bardo: algum bardo (outro jogador ou você mesmo) está perto?

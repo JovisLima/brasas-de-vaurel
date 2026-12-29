@@ -104,6 +104,7 @@ const AlcanceScript = preload("res://scripts/alcance_camera.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const MarcaGuiaScript = preload("res://scripts/marca_guia.gd")
+const PetsScript = preload("res://scripts/pets.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const ParticulasFixasScript = preload("res://scripts/particulas_fixas.gd")
 const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
@@ -279,6 +280,8 @@ var _queda_ate := 0
 ## Levas que ainda vão chegar nesta noite: [segundos restantes da noite quando chega, inimigos, traz o elite].
 var levas: Array = []
 var leva_atual := 0
+## A rampa de cada Enfumado que falta sair (rampas_da_leva).
+var _fila_rampas: Array = []
 var saved_lights := []
 var ilda
 var tobias
@@ -338,6 +341,8 @@ var coleta
 var coleta_chao
 ## Primeira temporada guiada (etapas no objetivo da vez): scripts/temporada_guiada.gd
 var guiada
+## O que os pets (mascotes e companheiros) fazem pelo dono, e a ordem Buscar: scripts/pets.gd
+var pets
 ## Seta que aponta o alvo do tutorial e da temporada guiada: scripts/marca_guia.gd
 var marca_guia
 ## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
@@ -732,6 +737,9 @@ func _ready() -> void:
 	guiada = GuiadaScript.new()
 	guiada.main = self
 	add_child(guiada)
+	pets = PetsScript.new()
+	pets.main = self
+	add_child(pets)
 	marca_guia = MarcaGuiaScript.new()
 	marca_guia.main = self
 	add_child(marca_guia)
@@ -2757,7 +2765,7 @@ func dano_clima(pos: Vector3) -> float:
 ## Sem o traje certo, o frio/calor impede a cura.
 func sem_cura_clima(p) -> bool:
 	var c := clima_em(p.global_position)
-	return c != "" and not protegido(p, c)
+	return c != "" and not protegido(p, c) and not (pets != null and pets.segura(p, c))
 
 
 func protegido(p, clima: String) -> bool:
@@ -2780,7 +2788,7 @@ func _sofrer_clima(delta: float) -> void:
 		if p.dead or p.mist_left > 0.0:
 			continue
 		var c := clima_em(p.global_position)
-		if c == "" or protegido(p, c):
+		if c == "" or protegido(p, c) or pets.segura(p, c):
 			p.set_meta("clima_aviso", "")
 			continue
 		p.take_damage(dano_clima(p.global_position) * (1.0 - resistencia_clima(p)))
@@ -2921,7 +2929,7 @@ func _process(delta: float) -> void:
 			spawn_timer += rng.randf_range(0.17, 0.5)
 			spawn_queue -= 1
 			saidos += 1
-			_spawn_enemy(false)
+			_spawn_enemy(false, _fila_rampas.pop_front() if not _fila_rampas.is_empty() else -1)
 		spawn_timer = maxf(spawn_timer, -0.5)
 
 	_auto_salvar -= delta
@@ -2990,6 +2998,7 @@ func _montar_levas() -> void:
 	var duracao := phase_left
 	spawn_queue = 0
 	levas.clear()
+	_fila_rampas.clear()
 	leva_atual = 0
 	var resto := total
 	for i in LEVAS.size():
@@ -3007,6 +3016,8 @@ func _chegar_levas() -> void:
 		var lv: Array = levas.pop_front()
 		leva_atual += 1
 		spawn_queue += int(lv[1])
+		_fila_rampas.append_array(rampas_da_leva(leva_atual, int(lv[1])))
+		pets.avisar_leva(leva_atual, int(lv[1]), 0.0)
 		spawn_timer = minf(spawn_timer, 1.0)
 		if leva_atual > 1:
 			Fx.play("noite", -6.0, 0.0)
@@ -3032,6 +3043,7 @@ func _start_day() -> void:
 	is_night = false
 	# de dia ninguém novo vem atacar a vila; quem já estava atacando continua até cair (pedido de 23/12)
 	levas.clear()
+	_fila_rampas.clear()
 	spawn_queue = 0
 	day += 1
 	_contar_ataque()
@@ -3282,12 +3294,24 @@ func pe_de_rampa(de: Vector3) -> Vector3:
 	return _no_pe_da_rampa(melhor)
 
 
-## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos).
-func _spawn_enemy(as_colossus: bool) -> void:
+## Por qual rampa sobe cada Enfumado da leva `n_leva` desta noite. Sai da semente, então dá para saber antes (Badalinho).
+func rampas_da_leva(n_leva: int, quantos: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([int(semente), day, n_leva, "rampas"])
+	var fila: Array = []
+	for i in quantos:
+		fila.append(r.randi() % relevo.rampas.size())
+	return fila
+
+
+## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos). `rampa`: a da fila da leva
+## (-1 = qualquer uma).
+func _spawn_enemy(as_colossus: bool, rampa: int = -1) -> void:
 	if as_colossus:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
-	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
+	var sorteada: int = rng.randi() % relevo.rampas.size()  # sorteia sempre: a mesma semente dá a mesma partida
+	var pos := _no_pe_da_rampa(relevo.rampas[rampa if rampa >= 0 else sorteada])
 	var e = _make_enemy(ordem.quem_vem(_wave_kind()), pos)
 	rng.randf()  # era o sorteio da fumaça: continua aqui para a mesma semente dar a mesma partida (Desafio da Semana)
 	e.Inimigos.surge(e)
@@ -3923,7 +3947,7 @@ func _nearest_station(who) -> Node3D:
 			continue
 		if b.selvagem():
 			stations.append(b)
-		elif b.dono == who.peer_id and not b.montado:
+		elif b.dono == who.peer_id and not b.montado and b.visible:
 			meus.append(b)
 	for n in stations:
 		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa, abaixo de -100)
@@ -6207,6 +6231,7 @@ const DICAS_PIPA := [
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
 	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com {montar}! Ela fica na sua conta, e a bolsa dela leva o que pesaria em você.",
+	"Mochila pesada longe de casa? {buscar} manda o seu pet levar o que mais pesa ao Baú da Vila. E cada pet ajuda de um jeito quando está com você: veja qual no lobby, em Personagem.",
 ]
 
 
@@ -6921,6 +6946,7 @@ func criar_remoto(id: int) -> void:
 
 func remover_remoto(id: int) -> void:
 	if remotos.has(id):
+		pets.encerrar(id)
 		var p = remotos[id]
 		# quem volta recebe outro número na rede: o que ele levava fica guardado pela conta dele (devolver_ao_convidado).
 		# Sem a conta, a mochila vai para o baú, senão se perde para todos
@@ -7042,6 +7068,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				p.bardo.tocar(String(args[0]))
 		"frasco":
 			p.beber_frasco()
+		"buscar":
+			pets.mandar(p)
 		"habilidade2":
 			if not p.dead and p.tem_q2() and p.skill2_cd <= 0.5:
 				p.facing = args[0]
@@ -7201,7 +7229,7 @@ func _foto_jogador(p) -> Array:
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p)]
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p)]
 
 
 const ALCANCE_FOTO := 90.0
@@ -7500,6 +7528,7 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			p.cancao_left = float(d[31])
 			p.cantando_left = float(d[32])
 			p.mostrar_notas(p.cantando_left > 0.0)
+		pets.aplicar_foto(p, d[41] if d.size() > 41 else [])
 		p.confused_left = float(d[12])
 		p.slow_left = float(d[13])
 		p.blessing_day = int(d[14])

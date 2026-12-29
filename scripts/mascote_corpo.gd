@@ -1,8 +1,8 @@
 ## O corpo de um mascote no mundo: monta o modelo e segue o dono. Quem anda pisa no chão de verdade (ladeira, ponte,
 ## Fenda), espera o dono se afastar, acelera e freia; as passadas saem da velocidade
 ## ("marcha" em inimigo_tripo.gd), então o pé não patina. Quem voa plana à altura do ombro do dono, faz curva inclinado
-## e, com o dono parado, dá uma volta em torno dele. No lobby fica no lugar que o palco dá. Só enfeite: cada computador
-## move os seus, nada vai pela rede.
+## e, com o dono parado, dá uma volta em torno dele. No lobby fica no lugar que o palco dá. Cada computador move os seus,
+## nada vai pela rede; o que ele faz pelo dono, e quando sai para levar carga, está em pets.gd.
 extends Node3D
 
 const Modelos = preload("res://scripts/modelos.gd")
@@ -41,6 +41,8 @@ const RONDA_VEL := 2.6
 ## ou, sem ela, no "brilho".
 const LUZ_ALCANCE := 3.4
 const LUZ_FORCA := 0.5
+## A do Tecelãozinho, na tela do dono: é a utilidade dele (pets.gd).
+const LUZ_FIADA := {"alcance": 14.0, "forca": 6.0, "alto": 2.8, "cai": 0.7}
 
 var main
 var id := ""
@@ -69,6 +71,8 @@ var _dono_vel := 0.0
 var _giro_ronda := 0.0
 var _sino_s := 0.0
 var _luz: OmniLight3D
+## Foi levar carga ao Baú da Vila e ainda não voltou.
+var fora := false
 
 
 static func criar(quem_manda, qual: String, dados: Dictionary, altura_reserva: float) -> Node3D:
@@ -112,9 +116,13 @@ func _por_luz(cor: Color) -> void:
 	add_child(_luz)
 
 
-func _iluminar(delta: float) -> void:
+func _iluminar(p, delta: float) -> void:
 	var escuro: bool = main.is_night or main.masmorra.dentro(global_position)
-	_luz.light_energy = move_toward(_luz.light_energy, LUZ_FORCA if escuro else 0.0, delta * 0.5)
+	var fia: bool = id == "tecelao" and p == main.get("player")
+	_luz.omni_range = LUZ_FIADA["alcance"] if fia else LUZ_ALCANCE
+	_luz.omni_attenuation = LUZ_FIADA["cai"] if fia else 1.0
+	_luz.position.y = _altura + (LUZ_FIADA["alto"] if fia else 0.3)
+	_luz.light_energy = move_toward(_luz.light_energy, (LUZ_FIADA["forca"] if fia else LUZ_FORCA) if escuro else 0.0, delta * (3.0 if fia else 0.5))
 	_luz.visible = _luz.light_energy > 0.0
 
 
@@ -131,6 +139,33 @@ func aparecer(p) -> void:
 	_vel = Vector3.ZERO
 
 
+## Sai correndo (ou voando) para a vila com a carga e some; `quando` é o estado que pets.gd dá ("parte" ou "fora").
+func levar_carga(delta: float, quando: String) -> void:
+	if fora:
+		return
+	if quando == "fora":
+		fora = true
+		visible = false
+		Bichos.montaria_vai(main, global_position, id, 0.8)
+		return
+	var para: Vector3 = (main.bau_vila.global_position - global_position) * Vector3(1, 0, 1)
+	_vel = _vel.move_toward(para.normalized() * VEL_MAX if para.length() > 1.5 else Vector3.ZERO, ACEL * delta)
+	global_position += _vel * delta
+	var chao := _terreno(global_position, global_position.y - voa, _calado()) + voa
+	global_position.y = lerpf(global_position.y, chao, clampf(delta * 8.0, 0.0, 1.0))
+	if _vel.length() > 0.3:
+		rotation.y = lerp_angle(rotation.y, Util.yaw_for(_vel.normalized()), clampf(delta * 9.0, 0.0, 1.0))
+	Modelos.tocar_monstro(modelo, "andar" if _vel.length() > 0.3 else "parado")
+
+
+## Voltou da vila: aparece ao lado do dono.
+func voltar(p) -> void:
+	fora = false
+	visible = true
+	aparecer(p)
+	Bichos.montaria_chega(main, global_position, id, 0.9)
+
+
 func seguir(p, delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -138,7 +173,7 @@ func seguir(p, delta: float) -> void:
 	if main.no_lobby():
 		_posar(p, delta)
 		return
-	_iluminar(delta)
+	_iluminar(p, delta)
 	var pos: Vector3 = p.global_position
 	if _dono_ant != Vector3.INF:
 		_dono_vel = lerpf(_dono_vel, minf(Util.flat_dist(pos, _dono_ant) / delta, 30.0), clampf(delta * 8.0, 0.0, 1.0))
