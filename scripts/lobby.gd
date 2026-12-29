@@ -4,6 +4,7 @@
 extends Node
 
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 const NOME_PADRAO := "Viajante"
 const MAX_NOME := 18
 
@@ -59,7 +60,7 @@ func _process(_delta: float) -> void:
 		main.player.titulo = t
 		Rede.acao.rpc_id(1, "lobby_titulo", [t])
 	var acc: Dictionary = Save.account
-	var vis := "%s|%s|%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", ""), VisualJogador.codigo_da_conta(), acc.get("conjunto", "")]
+	var vis := "%s|%s|%s|%s|%s|%s" % [acc.get("pele", "adventurer"), acc.get("cor", ""), acc.get("capa", ""), acc.get("pintura", ""), VisualJogador.codigo_da_conta(), Visuais.da_conta(main.player.oficio)]
 	if vis != _visual_enviado:
 		_visual_enviado = vis
 		Rede.acao.rpc_id(1, "aparencia", Array(vis.split("|")))

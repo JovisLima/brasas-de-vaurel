@@ -12,6 +12,8 @@ const Boneco = preload("res://scripts/boneco.gd")
 
 const ESCUDOS := ["arm_escudo_vigia", "arm_escudo_sino", "arm_escudo_ambar"]
 const POR_FOLHA := 12
+## As classes que aparecem no corpo feminino, nas miniaturas dos trajes.
+const DELAS := ["curandeira", "andarilho", "armadilheiro", "cacador"]
 
 
 func _run() -> void:
@@ -69,16 +71,23 @@ func _miniaturas() -> void:
 	(_janela.get_child(1) as DirectionalLight3D).light_energy = 1.2
 	_janela.transparent_bg = true
 	_janela.size = Vector2i(512, 512)
-	for id in Visuais.CONJUNTOS.keys() + Visuais.ARMAS.keys():
+	var so := OS.get_environment("SO")  # começo do id: SO=roupa_ refaz só os trajes
+	for id in (Visuais.CONJUNTOS.keys() + Visuais.ARMAS.keys()).filter(func(i): return i.begins_with(so)):
 		var palco := Node3D.new()
 		_janela.add_child(palco)
 		if Visuais.CONJUNTOS.has(id):
 			var pivo := Node3D.new()
 			palco.add_child(pivo)
-			Boneco.montar(pivo, {"personagem": VJ.codigo(VJ.normalizar({"sexo": "m", "pele": "pele2"})), "oficio": "batedor", "arma": "maos", "conjunto": id})
+			var classe := String(Visuais.CONJUNTOS[id].get("classe", ""))
+			var quem := {"sexo": "f" if classe in DELAS else "m", "pele": "pele2", "cabelo": "cabelo_03" if classe in DELAS else "cabelo_02"} if classe != "" else {"sexo": "m", "pele": "pele2"}
+			Boneco.montar(pivo, {"personagem": VJ.codigo(VJ.normalizar(quem)), "oficio": "batedor", "arma": "maos", "conjunto": id})
 			pivo.rotation.y = 0.45
 			_cam.size = 1.42 if id == "rastreador" else 1.28
 			_cam.position = Vector3(0, 1.58 if id == "rastreador" else 1.47, 0) + _cam.basis.z * 6.0
+			if classe != "":  # o traje aparece inteiro, do chapéu à bota, numa miniatura em pé
+				_janela.size = Vector2i(512, 716)
+				_cam.size = 2.42 if classe == "mago" else 2.06
+				_cam.position.y = _cam.size * 0.5 - 0.03
 		else:
 			var i := 0
 			for w in ["espada_vigia", "machado_pedra"]:
@@ -95,6 +104,12 @@ func _miniaturas() -> void:
 			_cam.position = _cam.basis.z * 6.0
 		await get_tree().create_timer(0.5).timeout  # a pose parada assenta
 		var img := await _foto()
-		img.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+		if OS.get_environment("GRANDE") != "":  # uma pasta: guarda ali em tamanho grande, para um cartaz, sem mexer nas da loja
+			img.save_png(OS.get_environment("GRANDE").path_join(id + ".png"))
+			palco.free()
+			_janela.size = Vector2i(512, 512)
+			continue
+		img.resize(256, 256 * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+		_janela.size = Vector2i(512, 512)
 		img.save_png(ProjectSettings.globalize_path(Visuais.MINIATURAS + id + ".png"))
 		palco.free()

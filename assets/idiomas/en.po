@@ -10799,3 +10799,75 @@ msgstr "New look: %s."
 
 msgid "visual %s"
 msgstr "look: %s"
+
+msgid "Traje do Baluarte"
+msgstr "Bulwark's Outfit"
+
+msgid "Traje do Fundidor"
+msgstr "Smelter's Outfit"
+
+msgid "Traje do Batedor"
+msgstr "Scout's Outfit"
+
+msgid "Traje do Andarilho"
+msgstr "Wayfarer's Outfit"
+
+msgid "Traje do Sineiro"
+msgstr "Bellringer's Outfit"
+
+msgid "Traje do Armadilheiro"
+msgstr "Trapper's Outfit"
+
+msgid "Traje do Bardo"
+msgstr "Bard's Outfit"
+
+msgid "Traje do Caçador"
+msgstr "Hunter's Outfit"
+
+msgid "Traje do Mago"
+msgstr "Mage's Outfit"
+
+msgid "Traje da Curandeira"
+msgstr "Healer's Outfit"
+
+msgid "Tabardo com a torre da vila, por cima do acolchoado."
+msgstr "A tabard with the village tower, worn over padding."
+
+msgid "Avental de couro até a canela e manga arregaçada."
+msgstr "A shin-length leather apron and rolled-up sleeves."
+
+msgid "Túnica curta, lenço ao vento e pena no chapéu."
+msgstr "A short tunic, a scarf in the wind and a feathered hat."
+
+msgid "Duas saias, xale de lã e o ramo bordado no avental."
+msgstr "Two skirts, a wool shawl and a sprig stitched on the apron."
+
+msgid "Poncho listrado, cachecol grosso e chapéu de estrada."
+msgstr "A striped poncho, a thick scarf and a traveler's hat."
+
+msgid "Manto até os pés, capuz fundo e sininhos na barra."
+msgstr "A floor-length robe, a deep hood and little bells on the hem."
+
+msgid "Casaco cheio de bolsos, corda no quadril e gorro de orelheiras."
+msgstr "A coat full of pockets, rope at the hip and a cap with earflaps."
+
+msgid "Colete bordado, capa curta e pluma na boina."
+msgstr "An embroidered vest, a short cape and a plumed beret."
+
+msgid "Capuz e manto de folhas, que somem no meio do mato."
+msgstr "A hood and mantle of leaves that vanish into the woods."
+
+msgid "Céu estrelado dos pés à ponta do chapéu."
+msgstr "Starry sky from the feet to the tip of the hat."
+
+msgid "Sem traje"
+msgstr "No outfit"
+
+msgid "Cada traje é de uma classe e volta sozinho quando você joga com ela. Aparece por cima de qualquer armadura, e a vida e a defesa continuam as dela."
+msgstr "Each outfit belongs to one class and comes back on its own when you play it. It shows over any armor, and health and defense stay the armor's."
+
+msgid "Guardado. Você veste quando jogar com esta classe: %s."
+msgstr "Saved. You will wear it when you play this class: %s."
+
+msgid "Trajes"
+msgstr "Outfits"

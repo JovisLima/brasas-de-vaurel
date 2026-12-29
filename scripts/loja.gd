@@ -5,6 +5,7 @@
 extends Node
 
 const Visuais = preload("res://scripts/visuais.gd")
+const Progressao = preload("res://scripts/progressao.gd")
 
 var main
 
@@ -77,7 +78,10 @@ func comprar(id: String) -> bool:
 	l.append(id)
 	Save.account["compras"] = l
 	# já veste o que comprou
-	Save.account[campo_de(id)] = id
+	if Visuais.CONJUNTOS.has(id):
+		Visuais.escolher(id, Progressao.oficio_escolhido())
+	else:
+		Save.account[campo_de(id)] = id
 	Save.save_account()
 	if main != null and main.player != null:
 		main._apply_cosmetic()

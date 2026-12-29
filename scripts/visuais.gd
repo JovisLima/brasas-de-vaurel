@@ -1,11 +1,12 @@
 ## Visuais que trocam a aparência do conjunto de armadura e das armas. Só enfeite, nunca poder: a armadura e a arma de
 ## verdade continuam valendo por baixo. Ficam na conta (Save.account "conjunto" e "pintura") e vão pela sala e pela
-## fotografia do coop como a capa. Parte se compra com Lascas de Sino (loja.gd), parte é prêmio de conquista (conquistas.gd).
+## fotografia do coop como a capa. Os trajes de classe ("classe") ficam em "trajes", um por classe. Parte se compra com Lascas de Sino (loja.gd), parte é prêmio de conquista (conquistas.gd).
 ##
-## Um conjunto é feito de peças das armaduras que o jogo já tem, com pintura e enfeites próprios:
+## Um traje de classe é pano costurado por código (tools/costurar_roupas.py). Um conjunto é feito de peças das armaduras que o jogo já tem, com pintura e enfeites próprios:
 ## - a malha, assada por corpo em assets/modelos/tripo/pele/<corpo>__<id>.res (tests/assar_visuais.tscn);
 ## - a pintura das peças e das armas, em assets/modelos/tripo/conjuntos/ (tools/pintar_conjuntos.py);
 ## - a roupa de baixo, em assets/modelos/tripo/roupas/ (tools/pintar_roupas.py <id>).
+## Traje novo: item aqui, em ROUPAS do costurar_roupas.py e do pintar_roupas.py e, se tiver bota de kit, no pintar_conjuntos.py.
 ## Visual novo: item aqui, em CONJUNTOS e ARMAS do pintar_conjuntos.py e em ROUPAS do pintar_roupas.py; os três, na ordem.
 ## Arma nova: item em CABECA do pintar_conjuntos.py. Sem a pintura, ela aparece como é.
 extends RefCounted
@@ -28,9 +29,28 @@ const CONJUNTOS := {
 	"silencio": {"nome": "Calador do Silêncio", "desc": "Aço da noite e um aro partido do Sino-Mãe.", "conquista": "vitoria",
 		"pecas": {"elmo": "couraca_brasa", "peitoral": "traje_brasa", "cinto": "armadura_eco", "ombreira": "armadura_eco", "luva": "couraca_brasa", "bota": "couraca_brasa"},
 		"enfeites": ["aro", "tabardo"]},
-	# as roupas de tecido, uma por classe
-	"roupa_sineiro": {"nome": "Manto do Sineiro", "desc": "Lã cor de açafrão, capuz fundo e sininhos na barra.", "preco": 120, "renome": 2, "classe": "sineiro",
+	# os trajes das classes (tools/costurar_roupas.py). "tampa": o que some da pele debaixo do pano; "corte": o chapéu deixa o
+	# cabelo à mostra dali para baixo (altura na testa e na nuca, do chão, no corpo de 1,9 m)
+	"roupa_baluarte": {"nome": "Traje do Baluarte", "desc": "Tabardo com a torre da vila, por cima do acolchoado.", "preco": 90, "renome": 1, "classe": "baluarte",
+		"pecas": {"luva": "traje_brasa", "bota": "traje_brasa"}, "enfeites": [], "panos": true, "corte": [1.80, 1.775]},
+	"roupa_fundidor": {"nome": "Traje do Fundidor", "desc": "Avental de couro até a canela e manga arregaçada.", "preco": 90, "renome": 1, "classe": "fundidor",
+		"pecas": {"luva": "traje_brasa", "bota": "traje_brasa"}, "enfeites": [], "panos": true, "corte": [1.80, 1.70]},
+	"roupa_batedor": {"nome": "Traje do Batedor", "desc": "Túnica curta, lenço ao vento e pena no chapéu.", "preco": 90, "renome": 1, "classe": "batedor",
+		"pecas": {"bota": "capa_charco"}, "enfeites": [], "panos": true, "corte": [1.815, 1.785]},
+	"roupa_curandeira": {"nome": "Traje da Curandeira", "desc": "Duas saias, xale de lã e o ramo bordado no avental.", "preco": 90, "renome": 1, "classe": "curandeira",
 		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"]},
+	"roupa_andarilho": {"nome": "Traje do Andarilho", "desc": "Poncho listrado, cachecol grosso e chapéu de estrada.", "preco": 90, "renome": 1, "classe": "andarilho",
+		"pecas": {"bota": "gibao_la"}, "enfeites": [], "panos": true, "corte": [1.82, 1.78]},
+	"roupa_sineiro": {"nome": "Traje do Sineiro", "desc": "Manto até os pés, capuz fundo e sininhos na barra.", "preco": 90, "renome": 1, "classe": "sineiro",
+		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"]},
+	"roupa_armadilheiro": {"nome": "Traje do Armadilheiro", "desc": "Casaco cheio de bolsos, corda no quadril e gorro de orelheiras.", "preco": 90, "renome": 1, "classe": "armadilheiro",
+		"pecas": {"bota": "gibao_casca"}, "enfeites": [], "panos": true},
+	"roupa_bardo": {"nome": "Traje do Bardo", "desc": "Colete bordado, capa curta e pluma na boina.", "preco": 90, "renome": 1, "classe": "bardo",
+		"pecas": {"bota": "manto_sal"}, "enfeites": [], "panos": true, "corte": [1.82, 1.77]},
+	"roupa_cacador": {"nome": "Traje do Caçador", "desc": "Capuz e manto de folhas, que somem no meio do mato.", "preco": 90, "renome": 1, "classe": "cacador",
+		"pecas": {"bota": "capa_charco"}, "enfeites": [], "panos": true},
+	"roupa_mago": {"nome": "Traje do Mago", "desc": "Céu estrelado dos pés à ponta do chapéu.", "preco": 90, "renome": 1, "classe": "mago",
+		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"], "corte": [1.82, 1.78]},
 }
 ## Visuais das armas: vestem todas as armas, o escudo e a harpa. Ocupam o lugar da pintura ("pintura" na conta).
 const ARMAS := {
@@ -54,6 +74,46 @@ static func item(id: String) -> Dictionary:
 ## Os visuais que uma conquista dá.
 static func premios(conquista: String) -> Array:
 	return (CONJUNTOS.keys() + ARMAS.keys()).filter(func(id): return item(id).get("conquista", "") == conquista)
+
+
+## Os trajes de classe, só dela, ou os conjuntos que servem a todas.
+static func conjuntos(de_classe: bool) -> Dictionary:
+	var r := {}
+	for id in CONJUNTOS:
+		if CONJUNTOS[id].has("classe") == de_classe:
+			r[id] = CONJUNTOS[id]
+	return r
+
+
+## O que esta conta veste jogando da classe `oficio`: o traje dela, se foi escolhido, ou o conjunto de sempre.
+static func da_conta(oficio: String) -> String:
+	var traje := traje_da_conta(oficio)
+	return traje if traje != "" else String(Save.account.get("conjunto", ""))
+
+
+static func traje_da_conta(oficio: String) -> String:
+	var t = Save.account.get("trajes", {})
+	var id := String(t.get(oficio, "")) if t is Dictionary else ""
+	return id if String(item(id).get("classe", "")) == oficio else ""
+
+
+## Guarda a escolha. O traje fica com a classe dele, e volta sozinho quando ela for jogada; um conjunto (ou "", nenhum)
+## tira o traje da classe `oficio`, a de agora.
+static func escolher(id: String, oficio: String) -> void:
+	var t = Save.account.get("trajes", {})
+	var trajes: Dictionary = t.duplicate() if t is Dictionary else {}
+	var classe := String(item(id).get("classe", ""))
+	if classe != "":
+		trajes[classe] = id
+	else:
+		trajes.erase(oficio)
+		Save.account["conjunto"] = id
+	Save.account["trajes"] = trajes
+
+
+## Fica sem o traje da classe, com o conjunto de sempre.
+static func tirar_traje(oficio: String) -> void:
+	escolher(String(Save.account.get("conjunto", "")), oficio)
 
 
 ## O que vestir por cima da armadura `real`: o conjunto escolhido, ou ela mesma.

@@ -69,6 +69,24 @@ ROUPAS = {
     # as roupas de tecido das classes: aqui só o que fica colado no corpo, debaixo dos panos (tools/costurar_roupas.py)
     'roupa_sineiro': dict(torso=('la', (96, 46, 48)), manga=('linho', (150, 122, 92)), perna=('la', (66, 40, 38)),
                           enfeite=(92, 42, 44), couro=(78, 48, 36), bota=(74, 44, 36), ate=0.98, cano=0.86, sem_saia=True),
+    'roupa_mago': dict(torso=('la', (60, 58, 112)), manga=('linho', (70, 68, 120)), perna=('la', (46, 44, 70)),
+                       enfeite=(98, 72, 130), couro=(56, 46, 60), bota=(72, 52, 92), ate=0.98, cano=0.86, sem_saia=True),
+    'roupa_curandeira': dict(torso=('linho', (176, 166, 190)), manga=('linho', (184, 174, 196)), perna=('la', (104, 84, 104)),
+                             enfeite=(98, 68, 98), couro=(92, 62, 48), bota=(96, 68, 60), ate=0.98, cano=0.86, sem_saia=True),
+    'roupa_fundidor': dict(torso=('linho', (176, 152, 116)), manga=('linho', (176, 152, 116)), perna=('la', (70, 58, 52)),
+                           enfeite=(150, 126, 94), couro=(56, 44, 40), ate=0.46, sem_saia=True),
+    'roupa_batedor': dict(torso=('la', (150, 120, 62)), manga=('la', (150, 120, 62)), perna=('la', (86, 68, 50)),
+                          enfeite=(98, 72, 50), couro=(84, 54, 40), ate=0.98, sem_saia=True),
+    'roupa_andarilho': dict(torso=('linho', (172, 148, 114)), manga=('linho', (172, 148, 114)), perna=('la', (82, 72, 66)),
+                            enfeite=(98, 74, 52), couro=(84, 54, 40), ate=0.98, faixas=(158, 138, 108), sem_saia=True),
+    'roupa_armadilheiro': dict(torso=('la', (64, 90, 60)), manga=('la', (64, 90, 60)), perna=('la', (80, 66, 50)),
+                               enfeite=(96, 72, 50), couro=(84, 54, 40), ate=0.98, sem_saia=True),
+    'roupa_bardo': dict(torso=('linho', (188, 166, 132)), manga=('linho', (188, 166, 132)), perna=('la', (74, 52, 84)),
+                        enfeite=(170, 138, 80), couro=(84, 54, 40), ate=0.98, sem_saia=True),
+    'roupa_cacador': dict(torso=('la', (98, 74, 52)), manga=('la', (98, 74, 52)), perna=('la', (74, 70, 48)),
+                          enfeite=(80, 92, 50), couro=(84, 54, 40), ate=0.98, faixas=(122, 104, 76), sem_saia=True),
+    'roupa_baluarte': dict(torso=('acolchoado', (64, 62, 66)), manga=('acolchoado', (64, 62, 66)), perna=('la', (58, 62, 72)),
+                           enfeite=(50, 72, 100), couro=(78, 68, 60), ate=0.98, sem_saia=True),
 }
 
 
