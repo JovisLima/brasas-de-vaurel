@@ -47,6 +47,9 @@ const SONS := {
 	"passo_eco": ["raio_cai", 7.0, 1.15], "passo_eco_volta": ["raio_cai", 8.0, 1.35], "coro_trovoes": ["trovao", 8.0, 1.15],
 	"vigilia": ["mg_gelo", -7.0, 1.3], "flecha_sentinela": ["gelo_brota", 9.0, 0.8], "flecha_estoura": ["gelo_brota", 11.0, 0.9],
 	"chuva_vigilia": ["gelo_brota", 5.0, 1.3],
+	# passivas das armas de classe (armas_de_classe.gd)
+	"primeira_flecha": ["mg_critico", -5.0, 1.25], "fornalha": ["mg_chama", -8.0, 0.85], "ricochete": ["el_terra", -4.0, 1.5],
+	"sal_que_cura": ["mg_sal", -5.0, 1.25], "ressonancia": ["mg_badalada", -2.0, 1.15], "estacas": ["terra_brota", -5.0, 1.3], "nota_viva": ["harpa_d", -8.0, 1.0],
 	# Baluarte (escudo de bronze)
 	"aparo": ["metal", 1.0, 1.25], "investida": ["golpe", 2.5, 0.75], "escudada": ["impacto_pesado", 3.5, 1.1],
 	"muralha_viva": ["hab_muralha_viva", -4.0, 1.0], "pancada_escudo": ["hab_muralha_viva", -4.5, 0.78],

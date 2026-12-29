@@ -1,5 +1,5 @@
 ## Armas com arquivo próprio: tudo o que é só de uma arma (os movimentos do corpo, o desenho do corte, os efeitos dos
-## golpes e das habilidades) fica em scripts/armas/<id>.gd. As regras ficam em combos.gd e armas_elementais.gd.
+## golpes e das habilidades) fica em scripts/armas/<id>.gd. As regras ficam em combos.gd, armas_elementais.gd e armas_de_classe.gd.
 ## O arquivo de uma arma tem:
 ##   const VISUAL            a linha dela na tabela VfxGolpes.ARMAS (cor e desenho do corte)
 ##   const PONTA             golpes de ponta -> meia largura da agulha (opcional)
@@ -14,9 +14,11 @@
 ##   voo(t, pal)             ele saiu: prende o desenho em t e ele anda junto
 ##   chegou(t, alvo, pal)    bateu em `alvo` (null: acabou o alcance)
 ##   fim(t, pal)             o tiro acabou: solta o que ainda está aceso
+##   estouro(t, centro, r, pal)  o golpe com "explode" bateu (opcional: sem ela, o estouro é o do elemento)
 extends RefCounted
 
-const IDS := ["montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela"]
+const IDS := ["montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela",
+	"marreta_fornalha", "funda_batedor", "cetro_sal", "bastao_andarilho", "maca_sino", "machado_gancho", "harpa_bardo", "arco_caca"]
 
 static var _lidas := {}
 

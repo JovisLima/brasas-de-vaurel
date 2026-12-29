@@ -76,11 +76,11 @@ func conta_pronta() -> Dictionary:
 
 func amigos(n: int) -> void:
 	var lista := [
-		["Aurora", "batedor", {"sexo": "f", "cabelo": "cabelo_08", "cor": "ruivo", "pele": "pele1"}, "machado_pedra", "gibao_casca", true, "Intocável"],
-		["Beto Ferreira", "armadilheiro", {"sexo": "m", "cabelo": "cabelo_05", "cor": "loiro", "pele": "pele3", "bigode": "bigode_03", "marca": "marca_02", "cabeca": "cabeca_03", "tinta": "ocre"}, "maos", "nenhuma", false, ""],
-		["Dandara", "curandeira", {"sexo": "f", "cabelo": "cabelo_11", "cor": "preto", "pele": "pele5", "orelhas": "orelhas_01", "rosto": "rosto_08", "tinta": "osso"}, "lanca_sal", "manto_sal", true, ""],
-		["Caio", "fundidor", {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele4", "barba": "barba_02", "rosto": "rosto_02", "tinta": "osso"}, "martelo_pedra", "nenhuma", true, "Veterano de Vaurel"],
-		["Lia", "bardo", {"sexo": "f", "cabelo": "cabelo_06", "cor": "castanho", "pele": "pele2"}, "maos", "nenhuma", false, ""],
+		["Aurora", "batedor", {"sexo": "f", "cabelo": "cabelo_08", "cor": "ruivo", "pele": "pele1"}, "funda_batedor", "gibao_casca", true, "Intocável"],
+		["Beto Ferreira", "armadilheiro", {"sexo": "m", "cabelo": "cabelo_05", "cor": "loiro", "pele": "pele3", "bigode": "bigode_03", "marca": "marca_02", "cabeca": "cabeca_03", "tinta": "ocre"}, "machado_gancho", "nenhuma", false, ""],
+		["Dandara", "curandeira", {"sexo": "f", "cabelo": "cabelo_11", "cor": "preto", "pele": "pele5", "orelhas": "orelhas_01", "rosto": "rosto_08", "tinta": "osso"}, "cetro_sal", "manto_sal", true, ""],
+		["Caio", "fundidor", {"sexo": "m", "cabelo": "cabelo_04", "cor": "preto", "pele": "pele4", "barba": "barba_02", "rosto": "rosto_02", "tinta": "osso"}, "marreta_fornalha", "nenhuma", true, "Veterano de Vaurel"],
+		["Lia", "bardo", {"sexo": "f", "cabelo": "cabelo_06", "cor": "castanho", "pele": "pele2"}, "harpa_bardo", "nenhuma", false, ""],
 	]
 	Rede.modo = "host" if n > 0 else "solo"
 	for i in 5:

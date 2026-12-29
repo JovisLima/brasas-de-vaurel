@@ -1,7 +1,8 @@
 ## Desenho dos projéteis de tiro.gd: de onde saem, o voo, o toque, o estouro e o fim. SÓ VISUAL, roda em cada máquina.
 ## A cor e a forma vêm do elemento do golpe (t.g["el"]; sem ele, o da arma). Arma com desenho próprio entra no `match` de
 ## cada função pelo tipo dela (corpo.TIPO_ARMA); quem não tem fica com o dardo do elemento. A arma com arquivo próprio e a
-## constante ATIRA (scripts/armas/, o arco) desenha a flecha dela: saida(p), voo(t, pal), chegou(t, alvo, pal) e fim(t, pal).
+## constante ATIRA (scripts/armas/: arcos, funda, harpa) desenha o tiro dela: saida(p), voo(t, pal), chegou(t, alvo, pal),
+## fim(t, pal) e, se o dela estoura diferente, estouro(t, centro, r, pal).
 extends RefCounted
 
 const M = preload("res://scripts/vfx_malhas.gd")
@@ -160,6 +161,11 @@ static func toque(main: Node, el: String, o: Vector3, dir: Vector3) -> void:
 
 ## Estourou em `centro` (no chão), com `r` metros.
 static func estouro(t, centro: Vector3, r: float) -> void:
+	var ficha := _ficha(t.arma)
+	if ficha != null and ficha.has_method("estouro"):
+		if VfxGolpes.visivel() and C.ok(t.main):
+			ficha.call("estouro", t, centro, r, VfxGolpes.com_chao(VfxGolpes.paleta(t.arma, elemento(t)), t.main, centro))
+		return
 	estoura(t.main, elemento(t), centro, r)
 
 

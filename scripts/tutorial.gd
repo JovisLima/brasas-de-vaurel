@@ -4,7 +4,7 @@
 ## Roda só para o jogador desta tela. Na primeira temporada a Pipa se oferece sozinha; depois dá para
 ## repetir falando com ela. Controle novo: uma linha em PASSOS, o texto em _texto e a checagem em _feito.
 ## A troca de arma tem a sua vez à parte: a dica aparece uma vez por conta, quando a primeira segunda arma
-## vai para o cinto (no Dia 1 quase todas as classes só têm uma).
+## chega (no Dia 1 todos só têm a da classe).
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -152,13 +152,13 @@ func _dica_da_troca(delta: float) -> void:
 			Save.account["aula_troca"] = true
 			Save.save_account()
 			Fx.play("bau")
-			main.hud.toast("Pipa: Isso! Cada arma guarda a própria recarga enquanto está no cinto.", 4.5)
+			main.hud.toast("Pipa: Isso! Cada arma guarda a própria recarga enquanto está guardada.", 4.5)
 		if trocou or _troca <= 0.0 or p.arma_b == "":
 			_troca = 0.0
 			main.hud.set_objetivo("")
 		else:
 			_arma_antes = p.weapon_id
-			main.hud.set_objetivo("Aperte %s para trocar a arma da mão pela do cinto (%s)." % [Game.tecla("trocar_arma"), Game.WEAPONS[p.arma_b]["nome"]], "Troque de arma")
+			main.hud.set_objetivo("Aperte %s para trocar a arma da mão pela outra (%s)." % [Game.tecla("trocar_arma"), Game.WEAPONS[p.arma_b]["nome"]], "Troque de arma")
 	elif not _troca_vista and p.arma_b != "" and not main.menu.is_open and not main.cenas.ativo and not bool(Save.account.get("aula_troca", false)):
 		_troca_vista = true
 		_troca = DICA_TROCA

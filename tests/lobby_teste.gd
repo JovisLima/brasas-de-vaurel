@@ -144,8 +144,8 @@ func _conta_nova() -> void:
 	cena.trocar_item("lenha")
 	cena.trocar_item("pedras")
 	cena.trocar_item("machado")
-	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "machado_pedra", "a bagagem respeita o limite e o personagem já aparece com o machado")
-	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada"]), "o machado também vai nas costas")
+	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "funda_batedor", "a bagagem respeita o limite, e o machado dela não tira a arma da classe")
+	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada"]), "a funda também vai guardada")
 	cena.escolher_dificuldade("brasa_fraca")
 	await foto("4_lobby")
 
@@ -345,7 +345,7 @@ func _primeira_partida() -> void:
 	check(m.day == 1 and m.state == "playing" and m.hud.visible, "Dia 1 com a tela do jogo")
 	check(m.dificuldade == "brasa_fraca", "a dificuldade escolhida vale")
 	check(m.player.oficio == "batedor" and m.player.nivel == 1 and m.player.arvore.is_empty(), "classe escolhida no nível 1, com a árvore vazia")
-	check(m.player.weapon_id == "machado_pedra" and Game.total("pedra") >= 10, "a bagagem veio junto")
+	check(m.player.weapon_id == "funda_batedor" and m.player.arma_b == "machado_pedra" and Game.total("pedra") >= 10, "a bagagem veio junto: a arma da classe na mão e o machado na secundária")
 	check(m.player.personagem.begins_with("f;cabelo_08;ruivo"), "é o personagem criado")
 	check(not m.menu.is_open or m.menu.title_label.text == "Pipa Faísca", "nenhum menu antigo por cima (%s)" % m.menu.title_label.text)
 	m.menu.close()
@@ -398,7 +398,7 @@ func _outra_classe() -> void:
 		return
 	var m = Rede.main
 	check(m.player.oficio == "baluarte" and m.player.nivel == 1 and m.day == 1, "Baluarte no nível 1, no Dia 1")
-	check(m.player.weapon_id in ["espada_vigia", "machado_pedra"] and m.player.visual.find_child("Escudo", true, false) != null, "com o escudo no braço (%s)" % m.player.weapon_id)
+	check(m.player.weapon_id == "espada_vigia" and m.player.arma_b == "machado_pedra" and m.player.visual.find_child("Escudo", true, false) != null, "com o escudo no braço (%s)" % m.player.weapon_id)
 	check(not Save.has_season(), "a temporada antiga foi apagada")
 	await ate(func(): return not m.cenas.visible, 20.0)
 	await espera(0.5)

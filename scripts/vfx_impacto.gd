@@ -38,7 +38,7 @@ static func golpe(raiz: Node, alvo_pos: Vector3, de: Vector3, chao_pos: Vector3,
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
 	var perto := alvo_pos - dir * 0.35 * escala
 	M.faiscas(raiz, perto, 0.45 * escala, pal, {"qtd": (13 if forte else 7) + (5 if duro else 0), "dir": dir * 1.3, "alto": 0.6, "vida": 0.4})
-	if tipo(arma) == "cajado" or not _cabe():
+	if tipo(arma) in ["cajado", "harpa"] or not _cabe():
 		return  # o projétil já desenha onde bateu (vfx_tiro.toque)
 	var tam := (1.3 if forte else 0.85) * escala
 	K.estrela(raiz, Vector3.ZERO, tam, pal, {"dura": 0.17 if forte else 0.12, "giro": randf() * PI}).global_position = perto

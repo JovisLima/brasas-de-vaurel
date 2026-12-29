@@ -44,6 +44,15 @@ const ARMAS := {
 	"arco_sentinela": {"combo": ["arco_tiro", "arco_segundo", "arco_leque"], "pesado": "arco_perfura", "carregado": "arco_perfura_forte"},
 	"cajado_aprendiz": {"combo": ["cajado_dir", "cajado_esq", "cajado_leque"], "pesado": "cajado_orbe", "carregado": "cajado_orbe_forte"},
 	"cajado_triade": {"combo": ["cajado_dir", "cajado_esq", "cajado_leque"], "pesado": "cajado_orbe", "carregado": "cajado_orbe_forte"},
+	# armas de classe (armas_de_classe.gd)
+	"marreta_fornalha": {"combo": ["forja_bate", "forja_rebate", "forja_tempera"], "pesado": "forja_bigorna", "carregado": "forja_bigorna_forte"},
+	"funda_batedor": {"combo": ["pedra_lado", "pedra_cima", "pedra_dupla"], "pesado": "pedra_rochedo", "carregado": "pedra_rochedo_forte"},
+	"cetro_sal": {"combo": ["salina_dir", "salina_esq", "salina_semeia"], "pesado": "salina_flor", "carregado": "salina_flor_forte"},
+	"bastao_andarilho": {"combo": ["estrada_varre", "estrada_gira", "estrada_ponta"], "pesado": "estrada_vento", "carregado": "estrada_vento_forte"},
+	"maca_sino": {"combo": ["toque_dir", "toque_esq", "toque_alto"], "pesado": "toque_repique", "carregado": "toque_repique_forte"},
+	"machado_gancho": {"combo": ["engate_dir", "engate_puxa", "engate_crava"], "pesado": "engate_arrasto", "carregado": "engate_arrasto_forte"},
+	"harpa_bardo": {"combo": ["nota_dedo", "nota_volta", "nota_leque"], "pesado": "nota_cheia", "carregado": "nota_cheia_forte"},
+	"arco_caca": {"combo": ["caca_tiro", "caca_rapido", "caca_dupla"], "pesado": "caca_certeira", "carregado": "caca_certeira_forte"},
 }
 
 const GOLPES := {
@@ -185,6 +194,54 @@ const GOLPES := {
 	"cajado_leque": {"dano": 0.52, "tempo": 1.16, "forma": "tiro", "vel": 26.0, "raio": 0.3, "quantos": 3, "abre": 9.0},
 	"cajado_orbe": {"forma": "tiro", "alcance": 0.0, "vel": 17.0, "raio": 0.45, "explode": 2.0, "explode_dano": 0.6, "tonto": 0.35},
 	"cajado_orbe_forte": {"forma": "tiro", "alcance": 1.0, "vel": 17.0, "raio": 0.6, "explode": 3.0, "explode_dano": 0.7, "tonto": 0.6},
+	# marreta de fornalha (Fundidor): bate, rebate de baixo para cima e a volta inteira que tempera o chão
+	"forja_bate": {"dano": 0.92, "tempo": 0.92, "arco": 0.2, "anda": 0.4},
+	"forja_rebate": {"dano": 0.92, "tempo": 0.92, "arco": 0.15, "anda": 0.4},
+	"forja_tempera": {"dano": 1.2, "tempo": 1.22, "forma": "circulo", "alcance": -0.1, "tonto": 0.25, "anda": 0.3},
+	"forja_bigorna": {"forma": "circulo", "alcance": 0.6, "tonto": 0.5},
+	"forja_bigorna_forte": {"forma": "circulo", "alcance": 1.6, "tonto": 0.8},
+	# funda (Batedor): gira do lado, por cima, solta duas; o pesado arremessa um rochedo que estoura
+	"pedra_lado": {"dano": 0.94, "tempo": 0.92, "forma": "tiro", "vel": 27.0, "raio": 0.32, "anda": 0.55},
+	"pedra_cima": {"dano": 0.94, "tempo": 0.9, "forma": "tiro", "vel": 27.0, "raio": 0.32, "anda": 0.55},
+	"pedra_dupla": {"dano": 0.7, "tempo": 1.18, "forma": "tiro", "vel": 25.0, "raio": 0.3, "quantos": 2, "abre": 8.0, "anda": 0.35},
+	"pedra_rochedo": {"forma": "tiro", "vel": 19.0, "raio": 0.5, "explode": 1.9, "explode_dano": 0.6, "tonto": 0.4},
+	"pedra_rochedo_forte": {"forma": "tiro", "alcance": 1.0, "vel": 19.0, "raio": 0.7, "explode": 2.8, "explode_dano": 0.7, "tonto": 0.7},
+	# cetro de sal (Curandeira): risca, volta e semeia um punhado de sal à frente; o pesado abre uma flor de cristal
+	"salina_dir": {"dano": 0.92, "tempo": 0.92},
+	"salina_esq": {"dano": 0.92, "tempo": 0.92, "arco": 0.15},
+	"salina_semeia": {"dano": 1.18, "tempo": 1.18, "arco": 0.45, "alcance": 0.9},
+	"salina_flor": {"forma": "circulo", "alcance": 0.7},
+	"salina_flor_forte": {"forma": "circulo", "alcance": 1.6, "tonto": 0.8},
+	# bastão do Andarilho: varre, gira com o corpo e fura de baixo; o pesado empurra uma lufada de névoa pela trilha
+	"estrada_varre": {"dano": 0.92, "tempo": 0.92, "arco": -0.05, "alcance": -0.2},
+	"estrada_gira": {"dano": 0.98, "tempo": 1.0, "forma": "circulo", "alcance": -0.5},
+	"estrada_ponta": {"dano": 1.12, "tempo": 1.08, "forma": "linha", "largura": 0.8, "alcance": 0.5},
+	"estrada_vento": {"forma": "linha", "largura": 1.3, "alcance": 2.4},
+	"estrada_vento_forte": {"forma": "circulo", "alcance": 0.9},
+	# maça-sino (Sineiro): dois toques e a badalada no chão; o pesado repica em volta
+	"toque_dir": {"dano": 0.92, "tempo": 0.92, "arco": 0.15},
+	"toque_esq": {"dano": 0.92, "tempo": 0.92, "arco": 0.15},
+	"toque_alto": {"dano": 1.16, "tempo": 1.16, "arco": 0.35, "alcance": 0.2, "tonto": 0.3},
+	"toque_repique": {"forma": "circulo", "alcance": 0.6, "tonto": 0.6},
+	"toque_repique_forte": {"forma": "circulo", "alcance": 1.5, "tonto": 1.0},
+	# machado-gancho (Armadilheiro): talha, engancha e puxa, crava; o pesado lança o gancho e arrasta a corrente
+	"engate_dir": {"dano": 0.92, "tempo": 0.92, "arco": 0.1},
+	"engate_puxa": {"dano": 0.94, "tempo": 0.94, "arco": 0.2, "alcance": 0.2},
+	"engate_crava": {"dano": 1.14, "tempo": 1.14, "arco": 0.45, "tonto": 0.2},
+	"engate_arrasto": {"forma": "linha", "largura": 1.0, "alcance": 2.8, "tonto": 0.5},
+	"engate_arrasto_forte": {"arco": 0.3, "alcance": 3.2, "tonto": 0.8},
+	# harpa (Bardo): uma corda, a volta da mão e a escala de três notas; o pesado é o acorde cheio, que estoura
+	"nota_dedo": {"dano": 0.94, "tempo": 0.9, "forma": "tiro", "vel": 24.0, "raio": 0.35, "anda": 0.6},
+	"nota_volta": {"dano": 0.94, "tempo": 0.9, "forma": "tiro", "vel": 24.0, "raio": 0.35, "anda": 0.6},
+	"nota_leque": {"dano": 0.54, "tempo": 1.2, "forma": "tiro", "vel": 22.0, "raio": 0.32, "quantos": 3, "abre": 12.0, "anda": 0.4},
+	"nota_cheia": {"forma": "tiro", "vel": 16.0, "raio": 0.5, "explode": 2.1, "explode_dano": 0.6, "tonto": 0.35},
+	"nota_cheia_forte": {"forma": "tiro", "alcance": 1.0, "vel": 16.0, "raio": 0.7, "explode": 3.1, "explode_dano": 0.7, "tonto": 0.6},
+	# arco de caça (Caçador): mirado, de quadril e dois de uma vez; o pesado atravessa quem estiver na linha
+	"caca_tiro": {"dano": 0.94, "tempo": 0.92, "forma": "tiro", "vel": 36.0, "raio": 0.3, "anda": 0.5},
+	"caca_rapido": {"dano": 0.86, "tempo": 0.82, "forma": "tiro", "vel": 36.0, "raio": 0.3, "anda": 0.6},
+	"caca_dupla": {"dano": 0.74, "tempo": 1.2, "forma": "tiro", "vel": 34.0, "raio": 0.3, "quantos": 2, "abre": 6.0, "anda": 0.3},
+	"caca_certeira": {"forma": "tiro", "alcance": 1.5, "vel": 44.0, "raio": 0.4, "atravessa": 3, "tonto": 0.3},
+	"caca_certeira_forte": {"forma": "tiro", "alcance": 3.5, "vel": 48.0, "raio": 0.6, "atravessa": 99, "tonto": 0.6},
 	# Bola de Fogo do Mago: não é golpe de arma nenhuma, só usa o mesmo voo (mago.gd). "cabeca": tamanho dela no desenho (m)
 	"bola_de_fogo": {"forma": "tiro", "vel": 19.0, "raio": 0.5, "explode": 3.0, "explode_dano": 0.75, "cabeca": 0.62},
 }
