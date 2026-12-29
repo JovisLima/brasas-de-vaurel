@@ -843,12 +843,12 @@ func desenhar(mm) -> void:
 			continue
 		match String(il["tipo"]):
 			"bau":
-				mm.icone("bau", il["centro"])
+				mm.icone("bau", il["centro"], false, false, Color.WHITE, 1.0, {"tipo": "achado", "rotulo": tr(String(il["nome"]))})
 			"ninho":
-				mm.icone("ninho", il["centro"])
+				mm.icone("ninho", il["centro"], false, false, Color.WHITE, 1.0, {"rotulo": tr(String(il["nome"]))})
 			"segredo":
 				var usado := Game.unlocks.has("segredo:" + String(il["id"]))
-				mm.icone("segredo", il["centro"], false, false, Color(0.7, 0.7, 0.7, 0.6) if usado else Color.WHITE)
+				mm.icone("segredo", il["centro"], false, false, Color(0.7, 0.7, 0.7, 0.6) if usado else Color.WHITE, 1.0, {"rotulo": tr(String(il["nome"]))})
 	for id in terras:
 		var d: Dictionary = terras[id]
 		var cor: Color = ARTEFATOS[id]["cor"]
@@ -869,7 +869,7 @@ func desenhar(mm) -> void:
 			mm.icone("portal", d["portal"].global_position, ab, ab, Color.WHITE if ab else Color(0.72, 0.7, 0.7))
 		for c in d["acampamentos"]:
 			if mm.visto(c["pos"]):
-				mm.icone("acampamento", c["pos"], false, false, Color.WHITE, {"pequeno": 0.75, "medio": 0.9, "grande": 1.1}[c["tamanho"]])
+				mm.icone("acampamento", c["pos"], false, false, Color.WHITE, {"pequeno": 0.75, "medio": 0.9, "grande": 1.1}[c["tamanho"]], {"rotulo": tr(String(ACAMPAMENTOS[c.get("tipo", "saqueadores")]["nome"]))})
 
 
 # ---------------------------------------------------------------- acampamentos
