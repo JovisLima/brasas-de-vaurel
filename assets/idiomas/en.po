@@ -2983,8 +2983,8 @@ msgstr "Iron helmet, pauldrons and shield. By day they walk to the bridge and ba
 msgid "Guarda do Sino"
 msgstr "Bell Guard"
 
-msgid "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, sai atrás dos cuspidores que sobrarem."
-msgstr "Ember spear and red cape; heals faster at the post. By day they patrol outside the walls and, at night, go out after the last spitters."
+msgid "Lança de brasa e capa vermelha; cura mais rápido no posto. De dia ronda os muros por fora e, de noite, vai atrás dos Cuspidores mesmo quando são muitos."
+msgstr "Ember spear and red cape; heals faster at the post. By day they patrol outside the walls and, at night, go after the spitters even when there are many."
 
 msgid "Feixe de lenha"
 msgstr "Bundle of firewood"

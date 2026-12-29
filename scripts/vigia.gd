@@ -188,7 +188,7 @@ func _physics_process(delta: float) -> void:
 		var dist := to.length() - float(alvo.hit_radius)
 		if dist > ALCANCE:
 			corpo.firme = false
-			move = _rumo(alvo.global_position, VELOCIDADE, delta, main.patrulha.cuspidores.has(alvo))
+			move = _rumo(alvo.global_position, VELOCIDADE, delta, main.patrulha.vai_buscar(self, alvo))
 		elif ataque_cd <= 0.0:
 			_atacar()
 		if dist > 3.0 and move.length() > 0.5:
@@ -404,8 +404,8 @@ func _achar_portao() -> bool:
 	return _portao != null
 
 
-## Inimigo mais próximo do posto (não vai longe da vila atrás de ninguém) ou, lá fora, dele mesmo. Os que atiram de
-## longe, quando só sobraram eles, ele vai buscar onde estiverem (patrulha.investida).
+## Inimigo mais próximo do posto (não vai longe da vila atrás de ninguém) ou, lá fora, dele mesmo. Os que
+## sobraram da leva ele vai buscar onde estiverem (patrulha.investida).
 func _procurar() -> Node3D:
 	var p = main.patrulha
 	var melhor: Node3D = p.investida(self)

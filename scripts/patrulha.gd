@@ -5,7 +5,8 @@
 ## - Vigia de nível 2: sai pelo portão dele, vai até o fim da ponte, olha em volta e volta. Nível 3: dá a volta na vila por
 ##   fora da muralha. Os dois lutam com quem encontram, descansam no posto entre uma saída e outra e saem de novo.
 ## - Perto de escurecer, cada um larga a ronda a tempo de chegar correndo; ao anoitecer o portão se fecha atrás dele.
-## - Se da leva só sobraram os que atiram de longe, os de nível 3 abrem o portão e vão atrás deles.
+## - Quando da leva sobram poucos (POUCOS), os vigias de todos os níveis abrem o portão e vão atrás deles, de noite ou de
+##   dia. Se só sobraram os que atiram de longe, os de nível 3 vão, sejam quantos forem.
 ## Quem anda, luta e escala é o vigia (vigia.gd); aqui se decide para onde. O chão de fora: caminho_fora.gd.
 ## Para abrir um portão para outra pessoa (a Caravana): muralha.abrir_para(quem) e muralha.passou(quem).
 extends Node
@@ -36,7 +37,11 @@ const SOBRA := 3.0
 ## Ao anoitecer o portão espera o vigia dele até tantos segundos, menos com monstro a esta distância (m).
 const ESPERA := 15.0
 const PERTO := 9.0
-## Com a leva seguinte a menos disto (s), ou o colosso a menos disto (m do sino), ninguém sai atrás dos que atiram de longe.
+## Com até tantos atacantes vivos, todos os vigias saem atrás deles. Com mais que NA_PORTA deles junto de um portão, esse não
+## se abre: quem sai são os vigias dos outros, que dão a volta.
+const POUCOS := 6
+const NA_PORTA := 3
+## Com a leva seguinte a menos disto (s), ou o colosso a menos disto (m do sino), ninguém sai atrás dos que sobraram.
 const ANTES_DA_LEVA := 12.0
 const COLOSSO := 60.0
 ## Fora da vila, a que distância (m) um monstro chama a atenção de quem está em ronda e de quem volta correndo.
@@ -58,6 +63,8 @@ class Ronda:
 	var confere := 0.0
 	## O dia em que já voltou de vez (não sai mais até a manhã seguinte).
 	var recolhido := -1
+	## Desistiu de caçar os que sobraram: só sai de novo com SAI_COM de vida.
+	var ferido := false
 	var destino := Vector3.ZERO
 	var vel := 0.0
 	var trilha := CaminhoFora.Trilha.new()
@@ -66,8 +73,9 @@ class Ronda:
 
 var main
 var fora
-## Os que atiram de longe, quando da leva só sobraram eles.
-var cuspidores: Array = []
+## Os atacantes que os vigias vão buscar lá fora, e se são poucos (aí vão todos; senão, só os de nível 3).
+var sobras: Array = []
+var poucos := false
 var _rondas := {}
 var _volta: Array[Vector3] = []
 var _volta_versao := -1
@@ -93,7 +101,7 @@ func _process(delta: float) -> void:
 	if _relogio <= 0.0:
 		_relogio = 0.5
 		_ver_obras()
-		_ver_cuspidores()
+		_ver_sobras()
 	if main.preparo or main.state != "playing":
 		return
 	if not _fechando.is_empty():
@@ -193,9 +201,12 @@ func _monstro_no(g, raio: float) -> bool:
 		return not atira_de_longe(e) and Util.flat_dist(e.global_position, g.global_position) < raio)
 
 
-## O vigia `v` quer passar pelo portão fechado: abre, se não há ninguém lá fora esperando por isso.
+## O vigia `v` quer passar pelo portão fechado: abre, se não há ninguém lá fora esperando por isso (ou se são poucos e é a
+## eles que ele vai).
 func abrir(v, g) -> void:
-	if not _monstro_no(g, PERTO * 0.75):
+	var na_porta: int = main.atacantes().filter(func(e) -> bool:
+		return not atira_de_longe(e) and Util.flat_dist(e.global_position, g.global_position) < PERTO * 0.75).size()
+	if na_porta == 0 or (na_porta <= NA_PORTA and vai_buscar(v, v.alvo)):
 		g.abrir_para(v)
 
 
@@ -206,14 +217,15 @@ func caiu(v) -> void:
 	de(v).fase = ""
 
 
-# ---------------------------------------------------------------- os que atiram de longe
+# ---------------------------------------------------------------- os que sobraram da leva
 
 static func atira_de_longe(e) -> bool:
 	return e.kind == "cuspidor" or e.KINDS[e.kind].has("cuspe")
 
 
-func _ver_cuspidores() -> void:
-	cuspidores = []
+func _ver_sobras() -> void:
+	sobras = []
+	poucos = false
 	if not em_guerra() or main.spawn_queue > 0:
 		return
 	if not main.levas.is_empty() and main.phase_left - float(main.levas[0][0]) < ANTES_DA_LEVA:
@@ -221,18 +233,33 @@ func _ver_cuspidores() -> void:
 	if is_instance_valid(main.colossus) and Util.flat_dist(main.colossus.global_position, Vector3.ZERO) < COLOSSO:
 		return
 	var l: Array = main.atacantes()
-	if l.all(atira_de_longe):
-		cuspidores = l
+	poucos = l.size() <= POUCOS
+	if poucos or l.all(atira_de_longe):
+		sobras = l
 
 
-## O que atira de longe que o vigia `v` vai buscar (null = nenhum): o mais perto dele por onde se chega andando.
+## O vigia `v` está em condição de ir atrás dos que sobraram?
+func caca(v) -> bool:
+	if sobras.is_empty() or not (poucos or v.nivel >= 3):
+		return false
+	var r := de(v)
+	r.ferido = v.health < v.max_health * (SAI_COM if r.ferido else VOLTA_COM)
+	return not r.ferido
+
+
+## `e` é um dos que ele vai buscar lá fora?
+func vai_buscar(v, e) -> bool:
+	return sobras.has(e) and caca(v)
+
+
+## O que sobrou da leva que o vigia `v` vai buscar (null = nenhum): o mais perto dele por onde se chega andando.
 func investida(v) -> Node3D:
-	if v.nivel < 3 or not fora.pronto:
+	if not fora.pronto or not caca(v):
 		return null
 	var melhor: Node3D = null
 	var perto := INF
-	for e in cuspidores:
-		if not is_instance_valid(e) or e.health <= 0.0 or not alcanca(e.global_position):
+	for e in sobras:
+		if not is_instance_valid(e) or e.health <= 0.0 or e.escondido() or not alcanca(e.global_position):
 			continue
 		var d := Util.flat_dist(e.global_position, v.global_position)
 		if d < perto:
