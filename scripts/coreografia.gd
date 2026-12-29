@@ -42,7 +42,7 @@ const NO_CHAO := 0.06
 const CABECA := 0.17
 ## Nas habilidades de classe a mão esquerda faz o gesto e o movimento não diz para onde vai a arma dela (punhal ou arco):
 ## ela fica em pé. No rumo do antebraço, atravessava o rosto sempre que a mão subia.
-const EM_PE_ESQ := {"gemeas": Vector3(0.3, 0.94, 0.16), "arco": Vector3(-0.1, 0.98, 0.1)}
+const EM_PE_ESQ := {"gemeas": Vector3(0.3, 0.94, 0.16), "arco": Vector3(-0.1, 0.98, 0.1), "harpa": Vector3(0.12, 0.98, 0.1)}
 ## Quanto o arco passa da mão, para cima e para baixo (nele, corpo.comprimento é o da flecha).
 const MEIO_ARCO := 0.72
 

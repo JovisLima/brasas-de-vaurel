@@ -247,14 +247,17 @@ func _montar_equip() -> void:
 		c.queue_free()
 	var p = main.player
 	var linhas := [
-		["Arma", String(Game.WEAPONS[p.weapon_id]["nome"]), main.icone_arma(p.weapon_id) if main.has_method("icone_arma") else "espada"],
 		["Elemento", Elementos.nome(p.elemento_da_mao()) if p.elemento_da_mao() != "" else "nenhum", Elementos.icone(p.elemento_da_mao())],
 		["Armadura", String(Game.ARMORS[p.armor_id]["nome"]) if p.armor_id != "nenhuma" else "nenhuma", main.icone_armadura(p.armor_id) if main.has_method("icone_armadura") else "armadura"],
 		["Traje", String(Game.TRAJES[p.traje]["nome"]) if Game.TRAJES.has(p.traje) else "nenhum", "escama"],
 		["Vida", "%d / %d" % [int(p.health), int(p.max_health)], "coracao"],
 	]
-	if p.arma_b != "":
-		linhas.insert(2, ["No cinto (%s)" % Game.tecla("trocar_arma"), String(Game.WEAPONS[p.arma_b]["nome"]), main.icone_arma(p.arma_b) if main.has_method("icone_arma") else "espada"])
+	# a da classe em cima, a outra embaixo; o Tab troca qual está na mão
+	var outra: String = p.secundaria()
+	for l in [["Primária", p.arma_da_classe()], ["Secundária", outra]]:
+		var nome := String(Game.WEAPONS[l[1]]["nome"]) if l[1] != "" else "nenhuma"
+		var marca := "" if outra == "" else "na mão" if l[1] == p.weapon_id else Game.tecla("trocar_arma")
+		linhas.insert(linhas.size() - 4, [l[0], nome, main.icone_arma(l[1]) if l[1] != "" and main.has_method("icone_arma") else "espada", marca])
 	for l in linhas:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
@@ -276,6 +279,13 @@ func _montar_equip() -> void:
 		b.text = String(l[1])
 		b.add_theme_font_size_override("font_size", 16)
 		h.add_child(b)
+		if l.size() > 3 and l[3] != "":
+			var c := Label.new()
+			c.text = String(l[3])
+			c.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+			c.add_theme_font_size_override("font_size", 13)
+			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(c)
 		equip.add_child(h)
 
 

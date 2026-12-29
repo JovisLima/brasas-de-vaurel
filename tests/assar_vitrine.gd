@@ -32,6 +32,11 @@ const POSES := {
 	"montante_caldeira": [-45.0, 0.0, 12.0, 1.2],
 	"punhos_rocha": [-12.0, 0.0, 20.0, 1.0],
 	"presas_eco": [0.0, 0.0, 8.0, 1.25],
+	"cetro_sal": [-45.0, 0.0, 10.0, 1.35],
+	"bastao_andarilho": [-45.0, 0.0, 8.0, 1.5],
+	"maca_sino": [-45.0, 0.0, 12.0, 1.2],
+	"funda_batedor": [-24.0, 24.0, 10.0, 1.0],
+	"harpa_bardo": [-14.0, 0.0, 8.0, 1.0],
 }
 
 

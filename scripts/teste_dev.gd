@@ -6,6 +6,7 @@ extends Node
 
 const BossScript = preload("res://scripts/boss.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const CHEFES := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 const VELOCIDADES := [1.0, 2.0, 4.0, 8.0]
 
@@ -316,16 +317,20 @@ func _liberar_oficinas() -> void:
 func _menu_armas() -> void:
 	var o: Array = []
 	for id in Game.WEAPONS:
+		if id == "maos" or (ArmasDeClasse.eh(id) and id != main.player.arma_da_classe()):
+			continue  # a de outra classe ninguém segura
 		var w: Dictionary = Game.WEAPONS[id]
 		var rar: String = w.get("raridade", "comum")
 		o.append(_opt("%s%s" % [w["nome"], ("  ·  " + Game.NOME_RARIDADE[rar]) if Game.NOME_RARIDADE[rar] != "" else ""], _pegar_arma.bind(id)))
 	o.append(_opt("Voltar", abrir))
-	main.menu.open("Pegar arma", "A arma vai direto para a sua mão.", o)
+	main.menu.open("Pegar arma", "Ela vira a sua secundária e já vem para a mão.", o)
 
 
 func _pegar_arma(id: String) -> void:
 	Game.unlocks["arma:" + id] = true
 	main.player.equipar(id)
+	if main.player.arma_b == id:
+		main.player.equipar(id)  # ficou nas costas: aqui quem pede quer ver a arma
 	main.hud.toast("Na mão: %s." % Game.WEAPONS[id]["nome"])
 
 

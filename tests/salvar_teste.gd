@@ -86,6 +86,9 @@ func _run() -> void:
 	main._bless()
 	main.player.comer("torta", 100.0)
 	main.player.health = 5.0
+	main.player.weapon_id = "espada_sal"  # como uma temporada salva antes de cada classe ter a sua arma
+	main.player.arma_b = "martelo_pedra"
+	Game.unlocks.erase("arma:martelo_pedra")
 	main.masmorra.entrar(main.player)
 	Game.fragments = 4
 	Game.unlocks["arena:sino"] = true
@@ -103,6 +106,8 @@ func _run() -> void:
 	check(main.resgates.perdido == "quim", "a pessoa perdida continua no mapa")
 	check(main.ruina_andante.ativa and main.ruina_andante.tocaram == [1], "a Ruína Andante segue caminho, e o sino dela já foi tocado")
 	check(main.player.health < 12.0, "a vida não enche ao continuar (%.0f)" % main.player.health)
+	check(main.player.weapon_id == "espada_sal" and main.player.arma_b == "marreta_fornalha" and Game.unlocks.has("arma:martelo_pedra"),
+		"temporada salva antes das armas de classe: a da mão vira a secundária, a da classe chega e a outra fica com o Ivo (%s e %s)" % [main.player.weapon_id, main.player.arma_b])
 	check(main.player.blessing_day == main.day and main.player.refeicao == "torta" and main.player.refeicao_left > 90.0,
 		"a bênção do Eco e a refeição ainda valem (%.0f s de torta)" % main.player.refeicao_left)
 	check(Util.flat_dist(main.player.global_position, fenda[1]) < 6.0, "quem salvou dentro da Fenda volta na boca dela")

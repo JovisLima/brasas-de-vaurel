@@ -27,14 +27,16 @@ const TIPO_ARMA := {
 	"maos": "soco",
 	"montante_caldeira": "montante", "foice_nevoa": "foice", "ancora_mare": "ancora",
 	"punhos_rocha": "manopla", "presas_eco": "gemeas", "arco_sentinela": "arco",
+	"marreta_fornalha": "martelo", "bastao_andarilho": "lanca", "cetro_sal": "maca", "maca_sino": "maca", "funda_batedor": "maca",
+	"harpa_bardo": "harpa", "arco_caca": "arco",
 }
 ## Tipos que param, andam e recuam como outro: os golpes de cada um são da coreografia, daqui sai só a pose de baixo.
-const COMO := {"montante": "martelo", "ancora": "martelo", "foice": "lanca", "gemeas": "lamina", "manopla": "soco", "arco": "soco"}
+const COMO := {"montante": "martelo", "ancora": "martelo", "foice": "lanca", "gemeas": "lamina", "manopla": "soco", "arco": "soco", "harpa": "soco"}
 const DUAS_MAOS := ["martelo", "lanca", "montante", "foice", "ancora"]
 ## Os que levam alguma coisa na mão esquerda (uma lâmina em cada mão, luvas, o arco): o escudo vai para as costas.
-const NAS_DUAS := ["gemeas", "manopla", "arco"]
+const NAS_DUAS := ["gemeas", "manopla", "arco", "harpa"]
 ## Os que a mão direita não segura pelo cabo: o pulso fica reto no antebraço.
-const PULSO_RETO := ["soco", "manopla", "arco"]
+const PULSO_RETO := ["soco", "manopla", "arco", "harpa"]
 ## Onde a mão esquerda segura, medido ao longo do cabo a partir da mão direita (negativo = mais perto do pé do cabo).
 const MAO_ESQ := {"martelo": -0.17, "lanca": 0.42, "montante": -0.19, "foice": 0.42, "ancora": -0.2}
 ## Lança parada no corpo do Meshy: direção do cabo e onde a mão esquerda segura (m à frente da direita).
@@ -50,7 +52,7 @@ const GUARDA_DUAS := {
 }
 ## Armas com frente: o fio, as unhas da âncora ou a barriga do arco para a frente do corpo. Nas outras a arma gira em volta
 ## do cabo até o pulso ficar reto; estas, largas, viravam a lâmina ou a unha para a cabeça de quem as leva.
-const COM_FRENTE := ["montante", "ancora", "arco"]
+const COM_FRENTE := ["montante", "ancora", "arco", "harpa"]
 ## Pulso de gente (ver _pulso_natural): torção máxima do antebraço e dobra máxima do pulso parado e no golpe.
 const TORCAO_MAX := deg_to_rad(100.0)
 const PULSO_PARADO := deg_to_rad(55.0)
@@ -396,7 +398,7 @@ func pulso_reto() -> bool:
 
 ## A mão esquerda segura uma arma pelo cabo (a segunda lâmina ou o arco).
 func arma_na_esq() -> bool:
-	return punho_esq != null and tipo in ["gemeas", "arco"]
+	return punho_esq != null and tipo in ["gemeas", "arco", "harpa"]
 
 
 ## Mostra ou esconde o que está em cada mão (gestos, escalada).

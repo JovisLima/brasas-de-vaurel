@@ -73,7 +73,8 @@ const PRODUTORAS := {
 
 ## Ofícios (classes). "desc" é a passiva e "habilidade" a primeira habilidade [nome, o que faz]; a segunda é o nó "q2"
 ## da árvore (progressao.gd). "vida" multiplica a vida máxima; "recarga" é o tempo da primeira habilidade.
-## "arma" (opcional): a arma com que a classe começa a partida (o resto começa de mãos nuas).
+## "arma": a arma da classe. Ela é sempre a primária: ninguém a perde nem a troca, e melhora sozinha com a forja do Ivo
+## (dano_da_arma). Qualquer outra arma que se ganhe vai para a secundária (scripts/armas_de_classe.gd).
 ## "modelo" (opcional): corpo emprestado de outra classe quando não há personagem criado.
 const OFICIOS := {
 	"baluarte": {
@@ -97,6 +98,7 @@ const OFICIOS := {
 		"vel": 1.0,
 		"recarga": 8.0,
 		"cor": Color(0.75, 0.35, 0.2),
+		"arma": "marreta_fornalha",
 	},
 	"batedor": {
 		"nome": "Batedor",
@@ -107,6 +109,7 @@ const OFICIOS := {
 		"vel": 1.15,
 		"recarga": 4.0,
 		"cor": Color(0.85, 0.75, 0.3),
+		"arma": "funda_batedor",
 	},
 	"curandeira": {
 		"nome": "Curandeira-de-Sal",
@@ -117,6 +120,7 @@ const OFICIOS := {
 		"vel": 1.0,
 		"recarga": 14.0,
 		"cor": Color(0.9, 0.88, 0.95),
+		"arma": "cetro_sal",
 	},
 	"andarilho": {
 		"nome": "Andarilho",
@@ -127,6 +131,7 @@ const OFICIOS := {
 		"vel": 1.2,
 		"recarga": 10.0,
 		"cor": Color(0.4, 0.6, 0.85),
+		"arma": "bastao_andarilho",
 	},
 	"sineiro": {
 		"nome": "Sineiro",
@@ -137,6 +142,7 @@ const OFICIOS := {
 		"vel": 1.0,
 		"recarga": 16.0,
 		"cor": Color(0.95, 0.6, 0.2),
+		"arma": "maca_sino",
 	},
 	"armadilheiro": {
 		"nome": "Armadilheiro",
@@ -147,6 +153,7 @@ const OFICIOS := {
 		"vel": 1.0,
 		"recarga": 12.0,
 		"cor": Color(0.3, 0.55, 0.3),
+		"arma": "machado_gancho",
 	},
 	"bardo": {
 		"nome": "Bardo",
@@ -157,6 +164,7 @@ const OFICIOS := {
 		"vel": 1.0,
 		"recarga": 18.0,
 		"cor": Color(0.7, 0.45, 0.85),
+		"arma": "harpa_bardo",
 	},
 	"cacador": {
 		"nome": "Caçador",
@@ -167,6 +175,7 @@ const OFICIOS := {
 		"vel": 1.05,
 		"recarga": 7.0,
 		"cor": Color(0.55, 0.4, 0.25),
+		"arma": "arco_caca",
 	},
 	"mago": {
 		"nome": "Mago",
@@ -189,9 +198,25 @@ const WEAPONS := {
 	## "oculta": não aparece na forja.
 	"maos": {"nome": "Mãos nuas", "dano": 8.0, "alcance": 1.7, "recarga": 0.42, "coleta": 0, "custo": {}, "cor": Color(0.85, 0.7, 0.55), "tamanho": 1.0, "oculta": true,
 		"habilidade": "Passiva · Sem ferramenta: 3 golpes numa árvore ou pedra para tirar 1 material. Pegue galhos e pedrinhas do chão ({interact})."},
-	## Arma com que o Baluarte começa (Ivo refaz de graça para ele). Corta gente melhor do que lenha.
-	"espada_vigia": {"nome": "Espada de Vigia", "dano": 20.0, "alcance": 2.3, "recarga": 0.38, "coleta": 1, "custo": {"madeira": 4, "pedra": 8}, "cor": Color(0.72, 0.76, 0.82), "tamanho": 1.0, "elemento": "terra",
+	# armas de classe: uma por classe (OFICIOS "arma"), só dela. O dano e a coleta daqui são os da forja nível 1
+	"espada_vigia": {"nome": "Espada de Vigia", "dano": 20.0, "alcance": 2.3, "recarga": 0.38, "coleta": 1, "custo": {}, "cor": Color(0.72, 0.76, 0.82), "tamanho": 1.0, "elemento": "terra",
 		"habilidade": "Passiva · Fio de Vigia: 10% de chance de golpe crítico com o dobro do dano."},
+	"marreta_fornalha": {"elemento": "fogo", "nome": "Marreta da Fornalha", "dano": 27.0, "alcance": 2.7, "recarga": 0.56, "coleta": 1, "custo": {}, "cor": Color(1.0, 0.46, 0.16), "tamanho": 1.5,
+		"habilidade": "Passiva · Fornalha: a cada 3 golpes que acertam, o alvo pega fogo por 3 s. Quem já está queimando leva 25% mais dano."},
+	"funda_batedor": {"elemento": "terra", "nome": "Funda do Batedor", "dano": 14.0, "alcance": 11.0, "recarga": 0.46, "coleta": 1, "custo": {}, "cor": Color(0.85, 0.72, 0.4), "tamanho": 1.0,
+		"habilidade": "Passiva · Ricochete: as pedras acertam a até 11 m. A cada 3 que acertam, uma quica em até 2 inimigos por perto com metade do dano."},
+	"cetro_sal": {"elemento": "gelo", "nome": "Cetro de Sal", "dano": 18.0, "alcance": 2.5, "recarga": 0.4, "coleta": 1, "custo": {}, "cor": Color(0.96, 0.78, 0.82), "tamanho": 1.2,
+		"habilidade": "Passiva · Sal que cura: a cada 4 golpes que acertam, você e o aliado mais ferido a até 9 m recuperam 4% da vida."},
+	"bastao_andarilho": {"elemento": "agua", "nome": "Bastão do Andarilho", "dano": 17.0, "alcance": 3.1, "recarga": 0.36, "coleta": 1, "custo": {}, "cor": Color(0.55, 0.72, 0.95), "tamanho": 1.4,
+		"habilidade": "Passiva · Pé na estrada: cada golpe que acerta te deixa 12% mais rápido por 2,5 s."},
+	"maca_sino": {"elemento": "raio", "nome": "Maça-Sino", "dano": 21.0, "alcance": 2.6, "recarga": 0.46, "coleta": 1, "custo": {}, "cor": Color(0.98, 0.74, 0.3), "tamanho": 1.3,
+		"habilidade": "Passiva · Ressonância: a cada 4 golpes que acertam, o sino toca, atordoa por 0,7 s quem está a até 3 m e adianta suas habilidades em 1 s."},
+	"machado_gancho": {"elemento": "terra", "nome": "Machado-Gancho", "dano": 19.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {}, "cor": Color(0.55, 0.68, 0.4), "tamanho": 1.0,
+		"habilidade": "Passiva · Terreno armado: a cada 4 golpes que acertam, estacas brotam em volta do alvo, ferem e prendem por 1 s."},
+	"harpa_bardo": {"elemento": "raio", "nome": "Harpa de Vaurel", "dano": 14.0, "alcance": 10.5, "recarga": 0.48, "coleta": 1, "custo": {}, "cor": Color(0.86, 0.62, 1.0), "tamanho": 1.0,
+		"habilidade": "Passiva · Nota viva: as notas acertam a até 10 m. A cada 5 que acertam, você e quem está a até 7 m recuperam 3% da vida."},
+	"arco_caca": {"elemento": "terra", "nome": "Arco de Caça", "dano": 16.0, "alcance": 11.5, "recarga": 0.52, "coleta": 1, "custo": {}, "cor": Color(0.62, 0.72, 0.36), "tamanho": 1.3,
+		"habilidade": "Passiva · Primeira flecha: acerta a até 11 m e fere 50% mais quem ainda está com quase toda a vida."},
 	"machado_madeira": {"elemento": "terra", "nome": "Machado de Madeira", "dano": 20.0, "alcance": 2.4, "recarga": 0.4, "coleta": 2, "custo": {"madeira": 5, "pedra": 3}, "cor": Color(0.6, 0.45, 0.3), "tamanho": 1.0,
 		"habilidade": "Passiva · Mão leve: golpes 10% mais rápidos."},
 	"machado_pedra": {"elemento": "terra", "nome": "Machado de Pedra", "dano": 28.0, "alcance": 2.4, "recarga": 0.4, "coleta": 3, "custo": {"madeira": 8, "pedra": 6}, "cor": Color(0.62, 0.63, 0.67), "tamanho": 1.15,
@@ -208,7 +233,7 @@ const WEAPONS := {
 	"espada_sal": {"nome": "Espada de Sal-Cristal", "dano": 46.0, "alcance": 2.6, "recarga": 0.38, "coleta": 3, "custo": {"madeira": 6, "pedra": 10, "sal": 10, "brasa": 8}, "cor": Color(0.72, 0.9, 1.0), "tamanho": 1.2, "elemento": "gelo",
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Corte de Sal: a cada 4 golpes que acertam, estilhaços de sal ferem e atrasam quem está em volta do alvo."},
 	# cajados: o golpe é um dardo do elemento (tiro.gd). Na mão do Mago, o elemento é o da vez da Roda (mago.gd)
-	"cajado_aprendiz": {"elemento": "fogo", "nome": "Cajado de Aprendiz", "dano": 15.0, "alcance": 11.0, "recarga": 0.5, "coleta": 1, "custo": {"madeira": 8, "pedra": 2}, "cor": Color(1.0, 0.55, 0.2), "tamanho": 1.3,
+	"cajado_aprendiz": {"elemento": "fogo", "nome": "Cajado de Aprendiz", "dano": 15.0, "alcance": 11.0, "recarga": 0.5, "coleta": 1, "custo": {}, "cor": Color(1.0, 0.55, 0.2), "tamanho": 1.3,
 		"habilidade": "Passiva · Dardo de magia: os golpes acertam a até 11 m. Na mão do Mago, eles mudam de elemento junto com a Roda."},
 	"cajado_triade": {"elemento": "raio", "nome": "Cajado da Tríade", "dano": 34.0, "alcance": 11.5, "recarga": 0.5, "coleta": 3, "custo": {"madeira": 12, "pedra": 4, "sal": 10, "brasa": 8}, "cor": Color(0.7, 0.82, 1.0), "tamanho": 1.4,
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Tríade: a cada 3 golpes que acertam, uma centelha pula para outro inimigo a até 6 m, com 60% do dano."},
@@ -388,12 +413,12 @@ const ITENS_INICIAIS := {
 	"lenha": {"nome": "Feixe de lenha", "desc": "+12 madeira", "estoque": {"madeira": 12}, "renome": 0},
 	"pedras": {"nome": "Saco de pedras", "desc": "+10 pedra", "estoque": {"pedra": 10}, "renome": 0},
 	"brasas": {"nome": "Brasas guardadas", "desc": "+6 brasa", "estoque": {"brasa": 6}, "renome": 0},
-	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na mão", "arma": "machado_pedra", "renome": 0},
+	"machado": {"nome": "Machado de Pedra", "desc": "começa com ele na secundária", "arma": "machado_pedra", "renome": 0},
 	"gibao": {"nome": "Gibão de Casca", "desc": "começa vestindo", "armadura": "gibao_casca", "renome": 0},
 	"sal": {"nome": "Cristais de sal", "desc": "+5 sal-cristal", "estoque": {"sal": 5}, "renome": 4},
 	"muralha": {"nome": "Pedras de cantaria", "desc": "a muralha já começa de pedra (nível 2)", "muralha": 2, "renome": 9},
 	"braseiro": {"nome": "Braseiro cheio", "desc": "+15 brasa", "estoque": {"brasa": 15}, "renome": 14},
-	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na mão", "arma": "lanca_sal", "renome": 18},
+	"lanca": {"nome": "Lança de Sal-Cristal", "desc": "começa com ela na secundária", "arma": "lanca_sal", "renome": 18},
 	"manto": {"nome": "Manto de Sal", "desc": "começa vestindo", "armadura": "manto_sal", "renome": 25},
 }
 ## Quantos itens dá para levar: 2, e 3 a partir de renome 8.
