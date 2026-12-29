@@ -57,9 +57,9 @@ def _ogiva(u, v, a, ombro):
 PERFIL_SINO = ((.0, .0), (.20, .004), (.38, .025), (.49, .080), (.535, .17), (.560, .30), (.590, .45), (.640, .60), (.725, .74), (.855, .875), (.965, .960), (1.0, 1.0))
 
 
-def sino(raio, alto, semente, cruzes=7, racha=None, lascas=2, ferrugem=.5, lados=300, passo=.013, grosso=.075, relevo=1.0, nome="sino"):
+def sino(raio, alto, semente, cruzes=7, racha=None, lascas=2, ferrugem=.5, lados=300, passo=.013, grosso=.075, relevo=1.0, luz=fogo, nome="sino"):
     """Sino de boca para baixo: boca em z = 0, topo em z = alto. racha: (lado em rad, de que descida até a boca, meia largura):
-    fenda em brasa. lascas: mordidas no beiço."""
+    fenda em brasa (ou na cor de `luz`). lascas: mordidas no beiço."""
     fora_, _ = curva([(r * raio, 0, (1 - d) * alto) for r, d in PERFIL_SINO], raio * passo)
     fora_ = fora_[:, [0, 2]]
     t = np.gradient(fora_, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]
@@ -102,8 +102,8 @@ def sino(raio, alto, semente, cruzes=7, racha=None, lascas=2, ferrugem=.5, lados
         w = larga * raio * suave(D, d0, d0 + .30) * (1 + .35 * np.sin(D * 37 + 2))
         k = 1 - suave(x - w, -.012 * raio, .012 * raio); k = k * (D > d0)
         sobe = sobe * (1 - k) - raio * .10 * k * suave(w - x, 0, .05 * raio) * np.where(F == 1, 1, 0) + raio * .020 * np.exp(-((x - w) / (.05 * raio)) ** 2) * (D > d0) * (F == 1)
-        quente = fogo(.40 + .55 * np.clip(1 - x / np.maximum(w, 1e-6), 0, 1) + .14 * ruido(P0, 6 / raio, semente + 30).reshape(T.shape))
-        cor = mistura(cor, np.array([.30, .105, .035]), np.exp(-np.clip(x - w, 0, 9) / (.055 * raio)) * (D > d0) * .75)
+        quente = luz(.40 + .55 * np.clip(1 - x / np.maximum(w, 1e-6), 0, 1) + .14 * ruido(P0, 6 / raio, semente + 30).reshape(T.shape))
+        cor = mistura(cor, np.array([.30, .105, .035]) if luz is fogo else luz(np.array(.12)) * .8, np.exp(-np.clip(x - w, 0, 9) / (.055 * raio)) * (D > d0) * .75)
         cor = mistura(cor, quente, k)
     R = R + sobe * np.repeat(n2[:, :1], lados, 1); Z = Z + sobe * np.repeat(n2[:, 1:], lados, 1)
     if lascas:
