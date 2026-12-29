@@ -12,6 +12,7 @@ const PoseOficio = preload("res://scripts/pose_oficio.gd")
 const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const Lanternas = preload("res://scripts/lanternas.gd")
 
 const CONVES_Y := 0.408
 const SOLEIRA := Vector3(0.108, 0.81, 5.025)  # a dobradiça da prancha
@@ -26,6 +27,11 @@ const BARQUEIRO_ALTURA := 1.8
 ## Segundos para a prancha levantar ou descer, e o ângulo dela de pé.
 const PRANCHA_DUR := 0.9
 const PRANCHA_PE := 1.25
+## O lampião da proa: o meio da base e a chama. O da popa é uma cópia dele, em cima do mourão ao lado da prancha.
+const LAMPIAO := Vector3(-0.47, 2.52, -6.77)
+const CHAMA := Vector3(-0.47, 2.95, -6.75)
+const LAMPIAO_POPA := Vector3(-1.66, 2.58, 5.4)
+const LAMPIAO_POPA_TAM := 0.8
 
 var main
 var quebrada := false
@@ -45,7 +51,6 @@ var _pose
 var _batidas := 0
 var _antes := Vector3.INF
 var _rastro := 0.0
-var _luz: Node3D
 var _veu: CPUParticles3D
 
 
@@ -74,7 +79,11 @@ func _montar(com_piso: bool) -> void:
 	_furada.rotation = Vector3(0.05, 0.0, 0.13)
 	_furada.position.y = -0.18
 	# a chama do lampião da proa
-	_luz = Fx.fogo(_inteira, Vector3(-0.47, 2.95, -6.75), 0.18, true, 7.0)
+	Fx.fogo(_inteira, CHAMA, 0.18)
+	_lampiao_da_popa()
+	# a luz delas, só à noite (lanternas.gd)
+	Lanternas.marcar(_inteira, CHAMA)
+	Lanternas.marcar(_inteira, LAMPIAO_POPA + (CHAMA - LAMPIAO) * LAMPIAO_POPA_TAM)
 	_barqueiro()
 	if com_piso:
 		_montar_piso()
@@ -86,6 +95,39 @@ func _peca(pai: Node3D, arquivo: String) -> Node3D:
 	var n := Tripo.objeto(pai, arquivo, Vector3(0, 0, 1))
 	n.transform = Transform3D.IDENTITY
 	return n
+
+
+static var _lampiao: ArrayMesh
+
+
+## Recorta o lampião da proa do casco (um arquivo só) e põe uma cópia dele na popa.
+func _lampiao_da_popa() -> void:
+	var casco := Modelos.malha(_inteira.get_child(0))
+	if casco == null:
+		return
+	if _lampiao == null:
+		var d := casco.mesh.surface_get_arrays(0)
+		var pts: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		var era: PackedInt32Array = d[Mesh.ARRAY_INDEX]
+		var fica := PackedInt32Array()
+		for i in range(0, era.size(), 3):
+			var dentro := true
+			for k in 3:
+				var v := pts[era[i + k]]
+				dentro = dentro and v.y > LAMPIAO.y and absf(v.x - LAMPIAO.x) < 0.65 and absf(v.z - LAMPIAO.z) < 0.65
+			if dentro:
+				fica.append_array(era.slice(i, i + 3))
+		d[Mesh.ARRAY_INDEX] = fica
+		_lampiao = ArrayMesh.new()
+		_lampiao.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+	var mi := MeshInstance3D.new()
+	mi.name = "LampiaoDaPopa"
+	mi.mesh = _lampiao
+	mi.material_override = casco.get_active_material(0)
+	mi.scale = Vector3.ONE * LAMPIAO_POPA_TAM
+	mi.position = LAMPIAO_POPA - LAMPIAO * LAMPIAO_POPA_TAM
+	_inteira.add_child(mi)
+	Fx.fogo(_inteira, LAMPIAO_POPA + (CHAMA - LAMPIAO) * LAMPIAO_POPA_TAM, 0.15)
 
 
 func _barqueiro() -> void:

@@ -607,6 +607,33 @@ func _tempo_estamina(delta: float) -> void:
 		_esgotado = false
 
 
+## A luz fraca que anda com o jogador: de noite ela cresce e deixa o chão em volta dele um pouco mais claro.
+const LAMPADA_DIA := 0.8
+const LAMPADA_NOITE := 2.0
+const LAMPADA_CONVES := 3.4  # as tábuas da barca são escuras: a luz de terra não chegava a separar ninguém delas
+var _lampada: OmniLight3D
+## Luz de contorno (personagem_borda.gdshaderinc), nas marcas que Util.silhueta deixou no modelo.
+const BORDA_DIA := 0.12
+const BORDA_NOITE := 1.3
+var _marcas: Array[ShaderMaterial] = []
+var _borda := 0.0
+
+
+## `noite` 0–1; `na_barca`, em pé no convés; `k`, quanto a lâmpada anda neste quadro até a força nova.
+func clarear(noite: float, na_barca: bool, k: float) -> void:
+	var quer := lerpf(LAMPADA_DIA, LAMPADA_CONVES if na_barca else LAMPADA_NOITE, noite)
+	_lampada.light_energy = lerpf(_lampada.light_energy, quer, k)
+	var b := lerpf(BORDA_DIA, BORDA_NOITE, noite)
+	if not is_equal_approx(b, _borda):
+		_borda = b
+		_acender_borda()
+
+
+func _acender_borda() -> void:
+	for m in _marcas:
+		m.set_shader_parameter("borda", _borda)
+
+
 func _ready() -> void:
 	add_to_group("players")
 	if remoto:
@@ -622,13 +649,13 @@ func _ready() -> void:
 	add_child(visual)
 	_montar_modelo(false)
 
-	var lamp := OmniLight3D.new()
+	_lampada = OmniLight3D.new()
 	# alta e menos laranja: colada na cabeça, ela deixava a pele e a calça vermelhas
-	lamp.light_color = Color(1.0, 0.92, 0.8)
-	lamp.omni_range = 7.5
-	lamp.light_energy = 0.8
-	lamp.position = Vector3(0, 3.4, 0)
-	add_child(lamp)
+	_lampada.light_color = Color(1.0, 0.92, 0.8)
+	_lampada.omni_range = 7.5
+	_lampada.light_energy = LAMPADA_DIA
+	_lampada.position = Vector3(0, 3.4, 0)
+	add_child(_lampada)
 	apply_loadout(true)
 
 
@@ -685,7 +712,8 @@ func _realcar_modelo() -> void:
 	cor_x.a = 0.42
 	# o rosto do personagem criado tem mais detalhe: contorno grosso aparece dentro dos olhos
 	# sem contorno escuro (estilo pictórico); só a silhueta quando algo tampa o personagem
-	Util.silhueta(modelo, cor_x, [weapon, corpo.punho_esq if corpo != null else null])
+	_marcas = Util.silhueta(modelo, cor_x, [weapon, corpo.punho_esq if corpo != null else null])
+	_acender_borda()
 
 
 ## O personagem é do Tripo (textura própria, sem troca de pele).

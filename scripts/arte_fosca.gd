@@ -41,6 +41,11 @@ const CAMINHO := "res://assets/arte/arte_fosca.tres"
 ## Tamanho das fissuras (1/metros).
 @export_range(0.05, 2.0, 0.01) var fissura_escala := 0.45
 
+## Rochedos e paredões: quanto do claro e escuro pintado da textura fica (1 = tudo). Menos = a pedra vira fundo.
+@export_range(0.2, 1.0, 0.01) var rochedo_contraste := 0.6
+## Rochedos e paredões: força do relevo (normal). 1 = o do arquivo.
+@export_range(0.0, 1.5, 0.01) var rochedo_relevo := 0.55
+
 @export_group("Oclusão na base")
 ## Liga o escurecimento de contato onde pedras, troncos e construções encostam no chão.
 @export var oclusao_ativa := true
@@ -109,8 +114,8 @@ static func ruido() -> NoiseTexture2D:
 static func aplicar_globais() -> void:
 	var c = atual()
 	RenderingServer.global_shader_parameter_set("fosco_global", Vector4(c.rugosidade, c.especular, c.variacao_escala, c.fissura_forca))
-	RenderingServer.global_shader_parameter_set("fosco_oclusao", Vector4(c.oclusao_altura, c.oclusao_forca if c.oclusao_ativa else 0.0, c.fissura_escala, 0.0))
-	RenderingServer.global_shader_parameter_set("fosco_oclusao_cor", Vector4(c.oclusao_cor.r, c.oclusao_cor.g, c.oclusao_cor.b, 1.0))
+	RenderingServer.global_shader_parameter_set("fosco_oclusao", Vector4(c.oclusao_altura, c.oclusao_forca if c.oclusao_ativa else 0.0, c.fissura_escala, c.rochedo_contraste))
+	RenderingServer.global_shader_parameter_set("fosco_oclusao_cor", Vector4(c.oclusao_cor.r, c.oclusao_cor.g, c.oclusao_cor.b, c.rochedo_relevo))
 	RenderingServer.global_shader_parameter_set("fosco_ruido", ruido())
 
 
@@ -234,6 +239,8 @@ static func foscar(m: BaseMaterial3D, personagem := false) -> void:
 
 const _ROCHA := ["rocha", "seixos", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
 	"torre", "portao", "base", "ruina", "forja", "pilar", "estatua", "marco", "meio_fio", "calcamento", "borda"]
+## Pedra solta do cenário (sem ruína, muralha nem recurso de minério): fica com o contraste e o relevo mais calmos.
+const _ROCHEDO := ["rocha", "pedra", "pai_", "penhasco", "cliff_", "pen_", "laje"]
 const _MEIA_ROCHA := ["sal", "bloco_gelo", "enxofre", "cristal", "minerio", "casa", "vil_", "acp_", "are_"]
 const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo", "capim", "agave", "galhos"]
 const _SEM_BASE := ["vitoria_regia", "folha", "nenufar"]
@@ -271,6 +278,10 @@ static func perfil(caminho: String) -> Vector4:
 		base = 0.0
 		cobertura = 0.0
 	return Vector4(rocha, cobertura, variacao, base)
+
+
+static func eh_rochedo(caminho: String) -> bool:
+	return _tem(caminho.get_file().get_basename(), _ROCHEDO)
 
 
 static func _shader(duplo: bool) -> Shader:
@@ -312,6 +323,7 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
 	var p := perfil(caminho)
 	s.set_shader_parameter("rocha", p.x)
+	s.set_shader_parameter("calmo", eh_rochedo(caminho))
 	s.set_shader_parameter("cobertura", p.y)
 	s.set_shader_parameter("variacao", p.z)
 	s.set_shader_parameter("base", p.w)

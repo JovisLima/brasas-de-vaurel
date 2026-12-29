@@ -2,8 +2,8 @@
 // Os números vêm de assets/arte/arte_fosca.tres (ver scripts/arte_fosca.gd), passados como
 // variáveis globais de shader ([shader_globals] em project.godot):
 //   fosco_global      = (rugosidade, especular, escala da variação 1/m, força das fissuras)
-//   fosco_oclusao     = (altura do escuro no pé em m, força, escala das fissuras 1/m, -)
-//   fosco_oclusao_cor = cor do escuro do pé (sRGB)
+//   fosco_oclusao     = (altura do escuro no pé em m, força, escala das fissuras 1/m, contraste dos rochedos)
+//   fosco_oclusao_cor = cor do escuro do pé (sRGB); alfa = força do relevo (normal) dos rochedos
 //   fosco_altura      = R altura do chão (grade do relevo), G quanto é Campo de Cinzas, fosco_area_altura = (x0, z0, 1/tamanho, ativo)
 //   fosco_bioma       = RGB cor da cobertura (musgo, cinza, geada, sal), A força
 //   fosco_acabamento  = R rugosidade, G especular/0,5, B variação/0,6, A claridade/2
@@ -44,6 +44,14 @@ float fosco_janela(vec3 v, mat4 da_camera, mat4 projecao) {
 	vec2 na_tela = v.xy / max(fundo, 0.1) * -nele.z - nele.xy;
 	float borda = 1.0 - smoothstep(1.3, 2.5, length(na_tela * vec2(1.0, 0.8)));
 	return borda * smoothstep(1.6, 2.6, -nele.z - fundo);
+}
+
+// Rochedo calmo: aproxima do tom médio da pedra o claro das quinas pintadas e o escuro das frestas. Com o contraste
+// inteiro da textura a rocha chamava mais atenção que o personagem.
+vec3 fosco_calma(vec3 t, float media) {
+	float lum = max(dot(t, vec3(0.3, 0.59, 0.11)), 0.004);
+	float quanto = fosco_oclusao.w > 0.0 ? fosco_oclusao.w : 1.0;
+	return t * clamp(mix(media, lum, quanto) / lum, 0.4, 2.2);
 }
 
 vec3 fosco_linear(vec3 c) {
