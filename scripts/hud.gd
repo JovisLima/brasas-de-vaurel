@@ -21,6 +21,7 @@ const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Bardo = preload("res://scripts/bardo.gd")
 const Encaixe = preload("res://scripts/encaixe.gd")
 const Perigo = preload("res://scripts/perigo.gd")
+const TelaLimpa = preload("res://scripts/tela_limpa.gd")
 
 ## [id, nome, cor]. O ícone de cada um é assets/interface/icones/<id>.png.
 const RECURSOS := [
@@ -79,6 +80,8 @@ const LARGURA_FASE := 218.0
 ## Altura, a partir do pé da tela, em que acabam os espaços e, acima deles, os avisos (de ação e curto).
 const ALTO_ESPACOS := 94.0
 const ALTO_AVISOS := 276.0
+## A mensagem do alto quebra de linha aqui.
+const LARGURA_MENSAGEM := 520.0
 
 var raiz: Control
 ## As duas partes da tela, cada uma na sua escala (_caber).
@@ -161,8 +164,13 @@ var oficio_label: Label
 var skill_label: Label
 var help: Ajuda
 var help_dica: Label
+## `message` guarda o texto inteiro, como veio; na tela vão a primeira linha (título) e o resto, cada um no seu tamanho.
 var message: Label
+var message_titulo: Label
+var message_corpo: Label
 var message_box: PanelContainer
+## Decide o que aparece a cada momento (tela_limpa.gd).
+var limpa: TelaLimpa
 var toast_label: Label
 var toast_box: PanelContainer
 var prompt_label: Label
@@ -185,6 +193,7 @@ var ganhos
 
 
 func _ready() -> void:
+	limpa = TelaLimpa.new(self)
 	raiz = Control.new()
 	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -199,16 +208,25 @@ func _ready() -> void:
 
 	# mensagem grande: numa faixa escura no alto do centro, só quando há texto
 	message_box = PanelContainer.new()
-	message_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.62), Color(Tema.BORDA, 0.5), 1, 12, Vector2(28, 14)))
+	message_box.add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.55), Color(Tema.BORDA, 0.4), 1, 12, Vector2(20, 7)))
 	message_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
 	message_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	# no alto, entre o cartão do minimapa e o do dia: não cobre o objetivo nem o meio da tela
 	message_box.offset_top = 22.0
 	message_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cima.add_child(message_box)
-	message = _label(22, message_box)
-	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var linhas := VBoxContainer.new()
+	linhas.add_theme_constant_override("separation", 0)
+	linhas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	message_box.add_child(linhas)
+	message = _label(16, linhas)
+	message.visible = false
+	message_titulo = _label(20, linhas, 5)
+	message_titulo.add_theme_color_override("font_color", Tema.BRASA_CLARA)
+	message_corpo = _label(16, linhas, 4)
+	for l in [message_titulo, message_corpo]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # a frase inteira já foi traduzida (_por_a_mensagem)
 	message_box.visible = false
 
 	toast_box = _pilula(Color(0.1, 0.08, 0.06, 0.78), Tema.BRASA)
@@ -400,6 +418,7 @@ func _montar_mapa() -> void:
 	objetivo_box = PanelContainer.new()
 	objetivo_box.add_theme_stylebox_override("panel", faixa(Vector2(12, 8)))
 	objetivo_box.custom_minimum_size = Vector2(400, 0)
+	objetivo_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	objetivo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(objetivo_box)
 	var oh := HBoxContainer.new()
@@ -477,7 +496,11 @@ func _por_mapa() -> void:
 		_legenda_box.reset_size()
 	_mapa_aro.scale = Vector2.ONE * vezes
 	# em cima dos espaços (tela estreita), a dica dos controles também dá lugar ao mapa
-	help_dica.visible = not minimapa.inteiro() or help_dica.offset_bottom > -ALTO_ESPACOS
+	ver_dica()
+
+
+func ver_dica() -> void:
+	help_dica.visible = limpa.dica and (not minimapa.inteiro() or help_dica.offset_bottom > -ALTO_ESPACOS)
 
 
 ## Só os ícones que estão no mapa agora.
@@ -814,7 +837,7 @@ func _label(size: int, pai: Node, contorno: int = 6) -> Label:
 
 
 ## Põe o texto no rótulo, em quantas linhas precisar para não passar de `largura` (até lá, ele fica do tamanho do texto).
-func _escrever(l: Label, texto: String, largura: float) -> void:
+func _escrever(l: Label, texto: String, largura: float, por_igual := false) -> void:
 	if l.text == texto and float(l.get_meta("largura", 0.0)) == largura:
 		return
 	l.set_meta("largura", largura)
@@ -822,8 +845,10 @@ func _escrever(l: Label, texto: String, largura: float) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.custom_minimum_size.x = 0.0
 	if l.get_minimum_size().x > largura:
+		var inteiro := l.get_minimum_size().x
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = largura
+		# linhas de tamanho parecido, em vez de uma palavra sozinha na última
+		l.custom_minimum_size.x = minf(largura, inteiro / ceilf(inteiro / largura) * 1.15) if por_igual else largura
 
 
 ## Põe no rótulo só os pedaços do começo ("classe  ·  arma  ·  traje") que cabem em `largura`, em vez de cortar no meio.
@@ -842,6 +867,7 @@ func _ate_onde_cabe(l: Label, texto: String, largura: float) -> void:
 # ---------------------------------------------------------------- atualização
 
 func _process(delta: float) -> void:
+	limpa.relogio += delta
 	if not _mensagem_espera:
 		_message_ha += delta
 	if message_left > 0.0 and not _mensagem_espera:
@@ -901,11 +927,17 @@ func _empilhar_avisos() -> void:
 func _por_a_mensagem() -> void:
 	var esq: float = _estoque.get_parent().position.x + (_estoque.get_rect().end.x if _estoque.visible else MAPA_LADO * _mapa_aro.scale.x) + 12.0
 	var dir := cima.size.x - LARGURA_DIA - 12.0
-	message.custom_minimum_size.x = minf(600.0, dir - esq - 56.0)
+	var texto := tr(message.text)
+	var quebra := texto.find("\n")
+	var largura := minf(LARGURA_MENSAGEM, dir - esq - 40.0)
+	message_titulo.visible = quebra > 0
+	_escrever(message_titulo, texto.left(quebra) if quebra > 0 else "", largura)
+	_escrever(message_corpo, texto.substr(quebra + 1) if quebra > 0 else texto, largura, true)
 	var meia := message_box.get_combined_minimum_size().x / 2.0
 	message_box.offset_left = clampf(cima.size.x / 2.0, esq + meia, maxf(esq + meia, dir - meia)) - cima.size.x / 2.0
 	message_box.offset_right = message_box.offset_left
 	message_box.offset_top = boss_box.offset_top + boss_card.get_rect().end.y + 8.0 if boss_box.visible else 22.0
+	message_box.offset_bottom = message_box.offset_top  # encolhe junto com o texto
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -915,6 +947,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				for outra in [faixa_efeitos, janela_melhorias, janela_eventos]:
 					if outra != par[1]:
 						outra.largar()
+				if par[1] != faixa_efeitos and not _estado.is_empty():
+					# pode estar guardada agora: volta enquanto os detalhes ficam abertos
+					limpa.acordar(par[0], Detalhe.CONTROLE_S)
+					limpa.passo(_estado)
 				par[1].proximo()
 	if visible and event.is_action_pressed("ajuda"):
 		help.visible = not help.visible
@@ -929,11 +965,14 @@ func _teclas_novas() -> void:
 
 
 var _avisou_peso := false
+## O último estado recebido (set_estado).
+var _estado := {}
 
 
 ## Canto de cima: o que este jogador leva, na mochila e na montaria, e quanto pesa (o baú da vila se vê no próprio baú e no inventário).
 func _refresh_stock() -> void:
 	var moch: Dictionary = Game.carregado(null)
+	limpa.mudou("estoque", moch.hash(), TelaLimpa.ESTOQUE_S)
 	if mochila_label != null:
 		var pesado := Game.fator_peso(null)
 		mochila_label.text = "Mochila %d/%d  ·  %d kg  ·  %s: inventário" % [Game.espacos_usados(null), Game.MOCHILA_ESPACOS, roundi(Game.peso(null)), Game.tecla("inventario")]
@@ -971,6 +1010,7 @@ func _pulsar(n: Control) -> void:
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
 ## arma, arma_icone, armadura_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
 ## efeitos (de efeitos_ativos.gd), melhorias (de melhorias_prontas.gd), eventos (de eventos_ativos.gd),
+## perigo (luta de dia), na_vila e jogando (para tela_limpa.gd, que também recebe os eventos),
 ## armadura, traje, refeicao ([nome, segundos]), refeicao_icone, pontos (da árvore) e objetivo (o da vez).
 func set_estado(d: Dictionary) -> void:
 	var noite: bool = d["fase"] == "Noite"
@@ -993,7 +1033,6 @@ func set_estado(d: Dictionary) -> void:
 		f.add_theme_stylebox_override("panel", Tema.caixa(Tema.BRASA if cheio else Color(0, 0, 0, 0.4), Tema.BRASA_CLARA if cheio else Color(Tema.BORDA, 0.8), 1, 2, Vector2.ZERO))
 	faixa_efeitos.atualizar(d.get("efeitos", []))
 	janela_melhorias.atualizar(d.get("melhorias", []))
-	janela_eventos.atualizar(d.get("eventos", []))
 	# você
 	var of_id := String(d.get("oficio_id", ""))
 	nome_label.text = String(d.get("nome", ""))
@@ -1061,6 +1100,8 @@ func set_estado(d: Dictionary) -> void:
 	var padrao: Array = d.get("objetivo", [])
 	objetivo_padrao.text = Game.com_teclas(String(padrao[1])) if padrao.size() > 1 else ""
 	_atualizar_objetivo(String(padrao[0]) if padrao.size() > 0 else "")
+	_estado = d
+	limpa.passo(d)
 
 
 ## Acordes do Bardo (bardo.gd): {"tocados", "soa", "fechou", "fechou_n"}; vazio nas outras classes.
@@ -1089,10 +1130,10 @@ func mostrar_aos_poucos(sim: bool, serve: Dictionary) -> void:
 	for n in serve:
 		if serve[n]:
 			_ja_vistos[n] = true
-		var quer: bool = not sim or _ja_vistos.has(n)
+		var quer: bool = (not sim or _ja_vistos.has(n)) and not limpa.fora.has(n)
 		if quer and not n.visible:
 			n.visible = true
-			if sim:
+			if sim or n.get_parent() == slot_arvore.get_parent():
 				_pulsar(n)
 		elif not quer:
 			n.visible = false
@@ -1107,12 +1148,22 @@ func _barra(b: ProgressBar, valor: float, maximo: float, fmt: String) -> void:
 func _atualizar_objetivo(titulo_padrao: String = "") -> void:
 	var pedido := objetivo.text != ""
 	objetivo.visible = pedido
-	objetivo_padrao.visible = not pedido and objetivo_padrao.text != ""
+	objetivo_padrao.visible = not pedido and objetivo_padrao.text != "" and _explica
 	if pedido:
 		objetivo_titulo.text = _objetivo_titulo_pedido if _objetivo_titulo_pedido != "" else "Objetivo"
 	elif titulo_padrao != "":
 		objetivo_titulo.text = titulo_padrao
-	objetivo_box.visible = pedido or objetivo_padrao.visible
+	objetivo_box.visible = pedido or objetivo_padrao.text != ""
+	# só com o título, a placa fica do tamanho dele
+	objetivo_box.custom_minimum_size.x = 400.0 if pedido or _explica else 0.0
+
+
+## O objetivo da vez com a explicação embaixo, ou só o título.
+var _explica := true
+func explicar_objetivo(sim: bool) -> void:
+	if sim != _explica:
+		_explica = sim
+		_atualizar_objetivo()
 
 
 func set_prompt(text: String) -> void:
@@ -1125,6 +1176,7 @@ func set_prompt(text: String) -> void:
 ## Lista de controles (H), com as teclas atuais ou os botões do controle.
 func atualizar_ajuda() -> void:
 	help_dica.text = ("%s: esconder controles" if help.visible else "%s: controles") % Game.tecla("ajuda")
+	help_dica.text += "  ·  %s: ver tudo" % Game.tecla("ver_tudo")
 	var t := func(a: String) -> String: return Game.tecla(a)
 	var mover := "Analógico esquerdo" if Game.usando_controle else "%s%s%s%s" % [t.call("move_up"), t.call("move_left"), t.call("move_down"), t.call("move_right")]
 	help.text = "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)" % [
@@ -1140,6 +1192,7 @@ func atualizar_ajuda() -> void:
 		help.text += "\n%s e %s: aproximar e afastar a câmera" % [t.call("zoom_mais"), t.call("zoom_menos")]
 	else:
 		help.text += "\nRoda do mouse: aproximar e afastar a câmera"
+	help.text += "\n%s (segure): ver tudo na tela" % t.call("ver_tudo")
 
 
 ## Objetivo pedido (tutorial e afins). Texto vazio volta para o objetivo da vez.

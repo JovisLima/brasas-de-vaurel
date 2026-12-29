@@ -1387,6 +1387,7 @@ func _run() -> void:
 	# HUD aos poucos e fila de mensagens
 	var hud = main.hud
 	hud._ja_vistos.clear()
+	hud.limpa.fora.clear()  # sem a tela limpa, que guarda o espaço da roupa
 	hud.mostrar_aos_poucos(true, {hud.slot_r: false, hud.slot_traje: false})
 	check(not hud.slot_r.visible and not hud.slot_traje.visible, "quem começa não vê espaços que ainda não servem")
 	hud.mostrar_aos_poucos(true, {hud.slot_r: true, hud.slot_traje: false})

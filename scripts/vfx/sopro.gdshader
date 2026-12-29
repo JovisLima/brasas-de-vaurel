@@ -1,4 +1,4 @@
-// Jorro de tinta que sai do capuz, bate no chão e corre em frente: um tubo sobre uma curva (A, controle, fim), que engorda,
+// Jorro de tinta que sai da boca do Silêncio, bate no chão e corre em frente: um tubo sobre uma curva (A, controle, fim), que engorda,
 // com cerdas de seda correndo ao longo. Só visual. Uso: vfx_tinta.sopro (_roda: u volta, v ao longo).
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;

@@ -531,6 +531,7 @@ const ACTIONS := {
 	"retorno": [KEY_Y],
 	"bestiario": [KEY_L],
 	"ajuda": [KEY_H],
+	"ver_tudo": [KEY_ALT],
 	"restart": [KEY_ENTER, KEY_KP_ENTER],
 	"mapa": [KEY_M],
 	"arma_especial": [KEY_Q],
@@ -568,6 +569,7 @@ const JOY_COMBOS := [
 	["emote_1", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP], ["emote_2", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	["emote_3", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN], ["emote_4", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
 	["ver_melhorias", JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_STICK], ["ver_eventos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
+	["ver_tudo", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK],
 	["zoom_mais", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X], ["zoom_menos", JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_Y],
 ]
 ## Por isso LB e RB erguem torre e muro no toque, ao soltar: segurados, ou usados numa combinação, não erguem nada.
@@ -589,7 +591,7 @@ const NOMES_ACOES := [
 	["build_wall", "Erguer muro"], ["build_tower", "Erguer torre-brasa"], ["build_trap", "Armadilha"],
 	["arma_especial", "Especial da arma lendária"], ["arma_suprema", "Suprema da arma lendária"],
 	["melhorar", "Melhorar (torre, portão, vigia, NPC)"], ["inventario", "Inventário"], ["retorno", "Voltar para a vila (emergência)"],
-	["ping", "Marcar no mapa"], ["mapa", "Minimapa perto/longe"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"],
+	["ping", "Marcar no mapa"], ["mapa", "Minimapa perto/longe"], ["bestiario", "Bestiário"], ["modo_foto", "Modo foto"], ["ajuda", "Mostrar controles"], ["ver_tudo", "Ver tudo na tela (segure)"],
 	["emote_1", "Emote 1"], ["emote_2", "Emote 2"], ["emote_3", "Emote 3"], ["emote_4", "Emote 4"],
 ]
 ## Nome dos botões do controle (padrão Xbox).
@@ -619,7 +621,7 @@ var fragments := 0
 ## Recompensas dos colossos: "carapaca" (armadura), "resina" (torres mais fortes), "gancho" (rolamento mais longo e mais frequente).
 var unlocks := {}
 ## Opções do jogador, salvas em disco.
-var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
+var settings := {"volume": 80, "musica": 80, "tela_cheia": false, "tremor": true, "numeros": true, "tudo_liberado": false, "placas_sempre": false, "hud_completa": false, "visual": true, "pos": true, "ultimo_ip": "127.0.0.1",
 	"texto": 100, "teclas": {}, "controles_versao": 1, "brilho": 100, "brilho_noite": 100,
 	"qualidade": "", "fps_max": 0, "vsync": true, "mostrar_fps": false, "idioma": "pt", "enviar_erros": false}
 ## Limites de FPS nas Opções > Gráficos (0 = sem limite). 30 ajuda PCs fracos a manter o ritmo estável.

@@ -190,7 +190,7 @@ func _ready() -> void:
 		"silencio":
 			shield = 4
 			if _tripo():
-				return  # o manto do Tripo já desfia fumaça; o véu escuro esconderia o modelo
+				return  # o dragão já solta sombra da ponta das asas; o véu escuro esconderia o modelo
 			var veil := Util.mesh(visual, Util.sphere(3.4), Color(0.0, 0.0, 0.0, 0.3), Vector3(0, 3.4, 0))
 			var veil_mat := veil.material_override as StandardMaterial3D
 			veil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
