@@ -227,8 +227,8 @@ func _process(delta: float) -> void:
 			main.hud.toast("Você encontrou: %s" % MARCOS[b]["nome"])
 
 
-## No minimapa, a montanha com bandeira nos marcos já encontrados.
+## No minimapa, os marcos já encontrados, cada um com o seu desenho.
 func desenhar(mm) -> void:
 	for b in marcos:
 		if marcos[b]["achado"]:
-			mm.icone("marco", marcos[b]["pos"])
+			mm.icone("marco", marcos[b]["pos"], false, false, Color.WHITE, 1.15, {"desenho": "marco_" + String(b), "rotulo": tr(String(MARCOS[b]["nome"]))})

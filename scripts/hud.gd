@@ -495,6 +495,9 @@ func _por_mapa() -> void:
 				_vao_avisos.y = _legenda_box.position.x / escala - 12.0
 		_legenda_box.reset_size()
 	_mapa_aro.scale = Vector2.ONE * vezes
+	# ampliado, o aro engrossaria junto
+	aro_mapa.fino = lerpf(1.0, 1.0 / vezes, 0.6)
+	aro_mapa.queue_redraw()
 	# em cima dos espaços (tela estreita), a dica dos controles também dá lugar ao mapa
 	ver_dica()
 
@@ -507,7 +510,7 @@ func ver_dica() -> void:
 func _atualizar_legenda() -> void:
 	if not minimapa.inteiro():
 		return
-	var nomes: Array = minimapa.ICONES.keys().filter(func(n): return minimapa.usados.has(n))
+	var nomes: Array = minimapa.na_legenda()
 	var chave := ",".join(nomes)
 	if chave == _legenda_de:
 		return
@@ -519,14 +522,7 @@ func _atualizar_legenda() -> void:
 		var linha := HBoxContainer.new()
 		linha.add_theme_constant_override("separation", 6)
 		linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var img := TextureRect.new()
-		img.texture = minimapa.textura(n)
-		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		img.custom_minimum_size = Vector2(24, 24)
-		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		linha.add_child(img)
+		linha.add_child(minimapa.medalha(n, 27.0))
 		var l := _label(15, linha, 3)
 		l.text = minimapa.ICONES[n]
 		_legenda.add_child(linha)
@@ -1407,6 +1403,8 @@ class Anel extends Control:
 	var texto := ""
 	## Ângulo (radianos, na tela) da seta do colosso no aro; NAN esconde.
 	var seta := NAN
+	## Quanto afinar o aro (o do mapa, quando ele cresce na tela).
+	var fino := 1.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1441,14 +1439,15 @@ class Anel extends Control:
 		_aro(c)
 
 	func _aro(c: Vector2) -> void:
-		draw_arc(c, raio - 3.0, 0.0, TAU, 64, COBRE_ESCURO, 6.0, true)
-		draw_arc(c, raio - 1.5, 0.0, TAU, 64, COBRE, 2.0, true)
-		draw_arc(c, raio - 6.0, 0.0, TAU, 64, Color(1.0, 0.7, 0.4, 0.55), 1.2, true)
+		var f := fino
+		draw_arc(c, raio - 3.0 * f, 0.0, TAU, 128, COBRE_ESCURO, 6.0 * f, true)
+		draw_arc(c, raio - 1.5 * f, 0.0, TAU, 128, COBRE, 2.0 * f, true)
+		draw_arc(c, raio - 6.0 * f, 0.0, TAU, 128, Color(1.0, 0.7, 0.4, 0.55), 1.2 * f, true)
 		for i in 4:
 			var a := PI / 4.0 + i * PI / 2.0
-			var p := c + Vector2(cos(a), sin(a)) * (raio - 3.0)
-			draw_circle(p, 3.6, COBRE_ESCURO)
-			draw_circle(p, 2.4, Color(1.0, 0.72, 0.42))
+			var p := c + Vector2(cos(a), sin(a)) * (raio - 3.0 * f)
+			draw_circle(p, 3.6 * f, COBRE_ESCURO)
+			draw_circle(p, 2.4 * f, Color(1.0, 0.72, 0.42))
 		if not is_nan(seta):
 			# brilho vermelho na borda e uma ponta de seta para fora, pulsando
 			var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)

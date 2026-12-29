@@ -82,6 +82,8 @@ var ilhotas: Array = []
 ## distâncias de cada célula às regiões e quanto ela é mar.
 var cache_dists := PackedFloat32Array()
 var cache_mar := PackedFloat32Array()
+## Quantos pontos da grade há entre cada célula de mar e a costa (0 em terra). Quem calcula é main._montar_mar.
+var cache_costa := PackedFloat32Array()
 var cache_passo := 0
 var _celula := -1
 ## terras + ilhotas (montado uma vez: somar os dois arrays a cada ponto custa caro).
