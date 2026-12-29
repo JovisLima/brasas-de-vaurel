@@ -93,6 +93,8 @@ func _bia() -> void:
 	check(apertar(al._convite, "Aceitar"), "aceitar")
 	check(await ate(func(): return Rede.sala.membros.has(Rede.meu_id()) and gente() == 2, 20.0) and Rede.sala.nome(1) == "Ana", "entra na sala da Ana")
 	check(not cena.menu.is_open and tela.aba == "lobby", "sem nenhum menu por cima")
+	await _preparando(int(Rede.sala.escolha.get("semente", -1)), "o do anfitrião, no convidado")
+	check(PreparoMapa.atual().semente != cena.semente_nova, "e não o que ela jogaria sozinha")
 	check(await ate(func(): return Rede.solo() and cena.menu.is_open, 30.0) and cena.menu.title_label.text == "Você não está mais na sala", "quem é tirado da sala fica sabendo")
 	check(gente() == 1, "e volta a ficar sozinho no palco")
 	cena.menu.close()
