@@ -482,30 +482,29 @@ static func acontece(x: Cena) -> void:
 ## Onde cada pedra dele bate no chão no clipe "morrer": [quadro, para o lado "d" (m), para a frente (m), raio do pó (m), tremor].
 ## Medido por tools/blender/impactos_morte.py: refazer se o clipe mudar.
 const CAI := [
-	[116, 1.6, 1.7, 2.3, 0.42],  # perna_d_b + perna_d_a, 9 m/s
-	[121, 1.9, 0.3, 2.0, 0.34],  # pe_d, 8 m/s
-	[124, 2.8, 4.8, 2.4, 0.22],  # mao_d, 5 m/s
-	[124, -1.4, 1.1, 2.3, 0.25],  # perna_e_a + perna_e_b + pe_e, 6 m/s
-	[127, -5.6, 1.2, 2.8, 0.24],  # braco_e_b, 4 m/s
-	[129, -0.0, 3.2, 2.9, 0.60],  # quadril + perna_d_a + perna_d_b + perna_e_b + pe_d, 17 m/s
-	[130, 5.1, 1.0, 2.8, 0.34],  # braco_d_b, 6 m/s
+	[120, -3.1, 4.4, 2.1, 0.14],  # mao_e, 3 m/s
+	[124, 2.8, 4.8, 2.4, 0.18],  # mao_d, 4 m/s
+	[129, -5.9, 1.3, 2.8, 0.31],  # braco_e_b, 5 m/s
+	[130, -1.3, 1.8, 2.3, 0.60],  # perna_e_b + pe_e, 15 m/s
 	[130, -0.1, 8.2, 1.3, 0.25],  # cabeca + queixo, 10 m/s
 	[132, 3.4, 8.5, 1.6, 0.39],  # agulha_d1, 12 m/s
+	[133, 1.3, 2.6, 2.5, 0.60],  # perna_d_b + pe_d + perna_e_a, 13 m/s
+	[133, 5.9, 0.6, 2.8, 0.32],  # braco_d_b, 6 m/s
 	[134, -6.6, 3.7, 0.9, 0.21],  # agulha_e2, 11 m/s
+	[135, 0.8, 8.5, 1.9, 0.54],  # arco_c, 14 m/s
 	[138, 6.6, 3.4, 1.2, 0.30],  # agulha_d2, 12 m/s
 	[139, -6.9, 6.0, 1.3, 0.34],  # agulha_e1, 13 m/s
-	[142, 2.4, 9.0, 1.6, 0.10],  # agulha_d1, 3 m/s
-	[143, 5.7, 6.2, 2.9, 0.60],  # ombreira_d + agulha_d3, 11 m/s
-	[145, -3.7, 8.7, 2.9, 0.60],  # ombreira_e, 11 m/s
-	[145, -2.1, 0.3, 2.2, 0.22],  # perna_d_b, 5 m/s
-	[146, 0.0, 11.6, 2.9, 0.60],  # peito + arco_c, 8 m/s
-	[147, -6.6, 3.1, 2.6, 0.33],  # braco_e_a, 6 m/s
-	[149, -1.8, 4.0, 2.5, 0.60],  # arco_e + perna_d_a, 13 m/s
-	[149, 5.1, 2.6, 2.5, 0.29],  # braco_d_a, 6 m/s
-	[153, 1.9, 3.4, 2.4, 0.43],  # arco_d, 9 m/s
-	[158, -1.0, 15.1, 2.9, 0.31],  # peito, 4 m/s
-	[165, -3.7, 8.4, 2.1, 0.16],  # perna_e_b, 4 m/s
-	[168, -1.4, 12.1, 2.7, 0.33],  # coluna, 6 m/s
+	[143, -3.0, 7.5, 2.9, 0.60],  # ombreira_e, 11 m/s
+	[144, 6.1, 6.3, 2.9, 0.60],  # ombreira_d + agulha_d3, 11 m/s
+	[145, -6.4, 3.3, 2.6, 0.35],  # braco_e_a, 7 m/s
+	[150, 0.9, 11.2, 2.9, 0.43],  # peito + arco_c, 5 m/s
+	[151, 7.0, 7.0, 2.7, 0.17],  # ombreira_d, 3 m/s
+	[152, 3.2, 7.4, 2.7, 0.37],  # coluna, 7 m/s
+	[156, -2.9, 4.1, 2.2, 0.21],  # perna_e_b, 5 m/s
+	[164, 4.8, -3.8, 2.5, 0.51],  # quadril, 10 m/s
+	[165, 2.1, 15.0, 2.9, 0.38],  # peito, 5 m/s
+	[178, -2.2, 5.5, 2.4, 0.23],  # arco_e, 5 m/s
+	[179, 2.4, 5.3, 2.4, 0.14],  # arco_d, 3 m/s
 ]
 const MONTE := 195.0  # quadro em que a última pedra para
 

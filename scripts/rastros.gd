@@ -49,7 +49,7 @@ const CORRENDO := 5.4
 const COLOSSOS := {
 	"eco": [PE_COLOSSO, Vector2(0.62, 0.78), 0.75, 0.22],
 	"arauto": [BOTA, Vector2(0.52, 0.6), 0.75, 0.2],
-	"sentinela": [PE_COLOSSO, Vector2(0.55, 0.72), 0.75, 0.2],
+	"sentinela": [PE_COLOSSO, Vector2(0.64, 0.72), 0.75, 0.29],
 	"mae_lodo": [PATA, Vector2(0.45, 0.45), 0.6, 0.25],
 	"carapacu": [FUROS, Vector2(0.75, 0.75), 0.4, 0.5],
 	"tecelao": [FUROS, Vector2(0.7, 0.7), 0.4, 0.45],

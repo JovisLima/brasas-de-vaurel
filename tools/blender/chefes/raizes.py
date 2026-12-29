@@ -73,6 +73,7 @@ def grade(nome, p, cor, fecha=(True, True)):
     bm.free()
     m.uv_layers.new(name="UVMap")
     o = bpy.data.objects.new(nome, m); cena.collection.objects.link(o)
+    o["anel"] = (n, l)
     vestir(o, np.vstack(c))
     return o
 

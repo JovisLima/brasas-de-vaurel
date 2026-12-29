@@ -52,9 +52,10 @@ def anotar_ossos(m):
     at.data.foreach_set("value", [max(v.groups, key=lambda g: g.weight).group if v.groups else 0 for v in m.data.vertices])
 
 
-def pesos_eco_novo(m, arm):
-    """Cada ponto segue o osso da pedra dele: a marca vem do assado (segunda UV) ou, no arquivo que já saiu daqui, do peso antigo."""
-    ossos = [OSSO_ECO[p] for p in PECAS_ECO]
+def pesos_por_marca(m, arm, pecas, osso_de, nome):
+    """Cada ponto segue o osso da pedra dele: a marca vem do assado (segunda UV, o lugar da peça na lista `pecas`) ou, no arquivo que já
+    saiu daqui, do peso antigo."""
+    ossos = [osso_de[p] for p in pecas]
     dono = [None] * len(m.data.vertices)
     if len(m.data.uv_layers) > 1:
         marca = m.data.uv_layers[1]
@@ -75,7 +76,11 @@ def pesos_eco_novo(m, arm):
         o = o or "peito"
         grupos[o].add([i], 1.0, 'REPLACE')
         conta[o] = conta.get(o, 0) + 1
-    print("PESOS eco:", conta, "SEM MALHA:", [o for o in ossos if o not in conta])
+    print("PESOS %s:" % nome, conta, "SEM MALHA:", [o for o in ossos if o not in conta])
+
+
+def pesos_eco_novo(m, arm):
+    pesos_por_marca(m, arm, PECAS_ECO, OSSO_ECO, "eco")
 
 
 CRIATURAS["col_eco"]["rig"] = rig_eco_novo

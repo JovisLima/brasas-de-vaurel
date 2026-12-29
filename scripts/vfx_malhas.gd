@@ -1328,8 +1328,9 @@ static func _por_materia(m: ShaderMaterial, pal: Dictionary, op: Dictionary, rai
 	if pal.has("materia_faixa"):  # arenito: a camada clara
 		m.set_shader_parameter("faixas", 1.0)
 		m.set_shader_parameter("cor_faixa", pal["materia_faixa"])
-	if op.has("azinhavre"):
-		m.set_shader_parameter("azinhavre", float(op["azinhavre"]))
+	for k in ["azinhavre", "gasta"]:
+		if op.has(k):
+			m.set_shader_parameter(k, float(op[k]))
 	m.set_shader_parameter("segue", 1.0 if _segue(raiz, pos) else 0.0)
 
 

@@ -18,6 +18,9 @@ const CRAVA_PE := 0.04
 const RETA := 0.995
 const ROLA := 0.5
 const DESCE := 0.9
+## Perna no outro fim (agachado numa ladeira, a do pé de cima): dobrada até esta fração dela, o quadril sobe, até onde a outra
+## alcança. Quando é o clipe que a dobra mais que isto, vale o clipe.
+const FECHA := 0.32
 ## Se ainda assim ela não alcança (ele vira e avança com o outro pé no ar), o corpo espera por cima dela, até estes metros.
 const ESPERA := 1.4
 ## No passo próprio o quadril vai para cima da perna que segura: esta fração do caminho, até estes metros.
@@ -78,6 +81,7 @@ class Pe:
 var pes: Array[Pe] = []
 var _apoio := Vector3.ZERO
 var _desce := 0.0
+var _ergue := 0.0
 var _espera := Vector3.ZERO
 var _escala := 1.0
 ## Quanto o corpo está andando e virando (m/s no pé, que fica a `_raio` m do meio) e para onde ele olha.
@@ -221,6 +225,7 @@ func _andar(delta: float) -> void:
 		_novo = false
 		_apoio = Vector3.ZERO
 		_desce = 0.0
+		_ergue = 0.0
 		_espera = Vector3.ZERO
 		_assentado = false
 		for p in pes:
@@ -398,6 +403,9 @@ func _assentar(delta: float, g: Transform3D) -> void:
 		falta = maxf(falta, _quanto_desce(p, g * p.pa.origin + desl, delta))
 	_desce = clampf(falta, _desce - 1.5 * delta, _desce + 5.0 * delta)
 	desl.y -= _desce
+	var sobe := _quanto_sobe(g, desl)
+	_ergue = minf(clampf(sobe.x, _ergue - 1.5 * delta, _ergue + 5.0 * delta), sobe.y)
+	desl.y += _ergue
 	quer = Vector3.ZERO
 	for p in pes:
 		quer += _quanto_espera(p, g * p.pa.origin + desl)
@@ -432,6 +440,22 @@ func _quanto_desce(p: Pe, raiz: Vector3, delta: float) -> float:
 	var longe := Vector2(raiz.x - t.x, raiz.z - t.z).length_squared()
 	var f := clampf(raiz.y - t.y - sqrt(maxf(0.0, alcance * alcance - longe)), 0.0, DESCE)
 	return f * clampf(1.0 - p.alto / 0.6, 0.0, 1.0) if no_ar else f  # quem vem descendo já puxa o quadril
+
+
+## Quanto o corpo precisa subir (m) para nenhuma perna de pé pousado dobrar além de FECHA (o joelho não fecha mais, e o pé entraria
+## no chão), e quanto ele pode subir sem que uma perna chegue ao fim.
+func _quanto_sobe(g: Transform3D, desl: Vector3) -> Vector2:
+	var sobe := 0.0
+	var pode := 9.0
+	for p in pes:
+		var r := g * p.pa.origin + desl
+		var t := _tornozelo(p, _base(p))
+		var longe := Vector2(r.x - t.x, r.z - t.z).length_squared()
+		var curta := minf(p.toda * FECHA, p.pa.origin.distance_to(p.pc.origin) * _escala * 0.95)
+		if longe < curta * curta and not p.no_clipe and p.passo < 0.0:
+			sobe = maxf(sobe, t.y + sqrt(curta * curta - longe) - r.y)
+		pode = minf(pode, t.y + sqrt(maxf(0.0, p.toda * p.toda * RETA * RETA - longe)) - r.y)
+	return Vector2(sobe, maxf(0.0, pode))
 
 
 ## Quanto o corpo precisa voltar (m, no chão) para a perna do pé pousado, que já desceu o que podia, alcançar o lugar dele.

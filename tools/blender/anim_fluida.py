@@ -86,6 +86,35 @@ class Esqueleto:
             for n in ossos:
                 M[n] = self.matriz(po, n, M)
 
+    def dobrar(self, po, M, ossos, alvo, polo):
+        """Perna de duas juntas resolvida de uma vez, com o joelho sempre para o lado do `polo` (sem ficar paralelo a ela). É para quem se
+        ajoelha: com a canela dobrada rente à coxa, alcancar() pulava de uma solução para outra e as pernas tremiam."""
+        a, b = ossos
+        h0, j0, p0 = self.rep[a].translation, self.rep[b].translation, esq_ponta_repouso(self, b)
+        la, lb = (j0 - h0).length, (p0 - j0).length
+
+        def base(osso, eixo):
+            """O osso e a dobradiça dele como uma base ortonormal."""
+            y = osso.normalized()
+            x = (eixo - y * eixo.dot(y)).normalized()
+            return Matrix((x, y, x.cross(y))).transposed()
+
+        def plano(ate):
+            u = ate.normalized()
+            return u, (polo - u * polo.dot(u)).normalized()
+        u0, lado0 = plano(p0 - h0)
+        h = M[a].translation.copy()
+        ate = Vector(alvo) - h
+        u, lado = plano(ate)
+        d = max(abs(la - lb) + 1e-3 * la, min(0.985 * (la + lb), ate.length))
+        c = (la * la + d * d - lb * lb) / (2 * la * d)
+        j = h + (u * c + lado * math.sqrt(max(0.0, 1 - c * c))) * la
+        for n, novo, velho in ((a, j - h, j0 - h0), (b, h + u * d - j, p0 - j0)):
+            M[n] = self.matriz(po, n, M)
+            quer = (base(novo, u.cross(lado)) @ base(velho, u0.cross(lado0)).transposed()).to_quaternion() @ self.rep[n].to_quaternion()
+            self.gira_mundo(po, M, n, quer @ M[n].to_quaternion().inverted())
+            M[n] = self.matriz(po, n, M)
+
 
 class Marcha:
     """Um jeito de andar: quadros do ciclo, fração do ciclo com o pé no chão (apoio), meio passo e
@@ -159,6 +188,7 @@ class Pernas:
 
     def __init__(self, esq):
         self.esq, self.pes, self.pele, self.garra = esq, {}, None, False
+        self.joelho = {}    # {pé: para onde o joelho aponta}: perna resolvida por Esqueleto.dobrar (quem se ajoelha)
 
     def por(self, nome, ossos, eixos, pisa=None, sola=None):
         p = esq_ponta_repouso(self.esq, ossos[-1])
@@ -241,7 +271,10 @@ class Pernas:
             ang = (solas or {}).get(nome, 0.0)
             if pe["sola"]:
                 d = d + self.rolar(nome, ang)
-            self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"])
+            if nome in self.joelho:
+                self.esq.dobrar(po, M, pe["ossos"], pe["pisa"] + d, self.joelho[nome])
+            else:
+                self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"])
             if pe["sola"]:  # o pé do bípede fica paralelo ao chão, mais a inclinação pedida
                 s_ = pe["sola"]
                 M[s_] = self.esq.matriz(po, s_, M)
@@ -287,6 +320,10 @@ class Pernas:
         """Prende os pés no clipe inteiro sem o joelho virar de lado entre dois quadros: cada quadro parte da perna
         já resolvida do anterior. No laço, a segunda volta fecha com a primeira. Depois alisa os ângulos e prende de novo."""
         n = len(poses) - 1 if laco else len(poses)
+        if len(self.joelho) == len(self.pes):     # a solução é uma só: nada a alisar
+            for f in range(n):
+                self.resolver(poses[f], *alvos[f])
+            return
         soltas = [{o: po[o][0].copy() for pe in self.pes.values() for o in pe["ossos"]} for po in poses]
         ant = {}
 

@@ -1,5 +1,5 @@
 # Peça de malha em vetores (pontos, triângulos, textura): cortar numa linha qualquer, espelhar, tampar e virar objeto, mesmo com
-# um milhão de pontos. Usada pelos chefes que saem de modelo do Tripo em alta (corpo_silencio.py).
+# um milhão de pontos. Usada pelos chefes que saem de modelo do Tripo em alta (corpo_silencio.py, corpo_sentinela.py).
 import os
 import bpy
 import numpy as np
