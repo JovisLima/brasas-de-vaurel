@@ -242,4 +242,5 @@ def main():
     gravar(sys.argv[2], g, suavizar(g, b, op))
 
 
-main()
+if __name__ == "__main__":
+    main()

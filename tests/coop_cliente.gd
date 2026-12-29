@@ -453,7 +453,10 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
-	check(await ate(func(): return not main.pets.leva.is_empty() and main.mascotes.nos[-1].visible, 10.0), "o Badalinho do convidado volta e diz a ele de que lado vem a leva")
+	var voltou: bool = await ate(func(): return not main.pets.leva.is_empty() and main.mascotes.nos[-1].visible, 10.0)
+	if not voltou:
+		print("  (leva %s, viagens %s, mascote %s, some %s, noite a %.1f s do fim)" % [main.pets.leva, main.pets.viagens, p.mascote, not main.mascotes.nos[-1].visible, main.phase_left])
+	check(voltou, "o Badalinho do convidado volta e diz a ele de que lado vem a leva")
 	check(await ate(func(): return p.skill2_cd < 520.0, 10.0), "a habilidade R adiantada por um abate chega ao convidado")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return not ra.ativa and not ra.visible, 10.0), "a Ruína Andante vai embora no convidado ao anoitecer")
