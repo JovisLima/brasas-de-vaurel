@@ -236,6 +236,9 @@ func _menu_mascotes() -> void:
 	for id in main.mascotes.MASCOTES:
 		var m: Dictionary = main.mascotes.MASCOTES[id]
 		o.append(_opt(String(m["nome"]), _mascote.bind(id)))
+	var com: String = main.mascotes.ativo()
+	o.append(_opt("Mais 3 essências para o mascote que está com você", _essencias, com != ""))
+	o.append(_opt("Chamar O Silêncio na forma da prova final", _prova, not is_instance_valid(main.colossus)))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Ganhar um mascote", "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte.", o)
 
@@ -245,6 +248,16 @@ func _mascote(id: String) -> void:
 		main.mascotes.escolher(id)
 	else:
 		main.mascotes.ganhar(id)
+
+
+func _essencias() -> void:
+	main.mascotes.dar_essencias(main.mascotes.ativo(), 3)
+
+
+## Pula a espera e a dificuldade: ganha a montaria quem já tem as 10 essências.
+func _prova() -> void:
+	main.mascotes.prova = "silencio"
+	_chamar("silencio")
 
 
 ## Tira as defesas (carapaça, fios, escudo, divisões) e derruba: o colosso cai com todas as recompensas.

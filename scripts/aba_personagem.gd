@@ -402,12 +402,13 @@ func _de_onde_vem(id: String) -> String:
 
 func _secao_mascote() -> void:
 	_corpo.add_child(Pecas.paragrafo("Cada colosso que cai tem uma chance pequena de deixar um filhote. Ele segue você em toda partida, ajuda do jeito dele e leva carga ao Baú da Vila quando você manda.", 16))
+	_corpo.add_child(Pecas.paragrafo("Vencer de novo o colosso do seu mascote pode dar uma essência. Com 3 ele cresce, com 6 chega ao tamanho máximo e com 10 abre a prova final.", 16))
 	var g := _grade(2)
 	var atual: String = cena.mascotes.ativo()
 	for id in [""] + cena.mascotes.MASCOTES.keys():
 		var tenho: bool = id == "" or cena.mascotes.tem(id)
 		var d: Dictionary = cena.mascotes.MASCOTES.get(id, {"nome": "Sem mascote", "desc": "", "brilho": Color.WHITE})
-		var b := Pecas.botao_chato(Vector2(0, 132 if id != "" else 92), func():
+		var b := Pecas.botao_chato(Vector2(0, 156 if id != "" else 92), func():
 			cena.mascotes.escolher(id)
 			_salvar(), id == atual, Color(d["brilho"]))
 		b.disabled = not tenho
@@ -420,11 +421,14 @@ func _secao_mascote() -> void:
 		if d["desc"] != "":
 			v.add_child(Pecas.paragrafo(d["desc"] if tenho else _de_onde_vem(id), 14, Tema.TEXTO_SUAVE if tenho else Tema.TEXTO_APAGADO))
 			v.add_child(Pecas.paragrafo(d["ajuda"], 14, Tema.TEXTO if tenho else Tema.TEXTO_APAGADO))
+			if tenho:
+				v.add_child(Pecas.paragrafo("Está grande: anda com você como montaria. Escolha aqui para levar o pequeno." if cena.mascotes.grande(id) else cena.mascotes.texto_essencias(id), 14, Color(d["brilho"]).lerp(Color.WHITE, 0.55)))
 		g.add_child(b)
 
 
 func _secao_montaria() -> void:
 	_corpo.add_child(Pecas.paragrafo("A montaria domada fica na sua conta e vai com você em toda temporada. Montar e usar a bolsa dela depende do seu nível na partida. As apagadas você ainda não domou: elas vivem nas regiões de fora.", 16))
+	_corpo.add_child(Pecas.paragrafo("O Silencinho só vem da prova final do mascote. Com o grande ao seu lado, o pequeno descansa.", 16))
 	var g := _grade(2)
 	var tem := Montarias.da_conta()
 	var atual := Montarias.ativa_da_conta()

@@ -9,7 +9,7 @@ const MAX_NOME := 18
 
 var main
 var _enviado := ""
-var _mascote_enviado := "?"
+var _mascote_enviado := []
 var _montarias_enviadas := "?"
 var _titulo_enviado := "?"
 var _visual_enviado := "?"
@@ -41,11 +41,12 @@ func _process(_delta: float) -> void:
 	if n != _enviado:
 		_enviado = n
 		Rede.acao.rpc_id(1, "lobby_nome", [n])
-	var m: String = main.mascotes.ativo()
+	var m: Array = [main.mascotes.ativo(), main.mascotes.fase(main.mascotes.ativo()), main.mascotes.prontos_da_conta()]
 	if m != _mascote_enviado:
 		_mascote_enviado = m
-		main.player.mascote = m
-		Rede.acao.rpc_id(1, "lobby_mascote", [m])
+		main.player.mascote = m[0]
+		main.player.mascote_fase = m[1]
+		Rede.acao.rpc_id(1, "lobby_mascote", m)
 	var tem: Array = main.montarias.da_conta()
 	var ativa: String = main.montarias.ativa_da_conta()
 	var resumo := "%s|%s" % [tem, ativa]

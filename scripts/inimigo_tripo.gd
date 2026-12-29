@@ -118,6 +118,10 @@ const TIPOS := {
 	"masc_eco": {"arquivo": "masc_ecozinho", "altura": 1.15, "alt_arq": 0.9, "modo": 5, "marcha": Vector2(0.306, 2.206), "olhos": 1, "forca_olhos": 3.0},
 	"masc_arauto": {"arquivo": "masc_badalinho", "altura": 1.2, "alt_arq": 1.0, "modo": 5, "marcha": Vector2(0.321, 2.7), "olhos": 1, "forca_olhos": 2.2},
 	"masc_silencio": {"arquivo": "masc_silencinho", "altura": 0.8, "alt_arq": 0.5, "modo": 5, "voa": 0.0, "olhos": 0, "forca_olhos": 2.0},
+	# o Silencinho grande, montaria (bicho.gd): o mesmo dragão. "bate_asas": as asas são do voo, ninguém as abre à parte;
+	# "ritmo_max": asa grande bate devagar
+	"silencinho": {"arquivo": "masc_silencinho", "altura": 2.6, "alt_arq": 0.5, "modo": 3, "voa": 0.12, "olhos": 0, "forca_olhos": 2.6, "contraluz": 0.08,
+		"bate_asas": true, "ritmo_max": 1.15},
 	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
 	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.0), "altura": 7.0, "alt_arq": 0.95, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
@@ -209,7 +213,7 @@ const VARIANTES := {
 const CONTRALUZ := 0.28
 const CONTRALUZ_KIT := 0.08
 const CONTRALUZ_NOITE := 0.6
-const DO_JOGADOR := ["brasalisco", "corcel", "tartaruga", "draco", "cogumelo", "eremita", "fiapo"]
+const DO_JOGADOR := ["brasalisco", "corcel", "tartaruga", "draco", "silencinho", "cogumelo", "eremita", "fiapo"]
 const CLAREAR_MIN := 0.35
 const CLAREAR_AMIGO := 0.25
 
@@ -1216,6 +1220,8 @@ func com_cavaleiro(sim: bool) -> void:
 	if sim != _montado:
 		_montado = sim
 		_olhar_left = 0.0
+	if _d.get("bate_asas", false):
+		return
 	if _asas == null:
 		var esq := malha.get_node_or_null(malha.skeleton) as Skeleton3D if sim and malha != null and _ap != null else null
 		if esq == null or esq.find_bone("asa_d_a") < 0:
@@ -1250,7 +1256,7 @@ func _acertar_passada(delta: float) -> void:
 func ritmo(fator: float) -> void:
 	if _ap == null or _acao_rig != "" or _ap.current_animation != "andar" or _d.has("marcha"):
 		return
-	_ap.speed_scale = clampf(fator, 0.6, 2.2)
+	_ap.speed_scale = clampf(fator, 0.6, float(_d.get("ritmo_max", 2.2)))
 
 
 ## Velocidade da passada por tipo ("vel_anim" em TIPOS), para os pés não patinarem.

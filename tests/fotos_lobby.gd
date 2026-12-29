@@ -70,7 +70,7 @@ func conta_pronta() -> Dictionary:
 		"nome": "Nilo", "oficio": "baluarte", "xp_conta": 5200, "lascas": 64, "melhor_noite": 9, "temporadas": 4, "vitorias": 1,
 		"personagem": {"sexo": "m", "cabelo": "cabelo_03", "cor": "castanho", "pele": "pele2", "barba": "barba_01"},
 		"feitos": {"colossos": 1, "sal": 86, "abates": 214, "fendas": 1, "pedidos": 5, "noites": 9}, "classes": ["fundidor"],
-		"compras": ["capa_la"], "capa": "capa_la", "mascotes": ["carapacu"], "mascote": "carapacu", "montarias": ["tartaruga", "corcel"], "montaria": "corcel", "conquistas": ["vitoria", "noite10"], "titulo": "vitoria",
+		"compras": ["capa_la"], "capa": "capa_la", "mascotes": ["carapacu", "silencio"], "mascote": "carapacu", "essencias": {"carapacu": 6, "silencio": 10}, "montarias": ["tartaruga", "corcel"], "montaria": "corcel", "conquistas": ["vitoria", "noite10"], "titulo": "vitoria",
 	}
 
 

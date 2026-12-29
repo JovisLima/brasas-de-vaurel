@@ -385,6 +385,8 @@ var protecao_left := 0.0
 var pronto_lobby := false
 ## Mascote de colosso que acompanha este jogador ("" se nenhum).
 var mascote := ""
+## Quanto ele já cresceu com as essências (mascotes.fase).
+var mascote_fase := 0
 var alvo_pos := Vector3.ZERO
 var anim_rede := "idle"
 var pele := "adventurer"

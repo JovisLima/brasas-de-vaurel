@@ -122,6 +122,8 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 			main.bestiario.registrar(String(args[0]))
 		"mascote":
 			main.mascotes.ganhar(String(args[0]))
+		"vitoria_pet":
+			main.mascotes.vitoria(String(args[0]), bool(args[1]), bool(args[2]))
 		"montaria":
 			main.montarias.ganhar(String(args[0]))
 		"pet_leva":

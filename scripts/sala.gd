@@ -9,7 +9,7 @@ const Progressao = preload("res://scripts/progressao.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 
 ## Muda quando os recados entre os computadores mudam: versões diferentes do jogo não se entendem.
-const PROTOCOLO := 12
+const PROTOCOLO := 13
 const NOME_PADRAO := "Viajante"
 const MAX_NOME := 18
 const MAX_FALA := 120
@@ -59,6 +59,7 @@ func cartao_da_conta() -> Dictionary:
 		"capa": c.get("capa", ""),
 		"pintura": c.get("pintura", ""),
 		"mascote": cena.mascotes.ativo() if cena != null and cena.mascotes != null else "",
+		"mascote_fase": cena.mascotes.fase(cena.mascotes.ativo()) if cena != null and cena.mascotes != null else 0,
 		"arma": Game.OFICIOS[of].get("arma", "maos"),
 	})
 
@@ -131,6 +132,7 @@ static func limpar(c: Dictionary) -> Dictionary:
 		"capa": String(c.get("capa", "")).substr(0, 32),
 		"pintura": String(c.get("pintura", "")).substr(0, 32),
 		"mascote": String(c.get("mascote", "")).substr(0, 32),
+		"mascote_fase": clampi(int(c.get("mascote_fase", 0)), 0, 2),
 		"arma": arma if Game.WEAPONS.has(arma) else "maos",
 		"armadura": armadura if Game.ARMORS.has(armadura) else "nenhuma",
 		"pronto": bool(c.get("pronto", false)),

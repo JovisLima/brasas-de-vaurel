@@ -10613,3 +10613,96 @@ msgstr "always all"
 
 msgid "Barca: %s"
 msgstr "Boat: %s"
+
+msgid "Vencer de novo o colosso do seu mascote pode dar uma essência. Com 3 ele cresce, com 6 chega ao tamanho máximo e com 10 abre a prova final."
+msgstr "Beating your pet's colossus again may grant an essence. At 3 it grows, at 6 it reaches full size, and at 10 it opens the final trial."
+
+msgid "O Silencinho só vem da prova final do mascote. Com o grande ao seu lado, o pequeno descansa."
+msgstr "Little Silence only comes from the pet's final trial. While the big one is by your side, the small one rests."
+
+msgid "Está grande: anda com você como montaria. Escolha aqui para levar o pequeno."
+msgstr "Grown big: it travels with you as a mount. Choose it here to take the small one."
+
+msgid "O seu dragão de sombra, agora do tamanho de levar você. Montado ({montar}), ele voa rente ao chão, tão rápido quanto o Draco e com bolsa maior."
+msgstr "Your shadow dragon, now big enough to carry you. While mounted ({montar}), it flies close to the ground, as fast as the Drake and with a bigger bag."
+
+msgid "Junte 10 essências do Silencinho e vença a prova final: O Silêncio na forma mais forte, no Sino Rachado ou acima, sem deixar o Sino quebrar."
+msgstr "Gather 10 Little Silence essences and win the final trial: The Silence in its strongest form, on Cracked Bell or above, without letting the Bell break."
+
+msgid "Essências de %s: +%d (%d de %d)"
+msgstr "%s essences: +%d (%d of %d)"
+
+msgid "Montaria nova na conta: %s"
+msgstr "New mount on your account: %s"
+
+msgid "Desta vez não veio essência para %s. Depois de %d vitórias sem nenhuma, a próxima é certa (%d de %d)."
+msgstr "No essence for %s this time. After %d wins without one, the next is guaranteed (%d of %d)."
+
+msgid "Essência para %s: %d de %d."
+msgstr "Essence for %s: %d of %d."
+
+msgid "%s chegou ao tamanho máximo e agora brilha!"
+msgstr "%s reached full size and now glows!"
+
+msgid "%s cresceu!"
+msgstr "%s has grown!"
+
+msgid "Venceu a prova: já é sua montaria."
+msgstr "Trial won: it is already your mount."
+
+msgid "Essências: %d de %d. Com %d ele cresce."
+msgstr "Essences: %d of %d. At %d it grows."
+
+msgid "Essências: %d de %d. Com %d chega ao tamanho máximo."
+msgstr "Essences: %d of %d. At %d it reaches full size."
+
+msgid "Essências: %d de %d. Completas, elas abrem a prova final."
+msgstr "Essences: %d of %d. Once complete, they open the final trial."
+
+msgid "Essências completas! A montaria dele ainda não chegou a Vaurel, mas as essências ficam guardadas."
+msgstr "Essences complete! Its mount has not reached Vaurel yet, but the essences are kept."
+
+msgid "Prova final aberta! No Sino Rachado ou acima, no dia em que o colosso dele sobe, peça a prova no Sino-Brasa."
+msgstr "Final trial open! On Cracked Bell or above, on the day its colossus rises, ask for the trial at the Emberbell."
+
+msgid "A prova final de %s começou: esta noite %s sobe na forma mais forte. Não deixem o Sino quebrar!"
+msgstr "%s's final trial has begun: tonight %s rises in its strongest form. Don't let the Bell break!"
+
+msgid "%s está pronto para a prova final. Peça no Sino-Brasa antes de anoitecer."
+msgstr "%s is ready for the final trial. Ask at the Emberbell before nightfall."
+
+msgid "Prova vencida! %s agora também é sua montaria, para sempre.\nNo estábulo você escolhe: levar o pequeno ou montar o grande."
+msgstr "Trial won! %s is now also your mount, forever.\nAt the stable you choose: take the small one or ride the big one."
+
+msgid "Para ganhar"
+msgstr "To earn it"
+
+msgid "%s (ainda não é montaria)"
+msgstr "%s (not a mount yet)"
+
+msgid "Pets que viram montaria"
+msgstr "Pets that become mounts"
+
+msgid "na prova final deles"
+msgstr "in their final trial"
+
+msgid "%s, desperto"
+msgstr "%s, awakened"
+
+msgid "Mais 3 essências para o mascote que está com você"
+msgstr "3 more essences for the pet at your side"
+
+msgid "Chamar O Silêncio na forma da prova final"
+msgstr "Summon The Silence in its final trial form"
+
+msgid "Pedir a prova final de %s"
+msgstr "Ask for %s's final trial"
+
+msgid "Prova final"
+msgstr "Final trial"
+
+msgid "Esta noite %s sobe na forma mais forte, para o grupo todo.\nVença sem deixar o Sino quebrar e %s vira sua montaria. O pequeno continua com você."
+msgstr "Tonight %s rises in its strongest form, for the whole party.\nWin without letting the Bell break and %s becomes your mount. The small one stays with you."
+
+msgid "Começar a prova"
+msgstr "Begin the trial"

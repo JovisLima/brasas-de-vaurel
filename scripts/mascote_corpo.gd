@@ -44,8 +44,19 @@ const LUZ_FORCA := 0.5
 ## A do Tecelãozinho, na tela do dono: é a utilidade dele (pets.gd).
 const LUZ_FIADA := {"alcance": 14.0, "forca": 6.0, "alto": 2.8, "cai": 0.7}
 
+## Com as essências ele cresce (mascotes.PORTE): fica um pouco mais longe do dono, na proporção de AFASTA, e quem voa sobe
+## SOBE metros. Na última fase brilha por conta própria: olhos e veios mais fortes, rastro mais cheio e a luz acesa também de dia.
+## No lobby cresce só metade, para não tapar as pessoas.
+const AFASTA := 0.75
+const SOBE := 0.4
+const BRILHO_OLHOS := 1.7
+const BRILHO_LUZ := {"escuro": 1.2, "dia": 0.35}
+
 var main
 var id := ""
+var fase := 0
+var porte := 1.0
+var _folga := 1.0
 var modelo: Node3D
 ## Altura do voo em metros (0 = anda no chão).
 var voa := 0.0
@@ -75,11 +86,16 @@ var _luz: OmniLight3D
 var fora := false
 
 
-static func criar(quem_manda, qual: String, dados: Dictionary, altura_reserva: float) -> Node3D:
+static func criar(quem_manda, qual: String, dados: Dictionary, altura_reserva: float, qual_fase := 0, qual_porte := 1.0) -> Node3D:
 	var n: Node3D = new()
 	n.main = quem_manda
 	n.id = qual
+	n.fase = qual_fase
+	n.porte = lerpf(1.0, qual_porte, 0.5) if quem_manda.no_lobby() else qual_porte
+	n._folga = 1.0 + (n.porte - 1.0) * AFASTA
 	n.voa = float(dados.get("voa", 0.0))
+	if n.voa > 0.0:
+		n.voa += (n.porte - 1.0) * SOBE
 	n.deita = bool(dados.get("deita", false))
 	n.set_meta("id", qual)
 	quem_manda.add_child(n)
@@ -91,18 +107,23 @@ func _montar(dados: Dictionary, altura_reserva: float) -> void:
 	_pivo = Node3D.new()
 	add_child(_pivo)
 	if InimigoTripo.tem("masc_" + id):
-		modelo = InimigoTripo.criar(_pivo, "masc_" + id, 1.0, 0.3)
+		modelo = InimigoTripo.criar(_pivo, "masc_" + id, porte, 0.3)
 	else:
 		var md: Array = main.EnemyScript.MODELOS[id]
-		modelo = Modelos.monstro(_pivo, md[0], md[1], altura_reserva, float(md[3]), md[4])
+		modelo = Modelos.monstro(_pivo, md[0], md[1], altura_reserva * porte, float(md[3]), md[4])
 	set_meta("modelo", modelo)
 	if InimigoTripo.tem("masc_" + id):
-		_altura = float(InimigoTripo.dados("masc_" + id)["altura"])
+		_altura = float(InimigoTripo.dados("masc_" + id)["altura"]) * porte
 	if dados.has("rastro"):
 		var rastro := Bichos.rastro(dados["rastro"], dados["brilho"])
-		rastro.position = Vector3(0, 0.45, 0)
+		rastro.position = Vector3(0, 0.45 * porte, 0)
+		if fase >= 2:
+			rastro.amount = int(rastro.amount * 1.8)
 		_pivo.add_child(rastro)
 	_por_luz(dados.get("luz", dados["brilho"]))
+	if fase >= 2 and modelo is InimigoTripo and modelo.malha != null:
+		var mat: ShaderMaterial = modelo.malha.material_override
+		mat.set_shader_parameter("forca_olhos", float(InimigoTripo.dados("masc_" + id)["forca_olhos"]) * BRILHO_OLHOS)
 
 
 func _por_luz(cor: Color) -> void:
@@ -119,10 +140,13 @@ func _por_luz(cor: Color) -> void:
 func _iluminar(p, delta: float) -> void:
 	var escuro: bool = main.is_night or main.masmorra.dentro(global_position)
 	var fia: bool = id == "tecelao" and p == main.get("player")
-	_luz.omni_range = LUZ_FIADA["alcance"] if fia else LUZ_ALCANCE
+	_luz.omni_range = LUZ_FIADA["alcance"] if fia else LUZ_ALCANCE * porte
 	_luz.omni_attenuation = LUZ_FIADA["cai"] if fia else 1.0
 	_luz.position.y = _altura + (LUZ_FIADA["alto"] if fia else 0.3)
-	_luz.light_energy = move_toward(_luz.light_energy, (LUZ_FIADA["forca"] if fia else LUZ_FORCA) if escuro else 0.0, delta * (3.0 if fia else 0.5))
+	var forca: float = (BRILHO_LUZ["escuro"] if fase >= 2 else LUZ_FORCA) if escuro else BRILHO_LUZ["dia"] if fase >= 2 else 0.0
+	if fia and escuro:
+		forca = LUZ_FIADA["forca"]
+	_luz.light_energy = move_toward(_luz.light_energy, forca, delta * (3.0 if fia else 0.5))
 	_luz.visible = _luz.light_energy > 0.0
 
 
@@ -260,7 +284,7 @@ func _chao(p) -> float:
 func _lugar(p) -> Vector3:
 	var frente: Vector3 = p.facing
 	var lado := Vector3(-frente.z, 0, frente.x)
-	var longe := 1.35 if p.get("montado") == true else 1.0
+	var longe := (1.35 if p.get("montado") == true else 1.0) * _folga
 	if not _no_alto():
 		return p.global_position + (lado * LADO - frente * ATRAS) * longe
 	var melhor: Vector3 = p.global_position - frente * FILA * longe
@@ -290,14 +314,14 @@ func _andar(p, delta: float) -> void:
 	var do_dono := Util.flat_dist(global_position, p.global_position)
 	if _andando or _no_ar:
 		_andando = d > PARA
-	elif _dono_vel > 0.6 or do_dono > FOLGA_LONGE or do_dono < FOLGA_PERTO or (_no_alto() and d > COMECA):
+	elif _dono_vel > 0.6 or do_dono > FOLGA_LONGE or do_dono < FOLGA_PERTO * _folga or (_no_alto() and d > COMECA):
 		_andando = d > COMECA
 	var quer := Vector3.ZERO
 	if _andando:
 		quer = para / maxf(d, 0.001) * clampf(d * FORCA, 0.35, maxf(VEL_MAX, _dono_vel * 1.25))
 		# o caminho passa por dentro do dono: desvia para o lado em que já está
 		var fora: Vector3 = (global_position - p.global_position) * Vector3(1, 0, 1)
-		if do_dono < 1.1 and do_dono > 0.01 and fora.dot(quer) < 0.0:
+		if do_dono < 1.1 * _folga and do_dono > 0.01 and fora.dot(quer) < 0.0:
 			var n: Vector3 = fora / do_dono
 			quer = (quer - n * quer.dot(n)) + n * 0.8
 	_vel = _vel.move_toward(quer, ACEL * delta)
@@ -317,7 +341,7 @@ func _andar(p, delta: float) -> void:
 func _deitar_na_ladeira(delta: float) -> void:
 	var alvo := Vector3.ZERO
 	if not _na_laje and not main.masmorra.dentro(global_position):
-		const R := 0.4
+		var R := 0.4 * porte
 		var f := -global_basis.z * R
 		var l := global_basis.x * R
 		var q := global_position
@@ -353,7 +377,7 @@ func _voar(p, delta: float) -> void:
 			_parado_s = -randf_range(4.0, 9.0)
 		else:
 			var a := _giro_ronda + _ronda + 0.35
-			alvo = p.global_position + Vector3(cos(a), 0, sin(a)) * RONDA_RAIO
+			alvo = p.global_position + Vector3(cos(a), 0, sin(a)) * RONDA_RAIO * _folga
 	else:
 		_ronda = -1.0
 		# parado no ar ninguém fica imóvel: passeia devagar em volta do lugar dele

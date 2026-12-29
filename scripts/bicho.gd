@@ -45,6 +45,14 @@ const ESPECIES := {
 		"desc": "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar.",
 		"de_chefe": "O fio de brasa vem do Tecelão, o colosso que sobe na noite 8.",
 	},
+	# a montaria do mascote (mascotes.MONTARIA): não vive no mapa, só vem da prova final dele. Vai voando baixo ("voa" no
+	# modelo dela), então a "sela" já conta a altura do voo
+	"silencinho": {
+		"nome": "Silencinho", "montaria": true,
+		"custo": {}, "nivel": 5, "bolsa": 8, "sela": 1.98, "sela_z": 0.3, "pernas": Vector3(0.34, 0.44, 0.12), "vel": 1.8, "voo": true,
+		"desc": "O seu dragão de sombra, agora do tamanho de levar você. Montado ({montar}), ele voa rente ao chão, tão rápido quanto o Draco e com bolsa maior.",
+		"de_pet": "Junte 10 essências do Silencinho e vença a prova final: O Silêncio na forma mais forte, no Sino Rachado ou acima, sem deixar o Sino quebrar.",
+	},
 	"eremita": {
 		"nome": "Casquinha", "montaria": false,
 		"custo": {"sal": 3, "pedra": 4},
@@ -225,7 +233,8 @@ func _levar(p, delta: float) -> void:
 	if _assenta < ASSENTA:
 		_vel_cavaleiro = 0.0
 	_andando = _vel_cavaleiro > 0.5
-	Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
+	# quem voa não para no ar em pé: com cavaleiro, fica deitado no voo, batendo as asas mais devagar (ritmo)
+	Modelos.tocar_monstro(modelo, "andar" if _andando or ESPECIES[especie].get("voo", false) else "parado")
 	if modelo == null:
 		return
 	if modelo.has_method("ritmo"):

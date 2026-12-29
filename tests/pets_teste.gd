@@ -1,5 +1,5 @@
 ## Teste do que os pets fazem pelo dono (scripts/pets.gd): a ordem Buscar e a utilidade de cada mascote e companheiro.
-## Uso: godot --headless --path . res://tests/pets_teste.tscn [-- buscar calor luz setas peso companheiros levas]
+## Uso: godot --headless --path . res://tests/pets_teste.tscn [-- buscar calor luz setas peso companheiros levas essencias prova]
 ## Termina com "PETS OK" ou a lista de falhas.
 extends Node
 
@@ -90,7 +90,7 @@ func _run() -> void:
 	main.tempo.definir("")
 	main.phase_left = 9999.0
 	Save.account["mascotes"] = []
-	var partes := {"buscar": _buscar, "calor": _calor, "luz": _luz_e_lama, "setas": _setas, "peso": _peso, "companheiros": _companheiros, "levas": _levas}
+	var partes := {"buscar": _buscar, "calor": _calor, "luz": _luz_e_lama, "setas": _setas, "peso": _peso, "companheiros": _companheiros, "levas": _levas, "essencias": _essencias, "prova": _prova}
 	var so := OS.get_cmdline_user_args()
 	for nome in partes:
 		if so.is_empty() or so.has(nome):
@@ -334,3 +334,124 @@ func _levas() -> void:
 	main.spawn_timer = 0.0
 	await espera(0.5)
 	check(get_tree().get_nodes_in_group("enemies").size() > antes.size() and main._fila_rampas.size() < n, "e a fila anda com eles")
+
+
+## Quem não tem o mascote só concorre a ele; quem tem ganha essências, no máximo uma por vitória.
+func _essencias() -> void:
+	var mc = main.mascotes
+	for campo in ["essencias", "essencias_seca", "mascotes"]:
+		Save.account.erase(campo)
+	Save.account["mascote"] = ""
+	Save.account["montaria"] = ""
+	mc.vitoria("eco", false, true)
+	check(mc.essencias("eco") == 0 and not mc.tem("eco"), "sem o mascote, a vitória não dá essência")
+	mc.vitoria("eco", true, true)
+	check(mc.tem("eco") and mc.essencias("eco") == 0, "o primeiro drop é o mascote")
+	mc.escolher("eco")
+	mc.vitoria("eco", true, false)
+	check(mc.essencias("eco") == 1, "mascote repetido vale uma essência certa")
+	for i in 4:
+		mc.vitoria("eco", false, false)
+	check(mc.essencias("eco") == 1, "quatro vitórias sem sorte: nada ainda")
+	mc.vitoria("eco", false, false)
+	check(mc.essencias("eco") == 2, "a quinta é garantida")
+	mc.vitoria("eco", false, false)
+	check(mc.essencias("eco") == 2, "e a conta da garantia recomeça")
+	await espera(0.2)
+	var baixo: float = _alto(mc.nos.get(-1))
+	mc.vitoria("eco", false, true)
+	await espera(0.3)
+	var n = mc.nos.get(-1)
+	check(mc.fase("eco") == 1 and n.fase == 1 and _alto(n) > baixo * 1.3, "com 3 essências ele cresce (%.2f m, era %.2f m)" % [_alto(n), baixo])
+	mc.dar_essencias("eco", 3)
+	await espera(0.3)
+	n = mc.nos.get(-1)
+	check(mc.fase("eco") == 2 and _alto(n) > baixo * 1.8, "com 6 chega ao tamanho máximo (%.2f m)" % _alto(n))
+	mc.dar_essencias("eco", 30)
+	check(mc.essencias("eco") == 10 and mc.prontos_da_conta().is_empty(), "para em 10; sem montaria pronta, não abre prova")
+	# a conta vai e volta do arquivo: o JSON devolve número quebrado
+	Save.account["essencias"] = JSON.parse_string(JSON.stringify(Save.account["essencias"]))
+	check(mc.essencias("eco") == 10 and mc.fase("eco") == 2, "as essências voltam do arquivo da conta")
+	# a chance de cada dificuldade
+	var antes: String = main.dificuldade
+	for d in {"chama_firme": 0.33, "sino_rachado": 0.4, "noite_sem_fim": 0.5}:
+		main.dificuldade = d
+		var r := RandomNumberGenerator.new()
+		var veio := 0
+		for i in 600:
+			Save.account["essencias"] = {}
+			Save.account["essencias_seca"] = {}
+			mc.sortear_para(p, "eco", 0.0, r)
+			veio += mc.essencias("eco")
+		var quer: float = Game.DIFICULDADES[d]["essencia"]
+		check(absf(veio / 600.0 - quer) < 0.08, "%s: %.0f%% de chance (quer %.0f%%)" % [d, veio / 6.0, quer * 100.0])
+	main.dificuldade = antes
+
+
+func _alto(n) -> float:
+	return n._altura if n != null and is_instance_valid(n) else 0.0
+
+
+func _prova() -> void:
+	var mc = main.mascotes
+	var dia: int = main.day
+	var antes: String = main.dificuldade
+	Save.account["montarias"] = []
+	Save.account["montaria"] = ""
+	Save.account["essencias"] = {"silencio": 9}
+	await mascote("silencio")
+	main.is_night = false
+	main.day = main.FINAL_NIGHT
+	main.dificuldade = "sino_rachado"
+	check(mc.pode_provar(p) == "", "com 9 essências não há prova")
+	mc.dar_essencias("silencio", 1)
+	main.dificuldade = "chama_firme"
+	check(mc.pode_provar(p) == "", "no modo comum também não")
+	main.dificuldade = "sino_rachado"
+	main.day = main.FINAL_NIGHT - 1
+	check(mc.pode_provar(p) == "", "nem num dia que não é o do colosso dele")
+	main.day = main.FINAL_NIGHT
+	check(mc.pode_provar(p) == "silencio", "no Sino Rachado, no dia d'O Silêncio, a prova abre")
+	main._spawn_boss("silencio")
+	var vida: float = main.colossus.max_health
+	var dano: float = main.colossus.damage
+	main.colossus.free()
+	main._open_bell()
+	var botoes: Array = main.menu.find_children("*", "Control", true, false).filter(func(b): return "prova final" in str(b.get("text")))
+	check(not botoes.is_empty(), "o Sino-Brasa oferece a prova")
+	main.menu.close()
+	mc.pedir_prova(p)
+	check(mc.prova == "silencio" and mc.pode_provar(p) == "", "pedida uma vez, não se pede de novo")
+	main._spawn_boss("silencio")
+	var c = main.colossus
+	check(c.prova and is_equal_approx(c.max_health, vida * mc.PROVA_VIDA) and is_equal_approx(c.damage, dano * mc.PROVA_DANO), "ele sobe mais forte (%.0f de vida, era %.0f)" % [c.max_health, vida])
+	print("  nome: ", c.boss_name())
+	c.free()
+	var velha = main.montarias.de(p.peer_id, true)
+	check(velha == null, "sem montaria antes da vitória")
+	var r := RandomNumberGenerator.new()
+	mc.colosso_caiu("silencio", r, false)
+	check(not mc.tem_montaria("silencio"), "vitória comum não dá a montaria")
+	mc.colosso_caiu("silencio", r, true)
+	await espera(0.4)
+	var b = main.montarias.de(p.peer_id, true)
+	check(mc.tem_montaria("silencio") and b != null and b.especie == "silencinho", "vencida a prova, o Silencinho grande aparece ao lado do dono")
+	check(mc.tem("silencio") and mc.ativo() == "" and mc.nos.get(-1) == null, "o pequeno continua na conta, mas não anda junto com o grande")
+	main.is_night = false
+	main.day = main.FINAL_NIGHT
+	check(mc.pode_provar(p) == "", "quem já tem a montaria não faz a prova de novo")
+	# montar
+	main.montarias.livres[p.peer_id] = ["silencinho"]
+	await ir(Vector3(0, 0, 60))
+	b.global_position = p.global_position + Vector3(1.0, 0, 0)
+	main.montarias.montar(p)
+	main.montarias._espacos(p)
+	await espera(1.2)
+	check(p.montado and main.montarias.voando(p.peer_id), "dá para montar")
+	check(Game.espacos_alforje(p) == 8, "bolsa de 8 espaços (%d)" % Game.espacos_alforje(p))
+	main.montarias.desmontar(p)
+	await espera(0.3)
+	mc.escolher("silencio")
+	check(mc.ativo() == "silencio" and String(Save.account["montaria"]) == "", "escolher o pequeno manda o grande para o estábulo")
+	main.day = dia
+	main.dificuldade = antes
