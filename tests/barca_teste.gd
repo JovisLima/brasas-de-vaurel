@@ -105,7 +105,8 @@ func pronta(id: String, lado := 0) -> void:
 	var c: Dictionary = tr.ilhas[id]
 	c.merge({"lado": lado, "viaja": false, "t": 0.0, "vazia": false, "conta": -1.0, "chamada": -1, "folga": 0.0, "acaso": "", "fez": false, "luta": 0.0}, true)
 	tr._atualizar()
-	await ate(func(): return c["barca"].pronta(), 3.0)
+	# a barca só muda de lado no passo seguinte: antes disso, no_conves() ainda dá o lugar de onde ela saiu
+	await ate(func(): return c["barca"].pronta() and Util.flat_dist(c["barca"].global_position, tr._berco(id, lado).origin) < 0.1, 3.0)
 
 
 func no_conves(id: String, x := 0.2, z := 0.5) -> Vector3:
