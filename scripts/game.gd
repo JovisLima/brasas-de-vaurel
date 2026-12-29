@@ -485,8 +485,8 @@ const TORRES := [
 	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0, "municao": 60},
 	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.4, "queima": 2.0, "municao": 80,
 		"desc": "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros."},
-	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.7, "queima": 4.0, "municao": 100,
-		"desc": "Dano dobrado, vida bem maior, alcance de 22 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.55, "queima": 4.0, "municao": 100,
+		"desc": "Dano dobrado, vida bem maior, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [

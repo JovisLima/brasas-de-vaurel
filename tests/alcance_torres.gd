@@ -131,7 +131,7 @@ func _run() -> void:
 
 func _noite(portoes: Array) -> void:
 	var nivel := 3 if "n3" in OS.get_cmdline_user_args() else 2
-	main.day = 10 if nivel == 3 else 6
+	main.day = 9 if nivel == 3 else 6  # noites sem colosso
 	for t in torres():
 		t.set_nivel_torre(nivel)
 		t.municao = t.mun_max()
@@ -142,13 +142,17 @@ func _noite(portoes: Array) -> void:
 	Engine.time_scale = 4.0
 	var nasceram := {}
 	var mortos := [0]
-	while main.is_night:
+	var t := 0.0
+	while main.is_night and main.state == "playing" and t < 150.0:
 		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if main.menu.is_open:
+			main.menu.close()
 		for e in monstros():
 			if e.is_colossus or e.is_guard or e.bicho != "" or nasceram.has(e.get_instance_id()):
 				continue
 			nasceram[e.get_instance_id()] = true
 			e.died.connect(func(_a = null, _b = null, _c = null): mortos[0] += 1)
-	print("NOITE nível %d dia %d: evento '%s', nasceram %d, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino %d/%d" % [nivel, main.day, main.evento, nasceram.size(), mortos[0], main.atacantes().size(),
+	print("NOITE (%d s, %s) nível %d dia %d: evento '%s', nasceram %d, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino %d/%d" % [t, main.state, nivel, main.day, main.evento, nasceram.size(), mortos[0], main.atacantes().size(),
 		torres().map(func(t): return t.mun_max() - t.municao), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), main.bell.health, main.bell.max_health])
 	get_tree().quit()

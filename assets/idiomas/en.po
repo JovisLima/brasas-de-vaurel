@@ -3127,8 +3127,8 @@ msgstr "+50% damage, +70% health, 18 m range (was 13 m) and room for 80 shots."
 msgid "Torre brasa-viva"
 msgstr "Living ember tower"
 
-msgid "Dano dobrado, vida bem maior, alcance de 22 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
-msgstr "Double damage, much more health, 22 m range (was 18 m), room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
+msgid "Dano dobrado, vida bem maior, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
+msgstr "Double damage, much more health, 20 m range (was 18 m), room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
 
 msgid "Bancada simples"
 msgstr "Simple workbench"
