@@ -19,7 +19,7 @@ const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
-		"custo": {"sal": 4, "brasa": 2}, "nivel": 5, "bolsa": 6, "sela": 1.09, "sela_z": 0.17, "pernas": Vector3(0.34, 0.42, 0.1), "rolo": Vector4(-0.22, 0.3, 0.2, 0.13), "vel": 1.5,
+		"custo": {"sal": 4, "brasa": 2}, "nivel": 5, "bolsa": 6, "sela": 1.13, "sela_z": 0.3, "pernas": Vector3(0.36, 0.44, 0.1), "rolo": Vector4(-0.18, 0.28, 0.24, 0.1), "vel": 1.5,
 		"desc": "Lagarto-de-brasa com o rabo em chama. Montado ({montar}), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {

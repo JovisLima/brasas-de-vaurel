@@ -689,6 +689,27 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             return fim(P, "parado", t)
 
         BATE = GOLPE + 0.05
+        quadril0 = esq.rep["quadril"].translation
+        atras = (esq_ponta_repouso(esq, "pata2_d_c") + esq_ponta_repouso(esq, "pata2_e_c")) / 2
+        eixo = Vector((0, atras.y, quadril0.z * 0.8))  # gira em volta da anca
+
+        def ergue_se(t, k, quanto):
+            """De pé nas patas de trás, com as da frente remando no ar."""
+            P = Pose()
+            ang = -quanto * k
+            P.gira("quadril", X, ang)
+            P.move("quadril", Quaternion(X, ang) @ (quadril0 - eixo) + eixo - quadril0 + Vector((0, 0, -0.03 * max(0, k))))
+            P.gira("pescoco", X, 0.3 * k)
+            P.gira("cabeca", X, 0.35 * k)
+            P.gira("rabo_a", X, 0.35 * k)
+            for i, l in enumerate("de"):
+                rema = 0.35 * onda(t, 4, 0.5 * i) * max(0, k)
+                pata_q(P, f"pata1_{l}", frente=0.55 * max(0, k) + rema, dobra=1.1 * max(0, k) + 0.5 * rema)
+                orelha(P, l, 0.4 * max(0, k))
+            return P
+
+        def sobe_patada(t):
+            return curva(t, [(0, 0), (0.1, -0.12), (0.4, 1), (0.47, 1.04), (BATE, 0), (0.62, -0.1), (0.76, 0), (1, 0)])
 
         def pose_ataque(t):
             P = Pose()
@@ -714,6 +735,14 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
                 sacode = onda((t - BATE) / 0.14) * pulso(t, 0.7, 0.11)
                 P.gira("cabeca", Z, 0.32 * sacode)
                 P.gira("pescoco", Z, 0.16 * sacode)
+            elif ataque == "patada":
+                # ergue-se nas patas de trás e desaba com as duas da frente
+                P = ergue_se(t, sobe_patada(t), 0.62)
+                P.gira("pescoco", X, 0.2 * vai)
+                P.gira("cabeca", X, -0.3 * pulso(t, 0.42, 0.14) + 0.12 * vai)
+                P.gira("peito", X, 0.1 * vai)
+                P.gira("peito", Z, 0.08 * onda(t, 2) * prep)
+                return fim(P, "atacar", t)
             else:
                 # agacha para trás, salta com as patas da frente e morde
                 P.move("quadril", (0, 0.07 * desce - 0.16 * vai, -0.05 * desce + 0.012 * vai))
@@ -738,6 +767,9 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
 
         def pes_ataque(t):
             r = {}
+            if ataque == "patada":
+                solto = 0.09 < t < BATE and sobe_patada(t) > 0.02
+                return {"1_d": None if solto else Vector(), "1_e": None if solto else Vector(), "2_d": Vector(), "2_e": Vector()}, {}
             if ataque == "bote":
                 for i, l in enumerate("de"):
                     for fr, a, b, c in (("1", 0.44, 0.6, 0.8), ("2", 0.5, 0.65, 0.84)):
@@ -847,24 +879,9 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
         def empina(t):
             return curva(t, [(0, 0), (0.12, -0.12), (0.36, 1), (0.46, 1.05), (0.58, 0.95), (0.8, 0), (0.88, -0.05), (1, 0)])
 
-        quadril0 = esq.rep["quadril"].translation
-        atras = (esq_ponta_repouso(esq, "pata2_d_c") + esq_ponta_repouso(esq, "pata2_e_c")) / 2
-        eixo = Vector((0, atras.y, quadril0.z * 0.8))  # gira em volta da anca
-
         def empinar(t):
-            P = Pose()
-            k = empina(t)
-            ang = -0.72 * k
-            P.gira("quadril", X, ang)
-            P.move("quadril", Quaternion(X, ang) @ (quadril0 - eixo) + eixo - quadril0 + Vector((0, 0, -0.03 * max(0, k))))
-            P.gira("pescoco", X, 0.3 * k)
-            P.gira("cabeca", X, 0.35 * k)
-            P.gira("cabeca", Z, 0.1 * onda(t, 3) * max(0, k))
-            P.gira("rabo_a", X, 0.35 * k)
-            for i, l in enumerate("de"):
-                rema = 0.35 * onda(t, 4, 0.5 * i) * max(0, k)
-                pata_q(P, f"pata1_{l}", frente=0.55 * max(0, k) + rema, dobra=1.1 * max(0, k) + 0.5 * rema)
-                orelha(P, l, 0.4 * max(0, k))
+            P = ergue_se(t, empina(t), 0.72)
+            P.gira("cabeca", Z, 0.1 * onda(t, 3) * max(0, empina(t)))
             return fim(P, "parado", t)
 
         def pes_empinar(t):

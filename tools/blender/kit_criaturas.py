@@ -305,8 +305,14 @@ def rig_kit_quatro(nome):
             for lado, sg in (("d", 1), ("e", -1)):  # galhada: presa na cabeça
                 ossos.append({"nome": f"galho_{lado}", "cabeca": nuca + Vector((sg * 0.04, 0.02, 0.06)),
                               "cauda": Vector((sg * 0.2, nuca.y + 0.12, 0.9)), "pai": "cabeca"})
-        if "lobo" in nome or nome in ("kit_corcel", "fau_lhama"):  # orelhas: o ponto mais alto de cada lado da nuca
+        if "lobo" in nome or "orelhas" in L or nome in ("kit_corcel", "fau_lhama"):
             for lado, sg in (("d", 1), ("e", -1)):
+                if "orelhas" in L:  # a ponta da orelha direita, medida
+                    x, y, z_ = L["orelhas"]
+                    bico = min(vs, key=lambda v: (v - Vector((sg * x, y, z_))).length_squared)
+                    ossos.append({"nome": f"orelha_{lado}", "cabeca": bico.lerp(nuca, 0.45), "cauda": Vector(bico), "pai": "cabeca"})
+                    continue
+                # sem medida: o ponto mais alto de cada lado da nuca
                 perto = [v for v in vs if v.x * sg > 0.012 and abs(v.y - nuca.y) < 0.09 and abs(v.x) < 0.1]
                 bico = max(perto, key=lambda v: v.z)
                 ossos.append({"nome": f"orelha_{lado}", "cabeca": bico.lerp(nuca, 0.45), "cauda": Vector(bico), "pai": "cabeca"})
