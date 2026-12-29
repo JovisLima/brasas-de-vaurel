@@ -1,0 +1,154 @@
+## Teste do alcance das torres por nível: Cuspidores andam até os quatro portões, param e atiram de onde param no jogo;
+## a torre de nível 1 não chega neles, a de nível 2 chega (das duas bases de cada portão).
+## Uso: godot --headless --path . --fixed-fps 60 res://tests/alcance_torres.tscn   (termina com "ALCANCE OK" ou as falhas)
+## Com "-- noite": uma noite inteira só com as torres, para comparar o balanceamento (só imprime).
+extends Node
+
+const Util = preload("res://scripts/util.gd")
+
+var main
+var falhas := 0
+
+
+func _ready() -> void:
+	Save.season_path = "user://teste_alcance_temporada.json"
+	Save.account_path = "user://teste_alcance_conta.json"
+	Save.delete_season()
+	Save.account["personagem"] = {"nome": "Teste", "sexo": "f"}
+	Save.account["tutorial"] = true
+	Save.account["guiada_feita"] = true
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	_run.call_deferred()
+
+
+func ver(cond: bool, o_que: String) -> void:
+	print("  ok   " if cond else "  FALHA ", o_que)
+	if not cond:
+		falhas += 1
+
+
+func espera(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func monstros() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_queued_for_deletion())
+
+
+func torres() -> Array:
+	return get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre")
+
+
+func _run() -> void:
+	seed(7)
+	await espera(0.3)
+	main._choose_oficio(main.player, "fundidor", true)
+	main.menu.close()
+	main.begin_season()
+	main.menu.close()
+	main.teste_dev.imortal = true
+	main.caravana.parar()
+	await espera(0.3)
+	for e in monstros():
+		e.queue_free()
+	for v in get_tree().get_nodes_in_group("vigias"):
+		v.queue_free()
+	main.player.global_position = Vector3(0, main.altura(Vector3.ZERO) + 0.5, 6.0)
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	for g in portoes:
+		for lado in [-1.0, 1.0]:
+			ver(main.try_build("torre", main.lugar_base_torre(g.dir, lado), g.dir, null, true), "torre na base")
+	if "noite" in OS.get_cmdline_user_args():
+		await _noite(portoes)
+		return
+
+	# ---- onde eles param de verdade: seis por portão, subindo a passarela
+	main.is_night = true
+	main.phase_left = 999.0
+	main.spawn_queue = 0
+	main.levas = []
+	for t in torres():
+		t.municao = 0
+	var eles := []
+	for g in portoes:
+		g.max_health = 1e6
+		g.health = 1e6
+		for i in 6:
+			var e = main._make_enemy(["cuspidor", "cuspidor_geada"][i % 2], g.dir * (44.0 + i * 1.5) + g.dir.cross(Vector3.UP) * (i % 3 - 1) * 2.0)
+			eles.append([e, g])
+	Engine.time_scale = 4.0
+	var parou := {}
+	for q in 60 * 60:
+		await get_tree().physics_frame
+		for par in eles:
+			var e = par[0]
+			if e.windup_left > 0.0 and e.target == par[1]:
+				parou[e] = e.global_position
+		if parou.size() == eles.size() and q > 60 * 25:
+			break
+	Engine.time_scale = 1.0
+	# quem fica na fila, atrás dos outros, ainda não atira
+	ver(parou.size() >= 16, "%d de %d Cuspidores chegaram e atiraram no portão" % [parou.size(), eles.size()])
+	for par in eles:
+		if not parou.has(par[0]):
+			par[0].queue_free()
+	eles = eles.filter(func(par): return parou.has(par[0]))
+	var perto := 0.0  # da torre mais próxima
+	var longe := 0.0  # da outra torre do mesmo portão
+	for par in eles:
+		var d: Array = [-1.0, 1.0].map(func(l): return Util.flat_dist(parou[par[0]], main.lugar_base_torre(par[1].dir, l)))
+		perto = maxf(perto, d.min())
+		longe = maxf(longe, d.max())
+	print("  Cuspidores atirando a até %.1f m da torre mais próxima e %.1f m da outra" % [perto, longe])
+	var alcances := []
+	for n in [1, 2, 3]:
+		torres()[0].nivel_torre = n
+		alcances.append(torres()[0].alcance_do_tiro())
+	print("  alcance por nível: ", alcances)
+	ver(alcances[0] < alcances[1] and alcances[1] < alcances[2], "cada nível alcança mais")
+	ver(alcances[1] > longe, "no nível 2 as duas torres do portão chegam em todos")
+
+	# ---- e atirando
+	for n in [1, 2]:
+		for t in torres():
+			t.set_nivel_torre(n)
+			t.municao = 50
+			t.fire_cd = 0.0
+		for par in eles:
+			par[0].max_health = 1e6
+			par[0].health = 1e6
+			par[0].stun(20.0)
+			par[0].global_position = parou[par[0]]
+		await espera(2.5)
+		var atiraram := torres().filter(func(t): return t.municao < 50).size()
+		print("  nível %d: %d de 8 torres atiraram" % [n, atiraram])
+		if n == 2:
+			ver(atiraram == 8, "nível 2: todas atiram nos Cuspidores")
+	print("ALCANCE OK" if falhas == 0 else "ALCANCE FALHOU: %d" % falhas)
+	get_tree().quit(0 if falhas == 0 else 1)
+
+
+func _noite(portoes: Array) -> void:
+	var nivel := 3 if "n3" in OS.get_cmdline_user_args() else 2
+	main.day = 10 if nivel == 3 else 6
+	for t in torres():
+		t.set_nivel_torre(nivel)
+		t.municao = t.mun_max()
+	for g in portoes:
+		g.set_level(2, true)
+	main._start_night()
+	main.menu.close()
+	Engine.time_scale = 4.0
+	var nasceram := {}
+	var mortos := [0]
+	while main.is_night:
+		await get_tree().physics_frame
+		for e in monstros():
+			if e.is_colossus or e.is_guard or e.bicho != "" or nasceram.has(e.get_instance_id()):
+				continue
+			nasceram[e.get_instance_id()] = true
+			e.died.connect(func(_a = null, _b = null, _c = null): mortos[0] += 1)
+	print("NOITE nível %d dia %d: evento '%s', nasceram %d, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino %d/%d" % [nivel, main.day, main.evento, nasceram.size(), mortos[0], main.atacantes().size(),
+		torres().map(func(t): return t.mun_max() - t.municao), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), main.bell.health, main.bell.max_health])
+	get_tree().quit()
