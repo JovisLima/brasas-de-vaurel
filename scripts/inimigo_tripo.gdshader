@@ -34,7 +34,7 @@ uniform vec2 casco = vec2(0.36, 0.3);
 // fumaça: altura até onde a base ondula
 uniform float cauda_y = 0.35;
 uniform float ritmo = 5.0;
-// cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa, 2 = azul de gelo, 3 = brasa em pedra (pintura_acesa.gdshaderinc)
+// cor do brilho dos olhos/veios: 0 = lilás, 1 = brasa, 2 = azul de gelo, 3 = brasa em pedra, 4 = lilás e brasa (pintura_acesa.gdshaderinc)
 uniform int olhos = 0;
 uniform float forca_olhos = 2.5;
 // caranguejo-ermitão: garras na frente (z acima de garra_z, entre o chão e garra_y), torre acima de torre_y
@@ -228,8 +228,8 @@ void fragment() {
 	float forca = forca_olhos;
 	vec3 extra = vec3(0.0);
 	// colossos na fase 2: o que brilha pulsa mais forte e acende um pouco mais em volta
-	// (na pedra do Eco a brasa é grande: pulsa menos, para guardar o laranja em vez de estourar em branco)
-	forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0)) * (olhos == 3 ? 0.35 : 1.0);
+	// (na pedra do Eco a brasa é grande, e os veios do Silêncio já são fortes: pulsam menos, para guardar a cor em vez de estourar em branco)
+	forca *= 1.0 + furia * (1.2 + 0.6 * sin(TIME * 5.0)) * (olhos >= 3 ? 0.35 : 1.0);
 	if (olhos == 1) {
 		acesa = max(acesa, furia * smoothstep(0.12, 0.3, cor.r - cor.b) * smoothstep(0.35, 0.6, luz) * 0.6);
 	} else if (olhos == 2) {

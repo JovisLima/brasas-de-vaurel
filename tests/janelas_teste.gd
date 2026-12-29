@@ -91,6 +91,83 @@ func botao(b: int, sim: bool) -> void:
 	await espera(0.1)
 
 
+func alt(sim: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_ALT
+	ev.pressed = sim
+	Input.parse_input_event(ev)
+	await espera(0.5)
+
+
+func ids(j) -> Array:
+	return j.itens.map(func(e): return e["id"])
+
+
+## O que não é urgente sai da tela na hora da luta (scripts/tela_limpa.gd).
+func _tela_limpa(p, jm, je) -> void:
+	var hud = main.hud
+	var vila: Vector3 = p.global_position
+	hud.limpa._ate.clear()
+	await espera(0.6)
+	check(jm.visible and hud.stock_box.visible and "pedido" in ids(je), "de dia, na vila: melhorias, estoque e pedido")
+	check(not hud.slot_armadura.visible and not hud.slot_comida.visible, "roupa e comida só aparecem ao trocar")
+	check(hud.objetivo_box.visible and not hud.objetivo_padrao.visible, "do objetivo já lido fica o título")
+	await foto("7_dia_vila")
+	# de noite
+	main.is_night = true
+	main.phase_left = 67.0
+	main.evento = "lua_cinza"
+	hud.set_prompt("")
+	p.global_position = main.altura(Vector3(40, 0, 40)) * Vector3.UP + Vector3(40, 0.5, 40)
+	await espera(0.6)
+	check(hud.objetivo_padrao.visible, "objetivo novo: a explicação volta")
+	hud.limpa._ate.clear()
+	await espera(0.6)
+	check(not jm.visible and not hud.stock_box.visible, "de noite as melhorias e o estoque saem")
+	check("evento" in ids(je) and "caravana" in ids(je) and not "pedido" in ids(je) and not "tempo" in ids(je), "de noite ficam só os eventos da luta: %s" % str(ids(je)))
+	hud.show_message("Noite 3\n%s" % main.texto_evento(), 6.0, true)
+	await espera(0.3)
+	check(hud.message_titulo.text == "Noite 3" and hud.message_box.size.y < 100.0, "o aviso da noite é baixo (%d px)" % int(hud.message_box.size.y))
+	if pasta != "":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pasta.path_join("8_noite.png"))
+	Game.stock["madeira"] = 0
+	Game.mochila(null)["madeira"] = 7
+	Game.stock_changed.emit()
+	await espera(0.5)
+	check(hud.stock_box.visible, "pegar material mostra o estoque")
+	hud.limpa._ate.clear()
+	await espera(0.5)
+	await alt(true)
+	check(jm.visible and hud.stock_box.visible and hud.objetivo_padrao.visible and "pedido" in ids(je) and hud.slot_comida.visible, "segurar Alt mostra tudo")
+	await foto("9_noite_alt")
+	await alt(false)
+	check(not jm.visible and not hud.stock_box.visible and not hud.slot_comida.visible, "soltar Alt limpa de novo")
+	Game.settings["hud_completa"] = true
+	await espera(0.5)
+	check(jm.visible and hud.slot_traje.visible, "a opção deixa tudo na tela")
+	Game.settings["hud_completa"] = false
+	Game.usando_controle = true
+	await espera(0.5)
+	await botao(JOY_BUTTON_LEFT_SHOULDER, true)
+	await botao(JOY_BUTTON_RIGHT_STICK, true)
+	await botao(JOY_BUTTON_RIGHT_STICK, false)
+	await botao(JOY_BUTTON_LEFT_SHOULDER, false)
+	check(jm.visible and jm.caixa.visible, "no controle, LB + R3 traz as melhorias de noite")
+	await espera(0.3)
+	await botao(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await botao(JOY_BUTTON_BACK, true)
+	check(hud.limpa.tudo(), "no controle, RB + Select mostra tudo")
+	await botao(JOY_BUTTON_BACK, false)
+	await botao(JOY_BUTTON_RIGHT_SHOULDER, false)
+	check(not hud.limpa.tudo(), "e soltar limpa")
+	Game.usando_controle = false
+	main.is_night = false
+	main.phase_left = 200.0
+	p.global_position = vila
+	await espera(0.6)
+
+
 func _run() -> void:
 	var p = main.player
 	await espera(1.0)
@@ -222,6 +299,8 @@ func _run() -> void:
 	await foto("5_ingles_150")
 	Idioma.aplicar("pt")
 	get_tree().root.content_scale_factor = 1.0
+
+	await _tela_limpa(p, jm, je)
 
 	# o que o mapa aberto e o fim da partida fazem com elas
 	main.hud.minimapa.mudar_vista(1)
