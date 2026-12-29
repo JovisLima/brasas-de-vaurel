@@ -570,31 +570,10 @@ func _navegar(delta: float) -> void:
 func _por_a_barca() -> void:
 	if barca == null or modo == "":
 		return
-	var t: Transform3D = traco.berco
-	var longe := 1.0
-	match modo:
-		"vem":
-			var comp: float = traco.entra.get_baked_length()
-			var d1 := MAR_VISTO / VEL_MAR
-			var u := clampf(tempo_mar / d1, 0.0, 1.0)
-			# chega embalada e freia no fim
-			var s := lerpf(_inicio_no_mar(), comp, u if u < 0.7 else 0.7 + 0.3 * (1.0 - pow(maxf(0.0, 1.0 - (u - 0.7) / 0.3), 1.6)))
-			t = _na_curva(traco.entra, s)
-			var giro := lerp_angle(t.basis.get_euler().y, traco.berco.basis.get_euler().y, smoothstep(d1 - 1.5, d1 + VIRA, tempo_mar))
-			var p: Vector3 = t.origin.lerp(traco.berco.origin, smoothstep(d1 + VIRA * 0.7, d1 + VIRA + ENCOSTA, tempo_mar))
-			t = Transform3D(Basis(Vector3.UP, giro), p)
-			longe = 1.0 - u
-			barca.remando = true
-		"vai":
-			# sai devagar e embala
-			var s := VEL_MAR * (tempo_mar - 2.0 * (1.0 - exp(-tempo_mar / 2.0)))
-			var rumo := _na_curva(traco.sai, s)
-			t = Transform3D(Basis(Vector3.UP, lerp_angle(traco.berco.basis.get_euler().y, rumo.basis.get_euler().y, smoothstep(0.5, 4.0, tempo_mar))), rumo.origin)
-			longe = s / MAR_VISTO
-			barca.remando = tempo_mar > 0.0
-		"espera":
-			longe = 0.0
-			barca.remando = false
+	var onde := _no_mar(tempo_mar)
+	var t: Transform3D = onde[0]
+	var longe: float = onde[1]
+	barca.remando = modo == "vem" or modo == "vai" and tempo_mar > 0.0
 	barca.quer_prancha = modo == "espera"
 	t.origin.y = RelevoScript.MAR_NIVEL + sin(_t * 1.1) * 0.035
 	barca.global_transform = t
@@ -605,6 +584,38 @@ func _por_a_barca() -> void:
 		main.tobias.visible = barca.visible
 		main.tobias.global_position = t * NO_CONVES
 		main.tobias.rotation.y = t.basis.get_euler().y + (PI if modo == "espera" else 0.0)
+
+
+## Onde a barca dele vai estar daqui a `s` segundos: as outras esperam ele passar (travessia.gd).
+func barca_daqui_a(s: float) -> Vector3:
+	return _no_mar(tempo_mar + s)[0].origin
+
+
+## O lugar da barca a `tempo` segundos do começo deste trecho de mar e quanto ela está longe do cais (0 a 1).
+func _no_mar(tempo: float) -> Array:
+	var t: Transform3D = traco.berco
+	var longe := 1.0
+	match modo:
+		"vem":
+			var comp: float = traco.entra.get_baked_length()
+			var d1 := MAR_VISTO / VEL_MAR
+			var u := clampf(tempo / d1, 0.0, 1.0)
+			# chega embalada e freia no fim
+			var s := lerpf(_inicio_no_mar(), comp, u if u < 0.7 else 0.7 + 0.3 * (1.0 - pow(maxf(0.0, 1.0 - (u - 0.7) / 0.3), 1.6)))
+			t = _na_curva(traco.entra, s)
+			var giro := lerp_angle(t.basis.get_euler().y, traco.berco.basis.get_euler().y, smoothstep(d1 - 1.5, d1 + VIRA, tempo))
+			var p: Vector3 = t.origin.lerp(traco.berco.origin, smoothstep(d1 + VIRA * 0.7, d1 + VIRA + ENCOSTA, tempo))
+			t = Transform3D(Basis(Vector3.UP, giro), p)
+			longe = 1.0 - u
+		"vai":
+			# sai devagar e embala
+			var s := VEL_MAR * (tempo - 2.0 * (1.0 - exp(-tempo / 2.0)))
+			var rumo := _na_curva(traco.sai, s)
+			t = Transform3D(Basis(Vector3.UP, lerp_angle(traco.berco.basis.get_euler().y, rumo.basis.get_euler().y, smoothstep(0.5, 4.0, tempo))), rumo.origin)
+			longe = s / MAR_VISTO
+		"espera":
+			longe = 0.0
+	return [t, longe]
 
 
 func _na_curva(c: Curve3D, s: float) -> Transform3D:
