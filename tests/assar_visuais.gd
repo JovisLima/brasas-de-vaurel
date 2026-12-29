@@ -47,12 +47,14 @@ func _ready() -> void:
 			var junta := ArrayMesh.new()
 			_elmo = PackedVector3Array()
 			for peca in Equipamento.KIT_PADRAO:
+				if not Visuais.CONJUNTOS[id]["pecas"].has(peca):
+					continue
 				var fonte := ArmaduraPele.malha_do_kit(corpo, Visuais.CONJUNTOS[id]["pecas"][peca])
 				for s in fonte.get_surface_count():
 					if fonte.surface_get_name(s).get_slice("|", 0) != peca:
 						continue
 					var a := _leve(fonte.surface_get_arrays(s))
-					if id == "rastreador" and peca == "elmo":
+					if Visuais.CONJUNTOS[id]["pecas"][peca] == "manto_sal" and peca == "elmo":
 						_sem_fecho(a, para_corpo)
 					junta.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 					junta.surface_set_name(junta.get_surface_count() - 1, fonte.surface_get_name(s))
@@ -69,11 +71,42 @@ func _ready() -> void:
 				st.commit(junta)
 				# o que nasce no elmo some com ele (Equipamento._sem_elmo olha o começo do nome)
 				junta.surface_set_name(junta.get_surface_count() - 1, "%s||0" % (e if e == "tabardo" else "elmo_" + e))
+			if Visuais.CONJUNTOS[id].get("panos", false):
+				_panos(junta, "res://.godot/costura/%s__%s.json" % [corpo, id])
 			var arq := ArmaduraPele.PASTA + "%s__%s.res" % [corpo, id]
 			ResourceSaver.save(junta, arq, ResourceSaver.FLAG_COMPRESS)
 			print("assado ", arq, " ", junta.get_surface_count(), " superfícies, ", FileAccess.get_file_as_bytes(arq).size() / 1024, " KB")
 		p.queue_free()
 	get_tree().quit()
+
+
+## Os panos que tools/costurar_roupas.py deixou caídos no corpo, já com ossos e pesos.
+func _panos(junta: ArrayMesh, arq: String) -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	var ossos: Array = d["ossos"].map(func(o): return Roupas._indice(_skin, o))
+	for nome in d["sup"]:
+		var s: Dictionary = d["sup"][nome]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in s["tom"].size():
+			var b := PackedInt32Array()
+			var w := PackedFloat32Array()
+			for k in 4:
+				b.append(ossos[int(s["B"][i * 4 + k])])
+				w.append(s["W"][i * 4 + k])
+			var tom := float(s["tom"][i]) / 1.12  # o branco do vértice é a prega mais clara
+			st.set_color(Color(tom, tom, tom))
+			st.set_uv(Vector2(s["UV"][i * 2], s["UV"][i * 2 + 1]))
+			st.set_bones(b)
+			st.set_weights(w)
+			st.set_smooth_group(0)
+			st.add_vertex(Vector3(s["P"][i * 3], s["P"][i * 3 + 1], s["P"][i * 3 + 2]))
+		for t in range(0, s["F"].size(), 3):
+			for k in [0, 2, 1]:
+				st.add_index(int(s["F"][t + k]))
+		st.generate_normals()
+		st.commit(junta)
+		junta.surface_set_name(junta.get_surface_count() - 1, "%s||0" % nome)
 
 
 ## As peças dos trajes têm até 18 mil triângulos: um conjunto fica no corpo a partida inteira, em até seis jogadores.

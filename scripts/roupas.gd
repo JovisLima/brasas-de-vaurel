@@ -90,9 +90,13 @@ static func _vestir_saia(corpo_mi: MeshInstance3D, corpo: String, id: String) ->
 	var sk := corpo_mi.get_parent()
 	var arq := PASTA + "%s__%s.res" % [corpo, "saia" if id == INICIAL else "saia_cinto"]
 	var tex := PASTA + "saia__%s.webp" % id
-	if sk == null or not ResourceLoader.exists(arq) or not ResourceLoader.exists(tex):
+	if sk == null:
 		return
 	var saia := sk.get_node_or_null("RoupaSaia") as MeshInstance3D
+	if saia != null:
+		saia.visible = ResourceLoader.exists(tex)  # as roupas de tecido das classes têm a saia delas
+	if not ResourceLoader.exists(arq) or not ResourceLoader.exists(tex):
+		return
 	if saia == null:
 		saia = MeshInstance3D.new()
 		saia.name = "RoupaSaia"

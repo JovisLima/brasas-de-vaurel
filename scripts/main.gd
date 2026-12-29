@@ -95,6 +95,7 @@ const EncontrosScript = preload("res://scripts/encontros.gd")
 const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
 const FaunaVivaScript = preload("res://scripts/fauna_viva.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
@@ -4737,6 +4738,7 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 		Save.account["oficio"] = id
 		Save.save_account()
 		progressao.carregar(player)
+		_apply_cosmetic()  # cada classe tem o traje dela
 	arma_da_classe(who)
 	who.apply_loadout(first_time)
 	if who != player:
@@ -5751,7 +5753,7 @@ func _apply_cosmetic() -> void:
 	if not Game.PELES.has(pele):
 		pele = "adventurer"
 	player.vestir(pele, cor)
-	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), String(Save.account.get("conjunto", "")))
+	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), Visuais.da_conta(player.oficio))
 
 
 ## Tinta da roupa a partir do id salvo na conta ("" = natural; cores do renome valem metade).
@@ -5797,6 +5799,7 @@ func _apply_save(data: Dictionary) -> void:
 	bell._refresh_label()
 	ProgressaoScript.retomar(data)
 	player.oficio = ProgressaoScript.oficio_da_partida()
+	_apply_cosmetic()
 	player.diario.merge(Dictionary(data.get("diario", {})), true)
 	player.weapon_id = data.get("arma", "maos")
 	player.arma_b = String(data.get("arma_b", ""))
