@@ -36,4 +36,4 @@ Medir com `tests/peso_vila.tscn` (reproduz a noite 8 dentro da muralha; o cabeç
 - **Troca de malha com a distância**: sem pulo e sem transparência, ponto a ponto no shader (`fosco_troca.gdshaderinc`: `troca` nas árvores e paredões, `ralo` na folhagem miúda), sempre além de 42 m da câmera. A do motor (`visibility_range_fade_mode`) pisca.
 - Na Alta o LOD automático da Godot fica desligado (`"lod": 0.0` em `qualidade.gd`): o limite de triângulos vem dessas tabelas.
 - HUD e placas dos lugares atualizam a 20 Hz (`main.HUD_CADA`): teste que lê o HUD espera uns quadros.
-- Texturas dos modelos para build ou para teste com tela na nuvem: `python3 tools/texturas_do_build.py` e importar de novo (colossos ficam no tamanho cheio).
+- Texturas dos modelos para build ou para teste com tela na nuvem: `python3 tools/texturas_do_build.py` e importar de novo (colossos ficam no tamanho cheio; construções em até 2048, 2,7 MB cada pintura).

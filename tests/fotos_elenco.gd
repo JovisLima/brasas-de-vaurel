@@ -2,7 +2,7 @@
 ## Serve para ver o que ficou realista ou cartoon demais e para conferir antes e depois de mexer em cor ou textura.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-method forward_plus --rendering-driver vulkan \
 ##     --fixed-fps 30 --resolution 1600x900 res://tests/fotos_elenco.tscn -- <pasta> [parte,parte...]
-## Partes: mapa (de cima, para escolher o lugar), mistura, pessoas, monstros, colossos, cenario, jogo e recortes (um por um, com
+## Partes: mapa (de cima, para escolher o lugar), mistura, pessoas, monstros, colossos, cenario, construcoes, jogo e recortes (um por um, com
 ## fundo transparente). Sem partes, tira todas. Na nuvem, rodar antes tools/texturas_do_build.py e importar.
 extends "res://tests/fotos_terras.gd"
 
@@ -18,6 +18,9 @@ const PESSOAS := {"npc_ivo": 2.15, "npc_nena": 1.75, "npc_ilda": 1.65, "npc_pipa
 const MONSTROS := ["cuspidor", "bruto", "sapinho", "lobo", "urso_cinza", "golem_minerio", "capitao", "besouro_gelo", "ente_brasa", "fungo_musgo"]
 const COLOSSOS := ["carapacu", "tecelao", "mae_lodo", "eco", "arauto", "sentinela", "silencio"]
 const CENARIO := {"vil_casa_pequena": 5.0, "vil_forja": 3.6, "vil_torre_n2": 5.5, "nat_carvalho_bosque": 6.0, "nat_arvore4b": 6.5, "nat_rocha_kit_bosque": 2.2, "rec_rocha_a": 1.6, "nat_flores": 0.6, "nat_cogumelos": 0.6, "pr_barril": 1.1}
+## A parte "construcoes" põe estas em duas filas, na distância da câmera do jogo: [arquivo, altura, x, z]
+const CONSTRUCOES := [["vil_torre_n1", 5.0, -9.0, -1.0], ["vil_torre_n2", 5.6, -3.2, -1.0], ["vil_torre_n3", 6.4, 3.0, -1.0], ["vil_sino_n2", 5.4, 9.0, -1.0],
+	["acp_torre", 5.0, -11.0, -8.5], ["vil_casa_comprida", 4.2, -4.5, -9.0], ["vil_portao", 6.0, 6.5, -9.0], ["vil_muro_n2", 2.5, 14.0, -5.0], ["ru_pilar", 3.5, -13.5, -3.0]]
 
 var postos: Array = []  # [nome, nó que se vê]
 
@@ -222,6 +225,13 @@ func _run() -> void:
 			await _recorta()
 		_limpa()
 		await espera(0.3)
+	if "construcoes" in partes:
+		_limpa()
+		for c in CONSTRUCOES:
+			Tripo.objeto(main, c[0], Vector3(0, c[1], 0)).position += _no_chao(c[2], c[3])
+		cam(_no_chao(0, 0) + Vector3(0, 14.5, 10.0), _no_chao(0, -4.0) + Vector3(0, 1.5, 0), 50.0)
+		await espera(0.3)
+		await foto("construcoes")
 	if "jogo" in partes:
 		main.camera_foto = false
 		main.camera_cena = false
