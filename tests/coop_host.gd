@@ -186,7 +186,7 @@ func _run() -> void:
 	Game.add("peixe", 2)
 	main.pesca.cozinhar("caldo")
 	check(main.player.refeicao == "caldo" and c.refeicao == "caldo", "banquete vale para o anfitrião e o convidado")
-	main.montarias.livres[c.peer_id] = ["brasalisco"]  # o nível para montar é conferido no smoke
+	main.montarias.livres[c.peer_id] = ["brasalisco", "tartaruga"]  # o nível para montar é conferido no smoke
 	c.escudo_left = 120.0  # o convidado confere o ícone no HUD dele
 	check(await ate(func():
 		# sem monstros em volta do convidado: eles assustam o bicho e batem em quem está na sela

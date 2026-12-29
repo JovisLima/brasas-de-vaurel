@@ -1623,8 +1623,8 @@ msgstr "Hold "
 msgid "Analógico esquerdo"
 msgstr "Left stick"
 
-msgid "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar  ·  %s: mandar o pet ao Baú  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
-msgstr "%s: move  ·  %s: weapon combo  ·  %s: heavy attack (hold: charged strike)  ·  %s: swap weapon  ·  %s: roll (hold: run; against a rock: climb)\n%s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount  ·  %s: send the pet to the Chest  ·  %s: emotes  ·  %s: mark on the map  ·  %s: map (near, far, whole)  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
+msgid "%s: mover  ·  %s: combo da arma  ·  %s: ataque pesado (segure: golpe carregado)  ·  %s: trocar de arma  ·  %s: rolar (segure: correr; contra uma rocha: escalar)\n%s: habilidade  ·  %s: 2ª habilidade (as de disparo: segure para mirar, solte para disparar)  ·  %s: Frasco de Brasa  ·  %s: árvore  ·  %s: falar, abrir e fechar\n%s: melhorar (torre, portão, vigia, Ivo, Nena, Sino)  ·  %s: inventário  ·  %s: voltar para a vila (emergência)\n%s: montar (segure: trocar de montaria)  ·  %s: mandar o pet ao Baú  ·  %s: emotes  ·  %s: marcar no mapa  ·  %s: mapa (perto, longe, inteiro)  ·  %s: bestiário  ·  %s: modo foto  ·  %s: pausa\n%s: muro (%s)  ·  %s: torre-brasa (%s)  ·  %s: armadilha (%s, só Armadilheiro)"
+msgstr "%s: move  ·  %s: weapon combo  ·  %s: heavy attack (hold: charged strike)  ·  %s: swap weapon  ·  %s: roll (hold: run; against a rock: climb)\n%s: skill  ·  %s: 2nd skill (shots: hold to aim, release to fire)  ·  %s: Ember Flask  ·  %s: tree  ·  %s: talk, open and close\n%s: upgrade (tower, gate, guard, Ivo, Nena, Bell)  ·  %s: inventory  ·  %s: return to the village (emergency)\n%s: mount (hold: change mount)  ·  %s: send the pet to the Chest  ·  %s: emotes  ·  %s: mark on the map  ·  %s: map (near, far, whole)  ·  %s: bestiary  ·  %s: photo mode  ·  %s: pause\n%s: wall (%s)  ·  %s: ember tower (%s)  ·  %s: trap (%s, Trapper only)"
 
 msgid "Solte para disparar. Atacar ou Rolar cancela."
 msgstr "Release to fire. Attack or Roll cancels."
@@ -9407,8 +9407,8 @@ msgstr "Heavy backpack: you walk and roll more slowly. Store things in the Villa
 msgid "Nível %d: agora você monta no %s (%s) e usa a bolsa dele!"
 msgstr "Level %d: you can now ride the %s (%s) and use its bag!"
 
-msgid "O %s é seu para sempre! Aperte %s para montar e desmontar. A bolsa dele leva %d tipos de material."
-msgstr "The %s is yours forever! Press %s to mount and dismount. Its bag carries %d kinds of material."
+msgid "O %s é seu para sempre! Aperte %s para montar e desmontar; segure para trocar de montaria. A bolsa dele leva %d tipos de material."
+msgstr "The %s is yours forever! Press %s to mount and dismount; hold it to change mounts. Its bag carries %d kinds of material."
 
 msgid "O %s é seu para sempre! Você monta no %s e usa a bolsa dele a partir do nível %d nesta temporada (está no %d)."
 msgstr "The %s is yours forever! You can ride the %s and use its bag from level %d this season (you are at %d)."
@@ -10721,3 +10721,18 @@ msgstr "Tonight %s rises in its strongest form, for the whole party.\nWin withou
 
 msgid "Começar a prova"
 msgstr "Begin the trial"
+
+msgid "Aqui embaixo a montaria não chega. Troque lá fora."
+msgstr "Your mount can't reach you down here. Change it outside."
+
+msgid "A carga da montaria não cabe na nova bolsa nem na mochila. Gaste um pouco, ou troque dentro da vila."
+msgstr "The mount's load won't fit in the new bag or in your backpack. Spend some, or change inside the village."
+
+msgid "O que não coube na bolsa da montaria foi para a sua mochila."
+msgstr "What didn't fit in the mount's bag went to your backpack."
+
+msgid "Nenhuma montaria com você agora."
+msgstr "No mount with you right now."
+
+msgid "%s: montar  ·  segure: trocar de montaria"
+msgstr "%s: ride  ·  hold: change mount"

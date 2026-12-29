@@ -133,7 +133,7 @@ func colosso_caiu(kind: String, rng: RandomNumberGenerator, era_prova := false) 
 	for p in get_tree().get_nodes_in_group("players"):
 		if era_prova and prontos_de(p.peer_id).has(kind):
 			main.montarias.na_conta(p, MONTARIA[kind])
-			main.montarias.trocar(p, MONTARIA[kind])  # a que estava com ele vai para o estábulo e o grande aparece
+			main.montarias.trocar(p, MONTARIA[kind], true)  # a que estava com ele vai para o estábulo e o grande aparece
 		sortear_para(p, kind, chance, rng)
 
 
