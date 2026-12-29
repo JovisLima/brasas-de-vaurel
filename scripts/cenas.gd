@@ -14,7 +14,7 @@ const FAIXA := 0.11  # altura de cada faixa preta (fração da tela)
 const BADALADA_S := 3.6
 const BADALADA_EM := 0.35
 ## Quanto dura a tomada da morte do Silêncio (vfx_golpes/silencio.gd, `morre`).
-const QUEDA_S := 6.0
+const QUEDA_S := 6.6
 ## Quanto a câmera fica perto do sino que racha: até logo depois de ele estourar (queda_sino.QUEBRA).
 const QUEBRA_S := 3.6
 
@@ -168,11 +168,11 @@ func tomadas(qual: String) -> Array:
 			]
 		var caiu := _onde_caiu()
 		if caiu != Vector3.INF:
-			# antes do sino, o fim dele: a câmera de quem joga desce até perto e fica olhando o manto se desfazer
+			# antes do sino, o fim dele: a câmera de quem joga desce até perto e fica olhando a claridade sair do peito dele e levar as asas
 			var de_onde: Vector3 = main.camera.global_position - caiu if main.camera != null else Vector3(0, 14, 18)
 			de_onde.y = 0.0
 			de_onde = de_onde.normalized() if de_onde.length() > 1.0 else Vector3(0, 0, 1)
-			lista.push_front([caiu + de_onde * 29.0 + Vector3(0, 15.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 19.0 + Vector3(0, 8.5, 0), caiu + Vector3(0, 8.0, 0), caiu + Vector3(0, 4.5, 0), QUEDA_S, lista[0][5]])
+			lista.push_front([caiu + de_onde * 29.0 + Vector3(0, 15.0, 0), caiu + de_onde.rotated(Vector3.UP, 0.3) * 19.0 + Vector3(0, 8.5, 0), caiu + Vector3(0, 8.0, 0), caiu + Vector3(0, 3.0, 0), QUEDA_S, lista[0][5]])
 			lista[1][5] = ""
 		return lista
 	if qual == "quebra":

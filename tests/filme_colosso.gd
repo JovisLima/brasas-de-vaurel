@@ -271,6 +271,9 @@ func preparar() -> void:
 	lugar.y = main.altura(lugar)
 	p.global_position = lugar + Vector3(0, 0.5, 0)
 	main.nevoa_tampa.visible = false
+	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is CylinderMesh and mi.mesh.height > 39.0 and mi.mesh.height < 61.0:
+			mi.get_parent_node_3d().visible = false  # as chapadas lisas do horizonte (main.gd): de longe parecem caixas
 	for mi in p.find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = null  # a silhueta de quando algo tampa o jogador
 	await _por(0.0, false)

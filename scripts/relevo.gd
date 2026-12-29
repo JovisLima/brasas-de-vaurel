@@ -607,11 +607,12 @@ func abrir_saida(p: Vector3, para_terra: Vector3) -> void:
 			var d := Vector3((ix - n) * PASSO, 0, (iz - n) * PASSO) - p
 			var z := d.x * para_terra.x + d.z * para_terra.z
 			var x := absf(d.x * lado_x.x + d.z * lado_x.z)
-			if z < -1.0 or z > ATE or x > 7.5:
+			if z < -7.0 or z > ATE or x > 7.5:
 				continue
 			var i := iz * lado + ix
 			var h := alturas[i]
-			var certo := clampf(h, MAR_NIVEL + 0.55, MAR_NIVEL + 0.75 + LADEIRA * maxf(z, 0.0))
+			# debaixo do cais (z < -1) só tira o barranco que sobrar; a água fica como está
+			var certo := clampf(h, MAR_NIVEL + 0.55, MAR_NIVEL + 0.75 + LADEIRA * maxf(z, 0.0)) if z >= -1.0 else minf(h, MAR_NIVEL + 0.6)
 			alturas[i] = lerpf(h, certo, 1.0 - smoothstep(3.6, 7.5, x))
 
 
