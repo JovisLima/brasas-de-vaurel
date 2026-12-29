@@ -1,7 +1,7 @@
 ## Teste da barca no mapa de verdade (travessia.gd): caminhos por água funda, subir e descer a pé nos dois cais de cada braço de
 ## mar, viagem com bicho a bordo, chamar pelo sino, acasos do caminho e volta segura de quem cai, morre ou salva a bordo.
 ## Uso: godot --headless --path . --fixed-fps 60 res://tests/barca_teste.tscn [-- <partes> semente=<n>]
-## Partes: caminhos andar viagem sino acasos seguro
+## Partes: caminhos andar viagem mar tobias sino acasos seguro
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -87,7 +87,7 @@ func _run() -> void:
 		main.menu.close()
 	main.phase_left = 5000.0  # dia comprido: nada de noite no meio do teste
 	var partes: Array = Array(OS.get_cmdline_user_args()).filter(func(a): return not String(a).contains("="))
-	for parte in ["caminhos", "andar", "viagem", "sino", "acasos", "seguro"]:
+	for parte in ["caminhos", "andar", "viagem", "mar", "tobias", "sino", "acasos", "seguro"]:
 		if partes.is_empty() or parte in partes:
 			print("== ", parte)
 			main.teste_dev.imortal = not parte in ["acasos", "seguro"]  # nesses dois o golpe tem de doer
@@ -130,7 +130,7 @@ func _caminhos() -> void:
 			var raso: float = tr._raso(c["caminho"][lado])
 			var dura: float = tr.duracao(id, lado)
 			ver(raso == 0.0, "%s, lado %d: caminho de %.0f m todo em água funda (raso %.1f)" % [id, lado, c["caminho"][lado].get_baked_length(), raso])
-			ver(dura > 9.5 and dura < 22.0, "%s, lado %d: viagem de %.1f s" % [id, lado, dura])
+			ver(dura > (12.0 if c.get("bote", false) else 14.0) and dura < 35.0, "%s, lado %d: viagem de %.1f s" % [id, lado, dura])
 			var bateu := ""
 			var giro := 0.0
 			var t := 0.0
@@ -173,6 +173,114 @@ func _andar() -> void:
 			ver(desceu and not tr._em.has(p.get_instance_id()), "%s, lado %d: voltou à terra (%s)" % [id, lado, cais.to_local(p.global_position).snapped(Vector3.ONE * 0.1)])
 
 
+## Uma viagem com todos os bichos do mar nadando bem no caminho: nenhum pode aparecer dentro da barca, nem dar saltos.
+func _mar() -> void:
+	var id := "bosque"
+	await pronta(id)
+	var c: Dictionary = tr.ilhas[id]
+	var b: Node3D = c["barca"]
+	p.ir_para(no_conves(id))
+	await get_tree().create_timer(0.5).timeout
+	var f = main.fauna_viva
+	var medidas := 0
+	var dentro := {}
+	var pior := 0.0
+	var antes := {}
+	var alto := -9.0
+	var peixe := {}  # um peixe pequeno (peixes.gd não roda sem tela): a mesma conta, parado no meio do caminho
+	for parte in ["parada", "andando"]:
+		if parte == "andando":
+			tr.zarpar(id)
+			c["acaso"] = ""
+		var curva: Curve3D = c["caminho"][0]
+		var t := 0.0
+		while t < 6.0 if parte == "parada" else c["viaja"]:
+			var adiante := b.global_position
+			if parte == "andando":
+				adiante = curva.sample_baked(minf(curva.get_closest_offset(b.global_position) + 18.0, curva.get_baked_length()))
+			for m in f.mares:
+				# o bando fica no caminho até a barca passar por ele
+				if m["tipo"] != "baleia" and (m["centro"] == Vector3.INF or Util.flat_dist(m["centro"], b.global_position) > 24.0):
+					m["centro"] = adiante * Vector3(1, 0, 1)
+					m["some"] = 0.0
+					for a in m["aves"]:
+						a.erase("onde")
+						a.erase("lugar")
+			var ps := [Barca.contornar(peixe, adiante, tr.obstaculos_no_mar(adiante, 30.0), 0.5, 1.5, 1.0 / 60.0)]
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			for n in f.mares.size():
+				var m: Dictionary = f.mares[n]
+				for i in m["aves"].size():
+					var a: Dictionary = m["aves"][i]
+					var k := "%d %s %d" % [n, m["tipo"], i]  # há mais de um bando de cada tipo
+					if m["centro"] == Vector3.INF or not a.has("lugar") or maxf(m["some"], a.get("some", 0.0)) >= 1.0:
+						antes.erase(k)
+						continue
+					var l: Vector3 = b.to_local(a["lugar"])
+					medidas += 1
+					# o casco visto de cima, mais estreito na proa e na popa
+					if pow(absf(l.x) / 2.8, 3.0) + pow(absf(l.z + 0.9) / 6.8, 3.0) < 1.0:
+						dentro[m["tipo"]] = l.snapped(Vector3.ONE * 0.1)
+					if m["tipo"] != "golfinho":
+						alto = maxf(alto, a["lugar"].y - RelevoScript.MAR_NIVEL)
+					if antes.has(k) and antes[k][1] == m["centro"]:
+						var v: float = Util.flat_dist(antes[k][0], a["lugar"]) / get_process_delta_time()
+						if v > 25.0 and pior < v:
+							print("     salto: ", k, " ", antes[k][0], " -> ", a["lugar"])
+						pior = maxf(pior, v)
+					antes[k] = [a["lugar"], m["centro"]]
+	ver(medidas > 3000 and dentro.is_empty(), "nenhum bicho do mar dentro da barca em %d medidas %s" % [medidas, dentro])
+	ver(alto < 0.0, "nenhum erguido para fora da água (%.2f m)" % alto)
+	ver(pior < 25.0, "desviam nadando, sem saltar de lugar (no máximo %.1f m/s)" % pior)
+
+
+## O Tobias cruza a frente bem no meio da rota: a barca espera, ninguém passa por dentro de ninguém e a viagem acaba.
+func _tobias() -> void:
+	var cv = main.caravana
+	var id := "bosque"
+	var c: Dictionary = tr.ilhas[id]
+	var curva: Curve3D = c["caminho"][0]
+	var x := curva.get_baked_length() * 0.5
+	var meio := curva.sample_baked(x)
+	var rumo := (curva.sample_baked(x + 2.0) - meio).normalized()
+	var de_lado := Vector3(-rumo.z, 0, rumo.x)
+	var era: Curve3D = cv.traco.sai
+	var reta := Curve3D.new()
+	reta.add_point(meio - de_lado * 60.0)
+	reta.add_point(meio + de_lado * 60.0)
+	cv.traco.sai = reta
+	var t_t := 0.0  # quando ele chega ao cruzamento
+	cv.modo = "vai"
+	while cv._no_mar(t_t)[0].origin.distance_to(meio) > 1.0:
+		t_t += 0.05
+	cv.modo = ""
+	var t_b := 0.0
+	while tr.pose(id, 0, t_b).origin.distance_to(meio) > 1.0:
+		t_b += 0.05
+	var esperou := 0
+	for adianta in [-2.5, 0.0, 1.5, 9.0]:
+		await pronta(id)
+		p.ir_para(no_conves(id))
+		await get_tree().create_timer(0.4).timeout
+		tr.zarpar(id)
+		c["acaso"] = ""
+		await ate(func(): return float(c["t"]) >= maxf(0.0, t_b - t_t), 40.0)
+		cv.modo = "vai"
+		cv.tempo_mar = maxf(0.0, t_t - t_b + float(c["t"]) + adianta)
+		var r := [INF, 0]
+		var levou: float = await ate(func(): return not c["viaja"], 60.0, func():
+			if cv.barca.visible:
+				r[0] = minf(r[0], Util.flat_dist(cv.barca.global_position, c["barca"].global_position))
+			r[1] += 1 if tr._fechado(id) else 0)
+		esperou += r[1]
+		ver(levou >= 0.0 and r[0] > 9.0, "o Tobias cruza %.1f s adiantado: a barca chega (%.0f s) e passou a %.1f m dele, esperou %.1f s" % [adianta, levou, r[0], r[1] / 60.0])
+		cv.modo = ""
+		cv.barca.visible = false
+	ver(esperou > 30, "a barca esperou a vez dela")
+	cv.traco.sai = era
+
+
 func _viagem() -> void:
 	var id := "bosque"
 	# a parte de antes pode ter deixado alguém noutro cais: em terra, até a barca saber que ele saiu
@@ -198,14 +306,14 @@ func _viagem() -> void:
 	ver(c["viaja"], "sozinho, zarpa na hora")
 	var l0: Vector3 = c["barca"].to_local(p.global_position)
 	var pior := [0.0, 0.0, 0.0]
-	var levou := await ate(func(): return not c["viaja"], 20.0, func():
+	var levou := await ate(func(): return not c["viaja"], 60.0, func():
 		var l: Vector3 = c["barca"].to_local(p.global_position)
 		pior[0] = maxf(pior[0], l.distance_to(l0))
 		pior[1] = maxf(pior[1], p.corpo.vel)
 		var lb: Vector3 = c["barca"].to_local(bicho.global_position)
 		if float(c["t"]) > 2.0:
 			pior[2] = maxf(pior[2], maxf(absf(lb.x) - 1.6, absf(lb.z) - 4.4)))
-	ver(levou > 9.0 and levou < 17.5, "chegou em %.1f s" % levou)
+	ver(levou > 14.0 and levou < 40.0, "chegou em %.1f s" % levou)
 	ver(pior[0] < 0.25, "parado no convés, vai junto com a barca (saiu %.2f m)" % pior[0])
 	ver(pior[1] < 0.5, "as pernas ficam paradas (velocidade medida %.2f)" % pior[1])
 	ver(pior[2] < 0.2, "o bicho viaja no convés (%.2f)" % pior[2])
@@ -229,7 +337,7 @@ func _viagem() -> void:
 	c["acaso"] = ""
 	var rumo := [0.0]
 	var fora := [0.0]
-	await ate(func(): return not c["viaja"], 20.0, func():
+	await ate(func(): return not c["viaja"], 60.0, func():
 		rumo[0] += get_physics_process_delta_time()
 		var d := Vector2.from_angle(rumo[0] * 1.3)
 		for par in [["move_right", d.x], ["move_left", -d.x], ["move_down", d.y], ["move_up", -d.y]]:
@@ -254,8 +362,8 @@ func _sino() -> void:
 	await get_tree().create_timer(0.5).timeout
 	ver(tr.texto_prompt(cais).contains("sino"), "a barca está do outro lado: %s" % tr.texto_prompt(cais))
 	tr.interagir(p, cais)
-	var t := await ate(func(): return not c["viaja"] and int(c["lado"]) == 0 and c["barca"].pronta(), 25.0)
-	ver(t > 0.0 and t < 16.0, "a barca vazia chegou em %.1f s" % t)
+	var t := await ate(func(): return not c["viaja"] and int(c["lado"]) == 0 and c["barca"].pronta(), 60.0)
+	ver(t > 0.0 and t < 25.0, "a barca vazia chegou em %.1f s" % t)
 	ver(tr.a_bordo(id).is_empty(), "sem ninguém a bordo")
 
 
@@ -296,7 +404,7 @@ func _acasos() -> void:
 				tr.interagir(p, c["bau"])
 				ver(c["bau"].opened, "o baú abre")
 				print("     estoque ", antes, " -> ", Game.stock)
-		var t := await ate(func(): return not c["viaja"], 25.0)
+		var t := await ate(func(): return not c["viaja"], 60.0)
 		ver(t >= 0.0 and int(c["lado"]) == 1, "%s: chegou" % acaso)
 		ver(tr.bordo_de(p) == id, "%s: continua a bordo" % acaso)
 
