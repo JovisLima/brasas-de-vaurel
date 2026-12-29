@@ -213,8 +213,9 @@ class Caminhos:
 		return r
 
 
-## Quantos metros a pedra sai do chão dentro de um caminho (0 = não invade).
-static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
+## Quantos metros a pedra sai do chão dentro de um caminho (0 = não invade). Passou de `basta`, para de medir: quem só quer
+## saber se ela cabe não precisa do resto.
+static func invade(main: Node, c: Dictionary, caminhos: Caminhos, basta: float = INF) -> float:
 	var malha: Mesh = c["malha"]
 	var t: Transform3D = c["t"]
 	if not caminhos.perto(t * malha.get_aabb()):
@@ -224,6 +225,8 @@ static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
 		var chao: float = main.altura(p)
 		if chao > RelevoScript.MAR_NIVEL:
 			sai = maxf(sai, p.y - chao)
+			if sai > basta:
+				break
 	return sai
 
 
@@ -338,6 +341,7 @@ func montar(main: Node) -> void:
 			soltos.append((n as Node3D).global_position)
 	var livres := _grade(soltos + main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.exploracao.pontos_ocupados())
 	var corpos := {}
+	var fora := _tirar_da_fisica(main, itens)
 	var todas := copias(main)
 	var feitas := 0
 	for c in todas:
@@ -359,7 +363,7 @@ func montar(main: Node) -> void:
 			for e in ENCOLHE:
 				# encolhe em volta do meio do pé, para não descolar do chão
 				c["t"] = Transform3D(t.basis.scaled(Vector3.ONE * e), pe + (t.origin - pe) * e)
-				if invade(main, c, caminhos) <= SOBRA and cobre(c, a_vista) <= SOBRA:
+				if invade(main, c, caminhos, SOBRA) <= SOBRA and cobre(c, a_vista) <= SOBRA:
 					coube = true
 					break
 			if not coube:
@@ -404,9 +408,17 @@ func montar(main: Node) -> void:
 				itens[id]["col"] = col
 		else:
 			col.shape = forma
-			col.global_position = t.origin
+			if fora.has(col.get_parent()):
+				col.position = t.origin
+			else:
+				col.global_position = t.origin
 		_marcar(col, c)
 		seguras += 1
+	var volta := fora.keys()
+	volta.sort_custom(func(a, b): return fora[a] < fora[b])  # na ordem, cada um cai no lugar de onde saiu
+	for corpo in volta:
+		main.add_child(corpo)
+		main.move_child(corpo, fora[corpo])
 	# as avulsas são do próprio acampamento ou ruína (lugar "ocupado"): só baú e recurso contam
 	livres = _grade(soltos)
 	for c in avulsas(main):
@@ -426,6 +438,19 @@ func montar(main: Node) -> void:
 	for k in corpos:
 		main.add_child(corpos[k])
 	main.coleta.fixar_transforms()
+
+
+## Os corpos com as colisões do cenário inteiro (main._decorate) saem da árvore enquanto as formas são trocadas: dentro dela,
+## cada troca refaz a conta do corpo todo, com milhares de formas. Devolve {corpo: lugar dele entre os filhos de `main`}.
+static func _tirar_da_fisica(main: Node, itens: Array) -> Dictionary:
+	var fora := {}
+	for item in itens:
+		var corpo: Node = item["col"].get_parent() if item["col"] != null else null
+		if corpo != null and not fora.has(corpo) and corpo.get_parent() == main and (corpo as Node3D).transform == Transform3D.IDENTITY:
+			fora[corpo] = corpo.get_index()
+	for corpo in fora:
+		main.remove_child(corpo)
+	return fora
 
 
 ## Guarda na colisão a pedra que se vê: na escalada, mãos e pés tocam a malha, não o contorno (contato_escalada.gd).

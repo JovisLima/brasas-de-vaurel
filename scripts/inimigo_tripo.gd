@@ -372,6 +372,7 @@ func _montar() -> void:
 	_fase = randf() * TAU
 	_ciclo = randf() * TAU
 	_t = randf() * 10.0
+	_vez = int(_t)  # de longe, cada um na sua vez: o trabalho não cai todo no mesmo quadro
 	_corpo = Node3D.new()
 	add_child(_corpo)
 	var m: Node3D = load(PASTA + String(_d["arquivo"]) + ".glb").instantiate()
@@ -724,13 +725,36 @@ var _na_tela := true
 var _olhar_left := 0.0
 var _fora_ms := 0
 var _montado := false
+## Longe da câmera (Vista.longe) ele se mexe um quadro sim, um não, e parado no fundo da tela um em cada três, com o tempo
+## somado: a pose é a mesma, só chega em menos quadros. Andando, um em três faria o pé tremer no chão: só na Baixa.
+## Golpe, preparo, dano e morte vão sempre por inteiro.
+var _cada := 1
+var _vez := 0
+var _junta := 0.0
+
+
+## Falso no quadro em que este bicho de longe não se mexe. Desde a primeira vez que espaça, é daqui que o AnimationPlayer anda.
+func _hora_de_mexer(delta: float) -> bool:
+	_vez += 1
+	_junta += delta
+	if _cada > 1 and (_acao_rig == "" or _acao_rig in LEVES) and _golpe == 0.0 and _tranco == 0.0:
+		if _ap != null and _ap.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+			_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var cada := 2 if _andar_alvo > 0.5 and not Camadas.baixa() else _cada
+		if _vez % cada != 0 and _junta + delta <= Vista.ESPERA_MAX:
+			return false
+	if _ap != null and _ap.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+		_ap.advance(_junta)
+	return true
 
 
 func _conferir_vista(delta: float) -> bool:
 	_olhar_left -= delta
 	if _olhar_left <= 0.0:
 		_olhar_left = 0.2
-		var ve := altura > GRANDE or _montado or Vista.ve(self)
+		var sempre := altura > GRANDE or _montado
+		var ve := sempre or Vista.ve(self)
+		_cada = 1 if sempre or not ve else 1 + ceili(Vista.longe(self) * 1.999)
 		if ve != _na_tela:
 			_na_tela = ve
 			if not ve:
@@ -745,8 +769,10 @@ func _conferir_vista(delta: float) -> bool:
 
 
 func _process(delta: float) -> void:
-	if not _conferir_vista(delta):
+	if not _conferir_vista(delta) or not _hora_de_mexer(delta):
 		return
+	delta = _junta
+	_junta = 0.0
 	if _acao_rig == "morrer":
 		_deitar(delta)
 		if _nevoa != null:
@@ -1160,6 +1186,7 @@ func _tocar_uma(nome: String, vel: float) -> void:
 		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
+	_junta = 0.0
 	_fora_ms = Time.get_ticks_msec()  # começou agora: se estiver fora da tela, não pula o tempo de antes
 
 
@@ -1294,6 +1321,7 @@ func morrer() -> float:
 		_ap.speed_scale = 1.0
 	_ap.play("morrer", MISTURA)
 	_ap.seek(0.0, true)
+	_junta = 0.0
 	return _morte_dura
 
 

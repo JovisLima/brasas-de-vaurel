@@ -6,7 +6,7 @@
 ## - Biomas: um item por bioma (rugosidade, especular, cor e força da cobertura, variação, claridade).
 ## - Composição: folgas das trilhas e dos pontos de interesse, quanto as miudezas se agrupam.
 ##
-## Na montagem do mapa, `assar_mapa(main)` grava duas texturas que os shaders leem por world_pos.xz
+## Na montagem do mapa, `aplicar_mapa(conta_do_mapa(main))` grava duas texturas que os shaders leem por world_pos.xz
 ## (variáveis globais de shader, ver [shader_globals] em project.godot):
 ## - fosco_altura: R = altura do chão na grade do relevo (2 m), para a oclusão na base; G = Campo de Cinzas;
 ## - fosco_bioma: RGB = cor da cobertura do bioma, A = força; fosco_acabamento: R = rugosidade,
@@ -128,12 +128,23 @@ static func limpar_mapa() -> void:
 ## Grava as texturas de altura e de bioma do mapa montado (relevo pronto) nos globais dos shaders.
 ## A altura é a grade do relevo inteira (sem laço); o bioma é lido de 3 em 3 células (6 m), o que
 ## basta porque as divisas já são misturadas em ~9 m.
-static func assar_mapa(main) -> void:
+static func aplicar_mapa(conta: Dictionary) -> void:
 	aplicar_globais()
-	var rv = main.relevo
-	if rv == null or not rv.pronto or rv.lado <= 0:
+	if conta.is_empty():
 		limpar_mapa()
 		return
+	RenderingServer.global_shader_parameter_set("fosco_altura", ImageTexture.create_from_image(conta["altura"]))
+	RenderingServer.global_shader_parameter_set("fosco_area_altura", conta["area_altura"])
+	RenderingServer.global_shader_parameter_set("fosco_bioma", ImageTexture.create_from_image(conta["bioma"]))
+	RenderingServer.global_shader_parameter_set("fosco_acabamento", ImageTexture.create_from_image(conta["acabamento"]))
+	RenderingServer.global_shader_parameter_set("fosco_area_bioma", conta["area_bioma"])
+
+
+## As imagens de aplicar_mapa. Só conta: costuma rodar noutra linha de execução (main.planejar).
+static func conta_do_mapa(main) -> Dictionary:
+	var rv = main.relevo
+	if rv == null or not rv.pronto or rv.lado <= 0:
+		return {}
 	var c = atual()
 	var lado: int = rv.lado
 	var passo: float = rv.PASSO
@@ -156,9 +167,6 @@ static func assar_mapa(main) -> void:
 				perto_cz = minf(perto_cz, dk)
 		alt_lava[cel * 2 + 1] = clampf(1.0 - (perto_cz - perto) / 14.0, 0.0, 1.0)
 	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RGF, alt_lava.to_byte_array())
-	var tex_alt := ImageTexture.create_from_image(img_alt)
-	RenderingServer.global_shader_parameter_set("fosco_altura", tex_alt)
-	RenderingServer.global_shader_parameter_set("fosco_area_altura", Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0))
 	# bioma: mistura dos valores de cada bioma pelos mesmos pesos do chão (chao.gd)
 	var Chao = load("res://scripts/chao.gd")
 	var por_camada := []  # um bioma (ArteFoscaBioma ou null) por região
@@ -214,10 +222,9 @@ static func assar_mapa(main) -> void:
 			img_b.set_pixel(jx, jz, cob)
 			# R = rugosidade, G = especular / 0,5, B = variação / 0,6, A = claridade / 2
 			img_a.set_pixel(jx, jz, Color(acab.x, clampf(acab.y / 0.5, 0.0, 1.0), clampf(acab.z / 0.6, 0.0, 1.0), clampf(clar * 0.5, 0.0, 1.0)))
-	RenderingServer.global_shader_parameter_set("fosco_bioma", ImageTexture.create_from_image(img_b))
-	RenderingServer.global_shader_parameter_set("fosco_acabamento", ImageTexture.create_from_image(img_a))
 	var tam := m * salto * passo
-	RenderingServer.global_shader_parameter_set("fosco_area_bioma", Vector4(x0 - salto * passo * 0.5, x0 - salto * passo * 0.5, 1.0 / tam, 1.0))
+	return {"altura": img_alt, "area_altura": Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0),
+		"bioma": img_b, "acabamento": img_a, "area_bioma": Vector4(x0 - salto * passo * 0.5, x0 - salto * passo * 0.5, 1.0 / tam, 1.0)}
 
 
 ## Deixa um StandardMaterial3D fosco (rugosidade alta, especular baixo, luz Burley), sem tirar a textura.

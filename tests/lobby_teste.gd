@@ -8,6 +8,7 @@ extends Node
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const PreparoMapa = preload("res://scripts/preparo_mapa.gd")
 
 var falhas: PackedStringArray = []
 var pasta := ""
@@ -329,12 +330,21 @@ func _comecou(o_que: String) -> bool:
 	return ok
 
 
+## O lobby adianta o mapa que o JOGAR vai montar (preparo_mapa.gd). Devolve a semente dele.
+func _preparando(semente: int, oque: String) -> int:
+	await ate(func(): return PreparoMapa.atual() != null and PreparoMapa.atual().semente == semente, 10.0)
+	check(PreparoMapa.atual() != null and PreparoMapa.atual().semente == semente, "o lobby já prepara o mapa: " + oque)
+	return semente
+
+
 func _primeira_partida() -> void:
+	var preparado := await _preparando(Rede.main.semente_nova, "temporada nova")
 	await _clicar(Rede.main.tela.paginas["lobby"]._jogar)
 	if not await _comecou("temporada nova"):
 		return
 	var m = Rede.main
 	var semente: int = m.semente
+	check(semente == preparado and PreparoMapa.atual() == null, "o mapa montado é o que o lobby preparou, e o preparo some")
 	check(m.cenas.visible, "a câmera vai para o sino na badalada")
 	await espera(1.6)
 	await foto("5_badalada")
@@ -365,6 +375,8 @@ func _continuar() -> void:
 	check(cena.tipo == "continuar" and cena.entrada() == {"oficio": "batedor", "nivel": 4, "volta": true}, "Continuar já vem escolhido, com a classe e o nível salvos (%s)" % cena.entrada())
 	check(cena.palco.cenario == "noite", "o cenário acompanha a partida escolhida")
 	await foto("7_continuar")
+	await _preparando(cena.semente_nova if _troca(cena, "nova") else 0, "trocou para temporada nova")
+	await _preparando(int(get_meta("semente")) if _troca(cena, "continuar") else 0, "voltou para continuar a salva")
 	cena.jogar()
 	if not await _comecou("continuar"):
 		return
@@ -375,6 +387,11 @@ func _continuar() -> void:
 	m.menu.close()
 	Rede.voltar_ao_lobby()
 	check(await ate(no_lobby, 60.0), "voltar ao lobby de novo")
+
+
+func _troca(cena, tipo: String) -> bool:
+	cena.escolher_tipo(tipo)
+	return cena.tipo == tipo
 
 
 func _outra_classe() -> void:
