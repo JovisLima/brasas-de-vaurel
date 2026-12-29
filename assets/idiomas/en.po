@@ -10893,6 +10893,72 @@ msgstr "A hood and mantle of leaves that vanish into the woods."
 msgid "Céu estrelado dos pés à ponta do chapéu."
 msgstr "Starry sky from the feet to the tip of the hat."
 
+msgid "Assassino das Sombras"
+msgstr "Shadow Assassin"
+
+msgid "Capuz, máscara e couro escuro, com uma fumaça roxa que não larga os ombros."
+msgstr "Hood, mask and dark leather, with a purple smoke that never leaves the shoulders."
+
+msgid "Caçador Noturno"
+msgstr "Night Hunter"
+
+msgid "Couro de quem caça sem luz, aljava cheia e dois olhos claros no fundo do capuz."
+msgstr "Leather for hunting without light, a full quiver and two pale eyes deep in the hood."
+
+msgid "Algoz Escarlate"
+msgstr "Scarlet Executioner"
+
+msgid "Costelas de osso dourado, chifres nos ombros e a faixa vermelha de quem não erra."
+msgstr "Ribs of golden bone, horned shoulders and the red sash of one who never misses."
+
+msgid "Tecno-Sombra"
+msgstr "Techno-Shadow"
+
+msgid "Couro preto cortado por runas azuis, do capuz à ponta da bota."
+msgstr "Black leather cut by blue runes, from the hood to the tip of the boot."
+
+msgid "Ceifador Espectral"
+msgstr "Spectral Reaper"
+
+msgid "A caveira debaixo do capuz, de olhos verdes, com o manto em tiras."
+msgstr "A green-eyed skull under the hood, its mantle in tatters."
+
+msgid "Cavaleiro Sombrio"
+msgstr "Dark Knight"
+
+msgid "Aço polido por cima do casaco gasto, com gola de pele e quatro lâminas em cada ombro."
+msgstr "Polished steel over a worn coat, with a fur collar and four blades on each shoulder."
+
+msgid "Espreitador do Vazio"
+msgstr "Void Stalker"
+
+msgid "Cristal roxo nos ombros e o olho do vazio aceso no peito."
+msgstr "Purple crystal on the shoulders and the eye of the void alight on the chest."
+
+msgid "Alquimista das Sombras"
+msgstr "Shadow Alchemist"
+
+msgid "Dois botijões nas costas, vidro verde no cinto e couro remendado."
+msgstr "Two tanks on the back, green glass on the belt and patched leather."
+
+msgid "Feiticeiro das Sombras"
+msgstr "Shadow Sorcerer"
+
+msgid "Manto bordado de roxo e uma estola de runas que nunca apaga."
+msgstr "A purple-embroidered robe and a stole of runes that never fades."
+
+msgid "Lendário Mítico"
+msgstr "Mythic Legend"
+
+msgid "Armadura preta de veios de ouro, asas nos ombros e brasa nos olhos. O mais raro da loja."
+msgstr "Black armor veined with gold, winged shoulders and embers for eyes. The rarest in the shop."
+
+msgid "Arsenal Sombrio"
+msgstr "Dark Arsenal"
+
+msgid "Aço negro e cristal roxo. Cada arma ganha uma forma nova."
+msgstr "Black steel and purple crystal. Every weapon takes on a new shape."
+
 msgid "Sem traje"
 msgstr "No outfit"
 

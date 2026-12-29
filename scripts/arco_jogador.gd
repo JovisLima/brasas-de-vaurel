@@ -60,8 +60,7 @@ func montar(id: String, direita) -> void:
 		var m := Tripo.objeto(self, "arm_" + id, Vector3(0, float(t[0]), 0), float(t[2]))
 		m.position += Vector3(-float(t[3]), -float(t[1]), 0)
 		var inteiro := m.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		if not _metades.has(id):
-			_metades[id] = _partir(inteiro.mesh, float(t[1]) / float(t[0]))
+		metades(id, inteiro.mesh, float(t[1]) / float(t[0]))
 		var onde := m.transform
 		for i in 2:
 			var mi := MeshInstance3D.new()
@@ -96,6 +95,23 @@ func montar(id: String, direita) -> void:
 		_flechas[i].visible = i == 0
 	flecha.visible = false
 	_esticar(Vector3(float(_dados["solta"]), 0, 0), 0.0)
+
+
+## Outra forma de arco (visuais.gd) traz os lugares dela: `d` tem as chaves de ARCOS que mudam.
+func trocar_corda(d: Dictionary) -> void:
+	_dados = _dados.merged(d, true)
+	for c in _cordas:
+		c.material_override = (c.material_override if c.material_override != null else c.mesh.surface_get_material(0)).duplicate()
+		(c.material_override as StandardMaterial3D).albedo_color = _dados["corda"]
+		(c.material_override as StandardMaterial3D).emission = _dados["corda"]
+	_esticar(Vector3(float(_dados["solta"]), 0, 0), 0.0)
+
+
+## As duas metades de um arco, cortadas uma vez só. `quem`: o nome delas na memória.
+static func metades(quem: String, malha: Mesh, corte: float) -> Array:
+	if not _metades.has(quem):
+		_metades[quem] = _partir(malha, corte)
+	return _metades[quem]
 
 
 ## Corta a malha na altura do punho: [metade de cima, metade de baixo].

@@ -66,6 +66,28 @@ ROUPAS = {
                             enfeite=(190, 172, 138), couro=(48, 38, 36), ate=0.98),
     'silencio': dict(torso=('malha', (58, 56, 76)), manga=('acolchoado', (46, 42, 60)), perna=('la', (38, 34, 48)),
                      enfeite=(158, 124, 68), couro=(40, 34, 44), ate=0.98),
+    # os trajes sombrios (tools/roupas_sombrias.py), que servem a todas as classes. "luva": pinta a mão inteira de
+    # couro; "mascara": nada de pele fora do rosto
+    'assassino': dict(torso=('couro', (52, 48, 58)), manga=('couro', (52, 48, 58)), perna=('couro', (46, 43, 50)), enfeite=(72, 67, 81), couro=(40, 36, 42),
+                   bota=(38, 34, 40), luva=(36, 33, 39), ate=0.98, sem_saia=True, mascara=True),
+    'cacador_noturno': dict(torso=('couro', (46, 43, 48)), manga=('couro', (46, 43, 48)), perna=('couro', (50, 43, 40)), enfeite=(64, 60, 67), couro=(84, 58, 40),
+                   bota=(62, 45, 34), luva=(56, 42, 34), ate=0.98, sem_saia=True, mascara=True),
+    'algoz': dict(torso=('couro', (30, 27, 30)), manga=('couro', (30, 27, 30)), perna=('couro', (34, 28, 30)), enfeite=(42, 37, 42), couro=(48, 24, 26),
+                   bota=(30, 27, 29), luva=(32, 26, 28), ate=0.98, sem_saia=True, mascara=True),
+    'tecno': dict(torso=('couro', (34, 36, 48)), manga=('couro', (34, 36, 48)), perna=('couro', (32, 34, 46)), enfeite=(47, 50, 67), couro=(30, 32, 42),
+                   bota=(30, 32, 42), luva=(28, 30, 40), ate=0.98, sem_saia=True, mascara=True),
+    'ceifador': dict(torso=('couro', (44, 42, 42)), manga=('couro', (44, 42, 42)), perna=('couro', (42, 40, 40)), enfeite=(61, 58, 58), couro=(58, 50, 40),
+                   bota=(38, 35, 34), luva=(36, 34, 34), ate=0.98, sem_saia=True, mascara=True),
+    'cavaleiro': dict(torso=('couro', (50, 47, 52)), manga=('couro', (50, 47, 52)), perna=('couro', (46, 43, 46)), enfeite=(70, 65, 72), couro=(46, 38, 34),
+                   bota=(42, 39, 42), luva=(38, 35, 38), ate=0.98, sem_saia=True, mascara=True),
+    'espreitador': dict(torso=('couro', (40, 36, 54)), manga=('couro', (40, 36, 54)), perna=('couro', (38, 34, 50)), enfeite=(56, 50, 75), couro=(38, 32, 48),
+                   bota=(34, 30, 46), luva=(34, 30, 46), ate=0.98, sem_saia=True, mascara=True),
+    'alquimista': dict(torso=('couro', (54, 48, 46)), manga=('couro', (54, 48, 46)), perna=('couro', (52, 45, 40)), enfeite=(75, 67, 64), couro=(86, 60, 42),
+                   bota=(64, 47, 36), luva=(56, 43, 35), ate=0.98, sem_saia=True, mascara=True),
+    'feiticeiro': dict(torso=('couro', (44, 40, 56)), manga=('couro', (44, 40, 56)), perna=('couro', (42, 38, 52)), enfeite=(61, 56, 78), couro=(46, 34, 62),
+                   bota=(40, 34, 50), luva=(38, 33, 48), ate=0.98, sem_saia=True, mascara=True),
+    'mitico': dict(torso=('couro', (28, 26, 27)), manga=('couro', (28, 26, 27)), perna=('couro', (30, 27, 28)), enfeite=(39, 36, 37), couro=(36, 28, 26),
+                   bota=(27, 25, 26), luva=(26, 24, 25), ate=0.98, sem_saia=True, mascara=True),
     # as roupas de tecido das classes: aqui só o que fica colado no corpo, debaixo dos panos (tools/costurar_roupas.py)
     'roupa_sineiro': dict(torso=('la', (96, 46, 48)), manga=('linho', (150, 122, 92)), perna=('la', (66, 40, 38)),
                           enfeite=(92, 42, 44), couro=(78, 48, 36), bota=(74, 44, 36), ate=0.98, cano=0.86, sem_saia=True),
@@ -421,6 +443,9 @@ def pintar_corpo(c, assado, cls, r):
     dobra = np.where(era_pe, np.clip(cinza / bc, 0.55, 1.5), 1.0)
     cor_c = np.where((cano & ~mao)[..., None], r.get('bota', r['couro']), r['couro'])
     t.por(m, cor_c, suave(dobra / 2, 0.8 * K) * 2 * luz * (0.86 + 0.24 * ruido(pos, 12, 12)))
+    if r.get('luva'):  # couro fino na mão, com as juntas marcadas
+        ml = suave(mao)
+        t.por(ml, r['luva'], tecido('couro', ub, ao, pos, so=ml) * luz * (0.80 + 0.35 * np.clip(cinza / max(np.median(cinza[mao]), 1), 0.5, 1.3)))
     m_bota = m * cano
     if r.get('cano'):
         t.sombra(m_bota * faixa(tp, 0.9, 0.915, 0.004), 0.4)
@@ -428,8 +453,13 @@ def pintar_corpo(c, assado, cls, r):
 
     out = np.dstack([np.clip(t.cor, 0, 1), np.clip(t.a, 0, 1)])
     out[~dentro] = 0
+    if r.get('mascara'):  # capuz e máscara: fora do rosto, nada de pele (pescoço, orelhas, pulsos)
+        cara = eh('Head', 'HeadTop_End') & (z > float(J['Head'][2]) + 0.045) & (np.abs(x) < 0.080) & (y > float(J['Head'][1]) - 0.01)
+        tampa = dentro & ~cara
+        a = out[tampa][:, 3:]
+        out[tampa] = np.concatenate([out[tampa][:, :3] * a + np.array(r['luva'], np.float32) / 255 * (1 - a), a * 0 + 1], 1)
     # em volta das ilhas do rosto a camada fica vazia: o filtro da textura puxava a cor da ilha vizinha (riscos)
-    rosto = eh('Head', 'HeadTop_End') & dentro
+    rosto = (cara if r.get('mascara') else eh('Head', 'HeadTop_End')) & dentro
     perto = np.asarray(Image.fromarray(rosto).convert('L').filter(ImageFilter.MaxFilter(K + 1))) > 0
     out[perto & ~(miolo_uv & ~rosto), 3] = 0
     return out

@@ -193,7 +193,7 @@ static func _lajes_que_pulam(g, pal: Dictionary) -> void:
 	var lajes := M.pecas(g.raiz, l, pal, {"calor": 0.7, "esfria": 0.5})
 	if lajes != null:
 		for e: Dictionary in lajes.lista:
-			e["roda"] *= 0.3  # pousam deitadas: girando solto, paravam de pé feito lápide
+			e["w"] *= 0.3  # pousam deitadas: girando solto, paravam de pé feito lápide
 	_engole(lajes, 0.85)
 	_poeira(g.raiz, g.pe, g.alcance * 0.8, pal, {"qtd": 14, "tam": 0.7, "alfa": 0.42, "atraso": 0.05})
 
