@@ -1,4 +1,4 @@
-## Corpo de fumaça de verdade dos monstros da névoa (Enfumado, Vulto e Brumeiro). A malha deles vem com a máscara de
+## Corpo de fumaça de verdade dos monstros da névoa (Enfumado, Vulto, Rastejante e Brumeiro). A malha deles vem com a máscara de
 ## tools/blender/noite.py na cor dos vértices e aqui vira três:
 ##   a sólida: capuz, capa, garras, com o shader de sempre (inimigo_tripo.gdshader): é ela que pisca, acende e ganha contorno;
 ##   o miolo: a parte de fumaça encolhida, escura e roída (vfx/nevoa_miolo.gdshaderinc);
