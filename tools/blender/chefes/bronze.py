@@ -278,7 +278,7 @@ def roda_dentada(raio, larga, dentes, semente, furo=.26, ferrugem=.6, nome="roda
     return grade(nome, P0.reshape(*T.shape, 3), cor.reshape(*T.shape, 3))
 
 
-def bola(centro, raio, semente, ferrugem=.5, achata=(1, 1, 1), nome="bola"):
+def bola(centro, raio, semente, ferrugem=.5, achata=(1, 1, 1), chapa=FERRO_CLARO, verde=FERRO, nome="bola"):
     """Bola de ferro com cinta: badalo e junta."""
     u = np.linspace(0, math.pi, 60); th = np.linspace(0, TAU, 90, endpoint=False)
     T, U = np.meshgrid(th, u)
@@ -286,7 +286,7 @@ def bola(centro, raio, semente, ferrugem=.5, achata=(1, 1, 1), nome="bola"):
     cinta = np.exp(-((U - math.pi / 2) / .16) ** 4)
     P0 = (n * (raio * (1 + .06 * cinta))[..., None]).reshape(-1, 3)
     P0 = P0 * (1 + .035 * ruido(P0, 2.2 / raio, semente))[:, None]
-    cor = metal(P0, (cinta * .6).ravel(), (np.clip(borrar(cinta, 4) - cinta, 0, 1) * 2).ravel(), semente, ferrugem, FERRO_CLARO, FERRO)
+    cor = metal(P0, (cinta * .6).ravel(), (np.clip(borrar(cinta, 4) - cinta, 0, 1) * 2).ravel(), semente, ferrugem, chapa, verde)
     return grade(nome, (P0 * achata + np.asarray(centro)).reshape(*T.shape, 3), cor.reshape(*T.shape, 3))
 
 

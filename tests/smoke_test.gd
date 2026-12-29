@@ -4174,7 +4174,7 @@ func _bandos() -> void:
 		m.free()
 	# os antigos com a animação fluida: passada medida, golpes especiais no lugar e gestos de quem está em paz
 	var antigos := {"lobo": ["correr", "farejar", "uivar"], "javali": ["correr", "fucar"], "potro": ["correr", "pastar"],
-		"bruto": ["correr"], "escorpiao_sal": ["correr"], "asa": ["correr"], "eco": ["arremessar", "rugido"], "sentinela": ["badalar"],
+		"bruto": ["correr"], "escorpiao_sal": ["correr"], "asa": ["correr"], "eco": ["arremessar", "rugido"], "sentinela": ["badalada"],
 		"arauto": ["badalar"], "mae_lodo": ["dividir"], "tecelao": ["invocar"], "carapacu": []}
 	for esp in antigos:
 		var m = preload("res://scripts/inimigo_tripo.gd").criar(main, esp, 1.0, 0.3)

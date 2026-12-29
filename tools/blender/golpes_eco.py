@@ -39,9 +39,10 @@ class QuedaEco(Queda):
         return pose_eco(self, base, f)
 
 
-def ombros_do_eco(esq):
+def ombros_do_eco(esq, base=BASE_ECO, tetos=(1.0, 0.32, 0.3), ganhos=(0.6, 0.3, 0.25)):
     """O monte do ombro (com as agulhas) vai atrás do braço: gira bem quando o braço sobe para a frente, pouco quando abre, porque
-    ali as agulhas bateriam no arco. Medido a partir da postura de guarda, em que ele fica como foi esculpido."""
+    ali as agulhas bateriam no arco. Medido a partir da postura de guarda, em que ele fica como foi esculpido. `tetos` e `ganhos`:
+    até quanto e em que proporção ele acompanha, em volta de X, Y e Z."""
     def giro(q, l):
         b = esq.loc[f"braco_{l}_a"].to_quaternion()
         r = b @ q @ b.inverted()
@@ -50,13 +51,13 @@ def ombros_do_eco(esq):
         return e * a
     P = Pose()
     for l, sg in LADOS:
-        braco(P, l, sg, frente=BASE_ECO["braco_d.frente"], abre=BASE_ECO["braco_d.abre"])
+        braco(P, l, sg, frente=base["braco_d.frente"], abre=base["braco_d.abre"])
     guarda = {l: giro(esq.pose(P)[f"braco_{l}_a"][0], l) for l in "de"}
 
     def acabar(po):
         for l in "de":
             v = giro(po[f"braco_{l}_a"][0], l) - guarda[l]
-            v = Vector([math.copysign(teto * (1 - math.exp(-abs(x) * k / teto)), x) for x, teto, k in zip(v, (1.0, 0.32, 0.3), (0.6, 0.3, 0.25))])
+            v = Vector([math.copysign(teto * (1 - math.exp(-abs(x) * k / teto)), x) for x, teto, k in zip(v, tetos, ganhos)])
             o = esq.loc[f"ombreira_{l}"].to_quaternion()
             if v.length > 1e-5:
                 po[f"ombreira_{l}"][0] = o.inverted() @ Quaternion(v.normalized(), v.length) @ o @ po[f"ombreira_{l}"][0]
@@ -175,6 +176,7 @@ def anim_eco_novo(arm):
     gravar_golpes(arm, esq, pn, BASE_ECO, {**CURTOS_ECO, **ECO}, ())
     v = MORTE_ECO
     v.ossos = set(esq.ordem)
+    pn.joelho = JOELHOS
     amostrar_fluido(arm, "morrer", v.quadros, lambda t: v.pose(BASE_ECO, t * v.quadros), False, pn, pes_do_golpe(v, pn), (), esq, cai=False,
                     antes=lambda po, t: prender_maos(esq, v, po, t * v.quadros), fim=lambda poses: desabar(arm, esq, poses))
     guardar_velocidade("col_eco", m)
@@ -187,9 +189,10 @@ def _dois(canal, pts):
 
 
 def _espelha(alvos):
-    """As duas mãos juntas: a "e" faz o que a "d" faz, do outro lado."""
-    pts, *resto = alvos
-    return {"d": alvos, "e": ([(p[0], (-p[1][0], *p[1][1:]), *p[2:]) for p in pts], *resto)}
+    """As duas mãos juntas: a "e" faz o que a "d" faz, do outro lado (os alvos e, se houver, a mira)."""
+    vira = lambda pts: [(p[0], (-p[1][0], *p[1][1:]), *p[2:]) for p in pts]
+    pts, pesos, *resto = alvos
+    return {"d": alvos, "e": (vira(pts), pesos, *map(vira, resto[:1]), *resto[1:])}
 
 
 def _treme_rugido(P, f, sg=1):
@@ -425,6 +428,8 @@ MORTE_ECO = QuedaEco(195, 82, {
     solas={"d": [(16, 0.0), (30, 1.05, 'b')], "e": [(6, 0), (9, 0.3), (13, 0), (18, 0.0), (30, 1.05, 'b')]})
 
 
+JOELHOS = {l: Vector((sg * 0.12, -1, -0.35)) for l, sg in LADOS}      # para onde eles apontam enquanto ele se ajoelha
+
 # quadro em que cada pedra se solta: de cima para baixo, uma puxando a outra (o queixo vai com a cabeça)
 SOLTA_ECO = {"arco_c": 99, "agulha_e1": 101, "arco_e": 103, "agulha_d1": 104, "agulha_e2": 106, "agulha_d3": 106, "arco_d": 107, "cabeca": 108, "agulha_d2": 109, "ombreira_e": 112, "ombreira_d": 115,
              "braco_e_a": 117, "braco_e_b": 117, "mao_e": 118, "braco_d_a": 121, "braco_d_b": 121, "mao_d": 122, "peito": 124, "coluna": 126, "quadril": 128,
@@ -433,10 +438,72 @@ SOLTA_ECO = {"arco_c": 99, "agulha_e1": 101, "arco_e": 103, "agulha_d1": 104, "a
 FOLGA_ECO = {"peito": 0.80, "coluna": 0.62, "quadril": 0.70, "perna_d_a": 0.76, "perna_e_a": 0.76, "perna_d_b": 0.80, "perna_e_b": 0.80, "braco_d_a": 0.76, "braco_e_a": 0.76, "ombreira_d": 0.80, "ombreira_e": 0.80}
 
 
-def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO, metros=M_ECO, juntos={"cabeca": ("queixo",)}, materia=(1200.0, 0.85, 0.02, 0.55)):
+def _casca(p):
+    """Envoltória convexa dos pontos: [pontos, normais das faces, pares de pontos das arestas]."""
+    import bmesh
+    import numpy as np
+    bm = bmesh.new()
+    for v in np.unique(np.round(p, 6), axis=0):
+        bm.verts.new(tuple(v))
+    r = bmesh.ops.convex_hull(bm, input=bm.verts)
+    for v in {v for k in ("geom_interior", "geom_unused") for v in r[k] if isinstance(v, bmesh.types.BMVert) and v.is_valid}:
+        bm.verts.remove(v)
+    bm.verts.index_update()
+    bm.normal_update()
+    saida = (np.array([v.co[:] for v in bm.verts]), np.array([f.normal[:] for f in bm.faces]), np.array([[v.index for v in e.verts] for e in bm.edges]))
+    bm.free()
+    return saida
+
+
+def _aparar(cascas, onde, solta, passa, chao=0.002):
+    """Pedra sai de dentro de pedra: na hora em que a primeira das duas se solta, cada casca perde a fatia em que entra na vizinha (metade
+    para cada uma), e a que entra no chão, o que está abaixo dele. Sem isso elas se empurram e saem voando. cascas: {osso: (pontos,
+    normais, arestas)} no espaço do arquivo; onde(osso, quadro): a matriz que o leva ao lugar; passa: {osso: os que não batem nele}."""
+    import numpy as np
+
+    def corta(n, q, eixo, ate):
+        """Fica só o lado eixo·x <= ate (no mundo do quadro q)."""
+        M = np.array(onde(n, q))
+        e, a = M[:3, :3].T @ eixo, ate - eixo @ M[:3, 3]
+        p, _, ar = cascas[n]
+        s = p @ e - a
+        if s.max() <= 0:
+            return
+        i, j = ar[(s[ar[:, 0]] > 0) != (s[ar[:, 1]] > 0)].T
+        k = (s[i] / (s[i] - s[j]))[:, None]
+        cascas[n] = _casca(np.concatenate([p[s <= 0], p[i] + (p[j] - p[i]) * k]))
+
+    nomes = list(cascas)
+    for n in nomes:
+        corta(n, solta[n], np.array([0, 0, -1.0]), -chao)
+    for volta in range(3):
+        pior = 0.0
+        for i, a in enumerate(nomes):
+            for b in nomes[i + 1:]:
+                if b in passa.get(a, ()) or a in passa.get(b, ()):
+                    continue
+                q = min(solta[a], solta[b])
+                A, B = (np.array(onde(n, q)) for n in (a, b))
+                pa, pb = (cascas[n][0] @ M[:3, :3].T + M[:3, 3] for n, M in ((a, A), (b, B)))
+                ns = np.concatenate([cascas[a][1] @ A[:3, :3].T, -cascas[b][1] @ B[:3, :3].T])
+                entra = (pa @ ns.T).max(0) - (pb @ ns.T).min(0)
+                k = int(entra.argmin())
+                if entra[k] <= 1e-4:
+                    continue
+                pior = max(pior, float(entra[k]))
+                meio = ((pa @ ns[k]).max() + (pb @ ns[k]).min()) / 2
+                corta(a, q, ns[k], meio)
+                corta(b, q, -ns[k], -meio)
+        if pior <= 1e-3:
+            break
+
+
+def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO, metros=M_ECO, juntos={"cabeca": ("queixo",)}, materia=(1200.0, 0.85, 0.02, 0.55), rola={}, passa=None):
     """As peças caem de verdade: cada uma é um corpo rígido (Bullet, em metros), parado na pose do clipe até o quadro em que se
     solta. O resultado volta para o clipe como posição e giro de cada osso. juntos: {osso: os que caem presos nele}; materia: peso
-    por m³, atrito, quanto quica e quanto o giro freia. Escreve onde e quando cada uma chega ao chão (as listas CAI do visual)."""
+    por m³, atrito, quanto quica e quanto o giro freia (rola: {osso: outro freio}, para o que é redondo). passa: {osso: os que não batem
+    nele}, e então cada casca é aparada onde entra na vizinha (_aparar) em vez de só encolher de `folga`. Escreve onde e quando cada uma
+    chega ao chão (as listas CAI do visual)."""
     import numpy as np
     malha = next(o for o in arm.children if o.type == 'MESH')
     dono = np.array([max(v.groups, key=lambda g: g.weight).group for v in malha.data.vertices])
@@ -467,17 +534,28 @@ def desabar(arm, esq, poses, solta=SOLTA_ECO, folga=FOLGA_ECO, metros=M_ECO, jun
     chao.from_pydata([(x, y, z) for x in (-60, 60) for y in (-60, 60) for z in (-2, 2)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
     feitos = [corpo("chao", chao, 'PASSIVE')]
     feitos[0].location.z = -2.0
+    for i in range(1, len(passa or {}) + 1):
+        feitos[0].rigid_body.collision_collections[i] = True
     pedras, FK = {}, [esq.fk(po) for po in poses]
+    pontos = {n: co[np.isin(dono, [nomes.index(c) for c in (n, *juntos.get(n, ()))])] for n in solta}
+    if passa is not None:
+        cascas = {n: _casca(p) for n, p in pontos.items()}
+        _aparar(cascas, lambda n, f: FK[f][n] @ esq.rep[n].inverted(), solta, passa)
+        pontos = {n: c[0] for n, c in cascas.items()}
     for n, quando in solta.items():
         com = [n, *juntos.get(n, ())]
-        p = co[np.isin(dono, [nomes.index(c) for c in com])]
+        p = pontos[n]
         meio = (p.min(0) + p.max(0)) / 2
         me = bpy.data.meshes.new(n)
         me.from_pydata([tuple(v) for v in (p - meio) * folga.get(n, 0.86) * metros], [], [])
         o = corpo(n, me, 'ACTIVE')
         vol = float(np.prod(p.max(0) - p.min(0))) * metros ** 3
         o.rigid_body.mass = max(200.0, materia[0] * vol)
-        o.rigid_body.linear_damping, o.rigid_body.angular_damping = 0.05, materia[3]  # pedra bruta não rola como bola
+        o.rigid_body.linear_damping, o.rigid_body.angular_damping = 0.05, rola.get(n, materia[3])  # pedra bruta não rola como bola
+        for i, (quem, quais) in enumerate((passa or {}).items(), 1):    # cada um destes bate num grupo só dele, em que os da lista não estão
+            o.rigid_body.collision_collections[i] = n not in quais
+            if n == quem:
+                o.rigid_body.collision_collections[0] = False
         o.rigid_body.kinematic = True
         for f in range(0, quando + 1):
             if f < 80 and f % 8:

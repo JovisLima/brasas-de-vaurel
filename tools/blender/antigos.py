@@ -10,9 +10,10 @@ import sys
 
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
-for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
+for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_armadura.py",
            "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "chefes/rig_silencio.py", "golpes_silencio.py",
-           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py", "chefes/rig_arauto.py", "golpes_arauto.py"):
+           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py", "chefes/rig_arauto.py", "golpes_arauto.py",
+           "chefes/rig_sentinela.py", "golpes_sentinela.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -179,7 +180,7 @@ GIGANTES = {
 }
 
 
-# Só a Sentinela corre, e só na versão pequena dela, a Armadura Oca ("marcha" em VARIANTES, inimigo_tripo.gd).
+# O modelo antigo da Sentinela ficou para a Armadura Oca, que corre ("marcha" em inimigo_tripo.gd).
 CORRIDA = {"che_sentinela": (24, 0.44, 0.17, 0.07)}
 
 
@@ -289,7 +290,7 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
 
 CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
 CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao_novo, 3, (44, 0.66, 0.085, 0.055), [], socos_tecelao())
-ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_mae_lodo", "col_arauto", "col_carapacu", "col_tecelao", "col_silencio"]
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_mae_lodo", "col_arauto", "col_carapacu", "col_tecelao", "col_silencio", "col_sentinela"]
 
 
 def soltar_esqueleto(m):
@@ -309,7 +310,7 @@ def endireitar(m, graus):
 
 
 # Já saem inteiros da oficina (tools/blender/chefes/), com o nome do osso de cada peça anotado no peso.
-DA_OFICINA = ("col_eco", "col_mae_lodo", "col_arauto")
+DA_OFICINA = ("col_eco", "col_mae_lodo", "col_arauto", "col_sentinela")
 
 
 def construir_antigo(nome, origem, destino, voxel=0.01):
