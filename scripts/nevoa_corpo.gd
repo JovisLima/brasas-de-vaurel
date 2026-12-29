@@ -12,6 +12,7 @@ const SH_TUFOS := preload("res://scripts/vfx/nevoa_tufos.gdshader")
 const SH_TUFOS_MORTE := preload("res://scripts/vfx/nevoa_tufos_morte.gdshader")
 const RUIDOS := preload("res://assets/efeitos/vfx_ruidos.png")
 const Camadas := preload("res://scripts/vfx_camadas.gd")
+const Modelos := preload("res://scripts/modelos.gd")
 ## Na máscara: acima disto o triângulo é de pano ou garra.
 const SOLIDO := 0.5
 ## O azul da máscara guarda o raio do tufo que nasce ali (fração disto, no tamanho do arquivo).
@@ -97,7 +98,7 @@ func seguir(delta: float, fim: float = 0.0) -> void:
 
 ## [sólida, miolo, tufos] de uma malha com a máscara. Uma conta só por malha.
 static func _separar(malha: Mesh) -> Array:
-	var chave := malha.get_rid()
+	var chave = Modelos.chave_malha(malha)
 	if _partes.has(chave):
 		return _partes[chave]
 	var a := malha.surface_get_arrays(0)
