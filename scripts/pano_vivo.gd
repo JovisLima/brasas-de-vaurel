@@ -7,7 +7,7 @@
 ## próprio material, com um pedaço a mais, soma isso aos vértices (pano_vivo.gdshaderinc).
 ##
 ## É só visual: cada jogador calcula na própria tela, nada passa pela rede. A conta do pano fica em `_passo(dt)`; fora da
-## tela ela para, e volta da pose em que estava.
+## tela ela para, e volta da pose em que estava; no fundo da tela (Vista.longe) ela conta em menos quadros.
 extends MeshInstance3D
 
 const Vista = preload("res://scripts/vista.gd")
@@ -26,6 +26,7 @@ static var jeito := {
 	"abre": 0.62,  # até onde se afasta do caimento (parte do comprimento)
 }
 const SALTO := 1.5  # em metros num quadro: foi levado para outro lugar, e não correu
+const DEPRESSA := 8.0  # m/s em relação ao corpo: mais que isto a ponta estalava como chicote na parada brusca
 const LARGURA := 12  # da textura dos desvios: a maior grade
 const POR_FORA := 0.03  # da capa ao casaco (m)
 const DAS_COSTAS := 0.012  # e das costas, nunca menos que isto
@@ -41,8 +42,10 @@ var _vestido := false
 var _dt := 0.0
 var _quer := false
 var _comecou := false
+var _pulou := false
 var _antes := Vector3.ZERO
 var _tempo := 0.0
+var _onda := 0.0  # a fase das ondas: corre com o vento que o corpo sente
 var _arma_ate := 0.0
 var _com_arma := false
 static var _codigos := {}
@@ -168,10 +171,15 @@ func _pose_pronta() -> void:
 	if not _quer:
 		return
 	_quer = false
+	var simples := Vista.longe(self) if _comecou and is_inside_tree() else 0.0
+	if simples >= 1.0 and not _pulou and _dt + get_process_delta_time() <= Vista.ESPERA_MAX:
+		_pulou = true  # no fundo da tela, um quadro sim, um não: este se soma ao seguinte
+		return
+	_pulou = false
 	var dt := minf(_dt, 0.05)
 	_dt = 0.0
 	if dt > 0.0 and is_inside_tree() and is_visible_in_tree() and Vista.ve(self, 1.5):
-		_passo(dt)
+		_passo(dt, simples)
 	else:
 		_comecou = false  # ao voltar, segue da pose em que parou
 
@@ -198,13 +206,14 @@ func _alvos() -> void:
 		g["alvo"] = alvo
 
 
-## Anda o pano `dt` segundos: a conta inteira passa por aqui.
-func _passo(dt: float) -> void:
+## Anda o pano `dt` segundos: a conta inteira passa por aqui. `simples` (Vista.longe): 1 = no fundo da tela, menos passos.
+func _passo(dt: float, simples := 0.0) -> void:
 	_alvos()
 	var base := global_basis.orthonormalized()
 	var volta := global_basis.inverse()
 	var aqui := global_position
 	var recomeca := not _comecou or aqui.distance_to(_antes) > SALTO
+	var anda := Vector3.ZERO if recomeca else (aqui - _antes) / dt
 	_antes = aqui
 	_comecou = true
 	_tempo += dt
@@ -213,11 +222,12 @@ func _passo(dt: float) -> void:
 		_arma_ate = 0.4
 		var costas = _sk.get_node_or_null(Costas.NOME)
 		_com_arma = costas != null and not costas.guardadas().is_empty()
-	var n := clampi(ceili(dt * 50.0), 1, 3)
+	var n := clampi(ceili(dt * lerpf(50.0, 30.0, simples) - 0.01), 1, 3)
 	var h := dt / n
 	# o mesmo vento das árvores (fosco_corpo.gdshaderinc)
 	var sopro := 0.6 + 0.4 * sin(_tempo * 0.35 + aqui.x * 0.02 + aqui.z * 0.015)
 	var vento := Vector3(0.8, 0.0, 0.6) * float(jeito["vento"]) * sopro
+	_onda = fmod(_onda + dt * (3.0 + (vento - anda).length() * 1.3), TAU)
 	var pende: float = jeito["pende"]
 	var assenta: float = jeito["assenta"]
 	var arrasto: float = jeito["arrasto"]
@@ -264,7 +274,7 @@ func _passo(dt: float) -> void:
 				var v := vel[i]
 				var u := vento - v
 				var forca := u.length()
-				var onda := sin(_tempo * (3.0 + forca * 1.3) + (i % nc) * 1.9 - (i / nc) * 1.4) * ondula * forca
+				var onda := sin(_onda + (i % nc) * 1.9 - (i / nc) * 1.4) * ondula * forca
 				v += ((pc + solto - p) * pende + (a - p) * assenta + u * (arrasto * forca + parado) + fora[i] * onda + peso) * h
 				var q := p + v * h
 				# o comprimento do pano não muda
@@ -286,6 +296,7 @@ func _passo(dt: float) -> void:
 					var eb := e[(c + 1) % nc] if roda or c < nc - 1 else e[c]
 					lugar[l + c] += ((ea + eb) * 0.5 - e[c]) * vizinhos
 		var para_a_malha := volta * base
+		var para_o_corpo := base.inverse()
 		for i in range(nc, total):
 			if g.has("embaixo"):
 				# a capa fica quieta debaixo de uma arma guardada, e por fora do casaco e da perna que ele traz
@@ -297,8 +308,11 @@ func _passo(dt: float) -> void:
 				var casaco := (saia["lugar"] as PackedVector3Array)[g["embaixo"][i]]
 				if (saia["pontos"] as PackedVector3Array)[0].y > (g["pontos"] as PackedVector3Array)[i].y:
 					lugar[i] += fora[i] * maxf((casaco - lugar[i]).dot(fora[i]) + POR_FORA, 0.0)
-			var e := lugar[i] - alvo[i]
-			desvio[i] = base.inverse() * e
+			var novo := para_o_corpo * (lugar[i] - alvo[i])
+			desvio[i] += (novo - desvio[i]).limit_length(DEPRESSA * dt)
+			lugar[i] = alvo[i] + base * desvio[i]
+			var leva := (alvo[i] - antes[i]) / dt
+			vel[i] = leva + (vel[i] - leva).limit_length(DEPRESSA)
 			var d := para_a_malha * desvio[i]
 			_imagem.set_pixel(i % nc, int(g["linha"]) + i / nc - 1, Color(d.x, d.y, d.z))
 		g["antes"] = alvo
