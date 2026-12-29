@@ -92,11 +92,11 @@ static func _grupo(l: Array, main, id: String, nome: String, nos: Array, icone: 
 		var prox: Dictionary = main.info_melhoria(n)["prox"]
 		var chave := String(prox["nome"])
 		if not conta.has(chave):
-			conta[chave] = [0, prox["custo"]]
+			conta[chave] = [0, prox["custo"], "\nAlcance de %d m (antes %d m)" % [roundi(main.StructureScript.alcance_do_nivel(n.nivel() + 1)), roundi(n.alcance_do_tiro())] if id == "torre" else ""]
 		conta[chave][0] += 1
 	var linhas: PackedStringArray = []
 	for k in conta:
-		linhas.append("%d × %s: %s" % [conta[k][0], k, Game.cost_str(conta[k][1])])
+		linhas.append("%d × %s: %s" % [conta[k][0], k, Game.cost_str(conta[k][1])] + String(conta[k][2]))
 	if nos.size() > 1:
 		linhas.append("O custo é de cada um.")
 	_por(l, id, nome, "\n".join(linhas), icone, quando, "×%d" % nos.size() if nos.size() > 1 else "")

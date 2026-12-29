@@ -4659,6 +4659,8 @@ func texto_melhoria(who) -> String:
 		else "V: melhorar %s → nível %d" % [inf["nome"], int(inf["nivel"]) + 1]
 	if falta > 0:
 		return rot + "  ·  depois do %dº fragmento do Sino" % int(prox["colossos"])
+	if e_torre(n):
+		rot += "  ·  alcance de %d m (antes %d m)" % [roundi(StructureScript.alcance_do_nivel(int(inf["nivel"]) + 1)), roundi(n.alcance_do_tiro())]
 	return rot + "  ·  " + Game.cost_str(prox["custo"])
 
 
@@ -4699,7 +4701,7 @@ func melhorar(who) -> void:
 		hud.toast("%s agora é %s." % [n.nome, prox["nome"]])
 	else:
 		n.set_nivel_torre(int(n.nivel()) + 1)
-		hud.toast("Esta torre agora é %s." % prox["nome"])
+		hud.toast("Esta torre agora é %s. Ela alcança %d m." % [prox["nome"], roundi(n.alcance_do_tiro())])
 	Fx.play("construir")
 	Fx.shake(0.15)
 

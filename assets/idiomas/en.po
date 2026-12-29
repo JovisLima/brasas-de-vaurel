@@ -3121,14 +3121,14 @@ msgstr "Ember tower"
 msgid "Torre de pedra"
 msgstr "Stone tower"
 
-msgid "+50% de dano, +70% de vida, alcance maior e lugar para 80 tiros."
-msgstr "+50% damage, +70% health, longer range and room for 80 shots."
+msgid "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros."
+msgstr "+50% damage, +70% health, 18 m range (was 13 m) and room for 80 shots."
 
 msgid "Torre brasa-viva"
 msgstr "Living ember tower"
 
-msgid "Dano dobrado, vida bem maior, alcance ainda maior, lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
-msgstr "Double damage, much more health, even longer range, room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
+msgid "Dano dobrado, vida bem maior, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."
+msgstr "Double damage, much more health, 20 m range (was 18 m), room for 100 shots and burns for longer. Sulfur comes from the ash rain and the Ash Fields."
 
 msgid "Bancada simples"
 msgstr "Simple workbench"
@@ -3830,8 +3830,17 @@ msgstr "Already at max level."
 msgid "Só depois do %dº fragmento do Sino."
 msgstr "Only after Bell fragment #%d."
 
-msgid "Esta torre agora é %s."
-msgstr "This tower is now %s."
+msgid "Esta torre agora é %s. Ela alcança %d m."
+msgstr "This tower is now %s. It reaches %d m."
+
+msgid "alcance de %d m (antes %d m)"
+msgstr "range %d m (was %d m)"
+
+msgid "Alcance de %d m (antes %d m)"
+msgstr "Range %d m (was %d m)"
+
+msgid "alcance de %d m"
+msgstr "range %d m"
 
 msgid "Agora você é %s."
 msgstr "You are now %s."

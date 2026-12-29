@@ -479,13 +479,14 @@ const PORTOES := [
 ## Vida dos muros que os jogadores erguem, por nível da muralha da vila.
 const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
 
+## O alcance do nível 2 passa de onde os Cuspidores param para atirar no portão (até 17,4 m da torre de lá; tests/alcance_torres).
 ## Torres-brasa: cada torre sobe sozinha (V perto dela). Índice 0 = nível 1. "colossos": quantos precisam ter caído.
 const TORRES := [
 	{"nome": "Torre-brasa", "custo": {}, "dano": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0, "municao": 60},
-	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.15, "queima": 2.0, "municao": 80,
-		"desc": "+50% de dano, +70% de vida, alcance maior e lugar para 80 tiros."},
-	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.3, "queima": 4.0, "municao": 100,
-		"desc": "Dano dobrado, vida bem maior, alcance ainda maior, lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
+	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.5, "vida": 1.7, "alcance": 1.4, "queima": 2.0, "municao": 80,
+		"desc": "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros."},
+	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 2.1, "vida": 2.4, "alcance": 1.55, "queima": 4.0, "municao": 100,
+		"desc": "Dano dobrado, vida bem maior, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [
