@@ -97,6 +97,15 @@ def aprumar(o, nome):
     o.data.update()
 
 
+def achatar(o, piso=0.446, resto=0.2):
+    """As pedras das quinas da laje quase somem no nível do piso: lajes vizinhas viram um chão só."""
+    P = kit.coords(o)
+    alto = P[:, 2] > piso
+    P[alto, 2] = piso + (P[alto, 2] - piso) * resto
+    o.data.vertices.foreach_set("co", P.astype("f4").ravel())
+    o.data.update()
+
+
 def donos(o, letra):
     """Índice da peça de cada triângulo. Vale a casa da grade onde fica o meio de cada pedaço ligado, e não os pedaços
     maiores: a ponte quebrada são dois."""
@@ -152,6 +161,8 @@ if __name__ == "__main__":
                 continue
             baixa = kit.reduzir(alta, nome)
             padrao.assar(alta, baixa)
+            if nome == "fun_piso":
+                achatar(baixa)
             kit.exportar(baixa, os.path.join(saida, nome + ".glb"))
             P = kit.coords(baixa)
             print("PRONTO", nome, len(baixa.data.polygons), "caixa", P.min(0).round(3), P.max(0).round(3))

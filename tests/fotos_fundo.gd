@@ -1,12 +1,14 @@
 ## Fotos dos inimigos e das peças de cenário das Fendas Profundas, com o visual do jogo e sem abrir o mapa.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-method forward_plus --rendering-driver vulkan \
-##     --fixed-fps 30 --resolution 1600x900 res://tests/fotos_fundo.tscn -- <pasta> [parte,parte...]
+##     --fixed-fps 30 --resolution 1600x900 res://tests/fotos_fundo.tscn -- <pasta> [parte,parte...] [andar] [semente]
 ## Partes: inimigos (os seis em fila), pecas (as doze), cena (plataformas, ponte e inimigos). Sem partes, tira todas.
 extends Node3D
 
 const EnemyScript = preload("res://scripts/enemy.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Planta = preload("res://scripts/fundo_planta.gd")
+const Andar = preload("res://scripts/fundo_andar.gd")
 
 const INIMIGOS := ["sineiro_afundado", "arrasta_corrente", "isca_palida", "porteiro_bronze", "cicatriz", "coro_fundo"]
 ## peça -> altura em metros, como no jogo
@@ -16,6 +18,7 @@ const PECAS := {"fun_ancora": 5.0, "fun_arco": 5.0, "fun_lanterna": 2.8, "fun_po
 var pasta := "/tmp/fundo"
 var cam := Camera3D.new()
 var palco: Node3D
+var ar: Environment
 
 
 func _ready() -> void:
@@ -44,17 +47,18 @@ func _luz() -> void:
 	e.background_color = Color(0.028, 0.04, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.5, 0.62, 0.82)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.8
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.1, 0.13, 0.19)
 	e.fog_density = 0.006
 	amb.environment = e
+	ar = e
 	add_child(amb)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-48, 35, 0)
-	sol.light_energy = 0.8
+	sol.light_energy = 0.34
 	sol.light_color = Color(0.86, 0.9, 1.0)
 	sol.shadow_enabled = true
 	add_child(sol)
@@ -108,14 +112,28 @@ func _foto(nome: String, espera := 0.6) -> void:
 	print("foto: ", nome)
 
 
+## Os seis na arena do chefe, com o abismo atrás.
 func _inimigos() -> void:
-	_chao()
-	var x := -8.6
+	var p := Planta.sortear(7, 1)
+	_ares(Andar.LUZ[2])
+	Andar.erguer(palco, p)
+	var meio: Vector3 = p["salas"][p["chefe"]]["meio"]
+	var x := -6.6
 	for i in INIMIGOS.size():
-		_monstro(INIMIGOS[i], Vector3(x, 0, 0.6 * float(i % 2)), PI + 0.35 - 0.1 * i)
-		x += [3.0, 3.5, 3.5, 3.6, 3.2, 0.0][i]
-	_olhar(Vector3(0, 3.6, 15.5), Vector3(0, 1.25, 0), 40.0)
+		_monstro(INIMIGOS[i], meio + Vector3(x, 0, 1.4 * float(i % 2)), 0.3 - 0.12 * i + PI)
+		x += [2.4, 2.6, 3.0, 2.9, 2.5, 0.0][i]
+	for l in [Vector3(-8.5, 0, -3), Vector3(8.5, 0, -3)]:
+		Tripo.peca(palco, "fun_lanterna", 2.8, meio + l, 0.4, 0)
+		_lampada(meio + l + Vector3(0, 2.2, 1.0), Color(1.0, 0.82, 0.52), 2.0, 12.0)
+	_lampada(meio + Vector3(0, 5, 8), Color(1.0, 0.93, 0.84), 1.2, 18.0)
+	_olhar(meio + Vector3(0, 5.6, 12.4), meio + Vector3(0, 0.9, 0), 46.0)
 	await _foto("inimigos")
+
+
+func _ares(luz: Dictionary) -> void:
+	ar.background_color = luz["ar"]
+	ar.fog_light_color = luz["ar"]
+	ar.ambient_light_color = luz["ambiente"]
 
 
 func _pecas() -> void:
@@ -129,36 +147,30 @@ func _pecas() -> void:
 	await _foto("pecas")
 
 
-## Uma amostra do andar: duas plataformas e a ponte sobre o abismo, com a Ferida lá embaixo.
+## Um andar sorteado inteiro, visto de cima, e da câmera do jogo na entrada, numa sala de combate e na do chefe.
 func _cena() -> void:
-	var ferida := MeshInstance3D.new()
-	var p := PlaneMesh.new()
-	p.size = Vector2(90, 90)
-	ferida.mesh = p
-	ferida.position.y = -26.0
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(0.5, 0.0)
-	g.gradient = Gradient.new()
-	g.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	g.gradient.colors = PackedColorArray([Color(0.95, 0.32, 0.2), Color(0.42, 0.09, 0.08), Color(0.028, 0.04, 0.062)])
-	m.albedo_texture = g
-	ferida.material_override = m
-	palco.add_child(ferida)
-	for x in [-1, 0, 1]:
-		for z in [-1, 0, 1]:
-			_piso(Vector3(-9.0 + 5.9 * x, 0, 5.9 * z))
-			_piso(Vector3(16.5 + 5.9 * x, 0, 5.9 * z))
-	var ponte := Tripo.objeto(palco, "fun_ponte", Vector3(0, 0, 0), 0.0, 0)
-	print("ponte: ", ponte.get_child(0))
-	_lampada(Vector3(3.5, -7, 3), Color(1.0, 0.36, 0.24), 6.0, 26.0)
-
-
-func _piso(pos: Vector3) -> void:
-	var h := Node3D.new()
-	h.position = pos
-	palco.add_child(h)
-	Tripo.objeto(h, "fun_piso", Vector3(6.0, 0, 6.0), 0.0, 0)
+	var a := OS.get_cmdline_user_args()
+	var andar := int(a[2]) if a.size() > 2 else 1
+	var p := Planta.sortear(int(a[3]) if a.size() > 3 else 7, andar, 2)
+	_ares(Andar.LUZ[andar - 1])
+	for no in Andar.erguer(palco, p).find_children("*", "MultiMeshInstance3D", true, false):
+		no.visibility_range_end = 0.0  # a vista de cima é de muito mais longe que a câmera do jogo
+	for e in p["inimigos"]:
+		_monstro(e["kind"], e["pos"], randf() * TAU)
+	for b in p["baus"]:
+		Tripo.peca(palco, "fun_bau", 1.3, b["pos"], b["giro"], 0)
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for v in p["dono"]:
+		lo = lo.min(Planta.lugar(v))
+		hi = hi.max(Planta.lugar(v))
+	var meio := (lo + hi) / 2.0
+	var tam := maxf((hi.x - lo.x) / 1.5, hi.z - lo.z) + 14.0
+	_olhar(meio + Vector3(0, tam * 1.05, tam * 0.75), meio, 45.0)
+	await _foto("andar%d" % andar)
+	for tipo in ["entrada", "combate", "elite", "descanso", "chefe"]:
+		for s in p["salas"]:
+			if s["tipo"] == tipo:
+				_olhar(s["meio"] + Vector3(0, 14.5, 11.0), s["meio"], 50.0)
+				await _foto("andar%d_%s" % [andar, tipo], 0.1)
+				break
