@@ -139,6 +139,8 @@ def _mascara(f):
 CANTOS = _mascara(lambda x, y: 0.34 * np.clip(np.hypot((x - L / 2) / L * 1.05, (y - A / 2) / A * 1.25) - 0.42, 0, 1) ** 1.3 * 2.2)
 CEU = _mascara(lambda x, y: 0.3 * np.clip(1.0 - np.maximum(y - 300, 0) / 480.0, 0, 1) ** 1.5)
 
+FECHO = _mascara(lambda x, y: 0.62 * np.exp(-((y - 1290) / 250.0) ** 2) * np.clip(1.25 - np.abs(x - MEIO) / 620.0, 0, 1))
+
 
 def escurece(im, mascara, quanto=1.0):
     if quanto <= 0.01:

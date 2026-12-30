@@ -17,6 +17,8 @@ from imagem import BRASA, FPS, Texto, Tomada
 
 TITULO = {"pt": "SOLO OU COOP ATÉ 6 JOGADORES", "en": "PLAY SOLO OR CO-OP UP TO 6"}
 AVISO = {"pt": "EM DESENVOLVIMENTO PARA PC", "en": "IN DEVELOPMENT FOR PC"}
+# um tico mais de cor e contraste, porque a compressão das redes tira os dois, sem fechar as sombras da noite
+COR = "scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,eq=contrast=1.06:saturation=1.10:gamma=1.05,format=yuv420p"
 
 
 class Video:
@@ -31,17 +33,20 @@ class Video:
     def tomada(self, nome):
         return Tomada(self.pasta, nome)
 
-    def corta(self, tomada, de, batidas):
-        """Põe mais `batidas` da `tomada`, a partir de `de` s dela. Devolve (hora em que entra, função que põe na linha do tempo
-        um instante da tomada)."""
+    def corta(self, tomada, de, batidas, para=None):
+        """Põe mais `batidas` da `tomada`, a partir de `de` s dela. Se faltarem quadros no fim, a imagem para por eles no
+        instante `para` (a pancada que congela por um piscar). Devolve (hora em que entra, função que põe na linha do tempo um
+        instante da tomada, até essa parada)."""
         q0 = round(self.b * self.batida * FPS)
         self.b += batidas
         q1 = round(self.b * self.batida * FPS)
         d0 = round(max(de, 0.0) * FPS)
-        falta = d0 + q1 - q0 - round(tomada.dur * FPS)
-        if falta > 0:
+        falta = max(d0 + q1 - q0 - round(tomada.dur * FPS), 0)
+        if falta and para is None:
             print("  %s: faltam %d quadros no fim" % (tomada.nome, falta))
-        self.cortes.append((q0, q1, tomada, d0))
+            falta = 0
+        kp = round((para or 0.0) * FPS) + 1
+        self.cortes.append((q0, q1, tomada, lambda i: d0 + i if d0 + i <= kp else max(kp, d0 + i - falta)))
         return q0 / FPS, lambda t: (q0 - d0) / FPS + t
 
     @property
@@ -50,8 +55,8 @@ class Video:
 
     def quadro(self, i):
         t = i / FPS
-        q0, _q1, tomada, d0 = next(c for c in self.cortes if c[0] <= i < c[1])
-        im = tomada.em((d0 + i - q0) / FPS)
+        q0, _q1, tomada, qual = next(c for c in self.cortes if c[0] <= i < c[1])
+        im = tomada.em(qual(i - q0) / FPS)
         im = I.aproxima(im, 1.0 + sum(I.baque(t, g, f, 0.11) for g, f in self.golpes))
         I.escurece(im, I.CANTOS)
         I.escurece(im, I.CEU, max([I.suave((t - a) / 0.12 + 1) * (1 - I.suave((t - b) / 0.3)) * k for a, b, k in self.ceu], default=0.0))
@@ -76,6 +81,7 @@ class Video:
         if t < t0:
             return
         k = t - t0
+        I.escurece(im, I.FECHO, I.suave(k / 0.3))
         I.cola(im, nome, I.MEIO, 1178, 1.0 + 0.1 * (1 - min(k / 0.35, 1.0)) ** 3 + 0.012 * k, I.suave(k / 0.12))
         I.cola(im, linha, I.MEIO, 1392, 1.0, I.suave((k - 0.75) / 0.35))
         I.cola(im, aviso, I.MEIO, 1456, 1.0, 0.86 * I.suave((k - 1.15) / 0.35))
@@ -103,7 +109,7 @@ def chega(pasta, lingua):
     # o pé desce ao lado da câmera
     q = v.tomada("1_pe")
     p0, p1 = q.quando("colosso_passo"), q.quando("colosso_passo", 1)
-    t, h = v.corta(q, p1 - 4 * B, 5)
+    t, h = v.corta(q, p1 - 4 * B, 5, para=p1)
     m.toca(S.passo(1), max(h(p0), 0.0), -4, -0.2, sala=0.25)
     m.toca(S.trompa(), 0.0, -5, sala=0.35)
     m.toca(S.tom(S.som("colosso_2"), 0.42), 0.12, -8, sala=0.5)
@@ -354,7 +360,7 @@ def filma(v, m, sai):
     S.grava(m, wav)
     n = round(v.dura * FPS)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", wav,
-                           "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
+                           "-vf", COR, "-c:v", "libx264", "-preset", "slow", "-crf", "16",
                            "-maxrate", "28M", "-bufsize", "56M", "-profile:v", "high", "-g", "60", "-colorspace", "bt709", "-color_primaries", "bt709",
                            "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", sai], stdin=subprocess.PIPE)
     for i in range(n):
