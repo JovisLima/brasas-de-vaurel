@@ -676,6 +676,7 @@ func _no_portao(i: int, antes: float) -> void:
 	var q: Array = CERCO[i]
 	heroi()
 	poe(p, no_caminho(-12.0), Vector3.ZERO)
+	await sem_colosso()  # antes de arrumar a cena: o da tomada passada bateria de novo e deixaria pedra pelo chão
 	await cena(q[3], q[4], q[5])
 	await colosso(q[0], 40.0)
 	sem_piscar()
@@ -697,7 +698,19 @@ func _cerco(i: int) -> void:
 		if quadro_em(t, ANTES):
 			pancada(1.0)
 			marca("golpe", 1.0)
+		if CERCO[i][0] == "mae_lodo" and t >= ANTES:
+			_onda_de_lodo()
 		_camera_do_cerco(), ESQUENTA)
+
+
+## A onda que a Mãe-Lodo levanta sai com forma sorteada, e em muitas não se veem as línguas de lodo. Esta foi escolhida.
+func _onda_de_lodo() -> void:
+	var formas := [[0.959, 4.097], [0.269, 5.397]]  # [semente, giro] da onda de fora e da de dentro
+	for q in main.find_children("*", "MeshInstance3D", true, false):
+		if not formas.is_empty() and q.material_override is ShaderMaterial and q.material_override.get_shader_parameter("linguas") != null:
+			var f: Array = formas.pop_front()
+			q.material_override.set_shader_parameter("semente", f[0])
+			q.rotation.y = f[1]
 
 
 func t2_1() -> void:
