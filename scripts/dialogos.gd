@@ -68,7 +68,18 @@ const FUNDO_CONVERSA := [
 	["O que há atrás da porta?", "Água. Rua, telhado e água. E um sino que responde ao de vocês. Quem puxa a corda, isso eu também queria saber."],
 	["Quem eram os guardiões?", "Os que ficaram do lado de cá, segurando. Ninguém agradeceu. Nem vocês."],
 	["Então fizemos mal?", "Fizeram barulho. Se foi mal, a gente descobre quando a porta abrir. Agora já não dá para pôr de volta."],
+	["Quem riscou o chão?", "Uma mulher que não fala. Desceu antes de vocês, com giz no bolso e sem lanterna. Tocava um sino, lá na vila dela, antes de a névoa levar tudo. Este aqui atrás, se eu conheço a voz dele."],
 	["Como ela se abre?", "Com o sino que falta no arco, e com alguém que conheça o rio. Do sino, cuidem vocês."],
+]
+
+## Os desenhos a giz da Irmã Calada, um por andar (fundo_andar.gd, tools/desenhos_da_irma.py): cinco sinais da língua da Ordem.
+## Só no quinto, que repete os outros quatro, dá para ler a frase.
+const FUNDO_DESENHOS := [
+	"Uma mão aberta, com a palma virada para quem chega. Embaixo dela, uma figura enorme de braços abertos, de pé sobre um risco vermelho.\n\nO giz é recente. Quem desenhou não deixou uma palavra.",
+	"O mesmo giz, a mesma mão firme. Agora a mão tomba de lado, e a figura enorme está caída. Embaixo dela, o risco vermelho se abriu.",
+	"Um dedo aponta para a figura enorme, de pé outra vez. Em volta da cabeça dela, em forma de sino, há traços como os de um santo.",
+	"Dois punhos fechados numa corrente, e a corrente presa no chão, por cima do risco vermelho. O giz passou muitas vezes no mesmo lugar, com força.",
+	"Duas mãos juntas, como as folhas de uma porta. Embaixo, pequenos, os sinais dos outros andares: a palma, a mão que tomba, o dedo, os punhos.\n\nÉ a língua de sinais da Ordem do Pavio Apagado. Um por andar, e só agora a frase está inteira:\n\n\"Não derrubem quem segura a porta.\"\n\nEmbaixo, um sino pequeno e a única palavra que ela deixou: Alvorém.",
 ]
 
 ## Trocas da Caravana: [dá, recebe].

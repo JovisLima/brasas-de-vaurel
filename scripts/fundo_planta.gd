@@ -16,6 +16,8 @@ const RAIO_CHEFE := 17.0
 ## A porta do fundo, no último andar (fim_do_fundo.gd): meia largura na beira e quanto entra na arena.
 const PORTA_LARGA := 5.8
 const PORTA_ENTRA := 2.6
+## O desenho a giz da Irmã Calada, no chão da plataforma antes da do chefe: lado do quadrado, em metros. O do quinto é maior.
+const DESENHO := [4.8, 4.8, 4.8, 4.8, 5.4]
 ## Vão entre as beiras de duas plataformas ligadas, e o que tem de sobrar de abismo entre as que não são.
 const VAO := Vector2(11.0, 15.0)
 const FOLGA := 7.0
@@ -63,6 +65,7 @@ static func sortear(semente: int, andar: int, gente: int = 1) -> Dictionary:
 			_ligar(p)
 			_dar_papeis(rng, p)
 			_mobiliar(rng, p)
+			_riscar(p)
 			_povoar(rng, p, gente)
 			return p
 	push_error("fundo_planta: nenhuma planta coube (semente %d, andar %d)" % [semente, andar])
@@ -341,6 +344,40 @@ static func _embaralhar(rng: RandomNumberGenerator, l: Array) -> void:
 		var t = l[i]
 		l[i] = l[j]
 		l[j] = t
+
+
+## Onde fica o desenho: na plataforma que leva à do chefe, por onde todos passam, o mais perto da ponte dele que couber
+## sem peça, baú ou poço por cima. Nada aqui usa o sorteio.
+static func _riscar(p: Dictionary) -> void:
+	var t: Dictionary = p["pontes"].filter(func(x): return x["a"] == p["chefe"] or x["b"] == p["chefe"])[0]
+	var s: Dictionary = p["salas"][t["b"] if t["a"] == p["chefe"] else t["a"]]
+	var boca: Vector3 = (t["ate"] if t["a"] == p["chefe"] else t["de"]) - s["meio"]
+	var meio: float = DESENHO[p["andar"] - 1] / 2.0
+	var cheio: Array = [[boca, 1.4]]
+	for o in p["pecas"]:
+		if o["sala"] == s["id"]:
+			cheio.append([o["pos"] - s["meio"], float(o["corpo"])])
+	for b in p["baus"]:
+		if b["sala"] == s["id"]:
+			cheio.append([b["pos"] - s["meio"], 1.0])
+	if p.has("poco") and p["poco"]["sala"] == s["id"]:
+		cheio.append([Vector3.ZERO, 2.2])
+	var melhor := Vector3.ZERO
+	var nota := -INF
+	var de := _angulo(boca)
+	for i in 24:
+		var a := de + TAU * i / 24.0
+		for k in 4:
+			var onde := _rumo(a) * (float(s["raio"]) - meio - 0.9 - k * 0.8)
+			var folga := INF
+			for c in cheio:
+				folga = minf(folga, onde.distance_to(c[0]) - float(c[1]) - meio)
+			# com folga de sobra, ganha quem está mais perto da ponte
+			var n := minf(folga, 0.3) * 10.0 - onde.distance_to(boca) * 0.2
+			if n > nota:
+				nota = n
+				melhor = onde
+	p["desenho"] = {"sala": s["id"], "pos": s["meio"] + melhor}
 
 
 # ---------------------------------------------------------------- inimigos

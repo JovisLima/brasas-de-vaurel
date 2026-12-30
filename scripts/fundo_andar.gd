@@ -62,6 +62,7 @@ func _ready() -> void:
 	add_child(solo)
 	_plataformas()
 	_calcar()
+	_desenho()
 	_pontes()
 	_beiras()
 	_enfeites()
@@ -211,6 +212,29 @@ static func _material_rosa() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ArteFosca.foscar(m)
 	return m
+
+
+## O desenho a giz da Irmã Calada, sempre de pé para a câmera (tools/desenhos_da_irma.py).
+func _desenho() -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ChaoScript.com_mipmaps("res://assets/texturas/chao/fundo_desenho_%d.png" % planta["andar"])
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.render_priority = 1  # por cima da rosa de bronze
+	ArteFosca.foscar(m)
+	# um resto de brilho: na penumbra dos andares o giz ainda se lê
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = 0.22
+	var p := PlaneMesh.new()
+	p.size = Vector2.ONE * float(Planta.DESENHO[planta["andar"] - 1])
+	var no := MeshInstance3D.new()
+	no.name = "Desenho"
+	no.mesh = p
+	no.material_override = m
+	no.position = planta["desenho"]["pos"] + Vector3(0, 0.05, 0)
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(no)
 
 
 func _pontes() -> void:

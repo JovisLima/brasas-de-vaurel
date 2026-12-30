@@ -2046,8 +2046,8 @@ msgstr "Snuffed Wick"
 msgid "Encapuzado, e o capuz é um apagador de vela. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres."
 msgstr "Hooded, and the hood is a candle snuffer. The Wicks come from the Order that wants the mist in the dark and don't care about people: they want to snuff out the towers."
 
-msgid "As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo."
-msgstr "Towers can't see the Wick. Stand guard near them; a snuffed tower relights by itself after a while."
+msgid "As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo. Quanto mais torres na vila, mais Pavios vêm em cada leva."
+msgstr "Towers can't see the Wick. Stand guard near them; a snuffed tower relights by itself after a while. The more towers the village has, the more Wicks come with each wave."
 
 msgid "Vulto"
 msgstr "Shade"

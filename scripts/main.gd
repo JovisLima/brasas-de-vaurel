@@ -263,6 +263,9 @@ const LEVAS := [[0.0, 0.35], [0.25, 0.27], [0.5, 0.22], [0.72, 0.16]]
 ## A leva a mais da noite de 3 min: 30% mais Enfumados nas noites comuns, e cada leva fica do tamanho das de antes. Nas noites
 ## de colosso o total não muda: quem manda na duração delas é ele, e a vila já fica sozinha enquanto alguém vai enfrentá-lo.
 const LEVA_A_MAIS := 1.3
+## Quem junta muitas torres chama a Ordem: da noite 6 em diante (sem colosso), cada leva traz um Pavio para cada tantas de pé,
+## no lugar de Enfumados comuns. As torres não enxergam o Pavio, então a noite não acaba só com elas (usuário, 29/12/2026).
+const TORRES_POR_PAVIO := 2
 const ELITE_DESDE := 3
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1], ["vulto", 5, 2], ["asa", 7, 2]]
 ## Câmera de jogo: mais perto do que antes (era 0, 20, 15) para o personagem ler bem; a roda do mouse aproxima/afasta.
@@ -293,6 +296,7 @@ var levas: Array = []
 var leva_atual := 0
 ## A rampa de cada Enfumado que falta sair (rampas_da_leva).
 var _fila_rampas: Array = []
+var _pavios_na_fila := 0
 var saved_lights := []
 var ilda
 var tobias
@@ -3150,12 +3154,21 @@ func _montar_levas() -> void:
 	_chegar_levas()
 
 
+## Quantos Enfumados comuns desta leva dão lugar a Pavios: conta as torres de pé (ver TORRES_POR_PAVIO).
+func pavios_da_leva(quantos: int) -> int:
+	if day < OrdemScript.DESDE or chefe_da_noite(day) != "" or ordem.noite_da_irma():
+		return 0
+	var torres := get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre" and s.health > 0.0).size()
+	return mini(torres / TORRES_POR_PAVIO, quantos)
+
+
 ## Solta as levas cujo horário chegou.
 func _chegar_levas() -> void:
 	while not levas.is_empty() and phase_left <= float(levas[0][0]) + 0.01:
 		var lv: Array = levas.pop_front()
 		leva_atual += 1
 		spawn_queue += int(lv[1])
+		_pavios_na_fila = pavios_da_leva(int(lv[1]))
 		_fila_rampas.append_array(rampas_da_leva(leva_atual, int(lv[1])))
 		pets.avisar_leva(leva_atual, int(lv[1]), 0.0)
 		spawn_timer = minf(spawn_timer, 1.0)
@@ -3453,7 +3466,11 @@ func _spawn_enemy(as_colossus: bool, rampa: int = -1) -> void:
 		return
 	var sorteada: int = rng.randi() % relevo.rampas.size()  # sorteia sempre: a mesma semente dá a mesma partida
 	var pos := _no_pe_da_rampa(relevo.rampas[rampa if rampa >= 0 else sorteada])
-	var e = _make_enemy(ordem.quem_vem(_wave_kind()), pos)
+	var tipo := _wave_kind()
+	if tipo == "enfumado" and _pavios_na_fila > 0:
+		tipo = "pavio"
+		_pavios_na_fila -= 1
+	var e = _make_enemy(ordem.quem_vem(tipo), pos)
 	rng.randf()  # era o sorteio da fumaça: continua aqui para a mesma semente dar a mesma partida (Desafio da Semana)
 	e.Inimigos.surge(e)
 

@@ -2939,6 +2939,28 @@ func _run() -> void:
 		v.set_physics_process(true)
 	if is_instance_valid(pav):
 		pav.take_hit(9999.0, p)
+	# quanto mais torres, mais Pavios em cada leva (no lugar de Enfumados comuns)
+	var dia_pav: int = main.day
+	var de_pe: int = get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre" and s.health > 0.0).size()
+	main.day = 5
+	var no_5: int = main.pavios_da_leva(99)
+	main.day = 7
+	var no_7: int = main.pavios_da_leva(99)
+	var pouca_gente: int = main.pavios_da_leva(0)
+	main.day = 8
+	check(no_5 == 0 and no_7 == de_pe / main.TORRES_POR_PAVIO and pouca_gente == 0 and main.pavios_da_leva(99) == 0, "da noite 6 em diante, sem colosso, um Pavio a cada %d torres por leva (%d torres: %d)" % [main.TORRES_POR_PAVIO, de_pe, no_7])
+	main.day = 6
+	main._pavios_na_fila = 1
+	var antes_pav := get_tree().get_nodes_in_group("enemies")
+	for i in 30:
+		main._spawn_enemy(false)
+		if main._pavios_na_fila == 0:
+			break
+	var novos_pav := get_tree().get_nodes_in_group("enemies").filter(func(e): return not e in antes_pav)
+	check(main._pavios_na_fila == 0 and novos_pav.back().kind == "pavio", "o Pavio da fila sai no lugar de um Enfumado comum")
+	for e in novos_pav:
+		e.queue_free()
+	main.day = dia_pav
 
 	# Bênçãos do Sino (votação depois de cada colosso)
 	main.votacao.abrir()
