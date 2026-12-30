@@ -6,6 +6,7 @@ extends Node
 const Planta = preload("res://scripts/fundo_planta.gd")
 
 var falhas := 0
+var tapados := 0  # desenhos a giz com peça, baú ou poço por cima
 
 
 func _ready() -> void:
@@ -33,6 +34,9 @@ func _ready() -> void:
 		for s in mini(quantas, 40):
 			_conferir(Planta.sortear(s * 7919 + 13, andar, 1 + s % 6), s, andar)
 	print("plantas: %d diferentes, %.2f ms cada, a beira mais longe a %.0f m; plataformas %s" % [vistas.size(), ms, maior, salas])
+	print("desenhos a giz tapados: %d" % tapados)
+	if tapados > 0:
+		falhas += 1
 	print("FUNDO_PLANTA ", "OK" if falhas == 0 else "FALHOU (%d)" % falhas)
 	get_tree().quit(0 if falhas == 0 else 1)
 
@@ -62,6 +66,18 @@ func _conferir(p: Dictionary, s: int, andar: int) -> void:
 			_falha("a porta ficou de costas para a câmera (%.0f graus)" % rad_to_deg(p["porta"]["ang"]), s, andar)
 		if p["pecas"].any(func(o): return o["sala"] == c["id"] and o["pos"].distance_to(p["porta"]["pos"]) < 5.0):
 			_falha("enfeite dentro da porta", s, andar)
+	# o desenho a giz fica na plataforma antes da do chefe, inteiro no chão e sem nada em cima
+	var des: Dictionary = p["desenho"]
+	var meio: float = Planta.DESENHO[andar - 1] / 2.0
+	var sd: Dictionary = p["salas"][des["sala"]]
+	if not p["pontes"].any(func(t): return [t["a"], t["b"]] in [[p["chefe"], des["sala"]], [des["sala"], p["chefe"]]]):
+		_falha("o desenho não está antes do chefe", s, andar)
+	if des["pos"].distance_to(sd["meio"]) + meio > sd["raio"] - 0.4:
+		_falha("o desenho sai da plataforma", s, andar)
+	for o in p["pecas"] + p["baus"] + ([p["poco"]] if p.has("poco") else []):
+		var corpo: float = 2.1 if not o.has("giro") else float(o.get("corpo", 0.9))
+		if o["sala"] == des["sala"] and o["pos"].distance_to(des["pos"]) < meio + corpo:
+			tapados += 1
 	for x in p["salas"]:
 		for y in p["salas"]:
 			if x["id"] < y["id"] and x["meio"].distance_to(y["meio"]) < x["raio"] + y["raio"] + Planta.FOLGA - 0.01:

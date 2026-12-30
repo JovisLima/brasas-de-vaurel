@@ -21,6 +21,7 @@ const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const Orbe = preload("res://scripts/orbe_vfx.gd")
 const Tema = preload("res://scripts/tema.gd")
+const Dialogos = preload("res://scripts/dialogos.gd")
 const Estados = preload("res://scripts/estados_elementais.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 
@@ -42,6 +43,7 @@ const CHEFE_GENTE := 0.6
 const CHEFE_TERRA_VIDA := 2.4
 const CHEFE_TERRA_DANO := 1.35
 const CHEFE_TERRA_TAM := 1.7
+const CHEFE_TERRA_ALTO := 5.8  # m: maior que isto a câmera corta a cabeça dele
 ## O que um baú de sala rende no andar 1 e quanto cresce por andar; o do chefe rende o triplo.
 const BAU := {"brasa": 6, "sal": 5, "cinza": 1}
 const BAU_CRESCE := 0.45
@@ -73,6 +75,7 @@ var sino: Node3D
 var baus: Array = []        # nós, na ordem da planta; o último é o do chefe
 var abertos: Array = []     # índices
 var poco: Node3D
+var desenho: Node3D         # o desenho a giz da Irmã Calada
 var fim: Node3D             # a porta que não abre (fim_do_fundo.gd), só no último andar
 var bebeu := {}             # peer -> true, neste andar
 var inimigos: Array = []
@@ -275,6 +278,8 @@ func estacoes() -> Array:
 			l.append(sino)
 		if is_instance_valid(poco):
 			l.append(poco)
+		if is_instance_valid(desenho):
+			l.append(desenho)
 		if is_instance_valid(fim) and estado == "vencido":
 			l.append_array(_do_fim)
 		for i in baus.size():
@@ -291,7 +296,7 @@ func eh_estacao(n) -> bool:
 
 
 const PROMPTS := {"porta_funda": "F: descer às Fendas Profundas", "sino_partida": "F: tocar o Sino de Partida", "poco_fundo": "F: beber do poço (cura)",
-	"barqueiro_fundo": "F: falar com o barqueiro", "porta_fechada": "F: olhar a porta", "bau_fundo": "F: abrir o baú", "bolsa": "F: levar a bolsa caída"}
+	"desenho_fundo": "F: olhar o desenho", "barqueiro_fundo": "F: falar com o barqueiro", "porta_fechada": "F: olhar a porta", "bau_fundo": "F: abrir o baú", "bolsa": "F: levar a bolsa caída"}
 
 
 func texto_prompt(n) -> String:
@@ -309,7 +314,7 @@ func interagir(who, n) -> void:
 			_menu_do_sino(who)
 		"poco_fundo":
 			_beber(who)
-		"barqueiro_fundo", "porta_fechada":
+		"barqueiro_fundo", "porta_fechada", "desenho_fundo":
 			# a conversa e as vagas acesas são de cada um: abrem na máquina de quem perguntou
 			mostrar("fim_diz", CENTRO, [who.peer_id, String(n.get_meta("tipo"))])
 		"bau_fundo":
@@ -426,6 +431,8 @@ func _erguer(s: int, n: int, g: int) -> void:
 		poco = _ponto("poco_fundo", 2.4)
 		poco.global_position = CENTRO + planta["poco"]["pos"]
 		Util.sign_label(poco, "Poço dos Sineiros  (F)", Vector3(0, 3.6, 0)).modulate = Color(0.7, 0.92, 1.0)
+	desenho = _ponto("desenho_fundo", 1.0)
+	desenho.global_position = CENTRO + planta["desenho"]["pos"]
 	if planta.has("porta"):
 		fim = FimScript.erguer(main, CENTRO + planta["porta"]["pos"], -float(planta["porta"]["ang"]) - PI / 2.0)
 		for par in [["barqueiro_fundo", fim.barqueiro.global_position, 1.4], ["porta_fechada", fim.to_global(Vector3(1.6, 0, 1.8)), 1.8]]:
@@ -446,12 +453,13 @@ func _por_bau(pos: Vector3, giro: float, alto: float) -> void:
 
 
 func _desmontar() -> void:
-	for n in [cenario, sino, poco, fim] + baus + _do_fim:
+	for n in [cenario, sino, poco, desenho, fim] + baus + _do_fim:
 		if is_instance_valid(n):
 			n.queue_free()
 	cenario = null
 	sino = null
 	poco = null
+	desenho = null
 	fim = null
 	_do_fim = []
 	_cena_em = 0.0
@@ -499,8 +507,10 @@ func _crescer_o_da_terra() -> void:
 	var c = _bicho(chefe_id)
 	if c != null and c.modelo is Node3D and not c.has_meta("maior"):
 		c.set_meta("maior", true)
-		c.modelo.scale *= CHEFE_TERRA_TAM
-		c.hit_radius *= 1.4
+		var alto = c.modelo.get("altura")
+		var vezes: float = minf(CHEFE_TERRA_TAM, CHEFE_TERRA_ALTO / float(alto)) if alto != null else CHEFE_TERRA_TAM
+		c.modelo.scale *= vezes
+		c.hit_radius *= maxf(1.0, vezes * 0.82)
 
 
 ## Um inimigo daqui, com a força do andar.
@@ -974,8 +984,12 @@ func desenhar(qual: String, pos: Vector3, args: Array) -> void:
 					main.fechar_telas()
 				fim.cena()
 		"fim_diz":
-			if is_instance_valid(fim) and int(args[0]) == Rede.meu_id():
-				if String(args[1]) == "porta_fechada":
+			if int(args[0]) == Rede.meu_id() and andar > 0:
+				if String(args[1]) == "desenho_fundo":
+					main.menu.open("Desenho a giz", Dialogos.FUNDO_DESENHOS[andar - 1], [main._opt("Afastar-se", true, Callable())])
+				elif not is_instance_valid(fim):
+					pass
+				elif String(args[1]) == "porta_fechada":
 					fim.ler()
 				else:
 					fim.conversar()
