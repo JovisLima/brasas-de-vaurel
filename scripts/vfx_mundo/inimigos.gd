@@ -848,7 +848,7 @@ static func veterano(e, el: String, s: float) -> void:
 	sel.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sel.modulate = Color.WHITE.lerp(Elementos.cor(el), 0.35)
 	sel.render_priority = 2
-	sel.position = Vector3(0, 2.15 * s + 0.62, 0)  # logo acima da barra de vida
+	sel.position = Vector3(0, e.altura_do_corpo() + e.ACIMA_DA_CABECA + 0.37, 0)  # logo acima da barra de vida
 	e.add_child(sel)
 
 

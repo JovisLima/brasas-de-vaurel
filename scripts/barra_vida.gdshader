@@ -9,7 +9,8 @@ uniform vec4 cor_fundo : source_color = vec4(0.08, 0.06, 0.06, 0.85);
 
 void vertex() {
 	// billboard: mantém a escala do nó, troca a rotação pela da câmera
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	float tam = length(MODEL_MATRIX[0].xyz);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * tam, INV_VIEW_MATRIX[1] * tam, INV_VIEW_MATRIX[2] * tam, MODEL_MATRIX[3]);
 }
 
 void fragment() {
