@@ -32,7 +32,7 @@ const EM_PE := {"junto": 0.0015, "solto": 0.008}
 ## Barbas que passam do queixo e podem cair no peitoral: a altura onde elas começam a dobrar para a frente (m, no corpo),
 ## quanto a ponta anda na forma "peito", o máximo que uma armadura pode pedir e quanto a frente fica acima do peitoral.
 const PENDEM := ["barba_02", "barba_05"]
-const DOBRA_Y := 1.553
+const DOBRA_Y := 1.633
 const DOBRA := 0.06
 const DOBRA_MAX := 0.075
 const SOBRA_PEITO := 0.012
@@ -337,16 +337,16 @@ func _pesos(d: Dictionary, grade: Dictionary, idx: PackedInt32Array, p: Vector3,
 
 ## Marcos do rosto (iguais aos de tools/gerar_adornos.py) e onde cada um cai na pintura (tools/pintar_rosto.py).
 const ALTURAS := {
-	"jog_base_masculino": [1.90, 1.742, 1.679, 1.652, 1.588],
-	"jog_base_feminino": [1.90, 1.745, 1.683, 1.657, 1.597],
+	"jog_base_masculino": [1.90, 1.781, 1.722, 1.7045, 1.655],
+	"jog_base_feminino": [1.90, 1.781, 1.723, 1.7015, 1.654],
 }
 const NA_PINTURA := [0.0, 0.5, 0.7, 0.785, 0.985]
-const OLHO_X := {"jog_base_masculino": 0.048, "jog_base_feminino": 0.0475}
+const OLHO_X := {"jog_base_masculino": 0.037, "jog_base_feminino": 0.035}
 const OLHO_U := 0.15
 
 
 ## Meio da cabeça: o ângulo da pintura é contado dele.
-const MEIO := {"jog_base_masculino": Vector3(0, 1.775, -0.01), "jog_base_feminino": Vector3(0, 1.775, -0.027)}
+const MEIO := {"jog_base_masculino": Vector3(0, 1.806, 0.0), "jog_base_feminino": Vector3(0, 1.806, -0.012)}
 
 
 ## A pele do rosto de novo, com UV de frente (a pintura é a mesma nos dois corpos: olhos, nariz, boca e queixo de cada

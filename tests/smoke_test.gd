@@ -669,7 +669,8 @@ func _adornos(cena, ap) -> void:
 	ap._mudar("cabeca", "")
 	ap._mudar("olhos", "")
 	check(solto.call(), "sem elas o cabelo volta ao normal")
-	# a barba comprida cai por cima do peitoral
+	# a barba comprida cai por cima do peitoral (no homem: no pescoço da mulher ela fica solta, longe da gola)
+	ap._mudar("sexo", "m")
 	ap._mudar("barba", "barba_05")
 	ap._mudar("cabeca", "cabeca_01")
 	var dobra := func() -> float: return no_corpo.call("Adorno_barba").get_blend_shape_value(0)

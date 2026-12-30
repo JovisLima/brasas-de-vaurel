@@ -135,7 +135,7 @@ static func fazer_saia(corpo_mi: MeshInstance3D, para_corpo: Transform3D, osso: 
 		linha.resize(SAIA_LADOS)
 		for i in idx:
 			var p := pos[i]
-			if absf(p.y - y) > 0.02:
+			if absf(p.y - y) > 0.028:
 				continue
 			var v := Vector2(p.x, p.z - cz)
 			for l in SAIA_LADOS:
@@ -154,7 +154,7 @@ static func fazer_saia(corpo_mi: MeshInstance3D, para_corpo: Transform3D, osso: 
 	for n in SAIA_NIVEIS:
 		var t := float(n) / (SAIA_NIVEIS - 1)
 		# justa debaixo do cinto (o das armaduras fica por cima, na altura do quadril) e solta abaixo dele
-		var folga := lerpf(0.002, SAIA_FOLGA, smoothstep(0.0, 0.07, y_quadril - lerpf(y0, y1, t)))
+		var folga := lerpf(0.009, SAIA_FOLGA + 0.004, smoothstep(0.0, 0.07, y_quadril - lerpf(y0, y1, t)))
 		for l in SAIA_LADOS + 1:
 			var a := TAU * l / SAIA_LADOS
 			var r: float = raios[n][l % SAIA_LADOS] + folga + SAIA_ABRE * t * t + SAIA_PREGA * t * cos(a * SAIA_PREGAS)

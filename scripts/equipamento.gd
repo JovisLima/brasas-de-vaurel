@@ -529,7 +529,7 @@ static func _uma_arma(p: Node3D, id: String) -> void:
 ## Lugar dela no plano das costas, no ombro direito: para onde a ponta vai (graus a partir do prumo, para o lado dele),
 ## um ponto a partir do mesmo osso (m, +X esquerda, +Y cima) e que parte da arma fica nele (0 = pé do cabo, 1 = ponta).
 const COSTAS_CABO := [211.0, Vector2(-0.31, 0.35), 0.15]  # as espadas: o cabo por cima do ombro
-const COSTAS_CABECA := [35.0, Vector2(-0.3, 0.36), 0.85]  # as outras: a cabeça da arma por cima dele, longe do quadril
+const COSTAS_CABECA := [35.0, Vector2(-0.345, 0.34), 0.85]  # as outras: a cabeça da arma por cima dele, longe do quadril
 const COSTAS_HASTE := [29.0, Vector2(-0.12, 0.03), 0.5]
 ## Tipos com lugar próprio; os outros vão por COSTAS_HASTE (mais de 1,3 m) ou COSTAS_CABECA.
 const COSTAS_DO_TIPO := {
@@ -662,12 +662,12 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 		for g in [omb_e, omb_d]:
 			g.scale = Vector3.ONE * ARMADURA_TRIPO["ombro"]
 		if _kit_tripo(modelo, id, feitas):
-			# as raras ainda soltam faíscas da cor delas
+			# as raras ainda soltam fagulhas da cor delas, miúdas como as dos trajes (as grandes passavam da altura da cabeça)
 			match id:
 				"armadura_eco":
-					faiscas(costas, Vector3(0, 0.1, -0.1), Color(0.8, 0.6, 1.0), 0.3, 8)
+					_ar_do_traje(modelo, {"fagulha": Color(0.8, 0.6, 1.0)}, feitas)
 				"couraca_brasa":
-					faiscas(costas, Vector3(0, 0.1, -0.1), Color(1.0, 0.55, 0.2), 0.3, 10)
+					_ar_do_traje(modelo, {"fagulha": Color(1.0, 0.55, 0.2), "brasa": true}, feitas)
 			return feitas
 	match id:
 		"gibao_casca":
@@ -754,7 +754,8 @@ static func armadura(modelo: Node3D, id: String) -> Array:
 ## e o lado direito é o espelho. Basta pôr o arquivo: vale KIT_PADRAO, ou KIT_TRIPO[id] se existir. Medidas em metros para um corpo de ombros com KIT_OMBROS de largura,
 ## nos eixos do modelo em descanso (+X esquerda, +Y cima, +Z frente), a partir do osso:
 ## "de"/"ate"/"t": a peça fica entre dois ossos (t = 0 no primeiro, 1 no segundo); "pos" soma a isso;
-## "trocar": a peça do kit é a do lado direito (o Tripo desenha a luva direita); "dedos"/"palma": ver KIT_TRIPO;
+## A "luva" é a braçadeira do braço esquerdo, com o cotovelo para +Y, o polegar para +Z e as costas da mão para +X
+## (tools/armaduras_do_tripo.py); a mão fica à mostra, pintada de luva (tools/pintar_roupas.py);
 ## "tam" é a maior medida da peça (segue a largura dos ombros, menos com "fixo"); "giro" em graus; "alinhar" deita o +Y da peça ao longo de de -> ate (invertido).
 const KIT_OMBROS := 0.54
 ## Medidas de todo kit no formato padrão (6 peças); KIT_TRIPO troca as de uma armadura que precise.
@@ -763,43 +764,37 @@ const KIT_PADRAO := {
 	"peitoral": {"de": "Spine1", "ate": "Neck", "t": 0.4, "pos": Vector3(0, 0.0, 0.03), "tam": 0.74},
 	"cinto": {"de": "Hips", "ate": "Spine", "t": 0.0, "pos": Vector3(0, 0.02, 0.0), "tam": 0.6},
 	"ombreira": {"de": "LeftArm", "ate": "LeftForeArm", "t": 0.0, "pos": Vector3(0.04, 0.07, 0.0), "tam": 0.38, "par": true},
-	"luva": {"de": "LeftHand", "ate": "LeftHandMiddle1", "t": 1.3, "pos": Vector3(-0.03, 0, 0), "tam": 0.44, "alinhar": true, "par": true, "trocar": true,
-		"dedos": Vector3(0, -0.71, 0.7), "palma": Vector3(0, -0.7, -0.71)},
+	"luva": {"de": "LeftForeArm", "ate": "LeftHand", "t": 0.6, "pos": Vector3.ZERO, "tam": 0.2, "alinhar": true, "par": true},
 	"bota": {"de": "LeftFoot", "ate": "LeftFoot", "t": 0.0, "pos": Vector3(0, 0.06, 0.05), "tam": 0.38, "giro": Vector3(0, 180, 0), "par": true,
 		"giro_pele": Vector3.ZERO},
 }
-## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). Cada kit traz a luva numa pose:
-## "dedos" e "palma" dizem para onde apontam no arquivo, e a luva é girada para ficar de dedos para baixo
-## e palma virada para a coxa ("trocar" false: este kit traz a luva esquerda). "cobre": a roupa e a pele furavam as faces
-## grandes da peça; "mangas": o peitoral tem mangas, que acompanham o braço (_fazer_kit_na_pele).
+## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). "cobre": a roupa e a pele furavam as faces grandes da peça;
+## "mangas": o peitoral tem mangas, que acompanham o braço (_fazer_kit_na_pele); "anel": o quanto da altura do cinto é o
+## cinto (o resto é a ponta da faixa ou a bolsa pendurada).
 const KIT_TRIPO := {
-	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0), "trocar": false}, "peitoral": {"cobre": true}},
-	"gibao_la": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}},
+	"gibao_casca": {"peitoral": {"cobre": true}},
+	"gibao_la": {"peitoral": {"cobre": true}},
 	"couraca_ferro": {"peitoral": {"cobre": true}},
-	"couraca_pedra": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95, "cobre": true, "mangas": true}, "elmo": {"cobre": true}},
-	# "queixo": o fecho do capuz ficava em cima da boca (_fazer_kit_na_pele)
-	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9, "cobre": true, "mangas": true},
-		"cinto": {"cobre": true}, "bota": {"cobre": true}, "elmo": {"queixo": 0.075}},
-	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
-	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
-	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}},
-	"traje_geada": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}},
-	"traje_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
+	"couraca_pedra": {"peitoral": {"cobre": true}},
+	"capa_charco": {"peitoral": {"cobre": true, "mangas": true}, "cinto": {"anel": 0.4}},
+	"manto_sal": {"peitoral": {"cobre": true, "mangas": true}, "cinto": {"cobre": true, "anel": 0.42}},
+	"armadura_eco": {"peitoral": {"cobre": true}},
+	"carapaca": {"peitoral": {"cobre": true}},
+	"couraca_brasa": {"peitoral": {"cobre": true}},
+	"traje_geada": {"peitoral": {"cobre": true}},
+	"traje_brasa": {"peitoral": {"cobre": true, "mangas": true}, "cinto": {"cobre": true, "anel": 0.42}},
 }
 
 
 ## Personagem criado (corpo do Meshy): as peças vão na pele, encaixadas pelo tamanho de cada parte do corpo
 ## e com os pesos da pele de baixo (ver armadura_pele.gd). "pele": ossos que podem dar peso à peça (lado
 ## esquerdo; o direito é o espelho). O encaixe de cada peça está em _encaixe().
-const PELE_DEDOS := ["Thumb1", "Thumb2", "Thumb3", "Index1", "Index2", "Index3", "Middle1", "Middle2", "Middle3",
-	"Ring1", "Ring2", "Ring3", "Pinky1", "Pinky2", "Pinky3"]
 const NA_PELE := {
 	"elmo": ["Head", "HeadTop_End", "Neck"],
 	"peitoral": ["Hips", "Spine", "Spine1", "Spine2", "Neck", "LeftShoulder", "RightShoulder"],
 	"cinto": ["Hips", "Spine"],
 	"ombreira": ["LeftShoulder", "LeftArm", "Spine2"],
-	"luva": ["LeftHand", "LeftForeArm"],
+	"luva": ["LeftForeArm"],
 	"bota": ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"],
 }
 ## Os ossos vizinhos cuja pele a borda da peça também tampa ("cobre" em KIT_TRIPO).
@@ -878,18 +873,6 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 		var gi: Vector3 = d.get("giro", Vector3.ZERO)
 		base = base * Basis.from_euler(gi * PI / 180.0)
 		var no_corpo := Transform3D(base.scaled_local(Vector3.ONE * s), p0 + (p1 - p0) * float(d["t"]) + (d["pos"] as Vector3) * kk)
-		if d.has("dedos"):
-			# luva: dedos para baixo e palma para dentro. "trocar" = o kit traz a luva direita
-			var f := (d["dedos"] as Vector3).normalized()
-			var pa := (d["palma"] as Vector3).normalized()
-			pa = (pa - f * f.dot(pa)).normalized()
-			var alvo := Vector3.RIGHT if d.get("trocar", false) else Vector3.LEFT
-			var de_kit := Basis(f, pa, f.cross(pa))
-			var no_alvo := Basis(Vector3.DOWN, alvo, Vector3.DOWN.cross(alvo))
-			var giro_luva := Transform3D(no_alvo * de_kit.inverse(), Vector3.ZERO)
-			if d.get("trocar", false):
-				giro_luva = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * giro_luva
-			no_corpo = no_corpo * giro_luva
 		var lados := [de, de.replace("Left", "Right")] if d.get("par", false) else [de]
 		for osso in lados:
 			if sk.find_bone(pre + osso) < 0:
@@ -1062,16 +1045,15 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 					var p: Vector3 = ((d["pos"] as PackedVector3Array)[i] - cab.get_center()) / (cab.size * 0.5)
 					if p.y > 0.4 or p.z < 0.3:
 						cobre.append(i)
-			if dd.has("queixo"):
-				# estica para baixo o que fica abaixo do meio da cabeça: tantos metros na altura do queixo
-				molda = func(p: Vector3) -> Vector3:
-					return p - Vector3(0, float(dd["queixo"]) * maxf((cab.get_center().y - p.y) / (cab.size.y * 0.5), 0.0), 0)
+			molda = _abracar(nome, fonte.mesh, local, d, osso)
+		elif nome != "ombreira":
+			molda = _abracar(nome, fonte.mesh, local, d, osso, float(dd.get("anel", 1.0)))
 		var lados := ["Left", "Right"] if dd.get("par", false) else [""]
 		for lado in lados:
+			var espelhada := molda
+			if lado == "Right" and molda.is_valid():
+				espelhada = func(p: Vector3) -> Vector3: return (molda.call(p * Vector3(-1, 1, 1)) as Vector3) * Vector3(-1, 1, 1)
 			var pele: Array = NA_PELE[nome].duplicate()
-			if nome == "luva":
-				for dedo in PELE_DEDOS:
-					pele.append("LeftHand" + dedo)
 			var t := local
 			if lado == "Right":
 				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * local
@@ -1082,7 +1064,7 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 			if dd.has("cobre") and nome != "elmo":
 				cobre = ArmaduraPele.regiao(d, pele + PELE_DA_BORDA.get(nome, []))
 				furo = FURO_DA_PECA
-			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo, ArmaduraPele.FOLGA, 0.06, Callable(), molda, cobre, furo)
+			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo, ArmaduraPele.FOLGA, 0.06, Callable(), espelhada, cobre, furo)
 			if m == null:
 				continue
 			for s in m.get_surface_count():
@@ -1091,9 +1073,177 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 	return junta
 
 
+const ABRACO := Vector2i(36, 26)  # voltas (ângulo) e andares (altura) da tabela de _abracar
+const SEM_PONTO := -9.0
+const ABRACO_FOLGA := {"peitoral": 0.016, "cinto": 0.017, "luva": 0.012, "bota": 0.012, "elmo": 0.022}
+
+
+## Peça que o corpo atravessa (elmo, peitoral, cinto, braçadeira, cano da bota): cada andar dela fica no meio do mesmo andar do
+## corpo e abre para fora, por igual em volta, onde a pele passaria. Empurrada ponto a ponto (ArmaduraPele.vestir), a borda
+## saía rasgada e a perna furava o cano. Devolve a função que move um ponto do espaço do corpo.
+## `anel`: do cinto, quanto da altura dele é cinto (KIT_TRIPO); a bolsa e a ponta da faixa vão junto com o trecho de cima delas.
+static func _abracar(nome: String, m: Mesh, local: Transform3D, d: Dictionary, osso: Callable, anel := 1.0) -> Callable:
+	var ossos: Array = {"peitoral": ["Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder"], "cinto": ["Hips", "Spine", "LeftUpLeg", "RightUpLeg"],
+		"luva": ["LeftForeArm"], "bota": ["LeftLeg", "LeftFoot"], "elmo": ["Head", "HeadTop_End"]}[nome]
+	# a casa da peça: o eixo dela é o Y
+	var casa := Transform3D.IDENTITY
+	if nome == "luva":
+		casa = Transform3D(local.basis.orthonormalized(), osso.call("LeftHand"))
+	var volta := casa.affine_inverse()
+	var pele := volta * ArmaduraPele.pontos_da_pele(d, ossos)
+	var peca := ArmaduraPele.pontos_das_faces(volta * local * m.get_faces(), 0.012)
+	var cx := _caixa_de(peca, Basis.IDENTITY)
+	var y0 := cx.position.y
+	var y1 := cx.end.y
+	if nome == "bota":  # só o cano: o pé fica como está (o do corpo some dentro dele)
+		y0 = (osso.call("LeftFoot") as Vector3).y
+	y0 = lerpf(y1, y0, anel)
+	var alto := (y1 - y0) / ABRACO.y
+	# o cano da bota para antes do joelho
+	var curto := 1.0 if nome != "bota" else minf(1.0, ((osso.call("LeftLeg") as Vector3).y - 0.07 - y0) / (y1 - y0))
+	for i in peca.size() if curto < 1.0 else 0:
+		if peca[i].y > y0:
+			peca[i].y = y0 + (peca[i].y - y0) * curto
+	alto *= curto
+	var meio_c := _meios(pele, y0, alto)
+	var meio_p := _meios(peca, y0, alto)
+	# o quanto falta em cada casa da tabela para a peça passar por fora da pele
+	var raio_c := _raios(pele, meio_c, y0, alto, false)
+	var raio_p := _raios(peca, meio_p, y0, alto, true)
+	var falta := PackedFloat32Array()
+	for i in raio_c.size():
+		falta.append(clampf(raio_c[i] + float(ABRACO_FOLGA[nome]) - raio_p[i], -0.08 if nome == "cinto" else 0.0, 0.07) if raio_c[i] > 0.0 and raio_p[i] > 0.0 else SEM_PONTO)
+	if nome == "cinto":  # o cinto abre e fecha por inteiro: com a barra mais aberta que o alto, as placas dele entortavam
+		for a in ABRACO.x:
+			var maior := SEM_PONTO
+			for k in range(ABRACO.y / 3, ABRACO.y * 2 / 3):  # a beirada de baixo já pega a curva do quadril, e ele ficava solto atrás
+				maior = maxf(maior, falta[k * ABRACO.x + a])
+			for k in ABRACO.y:
+				falta[k * ABRACO.x + a] = maior
+	# alisada, a tabela perde a ponta (a orelha furava o capuz): o que faltou entra numa segunda volta
+	var lisa := _alisar(falta)
+	for vez in 2:
+		var resto := falta.duplicate()
+		for i in resto.size():
+			resto[i] = SEM_PONTO if falta[i] == SEM_PONTO else maxf(falta[i] - lisa[i], 0.0)
+		resto = _alisar(resto)
+		for i in lisa.size():
+			lisa[i] += resto[i]
+	falta = lisa
+	var anda := []
+	for k in ABRACO.y:
+		var v: Vector2 = meio_c[k] - meio_p[k]
+		anda.append(v)
+	if nome == "elmo":  # a cabeça não é um tubo: seguindo o queixo, a barra do capuz virava um bico
+		anda.fill(Vector2.ZERO)
+	if nome == "cinto":
+		var todo: Vector2 = anda.reduce(func(s, v): return s + v, Vector2.ZERO) / ABRACO.y
+		anda.fill(todo)
+	for vez in 3:  # o eixo muda devagar de um andar para o outro
+		var a := anda.duplicate()
+		for k in ABRACO.y:
+			anda[k] = ((a[maxi(k - 1, 0)] as Vector2) + a[k] * 2.0 + a[mini(k + 1, ABRACO.y - 1)]) * 0.25
+	return func(p: Vector3) -> Vector3:
+		var q := volta * p
+		if q.y > y0:
+			q.y = y0 + (q.y - y0) * curto
+		var f := (q.y - y0) / alto - 0.5
+		var entra := 1.0
+		if nome == "bota":
+			entra = smoothstep(-1.0, 6.0, f)
+		f = clampf(f, 0.0, ABRACO.y - 1.001)
+		var k := int(f)
+		var meio: Vector2 = (meio_p[k] as Vector2).lerp(meio_p[k + 1], f - k)
+		var r := Vector2(q.x, q.z) - meio
+		var g := fposmod(r.angle() / TAU, 1.0) * ABRACO.x - 0.5
+		var gi := posmod(floori(g), ABRACO.x)
+		var gj := (gi + 1) % ABRACO.x
+		var fg := g - floorf(g)
+		var mais := lerpf(lerpf(falta[k * ABRACO.x + gi], falta[k * ABRACO.x + gj], fg), lerpf(falta[(k + 1) * ABRACO.x + gi], falta[(k + 1) * ABRACO.x + gj], fg), f - k)
+		var s := meio + (anda[k] as Vector2).lerp(anda[k + 1], f - k) * entra + r + r.normalized() * mais * entra
+		return casa * Vector3(s.x, q.y, s.y)
+
+
+## O meio (x, z) de cada andar de uma nuvem de pontos em volta do eixo Y.
+static func _meios(pts: PackedVector3Array, y0: float, alto: float) -> Array:
+	var de := []
+	var ate := []
+	for k in ABRACO.y:
+		de.append(Vector2(INF, INF))
+		ate.append(Vector2(-INF, -INF))
+	for p in pts:
+		var f := (p.y - y0) / alto
+		for k in [int(floorf(f - 0.5)), int(floorf(f + 0.5))]:
+			if k >= 0 and k < ABRACO.y:
+				de[k] = (de[k] as Vector2).min(Vector2(p.x, p.z))
+				ate[k] = (ate[k] as Vector2).max(Vector2(p.x, p.z))
+	var meios := []
+	var ultimo := Vector2.INF
+	for k in ABRACO.y:
+		if (de[k] as Vector2).x < INF:
+			ultimo = ((de[k] as Vector2) + ate[k]) * 0.5
+		meios.append(ultimo)
+	for k in range(ABRACO.y - 1, -1, -1):  # os andares vazios de baixo copiam o primeiro cheio
+		if meios[k] == Vector2.INF:
+			meios[k] = meios[k + 1] if k + 1 < ABRACO.y else Vector2.ZERO
+	return meios
+
+
+## A maior distância do eixo em cada casa da tabela (ou a média, com `media`: a peça tem forro, e o que sobra dele por
+## dentro contava como parede); -1 onde não há ponto.
+static func _raios(pts: PackedVector3Array, meios: Array, y0: float, alto: float, media: bool) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(ABRACO.x * ABRACO.y)
+	r.fill(-1.0)
+	var quantos := PackedInt32Array()
+	quantos.resize(r.size())
+	for p in pts:
+		var k := floori((p.y - y0) / alto)
+		if k < 0 or k >= ABRACO.y:
+			continue
+		var v: Vector2 = Vector2(p.x, p.z) - meios[k]
+		var c := k * ABRACO.x + mini(int(fposmod(v.angle() / TAU, 1.0) * ABRACO.x), ABRACO.x - 1)
+		var l := v.length()
+		if media:
+			r[c] = (maxf(r[c], 0.0) * quantos[c] + l) / (quantos[c] + 1)
+			quantos[c] += 1
+		else:
+			r[c] = maxf(r[c], l)
+	return r
+
+
+## Cada casa fica com a maior das vizinhas (a pele não pode passar) e depois a média delas; casa vazia copia as do lado.
+static func _alisar(t: PackedFloat32Array) -> PackedFloat32Array:
+	for vez in 5:
+		var n := t.duplicate()
+		for k in ABRACO.y:
+			for a in ABRACO.x:
+				var maior := SEM_PONTO
+				var soma := 0.0
+				var peso := 0.0
+				for dk in [-1, 0, 1]:
+					for da in [-1, 0, 1]:
+						if k + dk < 0 or k + dk >= ABRACO.y:
+							continue
+						var v := t[(k + dk) * ABRACO.x + posmod(a + da, ABRACO.x)]
+						if v == SEM_PONTO:
+							continue
+						maior = maxf(maior, v)
+						var w := 1.0 / (1.0 + absi(dk) + absi(da))
+						soma += v * w
+						peso += w
+				if peso > 0.0:
+					n[k * ABRACO.x + a] = maior if vez == 0 else soma / peso
+		t = n
+	for i in t.size():
+		if t[i] == SEM_PONTO:
+			t[i] = 0.0
+	return t
+
+
 ## Onde a peça `nome` fica no corpo (transformação do arquivo do kit para o espaço do corpo, lado esquerdo).
 ## A peça é girada como no encaixe por ossos (KIT_PADRAO) e depois medida e encaixada na parte do corpo que
-## cobre: elmo em volta da cabeça, peitoral no peito, cinto na cintura, ombreira no ombro, luva na mão e bota no pé.
+## cobre: elmo em volta da cabeça, peitoral no peito, cinto na cintura, ombreira no ombro, luva no antebraço e bota no pé.
 static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso: Callable) -> Transform3D:
 	var base := Basis.IDENTITY
 	var p0: Vector3 = osso.call(String(dd["de"]))
@@ -1104,15 +1254,12 @@ static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso:
 	# Meshy; o giro de 180° do encaixe por ossos deixava o bico para trás)
 	var gi: Vector3 = dd.get("giro_pele", dd.get("giro", Vector3.ZERO))
 	base = base * Basis.from_euler(gi * PI / 180.0)
-	if dd.has("dedos"):
-		var f := (dd["dedos"] as Vector3).normalized()
-		var pa := (dd["palma"] as Vector3).normalized()
-		pa = (pa - f * f.dot(pa)).normalized()
-		var alvo := Vector3.RIGHT if dd.get("trocar", false) else Vector3.LEFT
-		var giro_luva := Basis(Vector3.DOWN, alvo, Vector3.DOWN.cross(alvo)) * Basis(f, pa, f.cross(pa)).inverse()
-		if dd.get("trocar", false):
-			giro_luva = Basis.from_scale(Vector3(-1, 1, 1)) * giro_luva
-		base = base * giro_luva
+	if nome == "luva":
+		# em pé no antebraço, com o polegar para onde aponta o do corpo
+		var y := (p0 - p1).normalized()
+		var polegar: Vector3 = osso.call("LeftHandThumb1") - p1
+		var z := (polegar - y * polegar.dot(y)).normalized()
+		base = Basis(y.cross(z), y, z)
 	# caixa da peça já girada
 	var q := AABB()
 	var primeiro := true
@@ -1134,29 +1281,55 @@ static func _encaixe(nome: String, dd: Dictionary, m: Mesh, d: Dictionary, osso:
 			# topo do elmo acima do topo da cabeça (a cabeça careca não pode aparecer por cima)
 			centro = Vector3(r.get_center().x, r.end.y + 0.045 - esc * (q.end.y - qc.y), r.get_center().z - 0.01)
 		"peitoral":
-			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Spine1", "Spine2"]))
-			esc = maxf(r.size.x * 1.08 / q.size.x, r.size.z * 1.18 / q.size.z)
-			centro = r.get_center() + Vector3(0, 0.01, 0.0)
+			# da cintura ao ombro na altura; na largura e na fundura, o meio do peitoral (sem a ombreira do pano) contra o
+			# mesmo trecho do tronco. As três medidas mudam pouco uma da outra, para o desenho não esticar.
+			var tronco := ArmaduraPele.regiao(d, ["Hips", "Spine", "Spine1", "Spine2"])
+			var ombro := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Spine2", "LeftShoulder", "LeftArm"]), func(p): return p.x > 0.10 and p.x < 0.14)
+			var de := lerpf((osso.call("Hips") as Vector3).y, (osso.call("Spine") as Vector3).y, 0.5)
+			var ate := ombro.end.y + 0.018
+			var alto := (ate - de) / q.size.y
+			var faixa := func(p: Vector3, y0: float, h: float) -> bool: return p.y > y0 + h * 0.2 and p.y < y0 + h * 0.6
+			var r := ArmaduraPele.caixa(d, tronco, func(p): return faixa.call(p, de, ate - de))
+			var c := _caixa_dos(m, base, func(p): return faixa.call(p, q.position.y, q.size.y))
+			var tres := Vector3((r.size.x + 0.035) / c.size.x, alto, (r.size.z + 0.045) / c.size.z)
+			var medio := (tres.x + tres.y + tres.z) / 3.0
+			tres = tres.clamp(Vector3.ONE * medio * 0.9, Vector3.ONE * medio * 1.12)
+			var meio := Vector3(r.get_center().x, (de + ate) * 0.5, r.get_center().z)
+			return Transform3D(Basis.from_scale(tres) * base, meio - tres * Vector3(c.get_center().x, qc.y, c.get_center().z))
 		"cinto":
 			var quadril: Vector3 = osso.call("Hips")
 			var y := lerpf(quadril.y, (osso.call("Spine") as Vector3).y, 0.25)
 			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Hips", "Spine", "LeftUpLeg", "RightUpLeg"]), func(p): return absf(p.y - y) < 0.04)
-			esc = maxf(r.size.x * 1.06 / q.size.x, r.size.z * 1.1 / q.size.z)
-			centro = Vector3(r.get_center().x, y, r.get_center().z)
+			# "anel": o que passa dele para baixo é a ponta da faixa ou a bolsa, que não conta na medida
+			var pe_do_anel := q.end.y - q.size.y * float(dd.get("anel", 1.0))
+			var c := _caixa_dos(m, base, func(p): return p.y >= pe_do_anel - 0.001)
+			var tres := Vector3((r.size.x + 0.03) / c.size.x, 1.0, (r.size.z + 0.035) / c.size.z)
+			tres.y = (tres.x + tres.z) * 0.5
+			return Transform3D(Basis.from_scale(tres) * base, Vector3(r.get_center().x, y, r.get_center().z) - tres * Vector3(c.get_center().x, (pe_do_anel + q.end.y) * 0.5, c.get_center().z))
 		"ombreira":
 			var braco: Vector3 = osso.call("LeftArm")
-			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["LeftShoulder", "LeftArm"]), func(p): return p.y > braco.y - 0.12 and p.x > braco.x - 0.06)
-			esc = r.size.z * 1.45 / maxf(q.size.x, maxf(q.size.y, q.size.z))
-			centro = Vector3(braco.x + 0.06, maxf(braco.y, r.end.y - 0.03), r.get_center().z)
+			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["LeftShoulder", "LeftArm"]), func(p): return p.y > braco.y - 0.12 and absf(p.x - braco.x) < 0.05)
+			# pousada no ombro: a borda de dentro fica do lado do pescoço e o alto dela, logo acima da pele
+			esc = r.size.z * float(dd.get("larga", 0.94)) / q.size.z
+			centro = Vector3(braco.x - 0.055 + esc * q.size.x * 0.5, r.end.y + 0.028 - esc * q.size.y * 0.5, r.get_center().z)
 		"luva":
-			var dedos := ["LeftHand"]
-			for dedo in PELE_DEDOS:
-				dedos.append("LeftHand" + dedo)
-			var r := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, dedos))
-			var mao_r := maxf(r.size.x, maxf(r.size.y, r.size.z))
-			esc = mao_r * 1.12 / maxf(q.size.x, maxf(q.size.y, q.size.z))
-			# a luva cobre a mão e sobe um pouco no punho
-			centro = r.get_center().lerp(p0, 0.25)
+			# a braçadeira vai do punho para cima e tem a grossura do antebraço
+			var ante := ArmaduraPele.regiao(d, ["LeftForeArm"])
+			var deita := base.inverse()
+			var braco := (p0 - p1).length()
+			var pos_a: PackedVector3Array = d["pos"]
+			var pts := PackedVector3Array()
+			for i in ante:
+				var w := deita * (pos_a[i] - p1)
+				if w.y > 0.0 and w.y < braco * 0.7:
+					pts.append(w)
+			var r := _caixa_de(pts, Basis.IDENTITY)
+			var c := m.get_aabb()
+			var grosso := maxf((r.size.x + 0.026) / c.size.x, (r.size.z + 0.026) / c.size.z)
+			var longo := clampf(grosso, braco * 0.5 / c.size.y, braco * 0.8 / c.size.y)
+			var tres := Vector3(grosso, longo, grosso)
+			var alvo := Vector3(r.get_center().x, 0.004 + longo * c.size.y * 0.5, r.get_center().z)
+			return Transform3D(base * Basis.from_scale(tres), p1 + base * (alvo - tres * c.get_center()))
 		"bota":
 			var pe: Vector3 = osso.call("LeftFoot")
 			var pos_d: PackedVector3Array = d["pos"]
@@ -1207,6 +1380,17 @@ static func _rumo_do_pe(pontos: PackedVector3Array) -> float:
 			menor = ate - de
 			melhor = a
 	return melhor
+
+
+## A caixa dos vértices de uma peça, já girada por `base`, que passam em `vale(ponto)`.
+static func _caixa_dos(m: Mesh, base: Basis, vale: Callable) -> AABB:
+	var pts := PackedVector3Array()
+	for s in m.get_surface_count():
+		for v in (m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w := base * v
+			if vale.call(w):
+				pts.append(w)
+	return _caixa_de(pts, Basis.IDENTITY)
 
 
 static func _caixa_de(pontos: PackedVector3Array, giro: Basis) -> AABB:

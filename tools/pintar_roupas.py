@@ -35,37 +35,38 @@ NCOMP = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 ROUPAS = {
     'inicial': dict(torso=('linho', (196, 178, 146)), manga=('linho', (196, 178, 146)), perna=('la', (84, 72, 62)),
                     colete=(74, 88, 84), enfeite=(136, 88, 58), couro=(84, 58, 40), ate=0.98, faixas=(158, 138, 108), cano=0.9, cinto=True),
-    'gibao_casca': dict(torso=('couro', (112, 82, 54)), manga=('linho', (150, 130, 98)), perna=('la', (78, 66, 50)),
-                        enfeite=(70, 48, 30), couro=(80, 54, 34), ate=0.98),
-    'gibao_la': dict(torso=('trico', (186, 176, 156)), manga=('trico', (186, 176, 156)), perna=('la', (104, 82, 62)),
-                     enfeite=(120, 84, 56), couro=(92, 60, 38), ate=0.98),
-    'couraca_pedra': dict(torso=('acolchoado', (120, 104, 84)), manga=('acolchoado', (120, 104, 84)),
-                          perna=('la', (78, 74, 72)), enfeite=(128, 62, 42), couro=(86, 52, 36), bota=(92, 48, 40), ate=0.98),
-    'capa_charco': dict(torso=('couro', (78, 84, 50)), manga=('linho', (104, 106, 68)), perna=('la', (62, 62, 44)),
-                        enfeite=(50, 58, 32), couro=(74, 54, 34), bota=(58, 68, 36), ate=0.98),
-    'manto_sal': dict(torso=('acolchoado', (196, 172, 176)), manga=('linho', (204, 186, 184)),
-                      perna=('la', (122, 98, 108)), enfeite=(164, 96, 112), couro=(120, 78, 74), bota=(134, 102, 114), ate=0.98),
-    'couraca_ferro': dict(torso=('malha', (112, 118, 128)), manga=('malha', (112, 118, 128)),
-                          perna=('acolchoado', (62, 70, 84)), enfeite=(44, 50, 62), couro=(78, 56, 42), bota=(58, 72, 94), ate=0.92),
-    'armadura_eco': dict(torso=('acolchoado', (96, 62, 66)), manga=('escama', (108, 70, 66)),
-                         perna=('la', (64, 48, 58)), enfeite=(104, 78, 128), couro=(62, 42, 42), bota=(64, 42, 46), ate=0.98),
-    'carapaca': dict(torso=('escama', (62, 98, 86)), manga=('escama', (62, 98, 86)), perna=('couro', (76, 66, 54)),
-                     enfeite=(150, 142, 112), couro=(84, 62, 44), ate=0.98),
+    # as armaduras, na cor do kit de cada uma. "luva": a mão inteira de couro, que sai da braçadeira do kit
+    'gibao_casca': dict(torso=('couro', (104, 74, 50)), manga=('linho', (146, 126, 96)), perna=('la', (80, 66, 50)),
+                        enfeite=(150, 124, 88), couro=(82, 54, 36), bota=(88, 58, 38), luva=(92, 58, 38), ate=0.98),
+    'gibao_la': dict(torso=('trico', (182, 168, 140)), manga=('trico', (182, 168, 140)), perna=('la', (108, 84, 62)),
+                     enfeite=(96, 64, 44), couro=(88, 58, 40), bota=(88, 56, 38), luva=(92, 58, 40), ate=0.98),
+    'couraca_pedra': dict(torso=('acolchoado', (92, 78, 68)), manga=('acolchoado', (92, 78, 68)),
+                          perna=('la', (70, 66, 66)), enfeite=(132, 76, 52), couro=(76, 50, 38), bota=(74, 50, 38), luva=(72, 50, 38), ate=0.98),
+    'capa_charco': dict(torso=('couro', (68, 66, 48)), manga=('linho', (92, 90, 62)), perna=('la', (64, 60, 46)),
+                        enfeite=(142, 112, 70), couro=(62, 54, 38), bota=(60, 58, 44), luva=(64, 62, 48), ate=0.98),
+    'manto_sal': dict(torso=('linho', (196, 182, 156)), manga=('linho', (196, 182, 156)),
+                      perna=('la', (138, 118, 96)), enfeite=(112, 78, 56), couro=(98, 66, 48), bota=(98, 68, 50), luva=(170, 150, 122), ate=0.98),
+    'couraca_ferro': dict(torso=('malha', (104, 108, 114)), manga=('malha', (104, 108, 114)),
+                          perna=('acolchoado', (62, 56, 54)), enfeite=(96, 66, 46), couro=(82, 54, 38), bota=(80, 54, 40), luva=(76, 52, 40), ate=0.92),
+    'armadura_eco': dict(torso=('acolchoado', (62, 50, 46)), manga=('escama', (118, 74, 66)),
+                         perna=('la', (60, 48, 46)), enfeite=(138, 112, 70), couro=(58, 46, 40), bota=(60, 46, 40), luva=(52, 44, 40), ate=0.98),
+    'carapaca': dict(torso=('escama', (46, 80, 74)), manga=('escama', (46, 80, 74)), perna=('couro', (62, 50, 44)),
+                     enfeite=(160, 144, 112), couro=(62, 48, 40), bota=(58, 46, 40), luva=(56, 44, 40), ate=0.98),
     'couraca_brasa': dict(torso=('malha', (62, 58, 60)), manga=('malha', (62, 58, 60)), perna=('couro', (52, 46, 46)),
-                          enfeite=(138, 66, 36), couro=(44, 36, 34), ate=0.98),
+                          enfeite=(138, 66, 36), couro=(44, 36, 34), bota=(46, 38, 36), luva=(46, 38, 36), ate=0.98),
     'traje_geada': dict(torso=('trico', (188, 198, 206)), manga=('trico', (188, 198, 206)),
-                        perna=('acolchoado', (78, 104, 130)), enfeite=(70, 124, 166), couro=(150, 156, 162), ate=0.98),
-    'traje_brasa': dict(torso=('acolchoado', (98, 88, 78)), manga=('linho', (118, 104, 90)), perna=('la', (72, 62, 58)),
-                        enfeite=(134, 72, 44), couro=(78, 56, 42), ate=0.98),
+                        perna=('acolchoado', (82, 94, 110)), enfeite=(100, 118, 138), couro=(84, 92, 108), bota=(72, 84, 102), luva=(76, 88, 106), ate=0.98),
+    'traje_brasa': dict(torso=('linho', (104, 94, 86)), manga=('linho', (104, 94, 86)), perna=('la', (68, 58, 54)),
+                        enfeite=(148, 82, 50), couro=(64, 48, 40), bota=(62, 48, 42), luva=(78, 62, 54), ate=0.98),
     # os conjuntos visuais (scripts/visuais.gd)
     'vigilia': dict(torso=('malha', (128, 104, 78)), manga=('linho', (112, 40, 38)), perna=('la', (62, 40, 38)),
-                    enfeite=(176, 132, 72), couro=(74, 44, 34), ate=0.98),
+                    enfeite=(176, 132, 72), couro=(74, 44, 34), luva=(82, 48, 38), ate=0.98),
     'rastreador': dict(torso=('trico', (104, 122, 126)), manga=('trico', (104, 122, 126)), perna=('la', (62, 62, 62)),
-                       enfeite=(182, 172, 154), couro=(76, 64, 56), ate=0.98),
+                       enfeite=(182, 172, 154), couro=(76, 64, 56), luva=(78, 68, 60), ate=0.98),
     'quebra_colossos': dict(torso=('escama', (86, 74, 66)), manga=('couro', (62, 50, 48)), perna=('couro', (56, 46, 44)),
-                            enfeite=(190, 172, 138), couro=(48, 38, 36), ate=0.98),
+                            enfeite=(190, 172, 138), couro=(48, 38, 36), luva=(50, 40, 38), ate=0.98),
     'silencio': dict(torso=('malha', (58, 56, 76)), manga=('acolchoado', (46, 42, 60)), perna=('la', (38, 34, 48)),
-                     enfeite=(158, 124, 68), couro=(40, 34, 44), ate=0.98),
+                     enfeite=(158, 124, 68), couro=(40, 34, 44), luva=(38, 34, 46), ate=0.98),
     # os trajes sombrios (tools/roupas_sombrias.py), que servem a todas as classes. "luva": pinta a mão inteira de
     # couro; "mascara": nada de pele fora do rosto
     'assassino': dict(torso=('couro', (52, 48, 58)), manga=('couro', (52, 48, 58)), perna=('couro', (46, 43, 50)), enfeite=(72, 67, 81), couro=(40, 36, 42),
@@ -96,7 +97,7 @@ ROUPAS = {
     'roupa_curandeira': dict(torso=('linho', (176, 166, 190)), manga=('linho', (184, 174, 196)), perna=('la', (104, 84, 104)),
                              enfeite=(98, 68, 98), couro=(92, 62, 48), bota=(96, 68, 60), ate=0.98, cano=0.86, sem_saia=True),
     'roupa_fundidor': dict(torso=('linho', (176, 152, 116)), manga=('linho', (176, 152, 116)), perna=('la', (70, 58, 52)),
-                           enfeite=(150, 126, 94), couro=(56, 44, 40), ate=0.46, sem_saia=True),
+                           enfeite=(150, 126, 94), couro=(56, 44, 40), luva=(84, 60, 44), ate=0.46, sem_saia=True),
     'roupa_batedor': dict(torso=('la', (150, 120, 62)), manga=('la', (150, 120, 62)), perna=('la', (86, 68, 50)),
                           enfeite=(98, 72, 50), couro=(84, 54, 40), ate=0.98, sem_saia=True),
     'roupa_andarilho': dict(torso=('linho', (172, 148, 114)), manga=('linho', (172, 148, 114)), perna=('la', (82, 72, 66)),
@@ -108,7 +109,7 @@ ROUPAS = {
     'roupa_cacador': dict(torso=('la', (98, 74, 52)), manga=('la', (98, 74, 52)), perna=('la', (74, 70, 48)),
                           enfeite=(80, 92, 50), couro=(84, 54, 40), ate=0.98, faixas=(122, 104, 76), sem_saia=True),
     'roupa_baluarte': dict(torso=('acolchoado', (64, 62, 66)), manga=('acolchoado', (64, 62, 66)), perna=('la', (58, 62, 72)),
-                           enfeite=(50, 72, 100), couro=(78, 68, 60), ate=0.98, sem_saia=True),
+                           enfeite=(50, 72, 100), couro=(78, 68, 60), luva=(76, 68, 62), ate=0.98, sem_saia=True),
 }
 
 
@@ -183,17 +184,33 @@ def assar_posicoes(c, lado):
     return pos, nor, osso, dentro, miolo
 
 
-def classes(c, lado):
-    """O que cada texel é na pintura original: camisa, calca, couro (bota e munhequeira) ou pele."""
+def classes(c, lado, assado):
+    """O que cada texel é na pintura original: 0 camisa, 1 calça, 2 couro (bota e munhequeira), 3 pele. A cor separa o que
+    é vizinho (pano é menos saturado que pele, couro é mais escuro) e o osso diz o que pode haver em cada parte."""
     img = c['img'].resize((lado, lado), Image.BOX).filter(ImageFilter.MedianFilter(4 * K + 1))
     a = np.asarray(img).astype(np.float32) / 255
     mx, mn = a.max(2), a.min(2)
     sat = (mx - mn) / np.maximum(mx, 1e-3)
-    r = np.full(a.shape[:2], 3, np.uint8)
-    r[(mx > 0.8) & (sat < 0.36)] = 0
-    r[(sat > 0.74) & (mx > 0.5)] = 1
-    r[(mx <= 0.55) & (sat > 0.45) & (r != 1)] = 2
-    return r
+    pos, _, osso, _, _ = assado
+    nomes = np.array(c['nomes'])
+    eh = lambda *ts: np.isin(osso, [i for i, n in enumerate(nomes) if any(n.endswith(t) for t in ts)])
+    y = pos[..., 1]
+    r = np.where(sat > 0.31, 3, 0).astype(np.uint8)
+    r[(y < float(c['juntas']['Neck'][1]) - 0.045) & ~eh('Head')] = 0  # do colo para baixo, no tronco, é tudo camisa
+    r[eh('Head')] = 3
+    r[y < float(c['juntas']['Spine'][1]) + 0.045] = np.where(sat < 0.285, 0, 1)[y < float(c['juntas']['Spine'][1]) + 0.045]
+    perna = eh('Hips', 'UpLeg', 'LeftLeg', 'RightLeg') & (y < float(c['juntas']['Hips'][1]) + 0.05)
+    r[perna] = 1
+    r[eh('Foot', 'ToeBase') | (perna & (y < 0.172))] = 2
+    for l in ('Left', 'Right'):
+        a0, b0 = c['juntas'][l + 'ForeArm'], c['juntas'][l + 'Hand']
+        t = (pos - a0) @ (b0 - a0) / float((b0 - a0) @ (b0 - a0))
+        m = eh(l + 'ForeArm', l + 'Hand')
+        r[m] = np.where((mx < 0.44) & (t > 0.12) & (t < 1.06), 2, 3)[m]
+        r[eh(l + 'Arm') & (t > -0.25)] = 3
+    dedo = np.isin(osso, [i for i, n in enumerate(nomes) if 'Hand' in n and not n.endswith('Hand')])
+    r[dedo] = 3
+    return np.asarray(Image.fromarray(r).filter(ImageFilter.MedianFilter(4 * K + 1)))
 
 
 # ------------------------------------------------------------------ pintura
@@ -325,8 +342,10 @@ def pintar_corpo(c, assado, cls, r):
     # cava: um corte reto na altura do ombro (pelo osso saía serrilhada)
     cava = float(om[0]) - 0.006
     osso_braco = eh('LeftArm', 'RightArm')
+    # as costas largas passam da cava embaixo do braço: longe do eixo dele é tronco
+    do_braco = np.linalg.norm(q - om - ao[..., None] * eixo, axis=-1)
     braco = eh('ForeArm') | (osso_braco & ((cls == 3) | (tb > 0.35))) \
-        | (eh('LeftArm', 'RightArm', 'Shoulder', 'Spine2', 'Spine1') & (np.abs(x) > cava))
+        | (eh('LeftArm', 'RightArm', 'Shoulder', 'Spine2', 'Spine1') & (np.abs(x) > cava) & ((y > float(om[1]) - 0.075) | (do_braco < np.where(osso_braco, 0.125, 0.085))))
     qd, jo, to = J['LeftUpLeg'], J['LeftLeg'], J['LeftFoot']
     tp = np.clip((qd[1] - y) / (qd[1] - to[1]), -0.3, 1.3)
     cx = np.where(tp < 0.5, qd[0] + (jo[0] - qd[0]) * tp * 2, jo[0] + (to[0] - jo[0]) * (tp * 2 - 1))
@@ -340,8 +359,10 @@ def pintar_corpo(c, assado, cls, r):
     tronco_osso = eh('Hips', 'Spine', 'Spine1', 'Spine2', 'Shoulder', 'LeftArm', 'RightArm', 'Neck')
     miolo = Image.fromarray(((cls == 3) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(8 * K + 1)).filter(ImageFilter.MaxFilter(10 * K + 1))
     cls[(cls == 3) & (np.asarray(miolo) == 0) & tronco_osso & (y > cintura)] = 0
-    cls[np.isin(cls, (1, 2)) & tronco_osso & (y > cintura + 0.04)] = 0
-    cls[(cls == 0) & (y < cintura - 0.1)] = 1
+    meio_osso = eh('Hips', 'Spine', 'Spine1', 'Spine2')
+    cls[np.isin(cls, (1, 2, 3)) & meio_osso & (y > cintura) & (y < cintura + 0.16)] = 0
+    cls[np.isin(cls, (1, 2)) & tronco_osso & (y > cintura)] = 0
+    cls[np.isin(cls, (0, 3)) & ~mao & ~eh('ForeArm') & (y < cintura)] = 1
     cls[mao | eh('Head', 'HeadTop_End')] = 3
     cls[eh('ForeArm') & (cls < 2)] = 2
     cano = eh('Foot', 'ToeBase') | (eh('LeftLeg', 'RightLeg') & (tp > r.get('cano', 0.74)))
@@ -443,9 +464,9 @@ def pintar_corpo(c, assado, cls, r):
     dobra = np.where(era_pe, np.clip(cinza / bc, 0.55, 1.5), 1.0)
     cor_c = np.where((cano & ~mao)[..., None], r.get('bota', r['couro']), r['couro'])
     t.por(m, cor_c, suave(dobra / 2, 0.8 * K) * 2 * luz * (0.86 + 0.24 * ruido(pos, 12, 12)))
-    if r.get('luva'):  # couro fino na mão, com as juntas marcadas
+    if r.get('luva'):  # couro fino na mão, com as juntas marcadas (sem os arranhões do couro grosso: pareciam pintas)
         ml = suave(mao)
-        t.por(ml, r['luva'], tecido('couro', ub, ao, pos, so=ml) * luz * (0.80 + 0.35 * np.clip(cinza / max(np.median(cinza[mao]), 1), 0.5, 1.3)))
+        t.por(ml, r['luva'], (0.94 + 0.12 * ruido(pos, 14, 7)) * luz * (0.80 + 0.35 * np.clip(cinza / max(np.median(cinza[mao]), 1), 0.5, 1.3)))
     m_bota = m * cano
     if r.get('cano'):
         t.sombra(m_bota * faixa(tp, 0.9, 0.915, 0.004), 0.4)
@@ -488,7 +509,8 @@ def pintar_saia(r, larg=512, alto=192):
 def _fazer(tarefa):
     corpo, ids = tarefa
     c = ler_glb(os.path.join(RAIZ, corpo + '.glb'))
-    assado, cls = assar_posicoes(c, LADO), classes(c, LADO)
+    assado = assar_posicoes(c, LADO)
+    cls = classes(c, LADO, assado)
     for id_ in ids:
         a = pintar_corpo(c, assado, cls, ROUPAS[id_])
         Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA').save(

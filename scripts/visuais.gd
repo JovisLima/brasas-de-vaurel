@@ -56,25 +56,25 @@ const CONJUNTOS := {
 	# os trajes das classes (tools/costurar_roupas.py). "tampa": o que some da pele debaixo do pano; "corte": o chapéu deixa o
 	# cabelo à mostra dali para baixo (altura na testa e na nuca, do chão, no corpo de 1,9 m)
 	"roupa_baluarte": {"nome": "Traje do Baluarte", "desc": "Tabardo com a torre da vila, por cima do acolchoado.", "preco": 90, "renome": 1, "classe": "baluarte",
-		"pecas": {"luva": "traje_brasa", "bota": "traje_brasa"}, "enfeites": [], "panos": true, "corte": [1.80, 1.775]},
+		"pecas": {"luva": "traje_brasa", "bota": "traje_brasa"}, "enfeites": [], "panos": true, "corte": [1.825, 1.806]},
 	"roupa_fundidor": {"nome": "Traje do Fundidor", "desc": "Avental de couro até a canela e manga arregaçada.", "preco": 90, "renome": 1, "classe": "fundidor",
-		"pecas": {"luva": "traje_brasa", "bota": "traje_brasa"}, "enfeites": [], "panos": true, "corte": [1.80, 1.70]},
+		"pecas": {"luva": "traje_brasa", "bota": "traje_brasa"}, "enfeites": [], "panos": true, "corte": [1.825, 1.747]},
 	"roupa_batedor": {"nome": "Traje do Batedor", "desc": "Túnica curta, lenço ao vento e pena no chapéu.", "preco": 90, "renome": 1, "classe": "batedor",
-		"pecas": {"bota": "capa_charco"}, "enfeites": [], "panos": true, "corte": [1.815, 1.785]},
+		"pecas": {"bota": "capa_charco"}, "enfeites": [], "panos": true, "corte": [1.836, 1.813]},
 	"roupa_curandeira": {"nome": "Traje da Curandeira", "desc": "Duas saias, xale de lã e o ramo bordado no avental.", "preco": 90, "renome": 1, "classe": "curandeira",
 		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"]},
 	"roupa_andarilho": {"nome": "Traje do Andarilho", "desc": "Poncho listrado, cachecol grosso e chapéu de estrada.", "preco": 90, "renome": 1, "classe": "andarilho",
-		"pecas": {"bota": "gibao_la"}, "enfeites": [], "panos": true, "corte": [1.82, 1.78]},
+		"pecas": {"bota": "gibao_la"}, "enfeites": [], "panos": true, "corte": [1.84, 1.81]},
 	"roupa_sineiro": {"nome": "Traje do Sineiro", "desc": "Manto até os pés, capuz fundo e sininhos na barra.", "preco": 90, "renome": 1, "classe": "sineiro",
 		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"]},
 	"roupa_armadilheiro": {"nome": "Traje do Armadilheiro", "desc": "Casaco cheio de bolsos, corda no quadril e gorro de orelheiras.", "preco": 90, "renome": 1, "classe": "armadilheiro",
 		"pecas": {"bota": "gibao_casca"}, "enfeites": [], "panos": true},
 	"roupa_bardo": {"nome": "Traje do Bardo", "desc": "Colete bordado, capa curta e pluma na boina.", "preco": 90, "renome": 1, "classe": "bardo",
-		"pecas": {"bota": "manto_sal"}, "enfeites": [], "panos": true, "corte": [1.82, 1.77]},
+		"pecas": {"bota": "manto_sal"}, "enfeites": [], "panos": true, "corte": [1.84, 1.802]},
 	"roupa_cacador": {"nome": "Traje do Caçador", "desc": "Capuz e manto de folhas, que somem no meio do mato.", "preco": 90, "renome": 1, "classe": "cacador",
 		"pecas": {"bota": "capa_charco"}, "enfeites": [], "panos": true},
 	"roupa_mago": {"nome": "Traje do Mago", "desc": "Céu estrelado dos pés à ponta do chapéu.", "preco": 90, "renome": 1, "classe": "mago",
-		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"], "corte": [1.82, 1.78]},
+		"pecas": {}, "enfeites": [], "panos": true, "tampa": ["saia"], "corte": [1.84, 1.81]},
 }
 ## Visuais das armas: vestem todas as armas, o escudo e a harpa. Ocupam o lugar da pintura ("pintura" na conta).
 const ARMAS := {

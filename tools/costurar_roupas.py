@@ -38,6 +38,14 @@ DEITADO = ('painel', 'tira')  # o comprimento do pano corre na horizontal da pin
 
 
 # ------------------------------------------------------------------ corpo
+# As receitas falam em alturas do primeiro corpo (1,900 m): sola, joelho, quadril, cintura, costelas, peito, pescoço, queixo,
+# olhos e topo. `Corpo.alt` leva cada uma para o corpo de agora; corpo novo só muda ROSTO (queixo e olhos dele) e CABECA.
+ALTURAS = (0.0, 0.527, 0.943, 1.039, 1.210, 1.351, 1.507, 1.588, 1.742, 1.900)
+ROSTO = {'jog_base_masculino': (1.655, 1.781), 'jog_base_feminino': (1.654, 1.781)}
+OMBRO = 0.044  # quanto o caminho do pescoço à ponta do ombro cresceu desde as receitas (m)
+CABECA = 0.77  # largura da cabeça de agora sobre a das receitas
+
+
 class Corpo:
     def __init__(self, arq):
         c = R.ler_glb(os.path.join(R.RAIZ, arq + '.glb'))
@@ -47,6 +55,13 @@ class Corpo:
         self.peso = np.zeros((len(self.P), len(self.nomes)), np.float32)
         for k in range(4):
             np.add.at(self.peso, (np.arange(len(self.P)), c['J'][:, k]), c['W'][:, k])
+
+        J = self.J
+        self.nossas = (0.0, J['LeftLeg'][1], J['Hips'][1], J['Spine'][1], J['Spine1'][1], J['Spine2'][1], J['Neck'][1], *ROSTO[arq], self.P[:, 1].max())
+
+    def alt(self, y):
+        """A altura `y` de uma receita, no corpo de agora."""
+        return np.interp(y, ALTURAS, self.nossas)
 
     def de(self, *ossos):
         return np.isin(self.dom, ossos)
@@ -127,10 +142,12 @@ def cair(X, larg, alt, fecha, preso, solidos, passos=170, dobra=0.12, g=9.8, rig
             viz = [perto(X.reshape(-1, 3), s[0]) for s in solidos]
         F = X.reshape(-1, 3)
         A = ant.reshape(-1, 3)
-        for (sp, sn, folga, fundo), i in zip(solidos, viz):
+        for n_solido, ((sp, sn, folga, fundo), i) in enumerate(zip(solidos, viz)):
             d = ((F - sp[i]) * sn[i]).sum(1)
             longe = np.linalg.norm(F - sp[i], axis=1)
             bate = (d < folga) & (d > -fundo) & (longe < 0.16)
+            if n_solido:  # pano por cima de pano: longe da beira dele (a boca da manga) não há em que bater
+                bate &= longe ** 2 - d ** 2 < 0.035 ** 2
             F[bate] += sn[i][bate] * (folga - d[bate])[:, None]
             A[bate] += (F[bate] - A[bate]) * 0.45
         X = F.reshape(X.shape)
@@ -456,7 +473,7 @@ class Alfaiate:
         idx = ang / (2 * np.pi) * 256
         i0 = np.floor(idx).astype(int) % 256
         topo = aro[i0] + (aro[(i0 + 1) % 256] - aro[i0]) * (idx % 1)[:, None]
-        L = np.array([comp(a) if callable(comp) else comp for a in ang])
+        L = np.array([comp(a) if callable(comp) else comp for a in ang]) + OMBRO * np.sin(ang) ** 2
         t = np.linspace(0, 1, linhas)[:, None]
         dirs = np.stack([np.sin(ang), np.zeros(colunas), np.cos(ang)], 1)
         X = topo[None] + dirs[None] * (t * L)[..., None] * 0.94
@@ -481,7 +498,7 @@ class Alfaiate:
     def volta_da_cabeca(self, y, ang):
         """Raio da cabeça (a envoltória, sem os vãos) na altura `y`, visto do eixo dela, em cada ângulo (0 = frente)."""
         c = self.c
-        m = c.de('Head', 'HeadTop_End', 'Neck') & (np.abs(c.P[:, 1] - np.clip(y, 1.58, 1.885)) < 0.022)
+        m = c.de('Head', 'HeadTop_End', 'Neck') & (np.abs(c.P[:, 1] - np.clip(y, c.alt(1.58), 1.885)) < 0.022)
         d = np.stack([np.sin(ang), np.cos(ang)], 1)
         return ((c.P[m][:, [0, 2]] - [0, self.eixo]) @ d.T).max(0)
 
@@ -495,6 +512,7 @@ class Alfaiate:
         baixo = c.J['Neck'][1] + 0.012
         s = np.concatenate([np.linspace(0.0, 0.42, linhas * 6 // 10) ** 1.15 / 0.42 ** 0.15, np.linspace(0.42, 1, linhas - linhas * 6 // 10 + 1)[1:]])
         w, yc, h = rosto
+        w, h, yc = w * CABECA, (c.alt(yc + h) - c.alt(yc - h)) / 2, (c.alt(yc + h) + c.alt(yc - h)) / 2
         if testa:
             s = np.unique(np.concatenate([s, (alto - yc - h * np.array([1.0, 0.985, 0.94, 0.86, 0.75])) / (alto - baixo)]))
             linhas = len(s)
@@ -506,10 +524,10 @@ class Alfaiate:
             abre = base * suave(0.74, 1.0, t)
             k = (y - yc) / h
             boca = w * np.sqrt(max(1 - k * k, 0)) if k > 0 else w * (1 - 0.35 * min(-k, 1.2) ** 2)
-            r_lado = 0.133 + larga + abre
+            r_lado = 0.133 * CABECA + larga + abre
             t0 = np.arcsin(min(boca / r_lado, 0.95)) if k < 1 else 0.0
             ang = np.linspace(t0, 2 * np.pi - t0, colunas)
-            r = self.volta_da_cabeca(max(y, 1.66), ang) + larga
+            r = self.volta_da_cabeca(max(y, c.alt(1.66)), ang) + larga
             frente = np.cos(ang) > 0
             r = r + np.where(frente, fundo * np.cos(ang) ** 2, 0) + bico * suave(0.55, 1.0, -np.cos(ang)) * np.exp(-((t - 0.16) / 0.20) ** 2)
             r = r * cupula + abre
@@ -777,7 +795,7 @@ class Alfaiate:
         `aba`: função do ângulo -> (largura, quanto a beira sobe). `incl`: cai para trás."""
         c = self.c
         self.eixo = eixo = c.J['Head'][2] + 0.03
-        y += c.P[:, 1].max() - 1.900
+        y = c.alt(y)
         ang = 2 * np.pi * np.arange(colunas) / colunas
         r0 = np.maximum(self.volta_da_cabeca(y - 0.02, ang), self.volta_da_cabeca(y + 0.02, ang)) + folga
         base = y + incl * np.cos(ang) * r0
@@ -811,11 +829,11 @@ class Alfaiate:
         self.eixo = eixo = c.J['Head'][2] + 0.03
         cima = c.P[:, 1].max()
         ang = 2 * np.pi * np.arange(colunas) / colunas
-        yb = np.array([borda(a) for a in ang]) + cima - 1.900
+        yb = c.alt(np.array([borda(a) for a in ang]))
         X = np.zeros((linhas, colunas, 3))
         for q, t in enumerate(np.linspace(0, 1, linhas)):
             y = yb + (cima + alto - yb) * np.cos(t * np.pi / 2)
-            corte = cima - 0.10
+            corte = cima - 0.10 * CABECA
             r = np.array([self.volta_da_cabeca(min(yy, corte), ang[k:k + 1])[0] for k, yy in enumerate(y)]) + folga
             r = r * np.sqrt(np.clip(1 - np.clip((y - corte) / (cima + alto - corte), 0, 1) ** 2, 0, 1))
             r = r + prega * np.sin(ang * 9 + 2.0 * np.sin(t * 4)) * min(t * 2, 1)
@@ -1064,7 +1082,7 @@ def baluarte(al):
     cint = J['Spine'][1] + 0.005
     al.saia(cint, 0.50, 1.75, 1.20, linhas=18, folga=0.018)
     al.blusa(J['Spine2'][1] - 0.02, cint + 0.004, sobra=1.06, roda=1.08)
-    al.mangas(0.10, 0.97, 0.49, 0.38, curva=1.0)
+    al.mangas(0.10, 0.66, 0.47, 0.30, curva=1.0)  # acaba dentro da braçadeira
     al.painel(J['Spine2'][1] + 0.07, 0.27, 0.30, 0.42, colunas=15, linhas=28, cola=1, nome='frente', solido=False)
     al.painel(J['Spine2'][1] + 0.07, 0.27, 0.30, 0.42, lado=-1, colunas=15, linhas=28, cola=1, nome='costas', solido=False)
     P, W = al.cinto(cint + 0.004, 0.008, 'couro', 0.0, alto=0.032)

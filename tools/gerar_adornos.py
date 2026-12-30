@@ -29,11 +29,11 @@ def main():
         for id_, f in PECAS.items():
             if so and not any(id_.startswith(s) for s in so):
                 continue
-            tris = f(r).gravar(os.path.join(saida, "%s__%s.bin" % (nome, id_)))
+            tris = f(r).encolher(r).gravar(os.path.join(saida, "%s__%s.bin" % (nome, id_)))
             leve = ""
             if id_.startswith(("bigode", "barba")):  # as outras peças, o assar_adornos simplifica
                 adornos_pelos.LEVE[0] = True
-                leve = ", leve %d" % f(r).gravar(os.path.join(saida, "%s__%s_leve.bin" % (nome, id_)))
+                leve = ", leve %d" % f(r).encolher(r).gravar(os.path.join(saida, "%s__%s_leve.bin" % (nome, id_)))
                 adornos_pelos.LEVE[0] = False
             print(nome, id_, tris, "triângulos" + leve, flush=True)
 

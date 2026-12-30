@@ -19,7 +19,12 @@ const Vista = preload("res://scripts/vista.gd")
 const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
-const CAPSULAS := 17
+const CAPSULAS := 19
+## A gola antiga era para um pescoço mais grosso: quanto encolhe em volta dele e o ponto que fica no lugar (m). O pano é
+## vestido com as mesmas medidas: mudou aqui, muda GOLA em tools/blender/capa_tecido.py e refaz o molde.
+const GOLA := Vector3(0.83, 0.92, 0.95)
+const GOLA_MEIO := Vector3(0, 0.10, 0.03)
+const GOLA_SOBE := Vector3(0, 0.014, 0)  # as alças das armaduras passam por baixo dela
 ## Quem monta joga a capa por cima da garupa: por tantos segundos, este vento a mais (m/s, eixos do modelo: -Z é para trás).
 const MONTAR_SOPRO := 0.3
 const MONTAR_VENTO := Vector3(0, 9.0, -13.0)
@@ -27,7 +32,7 @@ const LARG := COLUNAS * 2 - 1  # malha desenhada
 const ALT := LINHAS * 2 - 1
 const GROSSURA := 0.002  # metade da grossura do pano (m)
 ## Folga (m) de cada linha até a pose das costas, a partir da gola: o alto da capa acompanha o corpo, o resto é livre.
-const FOLGAS := [0.0, 0.012, 0.03, 0.055, 0.09, 0.14, 0.2, 0.28]
+const FOLGAS := [0.0, 0.018, 0.036, 0.06, 0.09, 0.14, 0.2, 0.28]
 ## Jeito do tecido (lã encorpada) e de como o corpo o carrega.
 static var jeito := {
 	"peso": 11.0,
@@ -63,6 +68,7 @@ const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
 const RITMO_LONGE := 0.5
 const FATIA := 0.06  # altura das fatias em que a arma por cima do pano é medida (m)
 const EM_VOLTA := 0.025  # o pano fica preso até esta distância dela, para os lados (m)
+const SOB_A_ARMA := 0.008  # e o pouco que ele passa por fora das costas (m)
 const CEDE := 0.06  # quanto ele pode ser empurrado para as costas por ela (m)
 const RELEVO := 32  # casas, por lado, da grade das costas em que se mede até onde a armadura vai para trás
 const RELEVO_CASA := 0.03  # lado de cada casa (m)
@@ -72,18 +78,21 @@ const RELEVO_SOBRA := 0.008  # e a mais para trás: o pano desenhado é alisado 
 
 ## Corpo em que o pano esbarra: osso e deslocamento de cada ponta (m, eixos do modelo), os dois raios, a meia largura
 ## (zero = cápsula; senão uma placa de cantos redondos, como as costas e a palma da mão) e se a armadura engrossa. O
-## tronco fica por último: é quem manda. O do jogador é para um boneco de 1,85 m, medido nas malhas do corpo, da saia da
+## tronco fica por último: é quem manda; os ombros vêm primeiro e valem até para o pano preso embaixo de uma arma, porque a
+## omoplata sai do lugar quando o braço sobe. O do jogador é para um boneco de 1,85 m, medido nas malhas do corpo, da saia da
 ## túnica e das armaduras.
 const DO_JOGADOR := [
-	["LeftArm", Vector3(0, -0.02, -0.02), "LeftForeArm", Vector3(0, 0, 0), 0.09, 0.062, Vector3.ZERO, false],
-	["RightArm", Vector3(0, -0.02, -0.02), "RightForeArm", Vector3(0, 0, 0), 0.09, 0.062, Vector3.ZERO, false],
+	["LeftShoulder", Vector3(0.05, 0, -0.025), "LeftArm", Vector3(-0.02, 0, -0.015), 0.088, 0.098, Vector3.ZERO, true],
+	["RightShoulder", Vector3(-0.05, 0, -0.025), "RightArm", Vector3(0.02, 0, -0.015), 0.088, 0.098, Vector3.ZERO, true],
+	["LeftArm", Vector3(0, -0.02, -0.02), "LeftForeArm", Vector3(0, 0, 0), 0.1, 0.065, Vector3.ZERO, false],
+	["RightArm", Vector3(0, -0.02, -0.02), "RightForeArm", Vector3(0, 0, 0), 0.1, 0.065, Vector3.ZERO, false],
 	["LeftForeArm", Vector3(0, 0, 0), "LeftHand", Vector3(0, 0, 0), 0.062, 0.055, Vector3.ZERO, false],
 	["RightForeArm", Vector3(0, 0, 0), "RightHand", Vector3(0, 0, 0), 0.062, 0.055, Vector3.ZERO, false],
 	["LeftHand", Vector3(0, 0, 0.01), "LeftHandMiddle1", Vector3(0, 0, 0.01), 0.055, 0.1, Vector3(0, 0, 0.03), false],
 	["RightHand", Vector3(0, 0, 0.01), "RightHandMiddle1", Vector3(0, 0, 0.01), 0.055, 0.1, Vector3(0, 0, 0.03), false],
 	["Head", Vector3(0, 0.08, 0.01), "Head", Vector3(0, 0.12, 0.01), 0.13, 0.14, Vector3.ZERO, false],
-	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.092, 0.08, Vector3.ZERO, false],
-	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.092, 0.08, Vector3.ZERO, false],
+	["LeftLeg", Vector3(0, 0, 0), "LeftFoot", Vector3(0, 0, 0), 0.098, 0.084, Vector3.ZERO, false],
+	["RightLeg", Vector3(0, 0, 0), "RightFoot", Vector3(0, 0, 0), 0.098, 0.084, Vector3.ZERO, false],
 	["LeftUpLeg", Vector3(0, -0.15, -0.005), "LeftLeg", Vector3(0, 0, 0), 0.12, 0.09, Vector3.ZERO, false],
 	["RightUpLeg", Vector3(0, -0.15, -0.005), "RightLeg", Vector3(0, 0, 0), 0.12, 0.09, Vector3.ZERO, false],
 	["LeftUpLeg", Vector3(-0.03, 0, -0.01), "LeftUpLeg", Vector3(0, -0.17, -0.015), 0.16, 0.2, Vector3.ZERO, false],
@@ -302,6 +311,7 @@ func gola(costas: Node3D) -> void:
 	var g: Node3D = load(PASTA + "capa_gola.glb").instantiate()
 	g.name = "Gola"
 	costas.add_child(g)
+	g.transform = Transform3D(Basis.from_scale(GOLA), GOLA_MEIO - GOLA_MEIO * GOLA + GOLA_SOBE) * g.transform
 	var mi := g.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var m := mi.get_active_material(0).duplicate() as StandardMaterial3D
 	ArteFosca.foscar(m, true)
@@ -706,7 +716,7 @@ func _relevo() -> PackedFloat32Array:
 		return _relevos[chave]
 	var para := (_sk_local * _sk.get_bone_global_rest(_costas) * _pecas).affine_inverse() * _sk_local * _armadura.transform
 	for s in _armadura.mesh.get_surface_count():
-		if not (_armadura.mesh as ArrayMesh).surface_get_name(s).begins_with("peitoral"):
+		if not (_armadura.mesh as ArrayMesh).surface_get_name(s).get_slice("|", 0) in ["peitoral", "cinto"]:
 			continue
 		for v: Vector3 in para * (_armadura.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 			if v.z > -0.08:
@@ -748,6 +758,13 @@ func _dados_do_molde() -> PackedByteArray:
 			var para_ela := (g.get_child(0) as Node3D).transform.affine_inverse() * ao_apoio
 			armas.append([para_ela, -signf(para_ela.basis.z.z)] + _fatiar(String(g.get_meta("arma"))))
 	var relevo := _relevo()
+	var chao := PackedFloat32Array()
+	if is_instance_valid(_apoio):
+		var m: Node3D = _apoio.corpo.modelo
+		chao = Costas.relevo(_corpo, String(m.get_meta("armadura", "")))
+	else:
+		chao.resize(Costas.LINHAS * Costas.COLUNAS)
+		chao.fill(Costas.NADA)
 	var p: Array = molde()[_corpo]["vestido"]
 	var pl: Array = molde()[_corpo]["plano"]
 	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé
@@ -762,7 +779,7 @@ func _dados_do_molde() -> PackedByteArray:
 			var armadura := -relevo[casa.y * RELEVO + casa.x]
 			if j == 0:
 				# a borda presa não se mexe sozinha: sai já daqui da frente da beira da armadura, sem largar a gola
-				q.z = clampf(armadura, q.z - 0.015, q.z)
+				q.z = clampf(armadura, q.z - 0.022, q.z)
 			var preso := folga
 			if com_escudo:
 				var e := escudo.affine_inverse() * q
@@ -785,6 +802,10 @@ func _dados_do_molde() -> PackedByteArray:
 					preso = 0.008
 			if j > 0 and preso == 0.008:
 				q = ao_apoio * q
+				# embaixo da arma o pano não esbarra no corpo: fica, já daqui, por fora do que se mediu nas costas
+				var c := Costas._casa(q)
+				if c >= 0 and chao[c] != Costas.NADA:
+					q.z = minf(q.z, -chao[c] - SOB_A_ARMA)
 				preso += NO_APOIO
 			a.append_array([q.x, q.y, q.z, preso])
 	for j in LINHAS:

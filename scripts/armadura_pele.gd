@@ -93,6 +93,32 @@ static func _todos(d: Dictionary) -> PackedInt32Array:
 	return r
 
 
+## Pontos espalhados pela pele dos ossos `ossos` (a menos de 1 cm um do outro): nas partes de face grande, só os vértices
+## deixavam buracos na medida.
+static func pontos_da_pele(d: Dictionary, ossos: Array) -> PackedVector3Array:
+	var dom: PackedStringArray = d["dom"]
+	var pos: PackedVector3Array = d["pos"]
+	var tri: PackedInt32Array = d["tri"]
+	var f := PackedVector3Array()
+	for t in range(0, tri.size(), 3):
+		if dom[tri[t]] in ossos and dom[tri[t + 1]] in ossos and dom[tri[t + 2]] in ossos:
+			f.append_array([pos[tri[t]], pos[tri[t + 1]], pos[tri[t + 2]]])
+	return pontos_das_faces(f, 0.01)
+
+
+## Pontos espalhados pelas faces `f` (três pontos cada), a no máximo `passo` um do outro.
+static func pontos_das_faces(f: PackedVector3Array, passo: float) -> PackedVector3Array:
+	var r := PackedVector3Array()
+	for i in range(0, f.size(), 3):
+		var u := f[i + 1] - f[i]
+		var v := f[i + 2] - f[i]
+		var n := maxi(1, ceili(maxf(u.length(), maxf(v.length(), (v - u).length())) / passo))
+		for a in n + 1:
+			for b in n + 1 - a:
+				r.append(f[i] + u * (float(a) / n) + v * (float(b) / n))
+	return r
+
+
 static func caixa(d: Dictionary, idx: PackedInt32Array, filtro := Callable()) -> AABB:
 	var pos: PackedVector3Array = d["pos"]
 	var cx := AABB()
@@ -415,8 +441,8 @@ static func guardar(chave: String, m: ArrayMesh) -> void:
 	_pecas[chave] = m
 
 
-## Os ossos do tornozelo e do pulso para baixo (pedaço do nome): a pele deles some dentro da bota e da luva.
-const SOB_A_PECA := {"bota": ["Foot", "Toe"], "luva": ["Hand"], "saia": ["UpLeg"]}
+## Os ossos do tornozelo para baixo (pedaço do nome): a pele deles some dentro da bota. A da coxa, debaixo da saia comprida.
+const SOB_A_PECA := {"bota": ["Foot", "Toe"], "saia": ["UpLeg"]}
 static var _sem_pele := {}
 
 
@@ -466,7 +492,7 @@ static func cabelo_sob(malha: ArrayMesh, corte: Array, para_corpo: Transform3D) 
 		var some := PackedByteArray()
 		for v in arr[Mesh.ARRAY_VERTEX]:
 			var p := para_corpo * (v as Vector3)
-			some.append(1 if p.y > lerpf(corte[1], corte[0], clampf((p.z + 0.14) / 0.27, 0.0, 1.0)) else 0)
+			some.append(1 if p.y > lerpf(corte[1], corte[0], clampf((p.z + 0.11) / 0.21, 0.0, 1.0)) else 0)
 		var niveis := AdornosCabelo._niveis(malha, s)
 		for nivel in niveis:
 			niveis[nivel] = _sem_os_que_somem(niveis[nivel], some)

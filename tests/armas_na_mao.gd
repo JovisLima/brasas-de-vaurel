@@ -23,9 +23,9 @@ const ESTADOS := {"parado": 0.0, "andando": 2.2, "correndo": 5.0, "mirando": 0.0
 	"montado": 0.0, "montado_andando": 9.0}
 ## Onde a arma das costas não pode entrar: [osso, meio a partir dele, meia largura, altura e fundura] (m), medidos nos corpos.
 ## No tronco, quem mede é o relevo das costas (_confere_vao; com o corpo em movimento, tests/medir_costas.tscn -- confere).
-const DE_CARNE := {"cabeça": ["Head", Vector3(0, 0.13, -0.01), Vector3(0.12, 0.14, 0.145)]}
+const DE_CARNE := {"cabeça": ["Head", Vector3(0, 0.125, 0.0), Vector3(0.115, 0.125, 0.145)]}
 const FUNDO_MAX := 0.05
-const VAO_MAX := 0.11  # entre a arma e as costas, em média ao longo do cabo (m); os maiores são os martelos, de cabeça grossa
+const VAO_MAX := 0.12  # entre a arma e as costas, em média ao longo do cabo (m); os maiores são os martelos, de cabeça grossa, na cintura fina da mulher
 const FOTOGRAFA := ["machado_pedra", "lamina_sino", "badalo_arauto", "martelo_pedra", "lanca_sal", "lanca_mare"]
 const CELA := 300
 
@@ -94,7 +94,7 @@ func _confere_vao(c, id: String) -> void:
 				check(false, "%s, com %s: %s não entra no tronco (%.0f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, fundo * 100])
 			var vao := float(g.get_meta("vao"))
 			if vao > VAO_MAX:
-				check(false, "%s, com %s: %s fica encostada nas costas (vão de %.0f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, vao * 100])
+				check(false, "%s, com %s: %s fica encostada nas costas (vão de %.1f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, vao * 100])
 	c.modelo.set_meta("armadura", "")
 	no.reassentar()
 
