@@ -1,7 +1,8 @@
 ## Teste do alcance das torres por nível: Cuspidores andam até os quatro portões, param e atiram de onde param no jogo;
 ## a torre de nível 1 não chega neles, a de nível 2 chega (das duas bases de cada portão).
 ## Uso: godot --headless --path . --fixed-fps 60 res://tests/alcance_torres.tscn   (termina com "ALCANCE OK" ou as falhas)
-## Com "-- noite": uma noite inteira só com as torres, para comparar o balanceamento (só imprime).
+## Com "-- noite": uma noite inteira só com as torres, para comparar o balanceamento (só imprime). Com "-- noite acaba", cada
+## torre para nos tiros que couberem nela, como era quando a munição comum acabava.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -40,6 +41,16 @@ func torres() -> Array:
 	return get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre")
 
 
+## Tiros de cada torre desde que se começou a contar: a espera dela volta a TOWER_INTERVAL quando ela atira.
+var tiros := {}
+var _espera := {}
+func contar_tiros() -> void:
+	for t in torres():
+		if t.fire_cd > float(_espera.get(t, 0.0)) and t.fire_cd > t.OLHAR:
+			tiros[t] = int(tiros.get(t, 0)) + 1
+		_espera[t] = t.fire_cd
+
+
 func _run() -> void:
 	seed(7)
 	await espera(0.3)
@@ -69,7 +80,7 @@ func _run() -> void:
 	main.spawn_queue = 0
 	main.levas = []
 	for t in torres():
-		t.municao = 0
+		t.extinguished_left = 9999.0  # só para ver onde eles param
 	var eles := []
 	for g in portoes:
 		g.max_health = 1e6
@@ -113,15 +124,18 @@ func _run() -> void:
 	for n in [1, 2]:
 		for t in torres():
 			t.set_nivel_torre(n)
-			t.municao = 50
+			t.extinguished_left = 0.0
 			t.fire_cd = 0.0
 		for par in eles:
 			par[0].max_health = 1e6
 			par[0].health = 1e6
 			par[0].stun(20.0)
 			par[0].global_position = parou[par[0]]
-		await espera(2.5)
-		var atiraram := torres().filter(func(t): return t.municao < 50).size()
+		tiros.clear()
+		for q in 150:
+			await get_tree().physics_frame
+			contar_tiros()
+		var atiraram := tiros.size()
 		print("  nível %d: %d de 8 torres atiraram" % [n, atiraram])
 		if n == 2:
 			ver(atiraram == 8, "nível 2: todas atiram nos Cuspidores")
@@ -134,18 +148,23 @@ func _noite(portoes: Array) -> void:
 	main.day = 9 if nivel == 3 else 6  # noites sem colosso
 	for t in torres():
 		t.set_nivel_torre(nivel)
-		t.municao = t.mun_max()
 	for g in portoes:
 		g.set_level(2, true)
 	main._start_night()
 	main.menu.close()
 	Engine.time_scale = 4.0
 	var nasceram := {}
+	var acaba := "acaba" in OS.get_cmdline_user_args()
 	var mortos := [0]
 	var t := 0.0
 	while main.is_night and main.state == "playing" and t < 150.0:
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
+		contar_tiros()
+		if acaba:
+			for x in torres():
+				if int(tiros.get(x, 0)) >= x.mun_max():
+					x.extinguished_left = 9999.0
 		if main.menu.is_open:
 			main.menu.close()
 		for e in monstros():
@@ -154,5 +173,5 @@ func _noite(portoes: Array) -> void:
 			nasceram[e.get_instance_id()] = true
 			e.died.connect(func(_a = null, _b = null, _c = null): mortos[0] += 1)
 	print("NOITE (%d s, %s) nível %d dia %d: evento '%s', nasceram %d, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino %d/%d" % [t, main.state, nivel, main.day, main.evento, nasceram.size(), mortos[0], main.atacantes().size(),
-		torres().map(func(t): return t.mun_max() - t.municao), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), main.bell.health, main.bell.max_health])
+		torres().map(func(x): return int(tiros.get(x, 0))), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), main.bell.health, main.bell.max_health])
 	get_tree().quit()

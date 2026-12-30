@@ -8,6 +8,8 @@ extends Node
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const PreparoMapa = preload("res://scripts/preparo_mapa.gd")
+const PosturaLobby = preload("res://scripts/postura_lobby.gd")
 
 var falhas: PackedStringArray = []
 var pasta := ""
@@ -79,6 +81,7 @@ func _rodar() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 	check(await ate(no_lobby, 60.0), "o jogo abre no lobby")
 	await _conta_nova()
+	_posturas()
 	await _so_teclado()
 	await _so_mouse()
 	if OS.get_environment("PARTE") != "lobby":
@@ -148,6 +151,18 @@ func _conta_nova() -> void:
 	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada"]), "a funda também vai guardada")
 	cena.escolher_dificuldade("brasa_fraca")
 	await foto("4_lobby")
+
+
+## Ninguém espera igual ao vizinho, nem numa sala com seis da mesma classe.
+func _posturas() -> void:
+	var em_uso := []
+	for i in 6:
+		em_uso.append(PosturaLobby.livre_para("mago", em_uso))
+	check(em_uso.all(func(q): return em_uso.count(q) == 1), "seis magos na sala, seis posturas")
+	for id in Game.OFICIOS:
+		check(PosturaLobby.POSTURAS.has(PosturaLobby.DA_CLASSE.get(id, "")), "postura da classe " + id)
+	var eu = Rede.main.palco.bonecos[Rede.main.palco.eu]
+	check(eu.postura != null and eu.postura.qual == PosturaLobby.DA_CLASSE.get(eu.oficio, "solta"), "o personagem do palco espera do jeito da classe dele")
 
 
 ## O personagem do palco leva nas costas `pecas`, e só elas, com as duas mãos vazias e abertas?
@@ -329,12 +344,21 @@ func _comecou(o_que: String) -> bool:
 	return ok
 
 
+## O lobby adianta o mapa que o JOGAR vai montar (preparo_mapa.gd). Devolve a semente dele.
+func _preparando(semente: int, oque: String) -> int:
+	await ate(func(): return PreparoMapa.atual() != null and PreparoMapa.atual().semente == semente, 10.0)
+	check(PreparoMapa.atual() != null and PreparoMapa.atual().semente == semente, "o lobby já prepara o mapa: " + oque)
+	return semente
+
+
 func _primeira_partida() -> void:
+	var preparado := await _preparando(Rede.main.semente_nova, "temporada nova")
 	await _clicar(Rede.main.tela.paginas["lobby"]._jogar)
 	if not await _comecou("temporada nova"):
 		return
 	var m = Rede.main
 	var semente: int = m.semente
+	check(semente == preparado and PreparoMapa.atual() == null, "o mapa montado é o que o lobby preparou, e o preparo some")
 	check(m.cenas.visible, "a câmera vai para o sino na badalada")
 	await espera(1.6)
 	await foto("5_badalada")
@@ -365,6 +389,8 @@ func _continuar() -> void:
 	check(cena.tipo == "continuar" and cena.entrada() == {"oficio": "batedor", "nivel": 4, "volta": true}, "Continuar já vem escolhido, com a classe e o nível salvos (%s)" % cena.entrada())
 	check(cena.palco.cenario == "noite", "o cenário acompanha a partida escolhida")
 	await foto("7_continuar")
+	await _preparando(cena.semente_nova if _troca(cena, "nova") else 0, "trocou para temporada nova")
+	await _preparando(int(get_meta("semente")) if _troca(cena, "continuar") else 0, "voltou para continuar a salva")
 	cena.jogar()
 	if not await _comecou("continuar"):
 		return
@@ -375,6 +401,11 @@ func _continuar() -> void:
 	m.menu.close()
 	Rede.voltar_ao_lobby()
 	check(await ate(no_lobby, 60.0), "voltar ao lobby de novo")
+
+
+func _troca(cena, tipo: String) -> bool:
+	cena.escolher_tipo(tipo)
+	return cena.tipo == tipo
 
 
 func _outra_classe() -> void:

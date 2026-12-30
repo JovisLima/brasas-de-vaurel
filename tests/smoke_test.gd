@@ -414,7 +414,9 @@ func _visuais(cena, loja, eu) -> void:
 	for id in V.ARMAS:
 		for w in Game.WEAPONS.keys() + ["escudo_vigia", "escudo_ambar"]:
 			var modelo: String = "funda" if w == "funda_batedor" else w  # as tiras e a bolsa dela usam a textura do arm_funda
-			if w != "maos" and not ResourceLoader.exists(V.PASTA + "%s__arm_%s.jpg" % [V.ARMAS[id]["de"], modelo]):
+			var forma: Array = V.FORMAS.get("arm_" + modelo, []) if V.ARMAS[id].get("formas", false) else []
+			var arq: String = V.PASTA + "%s__arm_%s.jpg" % [V.ARMAS[id]["de"], modelo] if forma.is_empty() else V.RAIZ_FORMAS % forma[0]
+			if w != "maos" and not ResourceLoader.exists(arq):
 				faltam.append("%s em %s" % [id, w])
 	for id in V.CONJUNTOS.keys() + V.ARMAS.keys():
 		var c := String(V.item(id).get("conquista", ""))
@@ -2731,8 +2733,8 @@ func _run() -> void:
 	main.melhorar(p)
 	Game.fragments = frag_ob
 	check(tor_n.nivel() == 3 and tor_n.max_health > vida_t1 * 2.0 and tor_n._nivel_visual == 3, "V sobe a torre até brasa-viva (mais vida e enfeites)")
-	# munição (o resto está em municao_teste.tscn): o F abre a tela da torre e, sem munição, ela não atira
-	check(main._nearest_station(p) == tor_n and tor_n.municao == 30, "o F pega a torre, que nasce com 30 tiros")
+	# munição (o resto está em municao_teste.tscn): o F abre a tela da torre, e com a comum ela não para de atirar
+	check(main._nearest_station(p) == tor_n and tor_n.mun_tipo == "comum", "o F pega a torre, que nasce com a munição comum")
 	Game.add("mun_gelo", 20)
 	main.menu.close()
 	for i in 4:  # o F não vale nos dois quadros depois de fechar um menu
@@ -2740,15 +2742,14 @@ func _run() -> void:
 	p.global_position = tor_n.global_position + Vector3(0, 0.4, 1.6)
 	main.interact(p)
 	check(main.menu.is_open and main.menu.title_label.text == "Torre-brasa" and _press("Carregar: Munição de gelo"), "pôr munição de gelo na torre")
-	check(tor_n.mun_tipo == "gelo" and tor_n.municao == 20 and Game.total("mun_comum") == 30, "a munição entra na torre e a que estava volta para o baú")
+	check(tor_n.mun_tipo == "gelo" and tor_n.municao == 20 and Game.total("mun_gelo") == 0, "a munição de gelo entra na torre")
 	main.menu.close()
 	tor_n.definir_municao("comum", 0)
 	var en_seco = main._make_enemy("bruto", tor_n.global_position + Vector3(0, 0.3, 9.0))
 	tor_n.fire_cd = 0.0
 	tor_n._physics_process(0.1)
-	check(tor_n.fire_cd <= 0.0 and tor_n.municao == 0, "torre sem munição não atira")  # a vida dele não serve de prova: a vila também luta
+	check(tor_n.fire_cd > tor_n.OLHAR and tor_n.mun_tipo == "comum", "sem munição de elemento a torre atira com a comum")  # a vida dele não serve de prova: a vila também luta
 	en_seco._remove()
-	tor_n.definir_municao("comum", 100)
 	# conserto da torre com material, na mesma tela
 	tor_n.health = tor_n.max_health * 0.5
 	var custo_t: Dictionary = main.custo_conserto_torre(tor_n)

@@ -224,12 +224,14 @@ func _por(novo: int) -> void:
 		if _harpa_mao == null:
 			_virar_punho()
 			_harpa_mao = _harpa(corpo.punho_esq)
+			Equipamento.pintar(_harpa_mao, pintura)
 		_harpa_mao.visible = mao
 		assentar()
 		_harpa_costas.visible = not mao
 		return
 	if mao and _harpa_mao == null:
 		_harpa_mao = _harpa(Equipamento.anexo(corpo.modelo, "LeftHand"))
+		Equipamento.pintar(_harpa_mao, pintura)
 		_harpa_mao.transform = _pegada()
 	if _harpa_mao != null:
 		_harpa_mao.visible = mao

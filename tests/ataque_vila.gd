@@ -145,6 +145,7 @@ func _run() -> void:
 	var v = main.vila_viva
 	ver(v.conserto >= 0 and v.conserto_desde > 0.0, "Bento escolhe o portão agora (%d, a partir dos %.0f s do dia)" % [v.conserto, v.conserto_desde])
 	await limpar()
+	main.tempo.definir("")  # o clima é sorteado, e na chuva de cinzas o Bento não vai ao portão
 	Engine.time_scale = 4.0
 	var bento = main.moradores.no_de("Bento")
 	var salto := 0.0

@@ -225,11 +225,100 @@ for _n in MEMBROS:
     PADRAO[_n] = {}
 
 
+# ---------------------------------------------------------------- dois pés: o Capitão e a Ruína Andante
+def golpe_gancho(t):
+    """Capitão: abre o braço direito atrás do corpo, torcido, e varre um gancho na altura do peito com o passo à frente."""
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.12, -0.1), (0.4, 1), (0.49, 1.06), (GOLPE + 0.03, 0), (1, 0)])
+    vai = curva(t, [(0.46, 0), (GOLPE + 0.03, 1.08), (0.68, 1), (0.8, 0.85), (1, 0)])
+    tronco(P, frente=-0.08 * prep + 0.34 * vai, giro=0.65 * prep - 0.6 * vai, lado=0.12 * prep - 0.1 * vai, cabeca=-0.12 * vai)
+    P.gira("cabeca", Z, -0.5 * prep + 0.4 * vai)
+    P.gira("quadril", Z, 0.18 * prep - 0.22 * vai)
+    braco(P, "d", 1, frente=0.35 * prep + 1.45 * vai, abre=0.95 * prep - 0.1 * vai, cotovelo=0.95 * prep + 0.35 * vai)
+    braco(P, "e", -1, frente=0.7 * prep - 0.3 * vai, abre=0.12 * prep + 0.35 * vai, cotovelo=1.0 * prep + 0.6 * vai)
+    for l, sg in LADOS:
+        perna(P, l, joelho=0.14 + 0.12 * prep + 0.2 * vai, coxa=0.1 * vai, sg=sg)
+    P.move("quadril", (0.015 * prep - 0.01 * vai, 0, -0.03 * prep - 0.035 * vai))
+    return P
+
+
+def fixar(*regioes):
+    """regioes: (quais(pontos) -> máscara, osso): a peça dura inteira num osso só."""
+    def acerto(m, arm):
+        co = pontos_da_malha(m)
+        for quais, o in regioes:
+            trocar_pesos(m, quais(co).nonzero()[0], lambda p, o=o: {o: 1.0})
+    return acerto
+
+
+def elmo(co):
+    import numpy as np
+    x, y, z = co.T
+    return ((np.hypot(x, y + 0.064) < 0.106) & (z > 0.862)) | ((abs(y + 0.075) < 0.035) & (z > 0.885) & (abs(x) < 0.135)) | ((abs(x) < 0.05) & (y < -0.06) & (z > 0.825))
+
+
+def sacudir(t):
+    """Ruininha parada: balança a casa de um lado para o outro e o sino toca."""
+    P = Pose()
+    k = pulso(t, 0.5, 0.42)
+    P.gira("quadril", Y, 0.11 * k * onda(t, 5))
+    P.gira("quadril", Z, 0.08 * k * onda(t, 5, 0.2))
+    P.move("quadril", (0.02 * k * onda(t, 5), 0, -0.012 * k))
+    for l, sg in LADOS:
+        braco(P, l, sg, abre=0.12 + 0.3 * k, cotovelo=0.25 * k, frente=0.1 * k * onda(t, 5, 0.25))
+        perna(P, l, joelho=0.12 * k, sg=sg)
+    return P
+
+
+def casa_e_sino(m, arm):
+    """A casa inteira é um bloco no peito; o sino do arco fica solto no osso dele."""
+    import numpy as np
+    bloco = {m.vertex_groups[n].index for n in ("quadril", "coluna", "cabeca", "clavicula_d", "clavicula_e")}
+    peito = m.vertex_groups["peito"]
+    for v in m.data.vertices:
+        w = sum(g.weight for g in v.groups if g.group in bloco)
+        if w:
+            peito.add([v.index], w, 'ADD')
+            for g in [g.group for g in v.groups if g.group in bloco]:
+                m.vertex_groups[g].remove([v.index])
+    x, y, z = pontos_da_malha(m).T
+    r = np.hypot(x - 0.006, y + 0.083)
+    trocar_pesos(m, ((z > 0.508) & (z < 0.638) & (r < np.where(z > 0.612, 0.036, 0.0635))).nonzero()[0], lambda p: {"sino": 1.0})
+
+
+DOIS_PES = {
+    "acp_chefinho": dict(
+        rig=rig_dois([(0, 0, 0.45), (0, 0, 0.54), (0, 0.01, 0.67), (0, -0.03, 0.83), (0, -0.064, 0.98)],
+                     [(0.1, -0.02, 0.45), (0.155, -0.01, 0.25), (0.17, 0.02, 0.08), (0.2, -0.13, 0.015)],
+                     [(0.2, 0.01, 0.76), (0.285, 0.03, 0.6), (0.335, -0.01, 0.45), (0.32, -0.05, 0.33)],
+                     cadeia("capa", [Vector(p) for p in [(0, 0.12, 0.82), (0, 0.155, 0.66), (0, 0.16, 0.5), (0, 0.15, 0.36)]], "peito")
+                     + cadeia("saia", [Vector(p) for p in [(0, -0.14, 0.49), (0, -0.155, 0.35), (0, -0.13, 0.21)]], "quadril")
+                     + cadeia("cauda", [Vector(p) for p in [(0, 0.08, 0.48), (0, 0.09, 0.36), (0, 0.11, 0.22)]], "quadril")),
+        pesos=nesta_ordem(amaciar(3, 0.3), fixar((elmo, "cabeca"))),
+        anim=anim_dois_fluida("acp_chefinho", (22, 0.62, 0.115, 0.055), (17, 0.45, 0.155, 0.085), golpe_gancho, 0.8, 0.07, 0.3,
+                              molas=[Mola([f"braco_{l}_b", f"mao_{l}"], 2.8, 0.45, 0.8) for l in "de"] + [Mola(["cabeca"], 3.2, 0.5, 0.5)]
+                              + [Mola(["capa_a", "capa_b", "capa_c"], 2.0, 0.5, 0.9), Mola(["saia_a", "saia_b"], 2.6, 0.45, 0.9), Mola(["cauda_a", "cauda_b"], 2.6, 0.45, 0.9)])),
+    "and_ruina": dict(
+        rig=rig_dois([(0, 0, 0.42), (0, 0, 0.5), (0, 0, 0.62), (0, 0, 0.76), (0, 0, 0.92)],
+                     {"d": [(0.1, -0.01, 0.42), (0.165, -0.02, 0.27), (0.2, 0.0, 0.11), (0.25, -0.17, 0.015)],
+                      "e": [(-0.13, -0.03, 0.42), (-0.17, 0.0, 0.27), (-0.175, 0.015, 0.11), (-0.2, -0.16, 0.015)]},
+                     {"d": [(0.25, 0.0, 0.68), (0.34, 0.02, 0.52), (0.43, -0.04, 0.24), (0.38, -0.05, 0.12)],
+                      "e": [(-0.25, -0.03, 0.68), (-0.345, -0.055, 0.53), (-0.42, -0.12, 0.25), (-0.36, -0.16, 0.13)]},
+                     [osso("sino", (0.006, -0.083, 0.64), (0.006, -0.083, 0.5), "peito")]),
+        expoente=14.0, pesos=casa_e_sino,
+        anim=anim_dois_fluida("and_ruina", (32, 0.62, 0.1, 0.05), (18, 0.3, 0.15, 0.08), golpe_marreta, 1.0, 0.03, 0.2, pedra=True, salto=0.03,
+                              molas=[Mola(["sino"], 1.35, 0.1, 1.5)] + [Mola([f"mao_{l}"], 2.4, 0.35, 0.5) for l in "de"], especiais={"gesto": (72, sacudir)})),
+}
+for _n, _d in DOIS_PES.items():
+    CRIATURAS[_n] = {"rig": _d["rig"], "anim": _d["anim"]}
+    PADRAO[_n] = _d
+
+
 def construir_padrao(nome, origem, destino):
     d = PADRAO[nome]
     m = importar(os.path.join(origem, nome + ".glb"))
     arm = CRIATURAS[nome]["rig"](m, None)
-    info = pesar_membros(m, arm, MEMBROS[nome]) if nome in MEMBROS else pesar_volume(m, arm, d.get("voxel", 0.01), prende=d.get("prende"))
+    info = pesar_membros(m, arm, MEMBROS[nome]) if nome in MEMBROS else pesar_volume(m, arm, d.get("voxel", 0.01), d.get("expoente", 6.0), d.get("prende"))
     pesar_soltos(m)
     if "pesos" in d:
         d["pesos"](m, arm)

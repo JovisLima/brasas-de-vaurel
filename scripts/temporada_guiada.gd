@@ -146,7 +146,7 @@ func _texto(id: String) -> String:
 		"coleta":
 			return "Golpeie árvores e pedras, dentro ou fora da muralha: %s." % _contagem(COLETA)
 		"defesa":
-			return "Vá até um portão e aperte %s para erguer um muro (%s) ou %s para uma torre-brasa (%s). A torre gasta munição, que o Ivo fabrica." % [
+			return "Vá até um portão e aperte %s para erguer um muro (%s) ou %s para uma torre-brasa (%s)." % [
 				Game.tecla("build_wall"), Game.cost_text("muro"), Game.tecla("build_tower"), Game.cost_text("torre")]
 		"noite":
 			if not main.is_night:

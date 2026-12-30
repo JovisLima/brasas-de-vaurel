@@ -1,10 +1,11 @@
-## Munição das torres-brasa (main.municao): o que o Ivo fabrica, a tela da torre e os avisos de torre vazia.
-## - Cada torre guarda um tipo de munição por vez (structure.gd: mun_tipo, municao) e gasta uma por tiro. Vazia, não atira.
-## - A comum não tem elemento. A de elemento bate FORTE em quem tem fraqueza a ele e rende menos em quem resiste
-##   (elementos.gd); cada uma pede um componente da terra do elemento.
+## Munição das torres-brasa (main.municao): o que o Ivo fabrica e a tela da torre.
+## - A torre nunca para de atirar: a munição comum não acaba, não se fabrica e não tem elemento (usuário, 29/12/2026:
+##   "ficar abastecendo as torres é muito cansativo").
+## - A de elemento é escolha: bate FORTE em quem tem fraqueza a ele e rende menos em quem resiste (elementos.gd). O Ivo
+##   fabrica cada uma com um componente da terra do elemento, o jogador carrega (structure.gd: mun_tipo, municao), cada
+##   tiro gasta uma e, quando acaba, a torre volta sozinha para a comum.
 ## - No estoque cada tipo é uma coisa só ("mun_fogo"). O que o Ivo faz vai para o Baú da Vila, que é de todos; carregar gasta
 ##   primeiro da mochila e o que faltar sai do baú, como as obras.
-## - Torre nova já vem com INICIAL tiros; a Torre de Bolso e a de um salvamento de antes da munição vêm cheias.
 ## Quem manda é o anfitrião; o convidado vê o tipo e os tiros de cada torre pela foto lenta (main.foto_lenta).
 extends Node
 
@@ -12,10 +13,11 @@ const Util = preload("res://scripts/util.gd")
 const Tema = preload("res://scripts/tema.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
-const TIPOS := ["comum", "fogo", "gelo", "agua", "raio", "terra", "sombra"]
+const TIPOS := ["fogo", "gelo", "agua", "raio", "terra", "sombra"]
+## O que a torre atira sem munição de elemento.
+const COMUM := "comum"
 ## O que sai de cada vez na forja e o que gasta.
 const LOTES := {
-	"comum": {"qtd": 40, "custo": {"madeira": 3, "pedra": 4}},
 	"fogo": {"qtd": 20, "custo": {"enxofre": 2, "pedra": 2, "brasa": 1}},
 	"gelo": {"qtd": 20, "custo": {"gelo": 2, "pedra": 2, "brasa": 1}},
 	"agua": {"qtd": 20, "custo": {"seiva_lodo": 2, "pedra": 2, "brasa": 1}},
@@ -27,7 +29,6 @@ const NOMES := {"comum": "Munição comum", "fogo": "Munição de fogo", "gelo":
 	"raio": "Munição de raio", "terra": "Munição de terra", "sombra": "Munição de sombra"}
 ## De onde vem o componente de cada uma.
 const COMPONENTE := {
-	"comum": "Madeira e pedra, de qualquer lugar.",
 	"fogo": "O enxofre sai do Campo de Cinzas e cai na chuva de cinzas.",
 	"gelo": "O gelo brota nas nevascas e às vezes cai dos Enfumados da Geleira.",
 	"agua": "A seiva de lodo sai do Charco do Lodo.",
@@ -39,18 +40,13 @@ const COMPONENTE := {
 const FORTE := 1.75
 ## Quanto a de fogo deixa o alvo queimando, em vezes o da torre (a comum queima o de sempre; as outras não queimam).
 const QUEIMA_FOGO := 2.0
-const INICIAL := 30
-## Quantos segundos antes de anoitecer sai o aviso das torres vazias.
-const ANTES_DA_NOITE := 45.0
-## Abaixo desta fração a torre pede munição (ícone em cima dela e aviso da tarde).
-const POUCA := 0.2
-const ESPERA_AVISO := 8000  # ms entre dois avisos de torre que ficou sem munição no meio da luta
+## A comum já foi fabricada: 40 tiros por 3 madeira e 4 pedra. A que estava guardada num salvamento volta como material.
+const ITEM_ANTIGO := "mun_comum"
+const TROCA_ANTIGA := {"madeira": 3.0 / 40.0, "pedra": 4.0 / 40.0}
 
 var main
-## Salvamento de antes da munição: conta a novidade quando a temporada voltar.
-var avisar_novidade := false
-var _dia_avisado := -1
-var _aviso_ms := -ESPERA_AVISO
+## O que contar quando a temporada voltar de um salvamento do tempo em que a comum acabava ("" = nada).
+var novidade := ""
 
 
 static func item(tipo: String) -> String:
@@ -68,70 +64,48 @@ static func bonus_no_alvo(tipo: String, el_do_alvo: String) -> float:
 
 ## A comum e a de fogo saem acesas do braseiro: com ele apagado pela chuva batem menos e não queimam.
 static func usa_fogo(tipo: String) -> bool:
-	return tipo in ["comum", "fogo"]
+	return tipo in [COMUM, "fogo"]
 
 
-## As torres de pé no mapa (sem as de bolso postas na Fenda e nas Arenas).
-func torres() -> Array:
-	return get_tree().get_nodes_in_group("structures").filter(func(s) -> bool: return s.kind == "torre" and s.health > 0.0 and not main.masmorra.dentro(s.global_position))
-
-
-func vazias() -> int:
-	return torres().filter(func(s) -> bool: return s.municao <= 0).size()
-
-
-func pede(s) -> bool:
-	return s.municao <= s.mun_max() * POUCA
-
-
-## O jogador desta tela tem alguma munição para pôr em `s`?
-func ha_para(_s) -> bool:
-	return TIPOS.any(func(t) -> bool: return Game.total(item(t)) > 0)
-
-
-func _process(_delta: float) -> void:
-	if main == null or Rede.cliente() or main.state != "playing" or main.preparo or main.is_night:
-		return
-	if _dia_avisado != main.day and main.phase_left < ANTES_DA_NOITE:
-		_dia_avisado = main.day
-		var sem := vazias()
-		var pouca := torres().filter(func(s) -> bool: return s.municao > 0 and pede(s)).size()
-		if sem > 0:
-			main.aviso_para_todos(("A noite vem aí e uma torre está sem munição. " if sem == 1 else "A noite vem aí e %d torres estão sem munição. " % sem) + "O Ivo fabrica na forja.", false)
-		elif pouca > 0:
-			main.aviso_para_todos(("A noite vem aí e uma torre está com pouca munição. " if pouca == 1 else "A noite vem aí e %d torres estão com pouca munição. " % pouca) + "O Ivo fabrica na forja.", false)
+## Salvamento do tempo em que a comum acabava, antes de ser lido: a que estava guardada (baú, mochilas e bolsas das
+## montarias, também dos convidados) vira material no Baú da Vila, e as torres carregadas com ela ficam com a sem fim.
+func converter_salvo(data: Dictionary) -> void:
+	novidade = ""
+	var bolsas: Array = [data.get("estoque", {}), data.get("mochila", {}), data.get("alforje", {})]
+	for c in Dictionary(data.get("convidados", {})).values():
+		bolsas.append_array([c.get("mochila", {}), c.get("alforje", {})])
+	var n := 0
+	for b in bolsas:
+		n += int(b.get(ITEM_ANTIGO, 0))
+		b.erase(ITEM_ANTIGO)
+	var antigo := n > 0
+	for c in data.get("construcoes", []):
+		if String(c.get("tipo", "")) == "torre" and (not c.has("tiros") or (String(c.get("municao", COMUM)) == COMUM and int(c["tiros"]) > 0)):
+			antigo = true
+			c["municao"] = COMUM
+			c["tiros"] = 0
+	if n > 0:
+		var volta := {}
+		for k in TROCA_ANTIGA:
+			volta[k] = ceili(n * float(TROCA_ANTIGA[k]))
+			data["estoque"][k] = int(data["estoque"].get(k, 0)) + int(volta[k])
+		novidade = "Agora a munição comum das torres não acaba. A que estava guardada virou material no Baú da Vila: %d de madeira e %d de pedra." % [volta["madeira"], volta["pedra"]]
+	elif antigo:
+		novidade = "Agora as torres nunca param de atirar: a munição comum não acaba. Para bater mais forte, o Ivo fabrica a de elemento."
 
 
 func contar_novidade() -> void:
-	if avisar_novidade:
-		avisar_novidade = false
-		main.aviso_para_todos("Agora as torres gastam munição. As suas voltaram cheias; o Ivo fabrica mais na forja.", false)
-
-
-## Uma torre deu o último tiro (structure._shoot).
-func acabou(s) -> void:
-	Fx.float_text(s.global_position + Vector3(0, float(s.topo) + 1.0, 0), "Sem munição!", Color(1.0, 0.5, 0.35))
-	var agora := Time.get_ticks_msec()
-	if agora - _aviso_ms < ESPERA_AVISO:
-		return
-	_aviso_ms = agora
-	main.aviso_para_todos("Uma torre ficou sem munição e parou de atirar. {interact} perto dela para carregar.", false)
+	if novidade != "":
+		main.aviso_para_todos(novidade, false)
+		novidade = ""
 
 
 ## O que o F faz numa torre, para a linha de baixo da tela.
 func texto_prompt(s) -> String:
-	var t := "F: carregar a torre  ·  sem munição, ela não atira" if s.municao <= 0 else "F: munição da torre  ·  %d de %d  ·  %s" % [s.municao, s.mun_max(), NOMES[s.mun_tipo]]
+	var t := "F: munição da torre  ·  " + ("%s  ·  sem fim" % NOMES[COMUM] if s.mun_tipo == COMUM else "%d de %d  ·  %s" % [s.municao, s.mun_max(), NOMES[s.mun_tipo]])
 	if main.torre_ferida(s):
 		t += "\nPrecisa de conserto  (%d%%)" % int(100.0 * s.health / s.max_health)
 	return t
-
-
-## Objetivo do dia quando há torre vazia ([] = nenhuma).
-func objetivo() -> Array:
-	var sem := vazias()
-	if sem <= 0:
-		return []
-	return ["Abasteça as torres", ("Uma torre está sem munição e não atira. " if sem == 1 else "%d torres estão sem munição e não atiram. " % sem) + "O Ivo fabrica na forja. Depois chegue perto da torre e aperte {interact}."]
 
 
 # ---------------------------------------------------------------- forja do Ivo
@@ -139,16 +113,18 @@ func objetivo() -> Array:
 func _ficha(tipo: String, dano: float, s = null) -> Dictionary:
 	var el := elemento(tipo)
 	var texto: Array = []
-	if tipo == "comum":
+	if tipo == COMUM:
 		texto.append(["Tiro", "Bate igual em qualquer alvo e deixa queimando por um instante."])
+		texto.append(["Estoque", "Não acaba e não precisa ser fabricada."])
 	elif tipo == "fogo":
 		texto.append(["Tiro", "Queima pelo dobro do tempo."])
 	else:
 		texto.append(["Tiro", "Não depende do braseiro: na chuva continua com o dano inteiro."])
-	texto.append(["Componente", COMPONENTE[tipo]])
+	if el != "":
+		texto.append(["Componente", COMPONENTE[tipo]])
 	var f := {"titulo": NOMES[tipo], "tipo": "Munição das torres" + ("  ·  %s" % Elementos.nome(el) if el != "" else ""), "elemento": el, "forte": FORTE, "texto": texto,
 		"stats": [["Dano por tiro", roundf(dano), null, false, ""]]}
-	if s != null:
+	if s != null and el != "":
 		f["stats"].append(["Cabem na torre", s.mun_max(), null, false, ""])
 	if el != "" and el in _fraquezas_da_noite():
 		f["nota"] = "É a fraqueza do colosso desta noite."
@@ -181,7 +157,7 @@ func opcoes_da_forja(who) -> Array:
 		var pode: bool = Game.can_pay(lote["custo"])
 		var o := _quadro(tipo, "%s  ·  %d tiros  ·  %s" % [NOMES[tipo], int(lote["qtd"]), Game.cost_str(lote["custo"])], pode, fabricar.bind(who, tipo))
 		o.merge({"custo": lote["custo"], "recebe": {item(tipo): int(lote["qtd"])}, "verbo": "Fabricar %d" % int(lote["qtd"]), "estado": "tem %d" % Game.total(item(tipo)),
-			"grupo": "Munição das torres", "grupo_nota": "sem munição, a torre não atira", "ficha": _ficha(tipo, main.StructureScript.dano_do_nivel(1, main.dificuldade))})
+			"grupo": "Munição das torres", "grupo_nota": "a comum não acaba; a de elemento bate mais forte na fraqueza", "ficha": _ficha(tipo, main.StructureScript.dano_do_nivel(1, main.dificuldade))})
 		l.append(o)
 	return l
 
@@ -204,9 +180,18 @@ func abrir(s) -> void:
 	var opcoes: Array = []
 	var cheia: bool = s.municao >= s.mun_max()
 	var foco := _sugestao(s)
+	var usa_comum: bool = s.mun_tipo == COMUM
+	var volta := _quadro(COMUM, "Usar: %s" % NOMES[COMUM], not usa_comum, carregar.bind(s, COMUM))
+	volta.merge({"grupo": "Munição", "estado": "sem fim", "verbo": "Voltar à comum", "ficha": _ficha(COMUM, s.dano_do_tiro(), s)})
+	if usa_comum:
+		volta["selo"] = "uso"
+		volta["ficha"]["nota"] = "É a que está na torre. Ela nunca para de atirar."
+	else:
+		volta["ficha"]["nota"] = "Os %d tiros que estão na torre voltam para o Baú da Vila." % s.municao
+	opcoes.append(volta)
 	for tipo in TIPOS:
 		var tem: int = Game.total(item(tipo))
-		var na_torre: bool = s.mun_tipo == tipo and s.municao > 0
+		var na_torre: bool = s.mun_tipo == tipo
 		var entra := mini(tem, s.mun_max() - (s.municao if na_torre else 0))
 		var o := _quadro(tipo, "Carregar: %s  ·  %d tiros" % [NOMES[tipo], entra], entra > 0, carregar.bind(s, tipo))
 		o.merge({"grupo": "Munição", "estado": "tem %d" % tem, "verbo": "Completar com %d" % entra if na_torre else "Carregar %d" % entra})
@@ -231,12 +216,11 @@ func abrir(s) -> void:
 		var c: Dictionary = main._cartao("Consertar a torre  ·  %s" % Game.cost_str(custo), Game.can_pay(custo), main._consertar_torre.bind(s), "torre_%d" % s.nivel(), {
 			"nome": "Consertar a torre", "verbo": "Consertar", "grupo": "Obras", "estado": "vida em %d%%" % int(100.0 * s.health / s.max_health), "custo": custo,
 			"ficha": {"titulo": "Consertar a torre", "tipo": "Conserto", "stats": [["Vida", roundf(s.max_health), roundf(s.health), false, "", s.max_health]], "nota": "A vida da torre volta inteira."}})
-		if foco == "" or s.municao * 2 > s.mun_max():
-			c["foco"] = true  # com tiro de sobra, quem apanhou quer é o conserto
+		c["foco"] = true  # atirar ela atira sempre: quem apanhou quer é o conserto
 		opcoes.append(c)
 	opcoes.append(main._opt("Fechar", true, Callable()))
 	var texto := "%s (nível %d de %d)  ·  " % [Game.TORRES[s.nivel() - 1]["nome"], s.nivel(), Game.TORRES.size()]
-	texto += "sem munição: ela não atira." if s.municao <= 0 else "%d de %d tiros  ·  %s" % [s.municao, s.mun_max(), NOMES[s.mun_tipo]]
+	texto += "%s  ·  sem fim" % NOMES[COMUM] if usa_comum else "%d de %d tiros  ·  %s" % [s.municao, s.mun_max(), NOMES[s.mun_tipo]]
 	texto += "  ·  alcance de %d m" % roundi(s.alcance_do_tiro())
 	var prev: String = main.previsao_do_colosso()
 	if prev != "":
@@ -255,12 +239,19 @@ func _sugestao(s) -> String:
 	return s.mun_tipo if s.mun_tipo in tem else tem[0]
 
 
-## Põe na torre o quanto couber. Trocar de tipo devolve ao Baú da Vila os tiros que estavam nela.
+## Põe na torre o quanto couber, ou a deixa com a comum. Trocar de tipo devolve ao Baú da Vila os tiros que estavam nela.
 func carregar(s, tipo: String) -> void:
 	if not is_instance_valid(s) or s.health <= 0.0:
 		main.hud.toast("A torre caiu.")
 		return
 	var troca: bool = s.mun_tipo != tipo and s.municao > 0
+	if tipo == COMUM:
+		if troca:
+			Game.add(item(s.mun_tipo), s.municao)
+			s.definir_municao(COMUM, 0)
+			Fx.play("construir")
+			main.hud.toast("A torre voltou para a munição comum.")
+		return
 	var n := mini(Game.total(item(tipo)), s.mun_max() - (0 if troca else s.municao))
 	if n <= 0 or not Game.pay_cost({item(tipo): n}):
 		main.hud.toast("A torre está cheia." if s.municao >= s.mun_max() and not troca else "Falta munição. O Ivo fabrica na forja.")

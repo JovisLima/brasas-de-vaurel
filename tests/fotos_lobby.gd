@@ -1,9 +1,10 @@
 ## Fotos do lobby: criação do personagem, cada aba, a escolha da partida e a sala com 6 pessoas.
 ## godot --path . --fixed-fps 60 --resolution 1600x900 res://tests/fotos_lobby.tscn -- <pasta> [partes do nome das fotos]
-## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos. SO=trajes: o mesmo, com os trajes de classe.
+## TEXTO=150 (tamanho do texto) IDIOMA=en. SO=visuais: só a loja de armaduras e armas e a sala com os visuais vestidos. SO=trajes: o mesmo, com os trajes de classe. SO=sombrios: com os dez trajes sombrios e o arsenal. SO=posturas: a sala de seis esperando (QUADROS=240 para vídeo).
 extends Node
 
 const VJ = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 var pasta := ""
 var quais: PackedStringArray = []
@@ -45,6 +46,7 @@ func _abrir(conta: Dictionary, temporada: Dictionary = {}) -> void:
 		Save._write_json(Save.season_path, temporada)
 	cena = load("res://scenes/lobby.tscn").instantiate()
 	add_child(cena)
+	cena.semente_nova = 0  # sem adiantar o mapa da partida: aqui ele só tomaria o processador
 	await espera(1.2)
 
 
@@ -152,7 +154,60 @@ func _trajes() -> void:
 	await foto("t_sala")
 
 
+## Os dez trajes sombrios e o arsenal na loja, e todos em duas salas de seis.
+func _sombrios() -> void:
+	var ids := Visuais.CONJUNTOS.keys().filter(func(id): return int(Visuais.CONJUNTOS[id].get("preco", 0)) >= 250)
+	var conta := conta_pronta()
+	conta.merge({"lascas": 640, "compras": ["mitico"], "oficio": "batedor", "conjunto": "assassino", "pintura": "arma_sombria"}, true)
+	await _abrir(conta)
+	cena.tela.ir_para("loja")
+	var loja = cena.tela.paginas["loja"]
+	for v in [["conjunto", "mitico"], ["conjunto", "espreitador"], ["pintura", "arma_sombria"]]:
+		if loja.secao != v[0]:
+			loja.ir(v[0])
+		loja.provando = v[1]
+		loja._mostrar_previa()
+		loja._refazer()
+		await espera(1.4)
+		await foto("s_loja_" + v[1])
+	cena.tela.ir_para("lobby")
+	amigos(5)
+	var classes := ["mago", "curandeira", "bardo", "cacador", "sineiro"]
+	for sala in 2:
+		for i in 5:
+			Rede.sala.membros[i + 2].merge({"conjunto": ids[sala * 5 + i], "pintura": "arma_sombria", "oficio": classes[i], "arma": Game.OFICIOS[classes[i]].get("arma", "maos"), "armadura": "nenhuma"}, true)
+		Rede.sala.mudou.emit()
+		await espera(2.0)
+		await foto("s_sala_%d" % (sala + 1))
+
+
+## A sala de seis esperando: uma foto e, com QUADROS=240, um quadro a cada 1/20 s para montar um vídeo.
+func _posturas() -> void:
+	var conta := conta_pronta()
+	conta.merge({"oficio": "batedor", "mascote": "", "arma": "espada_vigia", "capa": ""}, true)  # sem capa: sem placa de vídeo, o tecido leva minutos
+	await _abrir(conta)
+	amigos(5)
+	await espera(3.0)
+	await foto("p_sala")
+	for i in int(OS.get_environment("QUADROS")):
+		await espera(0.034)
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = false
+		get_viewport().get_texture().get_image().save_jpg(pasta.path_join("q_%04d.jpg" % i), 0.92)
+
+
 func _rodar() -> void:
+	if OS.get_environment("SO") == "posturas":
+		await _posturas()
+		print("FOTOS OK")
+		get_tree().quit()
+		return
+	if OS.get_environment("SO") == "sombrios":
+		await _sombrios()
+		print("FOTOS OK")
+		get_tree().quit()
+		return
 	if OS.get_environment("SO") == "trajes":
 		await _trajes()
 		print("FOTOS OK")

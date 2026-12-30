@@ -12,7 +12,7 @@ const NOMES_ESTOQUE := {"escama": "escama de geada", "fio": "fio de brasa", "cin
 	"couro": "couro", "cristal_eco": "cristal de eco", "ferro": "minério de ferro", "obsidiana": "obsidiana",
 	"enxofre": "enxofre", "cristal_sal": "cristal de sal", "pele_neve": "pele de neve", "junco": "junco",
 	"seiva_lodo": "seiva de lodo", "carne": "carne de caça",
-	"mun_comum": "munições comuns", "mun_fogo": "munições de fogo", "mun_gelo": "munições de gelo", "mun_agua": "munições de água",
+	"mun_fogo": "munições de fogo", "mun_gelo": "munições de gelo", "mun_agua": "munições de água",
 	"mun_raio": "munições de raio", "mun_terra": "munições de terra", "mun_sombra": "munições de sombra"}
 ## O que muda de nome conforme o bicho que largou ("carne de lobo"): só no aviso de quem pega, na mochila é uma coisa só.
 const DO_BICHO := {"carne": "carne", "couro": "couro", "pele_neve": "pele"}
@@ -485,9 +485,9 @@ const VIDA_MURO_NIVEL := [1.0, 1.6, 2.3]
 const TORRES := [
 	{"nome": "Torre-brasa", "custo": {}, "dano": 0.78, "dano_sem_fim": 1.0, "vida": 1.0, "alcance": 1.0, "queima": 2.0, "municao": 60},
 	{"nome": "Torre de pedra", "custo": {"pedra": 16, "madeira": 8, "brasa": 4}, "colossos": 1, "dano": 1.22, "dano_sem_fim": 1.5, "vida": 1.7, "alcance": 1.4, "queima": 2.0, "municao": 80,
-		"desc": "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros."},
+		"desc": "+50% de dano, +70% de vida, alcance de 18 m (antes 13 m) e lugar para 80 tiros de elemento."},
 	{"nome": "Torre brasa-viva", "custo": {"pedra": 24, "madeira": 12, "sal": 4, "brasa": 8, "enxofre": 3}, "colossos": 2, "dano": 1.78, "dano_sem_fim": 2.1, "vida": 2.4, "alcance": 1.55, "queima": 4.0, "municao": 100,
-		"desc": "Dano e vida bem maiores, alcance de 20 m (antes 18 m), lugar para 100 tiros e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
+		"desc": "Dano e vida bem maiores, alcance de 20 m (antes 18 m), lugar para 100 tiros de elemento e queima por mais tempo. O enxofre vem da chuva de cinzas e do Campo de Cinzas."},
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [

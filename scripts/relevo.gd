@@ -82,7 +82,7 @@ var ilhotas: Array = []
 ## distâncias de cada célula às regiões e quanto ela é mar.
 var cache_dists := PackedFloat32Array()
 var cache_mar := PackedFloat32Array()
-## Quantos pontos da grade há entre cada célula de mar e a costa (0 em terra). Quem calcula é main._montar_mar.
+## Quantos pontos da grade há entre cada célula de mar e a costa (0 em terra). Quem calcula é main._conta_do_mar.
 var cache_costa := PackedFloat32Array()
 var cache_passo := 0
 var _celula := -1
@@ -230,6 +230,8 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	cache_praia.resize(lado * lado)
 	cache_praia.fill(0.0)
 	for iz in lado:
+		if main.desistir:
+			return
 		main._andou(float(iz) / lado)
 		for ix in lado:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
@@ -594,7 +596,7 @@ func areia(p: Vector3) -> float:
 
 
 ## Abre no barranco a subida de um cais em `p`, para o lado `para_terra`: corta o que passa da ladeira, em 7 m de largura, e
-## seca as poças do caminho. Só antes de o chão ser montado (main._montar_chao lê a grade depois).
+## seca as poças do caminho. Só antes de o chão ser montado (main._conta_do_chao lê a grade depois).
 func abrir_saida(p: Vector3, para_terra: Vector3) -> void:
 	const LADEIRA := 0.42
 	const ATE := 22.0

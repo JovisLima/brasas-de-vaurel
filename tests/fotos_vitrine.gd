@@ -18,6 +18,7 @@ class Fregues:
 	var armor_id := "gibao_casca"
 	var pele := "clara"
 	var cor := ""
+	var conjunto := ""
 	var pintura := ""
 	var capa := ""
 	var oficio := "fundidor"
@@ -391,11 +392,10 @@ func _torre() -> void:
 	s.definir_municao("comum", 0)
 	cena.municao.abrir(s)
 	await tela("torre_01_sem_nada", "Munição de fogo")
-	Game.stock["mun_comum"] = 45
 	Game.stock["mun_gelo"] = 20
 	Game.stock["mun_raio"] = 60
 	s.set("nivel_torre", 2)
-	s.definir_municao("comum", 23)
+	s.definir_municao("raio", 23)
 	cena.municao.abrir(s)
 	await tela("torre_02_escolher", "Munição de gelo")
 	s.health = 120.0

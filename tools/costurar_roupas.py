@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Corta, veste e pinta as roupas de tecido das classes (scripts/visuais.gd, "panos").
+"""Corta, veste e pinta as roupas feitas por código (scripts/visuais.gd, "panos"): os trajes das classes e
+os dez trajes sombrios (as receitas deles ficam em roupas_sombrias.py).
 
 Cada peça é um pano de verdade: uma grade com a medida do corte (roda, comprimento, franzido) que cai no corpo do
 personagem com gravidade, dobra e encosta na pele e nas peças de baixo. O que sobra de pano vira prega. Depois cada ponto
 ganha os ossos: a saia segue coxa e canela, o resto copia a pele que está debaixo, alisado para o pano não quebrar.
+O que fica solto (barra, abas, capa) leva junto uma grade de poucos pontos, que scripts/pano_vivo.gd balança no jogo.
 
-Uso: python3 tools/costurar_roupas.py [classe ...] [--so-pintura]
+Uso: python3 tools/costurar_roupas.py [id ...] [--so-pintura]
 Saída: .godot/costura/<corpo>__<id>.json (a malha, que tests/assar_visuais.tscn grava em tripo/pele/) e
        assets/modelos/tripo/conjuntos/<id>__enfeites.jpg (a pintura dos panos).
 A pintura do corpo (camisa, calça, sapato) sai de tools/pintar_roupas.py <id>, e a dos kits, de pintar_conjuntos.py <id>.
@@ -27,10 +29,11 @@ from pintar_conjuntos import SAIDA, pinceladas, rampa, suave  # noqa: E402
 COSTURA = os.path.join(R.RAIZ, '..', '..', '..', '.godot', 'costura')
 LADO = 1024
 # Onde cada peça fica na pintura: [u0, u1, v0, v1].
-LUGAR = {'saia': (0, 1, 0.0, 0.34), 'manta': (0, 1, 0.35, 0.51), 'manga': (0, 0.32, 0.52, 0.66), 'blusa': (0.34, 0.66, 0.52, 0.66),
-         'colete': (0.68, 1, 0.52, 0.66), 'cabeca': (0, 1, 0.67, 0.80), 'painel': (0.0, 0.42, 0.81, 0.995), 'tira': (0.44, 0.62, 0.81, 0.995),
-         'metal': (0.64, 0.71, 0.82, 0.98), 'couro': (0.73, 0.80, 0.82, 0.98), 'folha': (0.82, 0.89, 0.82, 0.98),
-         'corda': (0.91, 0.99, 0.82, 0.89), 'beira': (0.91, 0.99, 0.91, 0.98)}
+LUGAR_PADRAO = {'saia': (0, 1, 0.0, 0.34), 'manta': (0, 1, 0.35, 0.51), 'manga': (0, 0.32, 0.52, 0.66), 'blusa': (0.34, 0.66, 0.52, 0.66),
+                'colete': (0.68, 1, 0.52, 0.66), 'cabeca': (0, 1, 0.67, 0.80), 'painel': (0.0, 0.42, 0.81, 0.995), 'tira': (0.44, 0.62, 0.81, 0.995),
+                'metal': (0.64, 0.71, 0.82, 0.98), 'couro': (0.73, 0.80, 0.82, 0.98), 'folha': (0.82, 0.89, 0.82, 0.98),
+                'corda': (0.91, 0.99, 0.82, 0.89), 'beira': (0.91, 0.99, 0.91, 0.98)}
+LUGAR = dict(LUGAR_PADRAO)  # a roupa pode ter outra arrumação ("lugar" em ROUPAS)
 DEITADO = ('painel', 'tira')  # o comprimento do pano corre na horizontal da pintura
 
 
@@ -67,7 +70,7 @@ def anel(c, y, ossos, lados, folga, alto=0.025):
 # ------------------------------------------------------------------ pano
 def cair(X, larg, alt, fecha, preso, solidos, passos=170, dobra=0.12, g=9.8, rigor=6):
     """Deixa a grade X [linhas, colunas, 3] cair. `larg` e `alt`: a medida do pano entre vizinhos, em cada ponto.
-    `preso`: onde ele não se mexe. `solidos`: [(pontos, normais, folga)]."""
+    `preso`: onde ele não se mexe. `solidos`: [(pontos, normais, folga, fundo)]; `fundo`: até onde, por dentro, ele empurra para fora."""
     X = X.copy()
     fixo = X[preso].copy()
     ant = X.copy()
@@ -124,10 +127,10 @@ def cair(X, larg, alt, fecha, preso, solidos, passos=170, dobra=0.12, g=9.8, rig
             viz = [perto(X.reshape(-1, 3), s[0]) for s in solidos]
         F = X.reshape(-1, 3)
         A = ant.reshape(-1, 3)
-        for (sp, sn, folga), i in zip(solidos, viz):
+        for (sp, sn, folga, fundo), i in zip(solidos, viz):
             d = ((F - sp[i]) * sn[i]).sum(1)
             longe = np.linalg.norm(F - sp[i], axis=1)
-            bate = (d < folga) & (longe < 0.16)
+            bate = (d < folga) & (d > -fundo) & (longe < 0.16)
             F[bate] += sn[i][bate] * (folga - d[bate])[:, None]
             A[bate] += (F[bate] - A[bate]) * 0.45
         X = F.reshape(X.shape)
@@ -178,15 +181,16 @@ def pesos_da_pele(c, X, fecha, ossos, vezes=14):
     return alisar(p.reshape(X.shape[:2] + (-1,)), fecha, vezes)
 
 
-def pesos_da_saia(c, X, segue=0.96):
-    """Quadril em cima; dali para baixo a frente vai com a coxa e as costas com a canela, que é quem empurra o pano."""
+def pesos_da_saia(c, X, segue=0.96, desce=0.20):
+    """Quadril em cima; dali para baixo a frente vai com a coxa e as costas com a canela, que é quem empurra o pano;
+    `desce`: quanto abaixo do joelho as costas passam a ir só com a canela (menos, se há bota grossa por baixo)."""
     W = np.zeros(X.shape[:2] + (len(c.nomes),), np.float32)
     q, j = c.J['LeftUpLeg'], c.J['LeftLeg']
     y, x, z = X[..., 1], X[..., 0], X[..., 2] - q[2]
     coxa = segue * (1 - suave(q[1] - 0.18, q[1] + 0.05, y))
     esq = suave(-0.11, 0.11, x)
     tras = 1 - suave(-0.12, 0.10, z)
-    canela = (1 - suave(j[1] - 0.20, j[1] + 0.16, y)) * (0.18 + 0.78 * tras)
+    canela = (1 - suave(j[1] - desce, j[1] + 0.16, y)) * (0.18 + 0.78 * tras)
     n = c.nomes.index
     W[..., n('Hips')] = 1 - coxa
     for lado, k in (('Left', esq), ('Right', 1 - esq)):
@@ -197,10 +201,24 @@ def pesos_da_saia(c, X, segue=0.96):
 
 # ------------------------------------------------------------------ peças
 class Peca:
-    """Malha pronta: pontos, uv, tom (cor do vértice), pesos e triângulos."""
+    """Malha pronta: pontos, uv, tom (cor do vértice), pesos e triângulos. `solta`: abaixo da cintura, vai com o balanço do
+    pano (scripts/pano_vivo.gd); a bota e o que aperta a perna, não. `grade`: a da capa, que balança desde os ombros."""
+    presas = 0
 
     def __init__(self, nome, P, UV, tom, W, F):
         self.nome, self.P, self.UV, self.tom, self.W, self.F = nome, P, UV, tom, W, F
+        self.solta, self.grade = Peca.presas == 0, None
+
+
+def presa(faz):
+    """As peças costuradas por esta função não balançam."""
+    def f(*a, **k):
+        Peca.presas += 1
+        try:
+            return faz(*a, **k)
+        finally:
+            Peca.presas -= 1
+    return f
 
 
 def de_grade(nome, X, W, fecha, lugar, barra=0.007, u=None, v=None, grosso=True, nome_sup='roupa', escuro=0.55):
@@ -308,13 +326,15 @@ class Alfaiate:
     def __init__(self, corpo):
         self.c = corpo
         self.solidos = []
+        self.desce = 0.20  # ver pesos_da_saia
+        self.rasas = set()  # dos sólidos, os que são só uma casca aberta (a chapa da canela): não puxam quem está atrás deles
         self.tronco = []
         self.pecas = []
         self.grades = {}
 
     def _solidos(self, ossos, folga, entre=0.007):
         m = self.c.de(*ossos) if ossos else np.ones(len(self.c.P), bool)
-        return [(self.c.P[m], self.c.N[m], folga)] + [(p, n, entre) for p, n in self.solidos]
+        return [(self.c.P[m], self.c.N[m], folga, 9.0)] + [(p, n, entre, 0.035 if i in self.rasas else 9.0) for i, (p, n) in enumerate(self.solidos)]
 
     def _guarda(self, nome, X, W, fecha, lugar, solido=True, **k):
         N = normais(X, fecha)
@@ -324,6 +344,8 @@ class Alfaiate:
             self.tronco.append(X.reshape(-1, 3))
         self.grades[nome] = (X, N, W)
         self.pecas.append(de_grade(nome, X, W, fecha, lugar, **k))
+        if nome == 'capa':
+            self.pecas[-1].grade = X, W
 
     def osso(self, nome):
         w = np.zeros(len(self.c.nomes), np.float32)
@@ -343,9 +365,9 @@ class Alfaiate:
         """Para onde o corpo está virado em cada ponto do caminho."""
         return self.c.N[perto(cam, self.c.P)]
 
-    def saia(self, y0, y1, roda, franze=1.2, colunas=64, linhas=24, nome='saia', bico=0.0, folga=0.010, abre=0.0, lugar='saia'):
+    def saia(self, y0, y1, roda, franze=1.2, colunas=64, linhas=24, nome='saia', bico=0.0, folga=0.010, abre=0.0, lugar='saia', rasgo=None):
         """Da cintura (y0) até y1; `roda`: a volta da barra em metros; `franze`: pano a mais na cintura; `abre`: meia abertura
-        da frente, em radianos (casaco)."""
+        da frente, em radianos (casaco); `rasgo`: quanto do pano sobra em cada coluna (de 0 a 1)."""
         c = self.c
         ang = (2 * np.pi * np.arange(colunas) / colunas) if abre == 0 else np.linspace(abre, 2 * np.pi - abre, colunas)
         topo = anel(c, y0, TRONCO, 720, folga + 0.004)[np.round(ang / (2 * np.pi) * 720).astype(int) % 720]
@@ -371,7 +393,12 @@ class Alfaiate:
         preso = np.zeros((linhas, colunas), bool)
         preso[0] = True
         X = cair(X, larg, alt, abre == 0, preso, self._solidos(TRONCO + PERNAS, folga))
-        self._guarda(nome, X, pesos_da_saia(c, X), abre == 0, lugar)
+        k = {}
+        if rasgo is not None:
+            q = np.linspace(0, 1, linhas)[:, None] * np.asarray(rasgo)[None]
+            X = np.stack([np.stack([np.interp(q[:, j] * (linhas - 1), range(linhas), X[:, j, e]) for e in range(3)], 1) for j in range(colunas)], 1)
+            k = {'v': q}  # a pintura fica onde estava: o rasgão corta a barra
+        self._guarda(nome, X, pesos_da_saia(c, X, desce=self.desce), abre == 0, lugar, **k)
         return X
 
     def blusa(self, y0, y1, sobra=1.12, roda=1.18, colunas=48, linhas=10):
@@ -416,7 +443,7 @@ class Alfaiate:
             alt = np.full((linhas, colunas), total * (t1 - t0) * sobra / (linhas - 1))
             preso = np.zeros((linhas, colunas), bool)
             preso[0] = True
-            X = cair(X, larg, alt, True, preso, [(c.P[m], c.N[m], 0.017) for m in [c.de(lado + 'Arm', lado + 'ForeArm', lado + 'Shoulder')]], passos=100, dobra=0.3)
+            X = cair(X, larg, alt, True, preso, [(c.P[m], c.N[m], 0.017, 9.0) for m in [c.de(lado + 'Arm', lado + 'ForeArm', lado + 'Shoulder')]], passos=100, dobra=0.3)
             self._guarda('manga' + lado, X, pesos_da_pele(c, X, True, (lado + 'Arm', lado + 'ForeArm', lado + 'Shoulder'), 5), True, 'manga')
 
     def manta(self, comp, roda, colunas=64, linhas=14, gola=0.012, y_gola=None, abre=0.0, nome='manta', folga=0.012, lugar='manta', escuro=0.55, entre=0.012, recorte=None):
@@ -447,7 +474,7 @@ class Alfaiate:
                 X[:, j] = np.stack([np.interp(q, range(linhas), X[:, j, k].copy()) for k in range(3)], 1)
         W = pesos_da_pele(c, X, abre == 0, TRONCO + ('LeftArm', 'RightArm', 'LeftShoulder', 'RightShoulder', 'Neck'), 16)
         k = suave(c.J['Hips'][1] - 0.02, c.J['Hips'][1] + 0.10, X[..., 1])[..., None]
-        W = W * k + pesos_da_saia(c, X) * (1 - k)
+        W = W * k + pesos_da_saia(c, X, desce=self.desce) * (1 - k)
         self._guarda(nome, X, W, abre == 0, lugar, escuro=escuro)
         return X
 
@@ -458,16 +485,20 @@ class Alfaiate:
         d = np.stack([np.sin(ang), np.cos(ang)], 1)
         return ((c.P[m][:, [0, 2]] - [0, self.eixo]) @ d.T).max(0)
 
-    def capuz(self, fundo=0.03, bico=0.05, larga=0.030, colunas=40, linhas=30, base=0.10, rosto=(0.112, 1.700, 0.146), rolo=0.011):
+    def capuz(self, fundo=0.03, bico=0.05, larga=0.030, colunas=40, linhas=30, base=0.10, rosto=(0.112, 1.700, 0.146), rolo=0.011, testa=False):
         """Capuz solto na cabeça, que cai pela nuca e abre na gola. `rosto`: meia largura, altura do meio e meia altura da
-        abertura; `fundo`: quanto a beira passa da testa; `bico`: a ponta atrás; `base`: quanto a barra abre sobre os ombros."""
+        abertura; `fundo`: quanto a beira passa da testa; `bico`: a ponta atrás; `base`: quanto a barra abre sobre os ombros;
+        `testa`: linhas a mais no alto da abertura, que fecha redonda."""
         c = self.c
         self.eixo = eixo = c.J['Head'][2] + 0.03
         alto = c.P[:, 1].max() + 0.030
         baixo = c.J['Neck'][1] + 0.012
         s = np.concatenate([np.linspace(0.0, 0.42, linhas * 6 // 10) ** 1.15 / 0.42 ** 0.15, np.linspace(0.42, 1, linhas - linhas * 6 // 10 + 1)[1:]])
-        X = np.zeros((linhas, colunas, 3))
         w, yc, h = rosto
+        if testa:
+            s = np.unique(np.concatenate([s, (alto - yc - h * np.array([1.0, 0.985, 0.94, 0.86, 0.75])) / (alto - baixo)]))
+            linhas = len(s)
+        X = np.zeros((linhas, colunas, 3))
         for i, t in enumerate(s):
             y = alto + (baixo - alto) * t
             # o alto fecha em cúpula; embaixo abre sobre os ombros
@@ -504,8 +535,9 @@ class Alfaiate:
         self.pecas.append(tubo(cam, rolo, Wc, 'beira', 6, 1.0, nome_sup='elmo'))
         return X
 
-    def painel(self, y0, y1, larg0, larg1, lado=1, colunas=9, linhas=20, nome='painel', ossos=TRONCO, bico=0.05, saia=True, lugar='painel', dx=0.0, cola=0, solido=True):
-        """Pano reto na frente (lado 1) ou nas costas (-1), preso em y0: estola, avental, tabardo."""
+    def painel(self, y0, y1, larg0, larg1, lado=1, colunas=9, linhas=20, nome='painel', ossos=TRONCO, bico=0.05, saia=True, lugar='painel', dx=0.0, cola=0, solido=True, ponta=0.0, rasgo=None):
+        """Pano reto na frente (lado 1) ou nas costas (-1), preso em y0: estola, avental, tabardo. `ponta`: quanto as beiras
+        são mais curtas que o meio (fração do comprimento); `rasgo`: quanto do pano sobra em cada coluna."""
         c = self.c
         k = np.linspace(-1, 1, colunas)
         todos = np.concatenate([c.P[c.de('LeftShoulder', 'RightShoulder', *ossos)]] + self.tronco)
@@ -529,11 +561,20 @@ class Alfaiate:
         preso = np.zeros((linhas, colunas), bool)
         preso[:cola + 1] = True  # as primeiras linhas ficam coladas (o peito do avental, até o cinto)
         X = cair(X, larg, alt, False, preso, self._solidos(TRONCO + PERNAS, 0.012), passos=100, dobra=0.5)
+        if ponta or rasgo is not None:
+            for j in range(colunas):
+                q = np.linspace(0, linhas - 1, linhas) * (1 - ponta * abs(k[j])) * (1 if rasgo is None else rasgo[j])
+                X[:, j] = np.stack([np.interp(q, range(linhas), X[:, j, e].copy()) for e in range(3)], 1)
         W = pesos_da_pele(c, X, False, ossos, 6)
         if saia:
             q = c.J['Hips'][1]
             k = suave(q + 0.02, q + 0.10, X[..., 1])[..., None]
-            W = W * k + pesos_da_saia(c, X) * (1 - k)
+            baixo = pesos_da_saia(c, X, desce=self.desce)
+            if nome == 'capa':  # larga, ela vai com as duas pernas: com um lado em cada uma, a passada a rasgava no meio
+                n = c.nomes.index
+                baixo[:] = 0
+                baixo[..., n('Hips')], baixo[..., n('LeftUpLeg')], baixo[..., n('RightUpLeg')] = 0.5, 0.25, 0.25
+            W = W * k + baixo * (1 - k)
         self._guarda(nome, X, W, False, lugar, solido)
         return X
 
@@ -556,12 +597,18 @@ class Alfaiate:
         """Um aro de metal quadrado em cima do cinto `P`, no ponto `i`."""
         n = P[i] - P.mean(0)
         n[1] = 0
-        n /= np.linalg.norm(n)
-        x = np.cross([0, 1.0, 0], n)
-        c = P[i] + n * fora
-        cam = np.array([c + x * l * u + np.array([0, a * v, 0]) for u, v in ((-1, -0.8), (-1, 0), (-1, 0.8), (-0.8, 1), (0, 1), (0.8, 1), (1, 0.8), (1, 0), (1, -0.8), (0.8, -1), (0, -1), (-0.8, -1))])
-        self.pecas.append(tubo(cam, r, np.repeat(W[i][None], len(cam), 0), 'metal', 5, 1.05, 0, True))
-        self.pecas.append(tubo(np.array([c - [0, 0, 0], c + x * l]), r * 0.8, np.repeat(W[i][None], 2, 0), 'metal', 5, 1.05))
+        self.aro_quadrado(P[i], n, W[i], l, a, r, fora)
+
+    def aro_quadrado(self, p, n, w, l=0.026, a=0.024, r=0.0045, fora=0.010, x=None, voltas=5):
+        """A fivela no ponto `p`, virada para `n`; `x`: o rumo da correia (deitado, se não disser)."""
+        n = n / np.linalg.norm(n)
+        x = np.cross([0, 1.0, 0], n) if x is None else x - n * (x @ n)
+        x /= np.linalg.norm(x)
+        y = np.cross(n, x)
+        c = p + n * fora
+        cam = np.array([c + x * l * u + y * a * v for u, v in ((-1, -0.8), (-1, 0), (-1, 0.8), (-0.8, 1), (0, 1), (0.8, 1), (1, 0.8), (1, 0), (1, -0.8), (0.8, -1), (0, -1), (-0.8, -1))])
+        self.pecas.append(tubo(cam, r, np.repeat(w[None], len(cam), 0), 'metal', voltas, 1.05, 0, True))
+        self.pecas.append(tubo(np.array([c, c + x * l]), r * 0.8, np.repeat(w[None], 2, 0), 'metal', voltas, 1.05))
 
     def tira(self, y, amp, a0, larg=0.022, grossa=0.005, lugar='couro', colunas=56, folga=0.006):
         """Correia atravessada no peito, do ombro ao quadril: volta inteira, mais alta no ângulo `a0`."""
@@ -1177,12 +1224,23 @@ def desenho(nome, u, w, k):
     return np.zeros_like(u)
 
 
+def arrumar(id_):
+    """Onde cada peça desta roupa fica na pintura."""
+    LUGAR.clear()
+    LUGAR.update(LUGAR_PADRAO, **ROUPAS[id_].get('lugar', {}))
+
+
 def pintar(id_):
     r = ROUPAS[id_]
+    arrumar(id_)
+    if 'pinta' in r:  # os trajes sombrios têm oficina própria (roupas_sombrias.py)
+        r['pinta'](id_, r)
+        return
+    LADO, z = r.get('lado', globals()['LADO']), r.get('lado', globals()['LADO']) // globals()['LADO']  # noqa: N806
     rng = np.random.default_rng(sum(map(ord, id_)))
     V, U = np.mgrid[0:LADO, 0:LADO].astype(np.float32) / LADO
-    miudo = 0.6 * pinceladas(rng, LADO, 46, 9) + 0.4 * pinceladas(rng, LADO, 110, 22)
-    largo = pinceladas(rng, LADO, 90, 60)
+    miudo = 0.6 * pinceladas(rng, LADO, 46 * z, 9 * z) + 0.4 * pinceladas(rng, LADO, 110 * z, 22 * z)
+    largo = pinceladas(rng, LADO, 90 * z, 60 * z)
     fora = np.zeros((LADO, LADO, 3), np.float32)
 
     def onde(l, borda=0.004):
@@ -1202,7 +1260,7 @@ def pintar(id_):
         if l not in r:
             continue
         pano, barra, fio, k = (r[l] + ({},))[:4]
-        k = dict(BARRA[l], **k)
+        k = dict(BARRA.get(l, BARRA['blusa']), **k)
         m, u, v = onde(l)
         por(m, rampa(pano, np.clip(base + k['luz'] - k['sombra'] * v, 0.05, 0.94)))
         if k.get('todo'):
@@ -1250,25 +1308,82 @@ def pintar(id_):
     im.save(os.path.join(SAIDA, id_ + '__enfeites.jpg'), quality=90, subsampling=0)
 
 
+# ------------------------------------------------------------------ o balanço
+COLUNAS, LINHAS = 12, 4  # os pontos que balançam em volta da saia, da cintura à barra
+COLUNAS_CAPA, LINHAS_CAPA = 5, 5
+
+
+def balanco(al):
+    """Para scripts/pano_vivo.gd: os pontos do pano que ele calcula (em anéis da cintura à barra e, na capa, em faixas dos
+    ombros à barra) e, em cada vértice, entre quais ele está: coluna, linha (0 = preso) e grade (0 saia, 1 capa)."""
+    c, soltas = al.c, [p for p in al.pecas if p.solta]
+    alto, eixo = c.J['LeftUpLeg'][1] + 0.05, c.J['LeftUpLeg'][2]
+    saia = [p for p in soltas if p.grade is None]
+    P = np.concatenate([p.P for p in saia])
+    P = P[P[:, 1] < alto]
+    fora = []
+    for p in al.pecas:
+        p.C = np.zeros((len(p.P), 3), np.float32)
+    if len(P) > 200 and alto - np.percentile(P[:, 1], 2) > 0.12:
+        baixo = np.percentile(P[:, 1], 2)
+        a, r = np.arctan2(P[:, 0], P[:, 2] - eixo), np.hypot(P[:, 0], P[:, 2] - eixo)
+        X = np.zeros((LINHAS + 1, COLUNAS, 3))
+        for i in range(LINHAS + 1):
+            y = alto + (baixo - alto) * i / LINHAS
+            raio = np.full(COLUNAS, np.nan)
+            for j in range(COLUNAS):
+                d = np.abs((a - 2 * np.pi * j / COLUNAS + np.pi) % (2 * np.pi) - np.pi)
+                m = (d < 0.30) & (np.abs(P[:, 1] - y) < 0.05)
+                if m.sum() > 3:
+                    raio[j] = np.percentile(r[m], 60)
+            ok = np.flatnonzero(~np.isnan(raio))  # onde não há pano (a abertura da frente), vai no meio dos vizinhos
+            raio = np.interp(np.arange(COLUNAS), np.concatenate([ok - COLUNAS, ok, ok + COLUNAS]), np.tile(raio[ok], 3)) if len(ok) else np.hypot(X[i - 1, :, 0], X[i - 1, :, 2] - eixo)
+            t = 2 * np.pi * np.arange(COLUNAS) / COLUNAS
+            X[i] = np.stack([np.sin(t) * raio, np.full(COLUNAS, y), eixo + np.cos(t) * raio], 1)
+        fora.append((X, pesos_da_saia(c, X, desce=al.desce), True))
+        for p in saia:
+            q = np.arctan2(p.P[:, 0], p.P[:, 2] - eixo) / (2 * np.pi) * COLUNAS % COLUNAS
+            p.C = np.stack([q, np.clip((alto - p.P[:, 1]) / (alto - baixo) * LINHAS, 0, LINHAS), q * 0], 1)
+    for p in soltas:
+        if p.grade is None:
+            continue
+        X, W = p.grade
+        nl, nc = X.shape[:2]
+        i = np.round(np.linspace(0, nl - 1, LINHAS_CAPA + 1)).astype(int)
+        j = np.round(np.linspace(0, nc - 1, COLUNAS_CAPA)).astype(int)
+        fora.append((X[i][:, j], W[i][:, j], False))
+        k = perto(p.P, X.reshape(-1, 3))
+        p.C = np.stack([k % nc / (nc - 1) * (COLUNAS_CAPA - 1), k // nc / (nl - 1) * LINHAS_CAPA, k * 0 + 1.0], 1)
+    r = []
+    for X, W, volta in fora:
+        X, W = X.reshape(-1, 3), W.reshape(-1, W.shape[-1])
+        i = np.argsort(-W, 1)[:, :4]
+        w = np.take_along_axis(W, i, 1)
+        r.append({'colunas': COLUNAS if volta else COLUNAS_CAPA, 'volta': volta, 'P': np.round(X, 4).ravel().tolist(), 'B': i.ravel().tolist(), 'W': np.round(w / w.sum(1, keepdims=True), 4).ravel().tolist()})
+    return r
+
+
 # ------------------------------------------------------------------
 def costurar(tarefa):
     corpo, id_ = tarefa
+    arrumar(id_)
     c = Corpo(corpo)
-    al = Alfaiate(c)
+    al = ROUPAS[id_].get('alfaiate', Alfaiate)(c)
     ROUPAS[id_]['costura'](al)
+    balancam = balanco(al)
     # quatro ossos por ponto, somando 1
     sup = {}
     for p in al.pecas:
-        s = sup.setdefault(p.nome, dict(P=[], UV=[], tom=[], B=[], W=[], F=[], n=0))
+        s = sup.setdefault(p.nome, dict(P=[], UV=[], tom=[], B=[], W=[], F=[], C=[], n=0))
         i = np.argsort(-p.W, 1)[:, :4]
         w = np.take_along_axis(p.W, i, 1)
         w = np.where(w < 0.02, 0, w)
         w /= w.sum(1, keepdims=True)
-        s['P'].append(p.P); s['UV'].append(p.UV); s['tom'].append(p.tom); s['B'].append(i); s['W'].append(w); s['F'].append(p.F + s['n'])
+        s['P'].append(p.P); s['UV'].append(p.UV); s['tom'].append(p.tom); s['B'].append(i); s['W'].append(w); s['F'].append(p.F + s['n']); s['C'].append(p.C)
         s['n'] += len(p.P)
-    fora = {'ossos': c.nomes, 'sup': {}}
+    fora = {'ossos': c.nomes, 'sup': {}, 'balanco': balancam}
     for nome, s in sup.items():
-        fora['sup'][nome] = {k: np.round(np.concatenate(s[k]).ravel(), 5).tolist() for k in ('P', 'UV', 'tom', 'B', 'W', 'F')}
+        fora['sup'][nome] = {k: np.round(np.concatenate(s[k]).ravel(), 5).tolist() for k in ('P', 'UV', 'tom', 'B', 'W', 'F', 'C')}
     os.makedirs(COSTURA, exist_ok=True)
     with open(os.path.join(COSTURA, '%s__%s.json' % (corpo, id_)), 'w') as f:
         json.dump(fora, f)
@@ -1276,6 +1391,8 @@ def costurar(tarefa):
 
 
 def main():
+    import roupas_sombrias
+    ROUPAS.update(roupas_sombrias.ROUPAS)
     quais = [a for a in sys.argv[1:] if not a.startswith('--')] or list(ROUPAS)
     for id_ in quais:
         pintar(id_)
@@ -1287,4 +1404,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import costurar_roupas  # o módulo, e não este script: roupas_sombrias.py usa o mesmo
+    costurar_roupas.main()

@@ -2,6 +2,7 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Vista = preload("res://scripts/vista.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const Combos = preload("res://scripts/combos.gd")
@@ -124,6 +125,7 @@ const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
 const CarregandoScript = preload("res://scripts/carregando.gd")
+const PreparoMapa = preload("res://scripts/preparo_mapa.gd")
 const AqueceVfx = preload("res://scripts/vfx_mundo/aquece.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
@@ -507,7 +509,7 @@ var destaques
 var portais
 ## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
 var avisos_obras
-## Munição das torres-brasa: receitas do Ivo, tela da torre e avisos (municao.gd).
+## Munição das torres-brasa: receitas do Ivo e tela da torre (municao.gd).
 var municao
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
 var marcos
@@ -970,6 +972,7 @@ func _ready() -> void:
 	movimento.name = "MovimentoMenus"
 	add_child(movimento)
 	movimento.ligar()
+	PreparoMapa.soltar()
 	montando = false
 
 
@@ -999,14 +1002,23 @@ func _semente_da_partida() -> int:
 ## Avança a tela de carregamento, quando há uma. As frações vieram de medir a montagem. `ate` é onde termina a etapa que
 ## começa aqui: o que demora dentro dela diz quanto já fez com _andou(), para a barra nunca ficar parada.
 var _etapa := Vector2.ZERO
+## Para medir (tests/montagem.tscn): com uma lista aqui, cada etapa anota [fração, ms, texto].
+static var medidas = null
 func _carregou(fracao: float, texto: String = "", ate: float = 0.0) -> void:
+	if medidas != null:
+		medidas.append([fracao, Time.get_ticks_msec(), texto])
 	_etapa = Vector2(fracao, maxf(ate, fracao))
+	PreparoMapa.seguir()
 	if carregando != null:
 		carregando.passo(fracao, texto)
 
 
 ## Quanto da etapa atual já foi (0 a 1).
 func _andou(parte: float) -> void:
+	if ensaiando:
+		andamento = lerpf(_etapa.x, _etapa.y, parte)
+		return
+	PreparoMapa.seguir()
 	if carregando != null:
 		carregando.passo(lerpf(_etapa.x, _etapa.y, parte))
 
@@ -1239,7 +1251,7 @@ const CHAO_LADRILHO := 24
 ## Chão contínuo com relevo: colisor de altura (HeightMapShape3D) e uma malha em grade pintada pelo
 ## bioma de cada ponto, com rocha nas encostas íngremes. Na beira, um paredão desce até a névoa.
 var corpo_chao: StaticBody3D  # o colisor do relevo, que passo_relevo.gd tira da conta no chão manso
-func _montar_chao() -> void:
+func _montar_chao(conta: Dictionary) -> void:
 	var chao := StaticBody3D.new()
 	corpo_chao = chao
 	chao.name = "Chao"
@@ -1247,38 +1259,27 @@ func _montar_chao() -> void:
 	chao.set_meta("escalavel", true)  # encosta íngreme demais para andar: sobe escalando (player._escalar)
 	add_child(chao)
 	var passo: float = relevo.PASSO
-	var n: int = relevo.n
 	var lado: int = relevo.lado
 	# colisão: a grade do relevo, numa escala uniforme do tamanho do passo
 	var hm := HeightMapShape3D.new()
 	hm.map_width = lado
 	hm.map_depth = lado
-	var dados := PackedFloat32Array()
-	dados.resize(lado * lado)
-	for i in lado * lado:
-		dados[i] = relevo.alturas[i] / passo
-	hm.map_data = dados
+	hm.map_data = conta["alturas"]
 	var cs := CollisionShape3D.new()
 	cs.shape = hm
 	cs.scale = Vector3.ONE * passo
 	chao.add_child(cs)
-	var ruido := FastNoiseLite.new()
-	ruido.seed = semente
-	ruido.frequency = 0.03
 	# a malha vai em ladrilhos: a placa de vídeo só desenha os que a câmera e a sombra alcançam. Numa peça só, os
 	# ~600 mil triângulos do mapa inteiro entravam em cada passada de todo quadro (cor, profundidade e sombra)
 	var mat_chao := ChaoScript.material()
-	var barrancos := _barrancos()
-	for bz in range(0, lado - 1, CHAO_LADRILHO):
-		_andou(float(bz) / lado)
-		for bx in range(0, lado - 1, CHAO_LADRILHO):
-			var malha_chao := _ladrilho_do_chao(bx, bz, ruido, barrancos)
-			if malha_chao == null:
-				continue
-			var mi := MeshInstance3D.new()
-			mi.mesh = malha_chao
-			mi.material_override = mat_chao
-			chao.add_child(mi)
+	var formato := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+	for ladrilho in conta["ladrilhos"]:
+		var malha_chao := ArrayMesh.new()
+		malha_chao.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ladrilho, [], {}, formato)
+		var mi := MeshInstance3D.new()
+		mi.mesh = malha_chao
+		mi.material_override = mat_chao
+		chao.add_child(mi)
 	# paredão da beira: da altura do chão até sumir no mar de névoa
 	var pa := SurfaceTool.new()
 	pa.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1304,6 +1305,29 @@ func _montar_chao() -> void:
 	parede.mesh = pa.commit()
 	parede.material_override = ChaoScript.material_paredao()
 	chao.add_child(parede)
+
+
+## O que _montar_chao precisa: {"alturas" da colisão, "ladrilhos": as malhas, ainda em listas}. Ver planejar().
+func _conta_do_chao() -> Dictionary:
+	var lado: int = relevo.lado
+	var dados := PackedFloat32Array()
+	dados.resize(lado * lado)
+	for i in lado * lado:
+		dados[i] = relevo.alturas[i] / relevo.PASSO
+	var ruido := FastNoiseLite.new()
+	ruido.seed = semente
+	ruido.frequency = 0.03
+	var barrancos := _barrancos()
+	var ladrilhos: Array = []
+	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		if desistir:
+			return {}
+		_andou(float(bz) / lado)
+		for bx in range(0, lado - 1, CHAO_LADRILHO):
+			var l := _ladrilho_do_chao(bx, bz, ruido, barrancos)
+			if not l.is_empty():
+				ladrilhos.append(l)
+	return {"alturas": dados, "ladrilhos": ladrilhos}
 
 
 ## Quanto cada ponto da grade encosta num barranco: a subida (ao quadrado) do mais íngreme dos seis triângulos em volta
@@ -1332,8 +1356,8 @@ func _barrancos() -> PackedFloat32Array:
 
 
 ## Um ladrilho da malha do chão (CHAO_LADRILHO × CHAO_LADRILHO quadrados da grade a partir de bx, bz), pintado pelo
-## bioma de cada ponto. Devolve null quando o ladrilho inteiro cai fora do mapa.
-func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite, barrancos: PackedFloat32Array) -> ArrayMesh:
+## bioma de cada ponto. Devolve as listas da malha, ou [] quando o ladrilho inteiro cai fora do mapa.
+func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite, barrancos: PackedFloat32Array) -> Array:
 	var passo: float = relevo.PASSO
 	var n: int = relevo.n
 	var lado: int = relevo.lado
@@ -1364,7 +1388,7 @@ func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite, barrancos: Packed
 			for k in [a, b, c2, b, d, c2]:
 				st.add_index(k)
 	if not tem:
-		return null
+		return []
 	var alt: PackedFloat32Array = relevo.alturas
 	for iz in range(bz, fim_z + 1):
 		for ix in range(bx, fim_x + 1):
@@ -1394,7 +1418,7 @@ func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite, barrancos: Packed
 			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
 			st.set_uv(Vector2(smoothstep(0.3, 0.5, 1.0 - 1.0 / sqrt(1.0 + barrancos[i] / (passo * passo))), 0.0))
 			st.add_vertex(p)
-	return st.commit()
+	return st.commit_to_arrays()
 
 
 ## Quanto um ponto do chão é trilha de terra batida (1 no meio, 0 fora). As estradas da vila são
@@ -1429,8 +1453,8 @@ func _peso_trilha(p: Vector3) -> float:
 ## Braço de mar em volta das ilhas: a água (malha só onde há mar) e uma barreira invisível na
 ## camada de cenário (64), que segura jogadores, vigias e Enfumados. Os colossos (que só batem no
 ## chão e nas construções) atravessam a vau.
-func _montar_mar() -> void:
-	if relevo.ilhas.is_empty():
+func _montar_mar(conta: Dictionary) -> void:
+	if conta.is_empty():
 		return
 	var no := StaticBody3D.new()
 	no.name = "Mar"
@@ -1438,6 +1462,29 @@ func _montar_mar() -> void:
 	no.collision_mask = 0
 	no.set_meta("relevo", true)
 	add_child(no)
+	var faces: PackedVector3Array = conta["faces"]
+	if not faces.is_empty():
+		var parede := ConcavePolygonShape3D.new()
+		parede.backface_collision = true
+		parede.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = parede
+		no.add_child(cs)
+	var mat_mar := ChaoScript.material_mar()
+	for ladrilho in conta["ladrilhos"]:
+		var malha := ArrayMesh.new()
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ladrilho)
+		var mi := MeshInstance3D.new()
+		mi.mesh = malha
+		mi.material_override = mat_mar
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.add_child(mi)
+
+
+## O que _montar_mar precisa: {"faces" da barreira, "ladrilhos": as malhas da água, ainda em listas}. Ver planejar().
+func _conta_do_mar() -> Dictionary:
+	if relevo.ilhas.is_empty():
+		return {}
 	var passo: float = relevo.PASSO
 	var n: int = relevo.n
 	var lado: int = relevo.lado
@@ -1505,15 +1552,8 @@ func _montar_mar() -> void:
 				var zm := z + passo * 0.5
 				faces.append_array([Vector3(x - passo * 0.5, baixo, zm), Vector3(x - passo * 0.5, alto, zm), Vector3(x + passo * 0.5, alto, zm),
 					Vector3(x - passo * 0.5, baixo, zm), Vector3(x + passo * 0.5, alto, zm), Vector3(x + passo * 0.5, baixo, zm)])
-	if not faces.is_empty():
-		var parede := ConcavePolygonShape3D.new()
-		parede.backface_collision = true
-		parede.set_faces(faces)
-		var cs := CollisionShape3D.new()
-		cs.shape = parede
-		no.add_child(cs)
 	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa, em ladrilhos como os do chão
-	var mat_mar := ChaoScript.material_mar()
+	var ladrilhos: Array = []
 	for bz in range(0, lado - 1, CHAO_LADRILHO):
 		for bx in range(0, lado - 1, CHAO_LADRILHO):
 			var st := SurfaceTool.new()
@@ -1538,13 +1578,9 @@ func _montar_mar() -> void:
 						st.set_normal(Vector3.UP)
 						st.add_vertex(Vector3(c.x, nivel, c.y))
 					tem = true
-			if not tem:
-				continue
-			var mi := MeshInstance3D.new()
-			mi.mesh = st.commit()
-			mi.material_override = mat_mar
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			no.add_child(mi)
+			if tem:
+				ladrilhos.append(st.commit_to_arrays())
+	return {"faces": faces, "ladrilhos": ladrilhos}
 
 
 ## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
@@ -1842,7 +1878,78 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 var _no_relevo: Node3D
 
 
-func _build_world() -> void:
+## Chão, mar e rotas do mapa, prontos para virar nós (ver planejar). Esvaziado por _build_world.
+var plano := {}
+## Só no main de ensaio do preparo_mapa.gd: a conta corre fora da árvore, noutra linha de execução.
+var ensaiando := false
+## Quanto da conta já foi (0 a 1), e o pedido para parar no meio (a pessoa trocou de mapa no lobby).
+var andamento := 0.0
+var desistir := false
+
+
+## A conta do mapa, sem criar nó nenhum: o traçado, o relevo, as rotas das barcas, as malhas do chão e do mar e o lugar das
+## rochas dos paredões. Só depende de `semente`. Costuma rodar ainda no lobby, noutra linha de execução (preparo_mapa.gd):
+## nada aqui pode mexer na árvore, na partida (Game, Rede, Save) ou nas `static var` que o lobby também usa.
+func planejar() -> void:
+	rng.seed = semente
+	var tracado := _tracar()
+	relevo = RelevoScript.new(self, semente)
+	_etapa_do_plano(0.0, 0.42)
+	relevo.montar(tracado[0], tracado[1])
+	if desistir:
+		return
+	travessia = TravessiaScript.new()
+	travessia.main = self
+	travessia.preparar()
+	if desistir:
+		return
+	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
+	plano["fosco"] = ArteFosca.conta_do_mapa(self)
+	_etapa_do_plano(0.55, 0.85)
+	plano["chao"] = _conta_do_chao()
+	if desistir:
+		return
+	_etapa_do_plano(0.85, 0.9)
+	plano["mar"] = _conta_do_mar()
+	if desistir:
+		return
+	_etapa_do_plano(0.9, 1.0)
+	lagos.clear()
+	for l in tracado[1]:
+		lagos.append([l[0], l[1]])  # as rochas não caem na água; _lago refaz a lista ao montar cada um
+	paredoes = LajesScript.new()
+	paredoes.main = self
+	paredoes.planejar(semente)
+	plano["trilhas"] = tracado[0]
+	plano["lagos"] = tracado[1]
+
+
+func _etapa_do_plano(de: float, ate: float) -> void:
+	if ensaiando:
+		_etapa = Vector2(de, ate)
+		andamento = de
+
+
+## Fica com a conta feita por outro main (o de ensaio), que some.
+func _adotar(e) -> void:
+	for nome in ["plateaus", "regioes", "relevo", "travessia", "paredoes", "plano"]:
+		set(nome, e.get(nome))
+	rng.state = e.rng.state
+	for parte in [relevo, travessia, travessia._sal, paredoes]:
+		if parte != null:
+			parte.main = self
+	e.free()
+
+
+## O plano não vai ser usado: apaga o que ele tem de nó (a travessia ainda está fora da árvore).
+func descartar_plano() -> void:
+	if travessia != null:
+		travessia.free()
+		travessia = null
+
+
+## Regiões, trilhas e lagos: [trilhas, lagos].
+func _tracar() -> Array:
 	plateaus.clear()
 	plateaus.append({"centro": Vector3.ZERO, "raio": PLATEAU_RADIUS, "nome": "Vila do Sino-Brasa", "bioma": "vila"})
 	regioes.clear()
@@ -1888,19 +1995,24 @@ func _build_world() -> void:
 					a0 = s * TAU
 				var a := a0 + TAU / 3.0 * k + (0.0 if k == 0 else lerpf(-0.4, 0.4, s))
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
-	relevo = RelevoScript.new(self, semente)
-	_carregou(0.01, "Erguendo as chapadas...", 0.115)
-	relevo.montar(trilhas, specs_lagos)
-	travessia = TravessiaScript.new()
-	travessia.main = self
-	travessia.preparar()
-	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
-	ArteFosca.assar_mapa(self)
-	_carregou(0.14, "", 0.205)
-	_montar_chao()
+	return [trilhas, specs_lagos]
+
+
+func _build_world() -> void:
+	_carregou(0.01, "Erguendo as chapadas...", 0.205)
+	var pronto = PreparoMapa.pegar(semente, _andou)
+	if pronto != null:
+		_adotar(pronto)
+	else:
+		planejar()
+	var trilhas: Array = plano["trilhas"]
+	var specs_lagos: Array = plano["lagos"]
+	ArteFosca.aplicar_mapa(plano["fosco"])
+	_montar_chao(plano["chao"])
 	_carregou(0.205, "Enchendo o mar de névoa...")
-	_montar_mar()
+	_montar_mar(plano["mar"])
 	_carregou(0.215)
+	plano = {}
 	_no_relevo = Node3D.new()
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
@@ -1920,9 +2032,7 @@ func _build_world() -> void:
 	_carregou(0.245)
 	_enfeitar_relevo()
 	_carregou(0.25)
-	paredoes = LajesScript.new()
-	paredoes.main = self
-	paredoes.montar(_no_relevo, semente)
+	paredoes.montar(_no_relevo)
 	_carregou(0.29)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
@@ -3864,7 +3974,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if not is_free:
 		diario.anotar(who, "obras", 1)
 		if kind == "torre":
-			hud.toast("Torre-brasa de pé, com %d tiros. O Ivo fabrica mais munição." % s.municao)
+			hud.toast("Torre-brasa de pé. Ela atira sozinha em quem chegar perto.")
 	return true
 
 
@@ -4887,6 +4997,7 @@ func _focar_vista(delta: float) -> void:
 	if player == null or camera_cena or camera_foto or masmorra.no_fundo(player.global_position):
 		_abrir_vista()
 		return
+	Vista.foco = camera.global_position.distance_to(player.global_position)
 	camera.far = alcance.medir(camera, player.global_position, delta)
 	# a sombra só muda de tamanho quando a diferença vale a pena: cada mudança mexe um pouco na borda dela
 	if _fundo_da_vista <= 0.0 or alcance.fundo_meio > _fundo_alvo or alcance.fundo_meio < _fundo_alvo - 4.0:
@@ -4897,6 +5008,7 @@ func _focar_vista(delta: float) -> void:
 
 ## Solta o alcance e a sombra no mesmo quadro em que uma cena ou o modo foto toma a câmera.
 func _abrir_vista() -> void:
+	Vista.foco = INF
 	if _fundo_da_vista <= 0.0:
 		return
 	_fundo_da_vista = 0.0
@@ -5335,9 +5447,6 @@ func _objetivo_normal() -> Array:
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
 	if livres > 0:
 		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte {arvore}." % [livres, "s" if livres > 1 else ""]]
-	var sem_tiro: Array = municao.objetivo()
-	if not sem_tiro.is_empty():
-		return sem_tiro
 	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level].duplicate() if bell.level < Game.BELL_LEVELS.size() else {}
 	if not prox_sino.is_empty():
 		prox_sino["custo"] = custo_vila(prox_sino["custo"])
@@ -5785,6 +5894,7 @@ static func tinta_de(cor: String) -> Color:
 ## Continua uma temporada salva ao amanhecer.
 func _apply_save(data: Dictionary) -> void:
 	AjusteVila.converter(self, data)
+	municao.converter_salvo(data)
 	hud.visible = true
 	_apply_cosmetic()
 	day = int(data.get("dia", 1))
@@ -5901,10 +6011,7 @@ func _apply_save(data: Dictionary) -> void:
 		s.bonus_dono = Dictionary(c.get("bonus", {})).duplicate()
 		s.de_bolso = bool(c.get("bolso", false))
 		if s.kind == "torre":
-			# salvamento de antes da munição: as torres voltam cheias da comum, para a vila não amanhecer sem defesa
-			municao.avisar_novidade = municao.avisar_novidade or not c.has("tiros")
-			s.mun_tipo = String(c.get("municao", "comum"))
-			s.municao = clampi(int(c.get("tiros", s.mun_max())), 0, s.mun_max())
+			s.definir_municao(String(c.get("municao", "")), int(c.get("tiros", 0)))
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])

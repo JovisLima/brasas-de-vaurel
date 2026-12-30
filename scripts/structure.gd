@@ -37,9 +37,10 @@ var charges := 4
 var buff_left := 0.0
 ## Ordem do Pavio Apagado: torre apagada não atira.
 var extinguished_left := 0.0
-## Munição na torre (municao.gd): um tipo por vez, um tiro por disparo. Sem munição ela não atira. -1 = ainda não posta.
-var mun_tipo := "comum"
-var municao := -1
+## Munição de elemento na torre (municao.gd): um tipo por vez, um tiro por disparo. Quando acaba ela volta para a comum,
+## que não tem conta: `municao` fica em 0.
+var mun_tipo := Municao.COMUM
+var municao := 0
 ## A chuva apagou o braseiro (fogos_vila.gd): a munição comum e a de fogo saem a DANO_FRIO e não queimam.
 var brasa_fria := false
 const DANO_FRIO := 0.6
@@ -123,8 +124,6 @@ func _ready() -> void:
 		shape.height = 3.0
 		Util.collider(self, shape, Vector3(0, 1.5, 0))
 		hit_radius = 0.8
-		if municao < 0:
-			municao = mun_max() if de_bolso else Municao.INICIAL
 		_acender_municao()
 	health = max_health
 	aplicar_nivel()
@@ -233,17 +232,17 @@ func set_nivel_torre(n: int) -> void:
 	aplicar_nivel()
 
 
-## Quantos tiros cabem nesta torre.
+## Quantos tiros de elemento cabem nesta torre.
 func mun_max() -> int:
 	return int(Game.TORRES[nivel() - 1]["municao"])
 
 
 ## Tipo e tiros que passam a estar na torre (main.municao.carregar, o salvamento e, no convidado, a foto lenta).
 func definir_municao(tipo: String, n: int) -> void:
-	var trocou := tipo != mun_tipo
-	mun_tipo = tipo if tipo in Municao.TIPOS else "comum"
-	municao = clampi(n, 0, mun_max())
-	if trocou:
+	var antes := mun_tipo
+	mun_tipo = tipo if n > 0 and tipo in Municao.TIPOS else Municao.COMUM
+	municao = 0 if mun_tipo == Municao.COMUM else mini(n, mun_max())
+	if antes != mun_tipo:
 		_acender_municao()
 
 
@@ -472,7 +471,7 @@ func _physics_process(delta: float) -> void:
 			mostrar_apagada(false)
 		return
 	fire_cd -= delta
-	if fire_cd > 0.0 or municao <= 0:
+	if fire_cd > 0.0:
 		return
 	var alvos: Array = []
 	var longe := alcance_do_tiro()
@@ -488,7 +487,7 @@ func _physics_process(delta: float) -> void:
 		return
 	fire_cd = TOWER_INTERVAL
 	alvos.sort_custom(func(a, b): return a[0] < b[0])
-	for i in mini(mini(2 if bonus("engenhocas") > 0.0 else 1, municao), alvos.size()):
+	for i in mini(2 if bonus("engenhocas") > 0.0 else 1, alvos.size()):
 		_shoot(alvos[i][1])
 
 
@@ -499,9 +498,8 @@ func _shoot(target: Node3D) -> void:
 	desenhar_tiro(main, de, ate, fria, mun_tipo, _bolt_hit.bind(target, mun_tipo, fria))
 	if Rede.host():
 		Rede.a_todos(&"efeito", ["tiro_torre", de, [ate, fria, mun_tipo]])
-	municao -= 1
-	if municao <= 0 and main != null:
-		main.municao.acabou(self)
+	if municao > 0:
+		definir_municao(mun_tipo, municao - 1)
 
 
 ## O tiro da torre (convidado: só ele, sem dano). Some por conta própria: a torre pode cair no meio do voo.

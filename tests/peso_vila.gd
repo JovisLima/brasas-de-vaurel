@@ -5,13 +5,14 @@
 ##    godot --path . --resolution 1600x900 res://tests/peso_vila.tscn -- [saida.txt] [fotos/]
 ##  - sem tela: tempo de script e de física por quadro, e a lista das funções mais caras (precisa de -d).
 ##    godot --headless -d --fixed-fps 60 --path . res://tests/peso_vila.tscn -- [saida.txt] < /dev/null
-## Variáveis: QUALIDADE=alta|media|baixa, MOMENTO=dia,noite,ataque, TESTES=nome,nome (vazio = todos; "nao" = nenhum),
+## Variáveis: VOLTAS=6 (sem tela, quantas vezes alterna os testes), QUALIDADE=alta|media|baixa, MOMENTO=dia,noite,ataque, TESTES=nome,nome (vazio = todos; "nao" = nenhum),
 ## CENSO=nao, INIMIGOS=60, QUADROS=600 (sem tela), POLARIS=nao (liga o MSAA, que a RX 580 não usa), ZOOM=1.4,
 ## LEVE=sim (tela e sombra minúsculas: mede só o processador preparando o desenho), AMOSTRA=3 (quadros por medida)
 extends Node
 
 const Qualidade = preload("res://scripts/qualidade.gd")
 const Util = preload("res://scripts/util.gd")
+const Vista = preload("res://scripts/vista.gd")
 
 var main
 var linhas: PackedStringArray = []
@@ -497,6 +498,7 @@ func _testes_cpu(m: String, _n: int) -> void:
 		"sem_guardas_e_bichos": func(): return _c_modo(_inimigos(func(e): return e.is_guard or e.bicho != "")),
 		"sem_colosso": func(): return _c_modo(_inimigos(func(e): return e.is_colossus)),
 		"sem_visual_inimigo": func(): return _c_modo(_inimigos(func(_e): return true).map(func(e): return e.visual)),
+		"longe_por_inteiro": _c_longe,
 		"sem_animacao": func(): return _c_prop(_todos("AnimationMixer"), "active", false),
 		"sem_modificador_osso": func(): return _c_prop(_todos("SkeletonModifier3D"), "active", false),
 		"sem_particulas_cpu": func(): return _c_modo(_todos("CPUParticles3D")),
@@ -509,7 +511,8 @@ func _testes_cpu(m: String, _n: int) -> void:
 		"sem_main": func(): return _c_props_de_processo(main),
 	}
 	var soma := {}
-	var voltas := 6
+	var voltas := int(_env("VOLTAS", "6"))
+	var meio := {}  # o quadro do meio: uma engasgada da máquina não entra na conta
 	for v in voltas:
 		for nome in lista:
 			if quais != "" and nome != "base" and not nome in quais.split(","):
@@ -517,13 +520,32 @@ func _testes_cpu(m: String, _n: int) -> void:
 			var volta: Callable = lista[nome].call()
 			await quadros(3)
 			var t0 := Time.get_ticks_usec()
-			await quadros(12)
+			for q in 12:
+				var tq := Time.get_ticks_usec()
+				await get_tree().process_frame
+				meio.get_or_add(nome, []).append((Time.get_ticks_usec() - tq) / 1000.0)
 			soma[nome] = float(soma.get(nome, 0.0)) + (Time.get_ticks_usec() - t0) / 1000.0 / 12.0 / voltas
 			volta.call()
 			await quadros(1)
 	for nome in soma:
-		diz("%-8s %-24s %6.2f ms por quadro (%+.2f)" % [m, nome, soma[nome], soma[nome] - soma["base"]])
+		meio[nome].sort()
+		meio[nome] = meio[nome][meio[nome].size() / 2]
+	for nome in soma:
+		diz("%-8s %-24s %6.2f ms por quadro (%+.2f) | quadro do meio %6.2f (%+.2f)" % [m, nome, soma[nome], soma[nome] - soma["base"], meio[nome], meio[nome] - meio["base"]])
 	_diz_contagem(m)
+
+
+## Como era antes de Vista.longe: quem está no fundo da tela anima em todo quadro.
+func _c_longe() -> Callable:
+	Vista.simplifica = false
+	for i in get_tree().get_nodes_in_group("enemies"):
+		if i.modelo != null and "_olhar_left" in i.modelo:
+			i.modelo._olhar_left = 0.0
+	return func():
+		Vista.simplifica = true
+		for i in get_tree().get_nodes_in_group("enemies"):
+			if i.modelo != null and "_olhar_left" in i.modelo:
+				i.modelo._olhar_left = 0.0
 
 
 func _inimigos(filtro: Callable) -> Array:
@@ -567,6 +589,10 @@ func _diz_contagem(m: String) -> void:
 		for k in nomes.slice(0, 22):
 			partes.append("%s %d (%d a mais de 45 m%s)" % [k, por[k][0], por[k][1], ", %d grãos" % por[k][2] if por[k][2] > 0 else ""])
 		diz("%-8s quem usa %s: %d | %s" % [m, par[0], (par[1] as Array).size(), "; ".join(partes)])
+	var cada := [0, 0, 0, 0]  # fora da tela, por inteiro, um quadro em dois, um em três
+	for e in _inimigos(func(x): return x.modelo != null and "_cada" in x.modelo):
+		cada[e.modelo._cada if e.modelo._na_tela else 0] += 1
+	diz("%-8s monstros: %d fora da tela, %d por inteiro, %d um quadro em dois, %d um em três" % ([m] + cada))
 	var part := _todos("CPUParticles3D")
 	diz("%-8s conta: animações %d (tocando %d), esqueletos %d, partículas CPU %d (soltando %d, visíveis %d), GPU %d, áreas %d, corpos %d, nós com _process %d, com física %d" % [m,
 		anim.size(), anim.filter(func(a): return a.active and (not a is AnimationPlayer or a.is_playing())).size(), _todos("Skeleton3D").size(),

@@ -111,7 +111,7 @@ func _por(pe: Node3D, nome: String, tam: Vector3, teto: String) -> int:
 		var cores: Array = Lajes.CORES["vila"]
 		mm.mesh = malha
 		mm.instance_count = 1
-		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, PI).scaled(tam), Vector3.ZERO) * (Lajes._malha(nome)[2] as Transform3D))
+		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, PI).scaled(tam), Vector3.ZERO) * (Lajes._malha(nome)[1] as Transform3D))
 		mm.set_instance_color(0, Color(cores[0].r, cores[0].g, cores[0].b, cores[2]))
 		mm.set_instance_custom_data(0, Color(cores[1].r, cores[1].g, cores[1].b, 1.0))
 		var mat := Lajes.material_de(nome).duplicate() as ShaderMaterial

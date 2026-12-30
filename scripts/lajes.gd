@@ -78,14 +78,15 @@ var pontos: Array = []
 var _copias := {}
 static var _shader: Shader
 static var _mats := {}
-## Por peça: [malha, malha de longe, transform que leva a malha para uma caixa de 1 m com a base no chão, proporção
+## Por peça: [malha, transform que leva a malha para uma caixa de 1 m com a base no chão, proporção
 ## natural (largura e fundo sobre a altura)]
 static var _malhas := {}
 static var _altos := {}
 
 
-## Monta os paredões debaixo de `pai`. Devolve quantas peças foram postas.
-func montar(pai: Node3D, semente: int) -> int:
+## Escolhe o lugar de cada pedra. Só conta, sem nó nenhum: costuma rodar noutra linha de execução (main.planejar), por isso
+## não passa por Modelos.cena nem Modelos.leve, que guardam o que leem num lugar que o lobby também usa.
+func planejar(semente: int) -> void:
 	var relevo = main.relevo
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d:lajes" % semente)
@@ -94,6 +95,9 @@ func montar(pai: Node3D, semente: int) -> int:
 	var lim: float = main.MAPA_RAIO - 6.0
 	var x := -lim
 	while x <= lim:
+		if main.desistir:
+			return
+		main._andou((x + lim) / (2.0 * lim))
 		var z := -lim
 		while z <= lim:
 			var p := Vector3(x + rng.randf_range(-0.7, 0.7), 0.0, z + rng.randf_range(-0.7, 0.7))
@@ -142,6 +146,10 @@ func montar(pai: Node3D, semente: int) -> int:
 			_coluna(_copias[chave], baixo, alto, sobe, pe, minf(topo, teto), _cores(alto), quina, s)
 			pontos.append([alto, sobe, topo - pe])
 		x += PASSO
+
+
+## Monta debaixo de `pai` os paredões já planejados. Devolve quantas peças foram postas.
+func montar(pai: Node3D) -> int:
 	for chave in _copias:
 		for peca in _copias[chave]:
 			_multi(pai, "Penhascos_%d_%d_%s" % [chave.x, chave.y, peca.replace("#", "_")], peca, _copias[chave][peca])
@@ -152,11 +160,13 @@ func montar(pai: Node3D, semente: int) -> int:
 ## Dois MultiMesh por bloco e por peça: a pedra e a versão de longe dela.
 func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 	var m: Array = _malha(peca)
+	Modelos.cena(Modelos.leve_de("tripo/" + peca.get_slice("#", 0)))  # acerta os materiais do arquivo, uma vez só
+	var malhas := [m[0], Modelos.leve(m[0], TRIS_LONGE)]
 	var mms: Array = []
 	var copias: Array = []
 	var caixa := AABB()
 	for c in lista:
-		var t: Transform3D = (c[0] as Transform3D) * (m[2] as Transform3D)
+		var t: Transform3D = (c[0] as Transform3D) * (m[1] as Transform3D)
 		var cx: AABB = t * (m[0] as Mesh).get_aabb()
 		caixa = cx if copias.is_empty() else caixa.merge(cx)
 		copias.append(t)
@@ -169,7 +179,7 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = true
-		mm.mesh = m[k]
+		mm.mesh = malhas[k]
 		mm.instance_count = lista.size()
 		for i in lista.size():
 			mm.set_instance_transform(i, copias[i])
@@ -195,13 +205,13 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 			Modelos.marcar_pedra(mmi, "tripo/" + peca, m[0], copias, mms)
 
 
-## A malha da peça, a versão de longe e o transform que a põe numa caixa de 1 × 1 × 1 m, centrada em x/z e com a
+## A malha da peça e o transform que a põe numa caixa de 1 × 1 × 1 m, centrada em x/z e com a
 ## base em y = 0 (a face trabalhada para -Z: para fora da encosta).
 static func _malha(peca: String) -> Array:
 	if _malhas.has(peca):
 		return _malhas[peca]
 	var partes := peca.split("#")
-	var tmp: Node3D = Modelos.cena(Modelos.leve_de("tripo/" + partes[0])).instantiate()
+	var tmp: Node3D = load(Modelos.RAIZ + Modelos.leve_de("tripo/" + partes[0]) + ".glb").instantiate()
 	var lista: Array = []
 	Modelos._juntar_malhas(tmp, Transform3D.IDENTITY, lista)
 	tmp.free()
@@ -215,7 +225,7 @@ static func _malha(peca: String) -> Array:
 	var centro := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
 	var norm := Transform3D(Basis.from_scale(esc), -centro * esc) * t
 	var prop := Vector2(caixa.size.x, caixa.size.z) / maxf(caixa.size.y, 0.01)
-	_malhas[peca] = [malha, Modelos.leve(malha, TRIS_LONGE), norm, prop]
+	_malhas[peca] = [malha, norm, prop]
 	return _malhas[peca]
 
 
@@ -394,7 +404,7 @@ static func _alto_de(peca: String, n: int) -> PackedVector3Array:
 	if not _altos.has(chave):
 		var m: Array = _malha(peca)
 		var cel := {}
-		for v in (m[2] as Transform3D) * (m[0] as Mesh).get_faces():
+		for v in (m[1] as Transform3D) * (m[0] as Mesh).get_faces():
 			var k := Vector2i(floori(v.x * n), floori(v.z * n))
 			if not cel.has(k) or v.y > cel[k].y:
 				cel[k] = v
@@ -435,7 +445,7 @@ func _baixa(copias: Dictionary, base: Vector3, sobe: Vector3, c: float, lado: Co
 
 ## Proporção natural da peça: (largura, fundo) divididos pela altura (para não esticar a rocha).
 static func proporcao(peca: String) -> Vector2:
-	return _malha(peca)[3]
+	return _malha(peca)[2]
 
 
 ## Guarda uma cópia da peça com a base em `base`, com as costas viradas para `ez` (para dentro do

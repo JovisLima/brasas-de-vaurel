@@ -41,9 +41,9 @@ const TIPOS := {
 	"abafador": {"arquivo": "ord_abafador", "marcha": Vector2(0.346, 0.0), "altura": 2.3, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "pesado": true},
 	"portador_cinza": {"arquivo": "ord_portador_cinza", "marcha": Vector2(0.294, 0.783), "altura": 1.85, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0},
 	"irma_calada": {"arquivo": "ord_irma_calada", "marcha": Vector2(0.274, 0.977), "altura": 2.75, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "lacos": ["sinais"]},
-	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "marcha": Vector2(0.375, 0.909), "altura": 1.4, "alt_arq": 1.0, "modo": 0,
-		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
-		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
+	# chefe das Fendas (tools/separar_fendas.py e tools/blender/fendas.py)
+	"guardiao": {"arquivo": "ini_guardiao", "marcha": Vector2(0.444, 1.074), "altura": 1.4, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 1.3, "contraluz": 0.14,
+		"pesado": true},
 	# colosso: caranguejo-ermitão com um castelo em ruínas por concha e um sino solto no alto da torre. Corpo, esqueleto e
 	# clipes de tools/blender/chefes (corpo_carapacu.py, rig_carapacu.py) e golpes_carapacu.py.
 	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.864, "modo": 4,
@@ -123,10 +123,10 @@ const TIPOS := {
 	"silencinho": {"arquivo": "masc_silencinho", "altura": 2.6, "alt_arq": 0.5, "modo": 3, "voa": 0.12, "olhos": 0, "forca_olhos": 2.6, "contraluz": 0.08,
 		"bate_asas": true, "ritmo_max": 1.15},
 	# Ruína Andante (andarilha rara, ruina_andante.gd) e a miniatura dela: o mesmo arquivo nas duas
-	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 0.0), "altura": 7.0, "alt_arq": 0.95, "modo": 0,
+	"ruina_andante": {"arquivo": "and_ruina", "chamine": Vector3(0.2, 0.945, -0.028), "marcha": Vector2(0.302, 0.0), "altura": 7.0, "alt_arq": 0.938, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.2, "quadril": 0.3, "passo": 0.35, "ritmo": 2.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
-	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.15, 0.96, -0.05), "marcha": Vector2(0.242, 2.031), "altura": 1.2, "alt_arq": 0.95, "modo": 0,
+	"masc_ruina": {"arquivo": "and_ruina", "chamine": Vector3(0.2, 0.945, -0.028), "marcha": Vector2(0.302, 1.667), "altura": 1.2, "alt_arq": 0.938, "modo": 0,
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
@@ -140,9 +140,9 @@ const TIPOS := {
 	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
 		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
 	# Capitão do acampamento (elite)
-	"capitao": {"clarear": 0.8, "arquivo": "acp_chefinho", "marcha": Vector2(0.4, 1.0), "altura": 1.9, "alt_arq": 0.999, "modo": 0,
+	"capitao": {"arquivo": "acp_chefinho", "marcha": Vector2(0.506, 1.216), "altura": 1.9, "alt_arq": 0.988, "modo": 0,
 		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
-		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 1, "forca_olhos": 2.5, "pesado": true},
+		"balanco_braco": 0.3, "quadril": 0.33, "passo": 0.4, "ritmo": 4.2, "olhos": 3, "forca_olhos": 2.5, "pesado": true},
 	# kits do usuário (dezembro): feras de gelo, brasa e musgo, bichos da água e da névoa, montarias e
 	# companheiros. Esqueleto e animações de tools/blender/kit_criaturas.py; "marcha" = metros (no tamanho
 	# do arquivo) por segundo do "andar" e do "correr": o jogo escolhe entre os dois pela velocidade de
@@ -245,7 +245,7 @@ const CLAREAR_AMIGO := 0.25
 ## tools/soldar_costuras_glb.py antes de pôr o limite.
 const TRIS := {
 	"ini_enfumado": 7500, "ini_rastejante": 6500, "ini_vulto": 7000, "ini_asa": 5500, "ini_bruto": 7500, "ini_bruto_negro": 7500,
-	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
+	"ini_pavio": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
 	"fau_carneiro": 5800, "fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 }
 
@@ -258,13 +258,13 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
 	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
-	"ord_irma_calada": 0.021, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.160, "fau_potro": 0.138,
-	"fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
-	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
-	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525, "kit_casco_coral": 0.239,
-	"kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189,
-	"kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204,
-	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ord_irma_calada": 0.021, "ini_guardiao": 0.155, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.122,
+	"fau_potro": 0.138, "fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223,
+	"kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064,
+	"kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525,
+	"kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240,
+	"kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104,
+	"kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela antiga, que se desmancha no fim), o
@@ -394,6 +394,7 @@ func _montar() -> void:
 	_fase = randf() * TAU
 	_ciclo = randf() * TAU
 	_t = randf() * 10.0
+	_vez = int(_t)  # de longe, cada um na sua vez: o trabalho não cai todo no mesmo quadro
 	_corpo = Node3D.new()
 	add_child(_corpo)
 	var m: Node3D = load(PASTA + String(_d["arquivo"]) + ".glb").instantiate()
@@ -746,13 +747,36 @@ var _na_tela := true
 var _olhar_left := 0.0
 var _fora_ms := 0
 var _montado := false
+## Longe da câmera (Vista.longe) ele se mexe um quadro sim, um não, e parado no fundo da tela um em cada três, com o tempo
+## somado: a pose é a mesma, só chega em menos quadros. Andando, um em três faria o pé tremer no chão: só na Baixa.
+## Golpe, preparo, dano e morte vão sempre por inteiro.
+var _cada := 1
+var _vez := 0
+var _junta := 0.0
+
+
+## Falso no quadro em que este bicho de longe não se mexe. Desde a primeira vez que espaça, é daqui que o AnimationPlayer anda.
+func _hora_de_mexer(delta: float) -> bool:
+	_vez += 1
+	_junta += delta
+	if _cada > 1 and (_acao_rig == "" or _acao_rig in LEVES) and _golpe == 0.0 and _tranco == 0.0:
+		if _ap != null and _ap.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+			_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var cada := 2 if _andar_alvo > 0.5 and not Camadas.baixa() else _cada
+		if _vez % cada != 0 and _junta + delta <= Vista.ESPERA_MAX:
+			return false
+	if _ap != null and _ap.callback_mode_process == AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+		_ap.advance(_junta)
+	return true
 
 
 func _conferir_vista(delta: float) -> bool:
 	_olhar_left -= delta
 	if _olhar_left <= 0.0:
 		_olhar_left = 0.2
-		var ve := altura > GRANDE or _montado or Vista.ve(self)
+		var sempre := altura > GRANDE or _montado
+		var ve := sempre or Vista.ve(self)
+		_cada = 1 if sempre or not ve else 1 + ceili(Vista.longe(self) * 1.999)
 		if ve != _na_tela:
 			_na_tela = ve
 			if not ve:
@@ -767,8 +791,10 @@ func _conferir_vista(delta: float) -> bool:
 
 
 func _process(delta: float) -> void:
-	if not _conferir_vista(delta):
+	if not _conferir_vista(delta) or not _hora_de_mexer(delta):
 		return
+	delta = _junta
+	_junta = 0.0
 	if _acao_rig == "morrer":
 		_deitar(delta)
 		if _nevoa != null:
@@ -1182,6 +1208,7 @@ func _tocar_uma(nome: String, vel: float) -> void:
 		_ap.speed_scale = 1.0  # tira o ritmo da passada
 	_ap.play(nome, MISTURA, vel)
 	_ap.seek(0.0, true)
+	_junta = 0.0
 	_fora_ms = Time.get_ticks_msec()  # começou agora: se estiver fora da tela, não pula o tempo de antes
 
 
@@ -1316,6 +1343,7 @@ func morrer() -> float:
 		_ap.speed_scale = 1.0
 	_ap.play("morrer", MISTURA)
 	_ap.seek(0.0, true)
+	_junta = 0.0
 	return _morte_dura
 
 

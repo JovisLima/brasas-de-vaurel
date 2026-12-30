@@ -17,6 +17,7 @@ extends RefCounted
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const AdornosCabelo = preload("res://scripts/adornos_cabelo.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 const PASTA := "res://assets/modelos/tripo/adornos/"
 ## Miniaturas da aba Personagem (tests/miniaturas_adornos.tscn): <sexo>_<peça>.res, e <sexo>_<campo>.res sem peça.
@@ -122,6 +123,8 @@ const SOB_O_ELMO := ["cabeca", "orelhas"]
 ## Armaduras em que o elmo é um chapéu e deixa as orelhas à mostra, com os brincos.
 const CHAPEUS := ["gibao_la", "gibao_casca"]
 const SOB_O_PEITORAL := ["pescoco"]
+## Os trajes de máscara ("mascara" em visuais.gd) fecham o rosto.
+const SOB_A_MASCARA := ["barba", "bigode", "olhos"]
 ## As outras são pequenas demais para a sombra delas aparecer na partida.
 const COM_SOMBRA := ["barba", "cabeca"]
 ## Ossos que podem levar cada peça.
@@ -247,9 +250,10 @@ static func esconde_elmo(modelo: Node) -> bool:
 ## passam do queixo dobram para a frente e caem por cima do peitoral, cada armadura com a medida dela (assar_adornos).
 static func com_armadura(modelo: Node, elmo: bool, peitoral: String) -> void:
 	modelo.set_meta("tampa_adornos", [elmo, peitoral])  # para os que forem trocados depois (vestir)
+	var mascara: bool = elmo and Visuais.CONJUNTOS.get(peitoral, {}).get("mascara", false)
 	for mi: MeshInstance3D in modelo.find_children("Adorno_*", "MeshInstance3D", true, false):
 		var campo := String(mi.name).trim_prefix("Adorno_")
-		mi.visible = not (elmo and campo in SOB_O_ELMO and not (campo == "orelhas" and peitoral in CHAPEUS)) and not (peitoral != "" and campo in SOB_O_PEITORAL)
+		mi.visible = not (elmo and campo in SOB_O_ELMO and not (campo == "orelhas" and peitoral in CHAPEUS)) and not (peitoral != "" and campo in SOB_O_PEITORAL) and not (mascara and campo in SOB_A_MASCARA)
 		if mi.has_meta("malhas"):
 			mi.mesh = mi.get_meta("malhas")[1 if elmo else 0]
 		if mi.get_blend_shape_count() > 0:

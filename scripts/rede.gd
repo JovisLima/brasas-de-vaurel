@@ -251,7 +251,8 @@ func no_mundo() -> bool:
 ## Começa a partida `p` (ver Game.partida), sozinho ou com a sala: sorteia o mundo, avisa todos e troca de cena.
 func iniciar(p: Dictionary) -> void:
 	p["id"] = "%08x%08x" % [randi(), randi()]
-	p["semente"] = randi_range(1, 0x7FFFFFFF)
+	if int(p.get("semente", 0)) == 0:
+		p["semente"] = randi_range(1, 0x7FFFFFFF)  # o lobby já manda a dele, que veio preparando
 	var tipo := String(p.get("tipo", "nova"))
 	if tipo == "continuar":
 		# o mesmo mundo e o mesmo nível de quando ela foi salva
