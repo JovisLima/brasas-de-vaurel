@@ -636,12 +636,25 @@ func cena(clima: String, h: float, noite := false) -> void:
 	sem_moradores()
 	if g.desabado:
 		g.reerguer()
+	_portao_quieto()
 	g.health = g.max_health
 	g.definir_aberto(false)
 	await tempo(clima)
 	main.drops.limpar()
 	sem_fogo()
 	await luz(h, noite)
+
+
+## O portão da vez sem a barra de vida, que volta quando ele é reerguido, e sem ficar todo branco a cada golpe, que esconde a
+## pancada: quem clareia passa a ser uma malha solta, com o mesmo material.
+func _portao_quieto() -> void:
+	if g._barra != null:
+		g._barra.process_mode = Node.PROCESS_MODE_DISABLED
+		g._barra.visible = false
+	if g.body_mesh.is_inside_tree():
+		var solta := MeshInstance3D.new()
+		solta.material_override = g.body_mesh.material_override
+		g.body_mesh = solta
 
 
 ## Quem monta guarda não atrapalha: some das tomadas e não abre portão.
@@ -665,6 +678,7 @@ func _no_portao(i: int, antes: float) -> void:
 	poe(p, no_caminho(-12.0), Vector3.ZERO)
 	await cena(q[3], q[4], q[5])
 	await colosso(q[0], 40.0)
+	sem_piscar()
 	por_colosso(main.MURO_RAIO + 0.3 + c.reach)
 	poe(p, no_caminho(16.0, -1.1, 0.05), no_caminho(26.0))
 	await espera(0.5)
