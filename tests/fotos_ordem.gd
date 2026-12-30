@@ -2,7 +2,7 @@
 ## Portador; os golpes da Irmã Calada, a proposta e a cena de calar o sino. Precisa de xvfb e Forward+ (11 a 14 GB de
 ## memória: nada pesado ao lado):
 ## xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 20 --resolution 1280x720 \
-##   res://tests/fotos_ordem.tscn -- <pasta> [sabotador] [circulo] [irma] [golpes] [proposta] [final]
+##   res://tests/fotos_ordem.tscn -- <pasta> [mosaico] [sabotador] [circulo] [irma] [golpes] [proposta] [final]
 ## (uma parte por vez: a memória cresce a cada foto)
 extends Node
 
@@ -118,12 +118,31 @@ func _run() -> void:
 	main.hud.show_message("", 0.01)
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.process_mode = Node.PROCESS_MODE_DISABLED
-	for parte in ["sabotador", "circulo", "irma", "golpes", "proposta", "final"]:
+	for parte in ["mosaico", "sabotador", "circulo", "irma", "golpes", "proposta", "final"]:
 		if args.size() < 2 or parte in args:
 			limpar()
 			await call("_" + parte)
 	print("FOTOS ORDEM OK")
 	get_tree().quit()
+
+
+## O mosaico no fim do dia 19: a página inteira, a queima com o mundo por trás e o começo da noite.
+func _mosaico() -> void:
+	var m = main.cenas.mosaico
+	main.cenas.forcar = true
+	main.day = 19
+	ir(Vector3(4, 0, 6))
+	main._update_camera(5.0)
+	main.phase_left = 0.05
+	await ate(func(): return m.ativo, 5.0)
+	m._ir(20.0)
+	await ate(func(): return m._t > 27.9, 12.0)
+	await foto("mosaico_1_pagina")
+	await ate(func(): return m._t > m.QUEIMA_EM + 0.6, 3.0)
+	await foto("mosaico_2_queima")
+	await ate(func(): return main.is_night, 5.0)
+	await espera(1.0)
+	await foto("mosaico_3_noite")
 
 
 func _sabotador() -> void:
