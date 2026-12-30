@@ -218,6 +218,11 @@ func colosso(tipo: String, dist: float, variante := "") -> void:
 		main._silence(false)  # ele apaga as luzes e abafa o som da partida
 	por_colosso(dist)
 	c.attack_cd = 9999.0
+	# sem o casco de luz que acende nele a cada golpe que leva: deste tamanho, na tela inteira, vira pisca-pisca. Ele só o
+	# ganha no fim do quadro em que nasce
+	await get_tree().process_frame
+	await get_tree().process_frame
+	c._contorno = null
 
 
 func por_colosso(dist: float, ao_lado := 0.0) -> void:
@@ -528,7 +533,6 @@ func t1_ponte() -> void:
 func t1_luta() -> void:
 	await cena("", 0.12, true)
 	await colosso("eco", 46.0)
-	c._contorno = null  # sem o casco de luz que pisca nele a cada golpe de quem está fora do quadro
 	c.rota = [D * 41.0]
 	await espera(1.2)
 	var r := raio_do_colosso()
@@ -561,7 +565,6 @@ func t1_luta() -> void:
 func t1_suprema() -> void:
 	await cena("", 0.12, true)
 	await colosso("eco", 46.0)
-	c._contorno = null
 	c.rota = [D * 41.0]
 	await espera(1.2)
 	var r := raio_do_colosso()
