@@ -117,6 +117,7 @@ func ligar(m: Node) -> void:
 		q.visible = false  # os torrões que o pé levanta: colados na câmera viram losangos lisos
 	main.fauna_viva.ceu = {}
 	main.fauna_viva._t_ceu = 1e9  # o bando que cruza o céu
+	main.fauna_viva._vagas.visible_instance_count = 0  # vaga-lume colado na câmera vira um clarão no meio da tela
 	for q in main.vida_mapa._bandos:
 		q["no"].visible = false  # os pássaros do alto: vistos de baixo, são duas tábuas paradas no céu limpo
 	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
