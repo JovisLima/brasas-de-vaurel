@@ -98,6 +98,13 @@ func _andar() -> void:
 	await espera(2.5)
 	ver(p.global_position.y > f.CENTRO.y - 1.0 and p.health < vida, "quem cai no abismo volta machucado para a plataforma")
 	main.teste_dev.imortal = true
+	# o desenho a giz, na plataforma antes da do chefe
+	p.global_position = f.desenho.global_position + Vector3(0, 0.2, 0.8)
+	await espera(0.3)
+	ver(f.sala_de(f.desenho.global_position) == f.planta["desenho"]["sala"] and f.desenho in f.estacoes(), "há um desenho a giz antes do chefe")
+	f.interagir(p, f.desenho)
+	ver(main.menu.is_open and main.menu.title_label.text == "Desenho a giz", "e dá para olhar de perto")
+	main.menu.close()
 	# baú
 	var mochila := Game.mochila(p).duplicate()
 	p.global_position = f.baus[0].global_position + Vector3(0, 0.2, 1.5)
