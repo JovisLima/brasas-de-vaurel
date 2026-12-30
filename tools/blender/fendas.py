@@ -28,6 +28,8 @@ def soldada(m):
     _, junto = np.unique(co.round(5), axis=0, return_inverse=True)
     junto = junto.ravel()
     E = np.array([e.vertices[:] for e in m.data.edges])
+    _, uma = np.unique(np.sort(junto[E], 1), axis=0, return_index=True)  # na costura a aresta aparece duas vezes
+    E = E[uma]
     longo = np.linalg.norm(co[E[:, 0]] - co[E[:, 1]], axis=1) + 1e-6
     n = junto.max() + 1
     return junto, coo_matrix((longo, (junto[E[:, 0]], junto[E[:, 1]])), (n, n)).tocsr(), co
@@ -529,6 +531,10 @@ FENDAS["ini_guardiao"] = dict(
                           + [Mola(["capa_a", "capa_b"], 2.0, 0.5, 0.6)]))
 
 
+def suave_(k):
+    return k * k * (3 - 2 * k)
+
+
 # ================================================================ seis patas (Besouro-Raiz e Escorpião de Sal-Gema)
 def cadeia_pata(nome, pts):
     """Coxa, canela e pé: encaixe, joelho, tornozelo e ponta."""
@@ -558,9 +564,10 @@ def patas_plantadas(esq, pele, P_, meio):
     return pn
 
 
-def anim_seis(nome, andar, correr, clipes, extras, molas=(), baixa=0.0):
+def anim_seis(nome, andar, correr, clipes, extras, molas=(), baixa=0.0, chao=None, fim=None):
     """andar/correr: (quadros, apoio, meio passo, altura do pé). clipes: {nome: (quadros, laço, pose(t), pés(t) ou None)}, pés
-    como em amostrar_fluido. extras(P, t, acao): cabeça, pinças e rabo na marcha."""
+    como em amostrar_fluido. extras(P, t, acao): cabeça, pinças e rabo na marcha. chao: pinças que não podem entrar nele
+    (levantar). fim(esq, poses, acao): última palavra sobre o clipe pronto."""
     def fn(arm):
         esq = Esqueleto(arm)
         pele = Pele(arm, esq)
@@ -581,10 +588,11 @@ def anim_seis(nome, andar, correr, clipes, extras, molas=(), baixa=0.0):
             def pes(t):
                 passo = {n: m.pe(n, t) for n in m.fases}
                 return {n: d for n, (d, *_) in passo.items()}, {n: 0.4 * ar for n, (_, ar, *_) in passo.items()}
-            amostrar_fluido(arm, acao, m.quadros, pose, True, patas_plantadas(esq, pele, P_, m.meio), pes, molas, esq)
+            amostrar_fluido(arm, acao, m.quadros, pose, True, patas_plantadas(esq, pele, P_, m.meio), pes, molas, esq, chao=chao)
         firme = patas_plantadas(esq, pele, P_, 0.0)
         for clipe, (quadros, laco, pose, pes) in clipes.items():
-            amostrar_fluido(arm, clipe, quadros, pose, laco, firme, pes, molas, esq, cai=False)
+            amostrar_fluido(arm, clipe, quadros, pose, laco, firme, pes, molas, esq, cai=False, chao=chao,
+                            fim=fim and (lambda poses, clipe=clipe: fim(esq, poses, clipe)))
         ma, mc = Marcha(*andar, fases), Marcha(*correr, fases)
         marcha(ma, "andar")
         marcha(mc, "correr")
@@ -861,10 +869,6 @@ def pesos_escoria(m, arm):
     por_pesos(m, S_[junto], nomes)
 
 
-def suave_(k):
-    return k * k * (3 - 2 * k)
-
-
 def golpe_cadinho(t):
     """Ergue o cadinho por cima da cabeça com o tronco torcido para trás, segura um instante e o derruba na frente com o peso todo."""
     P = Pose()
@@ -928,6 +932,255 @@ FENDAS["fen_escoria"] = dict(
     junto=dict(pose=junto_escoria, fim=escoria_no_chao), voxel=0.008,
     anim=anim_dois_fluida("fen_escoria", (22, 0.6, 0.1, 0.05), (17, 0.52, 0.14, 0.075), golpe_cadinho, 1.0, 0.04, 0.22, tomba=1, pedra=True,
                           especiais={"rugido": (46, rugido_escoria)}, molas=[Mola(["cabeca"], 3.4, 0.6, 0.3)]))
+
+
+# ================================================================ Escorpião de Sal-Gema
+# Baixo e largo: a carapaça de cristais é uma peça só. Quem fala são as pinças e o rabo, que segue sempre erguido com o bulbo
+# aceso e bate por cima da cabeça. Cada membro sai do corpo num anel, achado pela distância andando na malha a partir da ponta,
+# e cada pedra dele é dura: só o sulco entre duas pedras dobra.
+PATAS_SAL = {  # encaixe, joelho, começo da garra e ponta; até onde a pata vai
+    "pata1_d": ([(0.079, -0.13, 0.144), (0.215, -0.138, 0.238), (0.322, -0.214, 0.079), (0.318, -0.244, 0.003)], 0.465),
+    "pata2_d": ([(0.096, -0.047, 0.146), (0.226, -0.022, 0.238), (0.359, -0.053, 0.081), (0.376, -0.063, 0.001)], 0.465),
+    "pata3_d": ([(0.104, 0.06, 0.134), (0.208, 0.13, 0.24), (0.312, 0.186, 0.086), (0.327, 0.193, 0.003)], 0.465),
+    "pata1_e": ([(-0.108, -0.128, 0.146), (-0.232, -0.126, 0.252), (-0.364, -0.2, 0.134), (-0.377, -0.214, 0.053)], 0.46),
+    "pata2_e": ([(-0.128, -0.042, 0.157), (-0.236, -0.004, 0.266), (-0.348, -0.033, 0.083), (-0.366, -0.036, 0.001)], 0.495),
+    "pata3_e": ([(-0.15, 0.111, 0.17), (-0.2, 0.158, 0.232), (-0.258, 0.241, 0.081), (-0.268, 0.263, 0.002)], 0.35)}
+PINCAS_SAL = {  # ombro, cotovelo, pulso e ponta do dedo grande; para onde os sulcos do cotovelo e do pulso olham; até onde o braço
+    # vai; encaixe e ponta do dedo pequeno, e até onde ele vai
+    "d": ([(0.076, -0.221, 0.163), (0.195, -0.213, 0.19), (0.221, -0.294, 0.16), (0.106, -0.478, 0.012)], [(0.92, -0.39, 0), (0, -0.86, -0.5)],
+          0.53, (0.119, -0.369, 0.111), (0.052, -0.456, 0.048), 0.15),
+    "e": ([(-0.098, -0.216, 0.163), (-0.204, -0.251, 0.192), (-0.216, -0.333, 0.175), (-0.056, -0.476, 0.014)], [(-0.72, -0.69, 0), (0.06, -0.86, -0.5)],
+          0.54, (-0.129, -0.38, 0.107), (-0.055, -0.416, 0.046), 0.122)}
+RABO_SAL = [(0.024, 0.314, 0.261), (0.038, 0.373, 0.288), (0.054, 0.436, 0.36), (0.058, 0.449, 0.443), (0.047, 0.431, 0.535), (0.022, 0.383, 0.6),
+            (-0.009, 0.305, 0.626), (-0.026, 0.179, 0.62), (-0.011, 0.097, 0.434)]
+SULCOS_SAL = [(0, 0.61, 0.79), (0, 0.78, 0.62), (0, 0.17, 0.98), (0, -0.08, 1), (0, -0.39, 0.92), (0, -0.62, 0.79), (0, -1, 0.05), (0, -0.94, -0.35)]
+GOMOS = [f"rabo{i}" for i in range(1, len(RABO_SAL) - 1)] + ["ferrao"]
+
+
+def rig_escorpiao(m, g):
+    ossos = [RAIZ, osso("corpo", (0, 0.12, 0.2), (0, -0.1, 0.2), "raiz")]
+    for n, a, b, pai in zip(GOMOS, RABO_SAL, RABO_SAL[1:], ["corpo"] + GOMOS):
+        ossos.append(osso(n, a, b, pai))
+    for l, ((ombro, cotovelo, pulso_, ponta), _, _, encaixe, dedo, _) in PINCAS_SAL.items():
+        ossos += [osso(f"pinca_{l}_a", ombro, cotovelo, "corpo"), osso(f"pinca_{l}_b", cotovelo, pulso_, f"pinca_{l}_a"),
+                  osso(f"garra_{l}", pulso_, ponta, f"pinca_{l}_b"), osso(f"dedo_{l}", encaixe, dedo, f"garra_{l}")]
+    for n, (p, _) in PATAS_SAL.items():
+        ossos += cadeia_pata(n, p)
+    return criar_armadura(ossos)
+
+
+def passou(co, ponto, normal, h):
+    """0 antes do plano, 1 depois, com a mistura de `h` para cada lado."""
+    import numpy as np
+    n = np.array(normal, float)
+    return suave_(np.clip(((co - np.array(ponto)) @ n / np.linalg.norm(n) + h) / (2 * h), 0, 1))
+
+
+def pesos_do_fio(co, juntas, sulcos, h):
+    """Membro enrolado (rabo, pinça): cada ponto é do trecho do fio mais perto dele e só mistura com os vizinhos, no plano do sulco."""
+    import numpy as np
+    p = np.array(juntas, float)
+    t = p[1:] - p[:-1]
+    k = np.clip(((co[:, None] - p[:-1]) * t).sum(2) / (t ** 2).sum(1), 0, 1)
+    i = np.linalg.norm(co[:, None] - p[:-1] - k[..., None] * t, axis=2).argmin(1)
+    W = np.zeros((len(co), len(t)))
+    for a in range(len(t)):
+        q = i == a
+        antes = 1 - passou(co[q], p[a], sulcos[a - 1], h) if a else 0
+        depois = passou(co[q], p[a + 1], sulcos[a], h) if a < len(t) - 1 else 0
+        W[q, a] = np.maximum(1 - antes - depois, 0)
+        if a:
+            W[q, a - 1] = antes
+        if a < len(t) - 1:
+            W[q, a + 1] = depois
+    return W
+
+
+def pesar_escorpiao(m, arm):
+    import numpy as np
+    from scipy.sparse.csgraph import dijkstra
+    junto, rede, co = soldada(m)
+    nomes = [b.name for b in arm.data.bones if b.use_deform]
+    W = np.zeros((len(co), len(nomes)))
+    corpo = np.ones(len(co))
+    da_ponta = lambda p: dijkstra(rede, directed=False, indices=junto[np.linalg.norm(co - np.array(p), axis=1).argmin()])[junto]
+
+    def membro(ponta, ate, ossos, pesos, h, anel=None):
+        """O que está a menos de `ate` da ponta, andando na malha, e depois do anel (ponto, normal, mistura) de onde o membro sai."""
+        d = da_ponta(ponta)
+        k = suave_(np.clip((ate + h - d) / (2 * h), 0, 1))
+        if anel:  # só vale perto dele: a garra e o ferrão se enrolam de volta para trás do plano
+            k = np.where(d > 0.65 * ate, k * passou(co, *anel), k)
+        q = k > 0
+        corpo[q] -= k[q]
+        W[np.ix_(q, [nomes.index(o) for o in ossos])] = pesos(co[q], d[q]) * k[q, None]
+    for n, (p, ate) in PATAS_SAL.items():
+        membro(p[-1], ate, [f"{n}_{s_}" for s_ in "abc"], lambda c, _, p=p: pesos_da_pata(c, p, 0.013), 0.012)
+    for l, (p, sulcos, ate, _, dedo, ate_dedo) in PINCAS_SAL.items():
+        sg = 1 if l == "d" else -1
+        membro(p[-1], ate, [f"pinca_{l}_a", f"pinca_{l}_b", f"garra_{l}"], lambda c, d, p=p, s_=sulcos: np.where(d[:, None] < 0.27, (0, 0, 1), pesos_do_fio(c, p, s_, 0.011)), 0.014,
+               (p[0], (sg, -0.05, 0.12), 0.026))
+        d = da_ponta(dedo)
+        k, q = suave_(np.clip((ate_dedo + 0.01 - d) / 0.02, 0, 1)), d < ate_dedo + 0.02
+        corpo[q], W[q] = 0, 0
+        W[q, nomes.index(f"dedo_{l}")], W[q, nomes.index(f"garra_{l}")] = k[q], 1 - k[q]
+    membro(RABO_SAL[-1], 0.94, GOMOS, lambda c, _: pesos_do_fio(c, RABO_SAL, SULCOS_SAL[1:], 0.011), 0.03, (RABO_SAL[0], SULCOS_SAL[0], 0.022))
+    W[:, nomes.index("corpo")] = np.maximum(corpo, 0)
+    for n in nomes:
+        m.vertex_groups.new(name=n)
+    por_pesos(m, W, nomes)
+    m.parent = arm
+    m.modifiers.new("Armature", 'ARMATURE').object = arm
+    q = W[:, nomes.index("corpo")] > 0.9
+    return {"barriga": round(float(co[q, 2].min()), 3), **{n: int(k) for n, k in zip(nomes, (W > 0.5).sum(0))}}
+
+
+# o rabo em graus, contado do corpo, da base ao ferrão: 0 aponta para trás, 90 para cima, 180 para a frente
+REPOUSO_SAL = [math.degrees(math.atan2(b[2] - a[2], b[1] - a[1])) % 360 for a, b in zip(RABO_SAL, RABO_SAL[1:])]
+ARMA_SAL = (12, 32, 60, 84, 114, 154, 186, 216)
+BATE_SAL = (82, 120, 145, 160, 172, 184, 197, 226)
+
+
+def rabo_sal(P, sobe, tomba=None, vira=None):
+    """sobe(i), tomba(i) e vira(i): quantos graus o gomo i (0 na base, 7 no ferrão) saiu do repouso, contados do corpo, para a
+    frente por cima dele, para o lado d e girando em pé."""
+    for eixo, f in ((X, sobe), (Y, tomba), (Z, vira)):
+        ant = 0.0
+        for i, g in enumerate(GOMOS if f else ()):
+            P.gira(g, eixo, math.radians(f(i) - ant))
+            ant = f(i)
+
+
+def pinca_sal(P, l, sobe=0.0, frente=0.0, abre=0.0, punho=0.0, dedo=0.0):
+    """A partir da guarda (pinças fora do chão, meio abertas). sobe e frente: o braço no ombro; abre: antebraço para fora;
+    punho: ergue a ponta da garra; dedo: abre a garra."""
+    sg = 1 if l == "d" else -1
+    P.gira(f"pinca_{l}_a", Y, -sg * (0.12 + sobe)).gira(f"pinca_{l}_a", Z, -sg * frente)
+    P.gira(f"pinca_{l}_b", Z, sg * abre).gira(f"pinca_{l}_b", X, -0.4 * (0.26 + punho))
+    P.gira(f"garra_{l}", X, -0.6 * (0.26 + punho)).gira(f"dedo_{l}", Z, -sg * (0.06 + dedo))
+
+
+def estalo(t, quando):
+    """A garra abre devagar, fecha de uma vez e volta."""
+    return curva(t, [(quando - 0.1, 0), (quando - 0.02, 0.34), (quando, 0.36), (quando + 0.018, -0.34), (quando + 0.04, -0.28), (quando + 0.12, 0)])
+
+
+def parado_sal(t):
+    P = Pose()
+    olha = curva(t, [(0, 0), (0.1, 0), (0.22, 1), (0.4, 1), (0.54, -0.8), (0.7, -0.8), (0.84, 0), (1, 0)])
+    P.move("raiz", (0.006 * olha, 0, -0.006 + 0.005 * onda(t, 3))).gira("corpo", Z, 0.05 * olha).gira("corpo", Y, 0.016 * olha)
+    P.gira("corpo", X, 0.012 * onda(t, 3, 0.2))
+    mira = pulso(t, 0.32, 0.16) + pulso(t, 0.64, 0.16)  # o ferrão se arma e aponta para onde ele olha
+    rabo_sal(P, lambda i: 2.5 * onda(t, 3, -0.045 * i) - 0.35 * mira * (REPOUSO_SAL[i] - ARMA_SAL[i]),
+             lambda i: (3 + 0.8 * i) * onda(t, 2, 0.1 - 0.05 * i), lambda i: 9 * olha if i > 5 else 0.0)
+    for l, f in (("d", 0.0), ("e", 0.37)):
+        P_ = 0.5 + 0.5 * onda(t, 2, f)
+        pinca_sal(P, l, 0.05 * P_ + 0.12 * pulso(t, 0.3 + f, 0.14), 0.05 * onda(t, 1, f), 0.05 * onda(t, 2, f + 0.3), 0.06 * P_ + 0.1 * pulso(t, 0.3 + f, 0.14),
+                  estalo(t, 0.27 + f) + estalo(t, 0.35 + f))
+    return P
+
+
+def pes_parado_sal(t, i, sg):
+    ergue = pulso(t, {(1, 1): 0.16, (2, -1): 0.27, (3, 1): 0.45, (1, -1): 0.58, (2, 1): 0.74, (3, -1): 0.88}[(i, int(sg))], 0.028)
+    return (0, 0, 0.03 * ergue), 0.3 * ergue
+
+
+def ataque_sal(t):
+    """Encolhe, abre as pinças no alto e puxa o rabo para trás; salta para a frente e o ferrão desce por cima da cabeça, no meio das pinças que fecham."""
+    P = Pose()
+    arma = lambda t: curva(t, [(0, 0), (0.27, 1), (0.4, 1.07), (GOLPE - 0.02, 0), (1, 0)])
+    bate = lambda t: curva(t, [(0.38, 0), (GOLPE - 0.01, 1.05), (0.6, 0.98), (0.7, 1), (0.93, 0), (1, 0)])
+    a, b = arma(t), bate(t)
+    vai = curva(t, [(0, 0), (0.27, -0.3), (0.4, -0.36), (GOLPE, 1.03), (0.62, 1), (0.72, 0.97), (0.95, 0), (1, 0)])
+    treme = pulso(t, 0.33, 0.09) * onda(t, 16)
+    P.move("raiz", (0, -0.17 * vai, -0.004 * a + 0.055 * b)).gira("corpo", X, -0.11 * a + 0.29 * b)
+    rabo_sal(P, lambda i: arma(t - 0.004 * i) * (ARMA_SAL[i] - REPOUSO_SAL[i]) + bate(t - 0.004 * i) * (BATE_SAL[i] - REPOUSO_SAL[i]) + 0.35 * i * treme)
+    for l in "de":
+        pinca_sal(P, l, 0.42 * a + 0.1 * b, -0.22 * a + 0.22 * b, 0.3 * a - 0.12 * b, 0.42 * a + 0.12 * b, 0.4 * a - 0.38 * b)
+    return P
+
+
+def pes_ataque_sal(t, i, sg):
+    vai = curva(t, [(0.41, 0), (GOLPE - 0.01, 1), (0.74 + 0.016 * i, 1), (0.88 + 0.016 * i, 0), (1, 0)])
+    ar = pulso(t, 0.475, 0.07) + pulso(t, 0.81 + 0.016 * i, 0.07)
+    return (0, {1: -0.13, 2: -0.09, 3: -0.05}[i] * vai, 0.035 * ar), 0.3 * ar
+
+
+def dano_sal(t):
+    P = Pose()
+    k = curva(t, [(0, 0), (0.18, 1), (0.48, -0.22), (0.72, 0.07), (1, 0)])
+    P.move("raiz", (0, 0.045 * k, -0.018 * abs(k))).gira("corpo", X, -0.1 * k).gira("corpo", Y, 0.06 * k)
+    rabo_sal(P, lambda i: -(8 + 2 * i) * curva(t - 0.02 * i, [(0, 0), (0.18, 1), (0.48, -0.3), (0.72, 0.1), (1, 0)]), lambda i: 1.6 * i * k)
+    for l, m_ in (("d", 1.0), ("e", 0.75)):
+        pinca_sal(P, l, 0.22 * k * m_, -0.12 * k, -0.25 * k * m_, 0.25 * k, -0.3 * max(0.0, k))
+    return P
+
+
+# caído: o rabo se desenrola para trás e deita no chão em curva (giro em pé de cada gomo)
+CAI_SAL = (-20, -42, -30, -10, -4, 0, -2, 10)
+CURVA_SAL = (4, 10, 20, 34, 50, 68, 88, 112)
+QUEDA_SAL = 0.088
+
+
+def tombo_sal(t):
+    return curva(t, [(0.24, 0), (0.6, 1), (1, 1)])
+
+
+def morte_sal(t):
+    """O rabo se estica num último espasmo, as patas abrem e a barriga bate no chão; as pinças caem abertas e o rabo desaba por último."""
+    P = Pose()
+    puxa = pulso(t, 0.13, 0.13)
+    cai = curva(t, [(0, 0), (0.15, 0), (0.22, 0.1), (0.4, 1.02), (0.47, 0.93), (0.55, 1), (1, 1)])
+    aderna = curva(t, [(0.18, 0), (0.42, 1.12), (0.52, 0.88), (0.6, 1), (1, 1)])
+    larga = curva(t, [(0.22, 0), (0.45, 1.04), (0.53, 0.92), (0.61, 1), (1, 1)])
+    P.move("raiz", (-0.012 * aderna, 0.02 * puxa, 0.012 * puxa - QUEDA_SAL * cai))
+    P.gira("corpo", X, -0.12 * puxa + 0.03 * cai).gira("corpo", Y, -0.12 * aderna).gira("corpo", Z, 0.05 * aderna)
+    rabo_sal(P, lambda i: -(10 + 3 * i) * puxa + tombo_sal(t - 0.014 * i) * (CAI_SAL[i] - REPOUSO_SAL[i]))
+    pinca_sal(P, "d", 0.4 * puxa - 0.05 * larga, -0.1 * puxa - 0.12 * larga, 0.2 * puxa + 0.62 * larga, 0.3 * puxa + 0.06 * larga, 0.35 * puxa + 0.3 * larga)
+    pinca_sal(P, "e", 0.4 * puxa - 0.12 * larga, -0.1 * puxa + 0.34 * larga, 0.2 * puxa + 0.16 * larga, 0.3 * puxa - 0.02 * larga, 0.35 * puxa + 0.2 * larga)
+    return P
+
+
+def pes_morte_sal(t, i, sg):
+    abre = curva(t, [(0.18, 0), (0.4, 1), (1, 1)])
+    x, y = {1: (0.05, -0.05), 2: (0.06, 0.0), 3: (0.045, 0.05)}[i]
+    ultimo = 0.02 * (pulso(t, 0.58 + 0.04 * i, 0.04) + 0.6 * pulso(t, 0.7 + 0.05 * i, 0.04))
+    fecha = suave((t - 0.6 - 0.04 * i) / 0.24) if sg > 0 else 0.0  # o lado que ficou no alto encolhe as patas
+    d = Vector((sg * x * abre, y * abre, 0.02 * pulso(t, 0.3 + 0.02 * i, 0.09) + ultimo))
+    return d + fecha * Vector((-0.12 * sg, -0.3 * y, 0.05)), 5 * ultimo + 0.8 * fecha
+
+
+def extras_sal(P, t, acao):
+    k = 1.5 if acao == "correr" else 1.0
+    rabo_sal(P, lambda i: 2.2 * k * onda(t, 2, -0.1 - 0.05 * i) + (5.0 if acao == "correr" else 0.0), lambda i: (3 + 0.6 * i) * k * onda(t, 1, 0.12 - 0.045 * i))
+    for l, f in (("d", 0.0), ("e", 0.5)):
+        pinca_sal(P, l, 0.035 * k * onda(t, 2, f * 0.5), 0.07 * k * onda(t, 1, f + 0.2), 0.05 * k * onda(t, 1, f), 0.05 * k * onda(t, 2, 0.2), 0.08 * k * (0.5 + 0.5 * onda(t, 1, f)))
+
+
+def deitar_rabo(esq, poses, acao):
+    """Na queda o rabo faz a curva no chão, e o gomo que passaria dele para em cima, um depois do outro, da base ao ferrão."""
+    raio = (0.05, 0.05, 0.05, 0.05, 0.05, 0.048, 0.042, 0.03)
+    for f, po in enumerate(poses if acao == "morrer" else ()):
+        ant = 0.0
+        for i, (g, r) in enumerate(zip(GOMOS, raio)):
+            giro = CURVA_SAL[i] * tombo_sal(f / (len(poses) - 1) - 0.014 * i)
+            esq.gira_mundo(po, esq.fk(po), g, Quaternion(Z, math.radians(giro - ant)))
+            ant = giro
+            M = esq.fk(po)
+            h, p = M[g].translation, esq.ponta(M, g)
+            if p.z < r:
+                d = p - h
+                z = max(-d.length, min(d.length, r - h.z))
+                plano = Vector((d.x, d.y, 0)).normalized() * math.sqrt(d.length_squared - z * z)
+                esq.gira_mundo(po, M, g, d.rotation_difference(plano + Vector((0, 0, z))))
+
+
+FENDAS["fen_escorpiao_sal"] = dict(
+    rig=rig_escorpiao, pesar=pesar_escorpiao,
+    anim=anim_seis("fen_escorpiao_sal", (22, 0.6, 0.08, 0.05), (16, 0.5, 0.1, 0.055), {
+        "parado": (130, True, parado_sal, passos_besouro(pes_parado_sal)), "atacar": (36, False, ataque_sal, passos_besouro(pes_ataque_sal)),
+        "dano": (16, False, dano_sal, None), "morrer": (54, False, morte_sal, passos_besouro(pes_morte_sal))},
+        extras_sal, chao={"garra_d": 0.004, "garra_e": 0.004}, fim=deitar_rabo))
 
 
 def construir_fenda(nome, origem, destino):

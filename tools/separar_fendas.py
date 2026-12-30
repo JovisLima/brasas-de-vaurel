@@ -236,7 +236,28 @@ def rachar(P, c):
     return np.clip(metal + suave(-0.0015, 0.0015) * (c - metal), 0, 1)
 
 
-RETOQUE = {"escoria": rachar}
+def salgar(P, c):
+    """O sal veio quase branco e estourava na luz do jogo: a pedra escurece e fica mais azul, os cristais das costas mais lilases.
+    O bulbo do ferrão, que tinha manchas cinzas, fica lilás por inteiro, e os olhos acendem."""
+    liso = lambda v, de, ate: (lambda k: (k * k * (3 - 2 * k))[:, None])(np.clip((v - de) / (ate - de), 0, 1))
+    r, g, b = c.T
+    luz = c @ np.array([0.3, 0.59, 0.11], "f4")
+    cristal = liso(r - g, -0.015, 0.03) * liso(b - g, 0.05, 0.12) * liso(luz, 0.3, 0.45)
+    pedra = np.clip(c, 0, 1) ** 1.3 * 0.93
+    media = (pedra @ np.array([0.3, 0.59, 0.11]))[:, None]
+    tom = np.where(media > 0.4, 0.4 + (media - 0.4) * 0.45, media)
+    novo = tom + (pedra - media) * 1.25
+    novo += liso(r - b, -0.1, 0.04) * 0.65 * (tom * [0.82, 1.0, 1.3] - novo)  # as pinças tinham manchas cor de areia
+    novo = novo + cristal * (np.array([0.30, 0.25, 0.50]) + liso(luz, 0.25, 0.8) * [0.25, 0.21, 0.35] - novo)
+    roxo = (r - g > 0.03) & (b - g > 0.05)
+    bulbo = (np.linalg.norm(P - [-0.02, 0.135, 0.575], axis=1) < 0.088) & ((P - [0, 0.179, 0.62]) @ [0, -0.94, -0.35] > 0.004) & ~(roxo & (luz < 0.36))
+    novo[bulbo] = np.array([0.42, 0.27, 0.80]) + liso(luz[bulbo], 0.36, 0.84) * [0.40, 0.37, 0.20]
+    olho = roxo & (P[:, 1] < -0.22) & (np.minimum(np.hypot(P[:, 0] + 0.043, P[:, 2] - 0.193), np.hypot(P[:, 0] - 0.018, P[:, 2] - 0.192)) < 0.014)
+    novo[olho] = np.array([0.72, 0.42, 1.0]) * (0.7 + 0.6 * luz[olho, None])
+    return np.clip(novo, 0, 1)
+
+
+RETOQUE = {"escoria": rachar, "escorpiao_sal": salgar}
 
 
 def assar(alta, baixa, _assar=kit.assar):
