@@ -1474,7 +1474,7 @@ const BARRA_SHADER = preload("res://scripts/barra_vida.gdshader")
 ## Barrinha de vida (aparece ao levar dano e some depois de um tempo sem apanhar).
 var _barra: MeshInstance3D
 var _barra_t := 0.0
-var _selo: Sprite3D
+var _selos: Array[Sprite3D] = []
 
 
 ## Casco do clarão do acerto (os colossos têm casco mais grosso) e as malhas que o recebem. Parado não há contorno: o
@@ -1555,21 +1555,44 @@ func _mostrar_barra() -> void:
 		var s: float = KINDS[kind]["escala"]
 		_barra.position = Vector3(0, altura_do_corpo() + ACIMA_DA_CABECA, 0)
 		_barra.scale = Vector3.ONE * clampf(0.7 + 0.25 * s, 0.8, 1.4)
-		var selo := Elementos.icone_da_vida(kind, elemento)
-		if selo != "":
-			# o elemento dele, do lado da vida: diz que arma usar (chefe sem elemento mostra o rosto)
-			_selo = Sprite3D.new()
-			_selo.texture = load("res://assets/interface/icones/%s.png" % selo)
-			_selo.pixel_size = 0.3 / 64.0
-			_selo.offset = Vector2(-138, 0)
-			_selo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			_selo.no_depth_test = true
-			_selo.render_priority = 2
-			_barra.add_child(_selo)
+		# do lado da vida, o elemento dele, que diz que arma usar; no chefe, o rosto, com o elemento num selo
+		if kind in Elementos.CHEFES:
+			_por_selo(Elementos.icone_da_vida(kind, elemento), 0.42, Vector2(-0.7, 0.0))
+			_por_selo(Elementos.selo_da_vida(kind, elemento), 0.24, Vector2(-0.88, -0.13))
+		else:
+			_por_selo(Elementos.icone_da_vida(kind, elemento), 0.3, Vector2(-0.647, 0.0))
 	_barra.visible = true
 	(_barra.material_override as ShaderMaterial).set_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
 	(_barra.material_override as ShaderMaterial).set_shader_parameter("alfa", 1.0)
 	_barra_t = 3.5
+
+
+## O rosto do chefe é grande, para a barra do alto: encolhido aqui sem mipmaps (que a arte da interface não tem), ele chuvisca.
+static var _rostos := {}
+static func _icone_3d(nome: String) -> Texture2D:
+	var t: Texture2D = load("res://assets/interface/icones/%s.png" % nome)
+	if t.get_width() <= 64:
+		return t
+	if not _rostos.has(nome):
+		var im := t.get_image()
+		im.generate_mipmaps()
+		_rostos[nome] = ImageTexture.create_from_image(im)
+	return _rostos[nome]
+
+
+## Ícone redondo preso à barrinha: `lado` e `onde` em larguras da barra, a partir do meio dela.
+func _por_selo(nome: String, lado: float, onde: Vector2) -> void:
+	if nome == "":
+		return
+	var s := Sprite3D.new()
+	s.texture = _icone_3d(nome)
+	s.pixel_size = lado / s.texture.get_width()
+	s.offset = onde / s.pixel_size
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.no_depth_test = true
+	s.render_priority = 2 + _selos.size()
+	_barra.add_child(s)
+	_selos.append(s)
 
 
 func _tempo_barra(delta: float) -> void:
@@ -1579,8 +1602,8 @@ func _tempo_barra(delta: float) -> void:
 	(_barra.material_override as ShaderMaterial).set_shader_parameter("cheio", clampf(health / maxf(max_health, 1.0), 0.0, 1.0))
 	if _barra_t < 0.5:
 		(_barra.material_override as ShaderMaterial).set_shader_parameter("alfa", maxf(_barra_t / 0.5, 0.0))
-	if _selo != null:
-		_selo.modulate.a = clampf(_barra_t / 0.5, 0.0, 1.0)
+	for s in _selos:
+		s.modulate.a = clampf(_barra_t / 0.5, 0.0, 1.0)
 	if _barra_t <= 0.0 or health <= 0.0:
 		_barra.visible = false
 

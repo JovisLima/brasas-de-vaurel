@@ -115,12 +115,21 @@ static func icone(el: String) -> String:
 	return "elem_" + el if DADOS.has(el) else ""
 
 
-## Chefes sem elemento: ao lado da vida vai o rosto deles (icones/chefe_<tipo>.png, de tests/assar_chefes.tscn).
-const CHEFES_SEM_ELEMENTO := ["capitao", "sineiro_mor", "isca_mae", "porteiro_rei", "cicatriz_velha"]
+## Chefes: ao lado da vida vai o rosto deles (icones/chefe_<tipo>.png, de tests/assar_chefes.tscn), com o elemento num selo.
+const CHEFES := ["carapacu", "tecelao", "mae_lodo", "eco", "sentinela", "arauto", "silencio", "irma_calada", "bruto_elite", "capitao",
+	"guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo", "sineiro_mor", "isca_mae", "porteiro_rei", "cicatriz_velha"]
 
-## O que vai ao lado da barra de vida de um inimigo: o elemento dele ou, no chefe sem elemento, o rosto ("" = nada).
-static func icone_da_vida(kind: String, el: String) -> String:
-	return "chefe_" + kind if not DADOS.has(el) and kind in CHEFES_SEM_ELEMENTO else icone(el)
+## O que vai ao lado da barra de vida de um inimigo: o rosto do chefe ou o elemento de quem não é chefe ("" = nada).
+## `var_el`: a variante do colosso (boss.variante), que tem rosto próprio (chefe_<tipo>_<elemento>).
+static func icone_da_vida(kind: String, el: String, var_el: String = "") -> String:
+	if not kind in CHEFES:
+		return icone(el)
+	return "chefe_" + kind + ("_" + var_el if var_el != "" and NOME_VARIANTE.has(kind) else "")
+
+
+## O selo pequeno por cima do rosto do chefe: o elemento dele ("" = nada).
+static func selo_da_vida(kind: String, el: String) -> String:
+	return icone(el) if kind in CHEFES else ""
 
 
 # ---------------------------------------------------------------- vantagens
