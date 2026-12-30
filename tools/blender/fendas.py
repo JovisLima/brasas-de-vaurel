@@ -15,7 +15,7 @@ sys.path.append(os.path.dirname(_aqui))
 from amarrar_pecas_glb import amarrar
 
 # nome -> {rig, anim, pesos (acerto depois do peso automático) ou pesar (no lugar dele), voxel, prende, junto, dura (regra da cor do
-# que não dobra)}
+# que não dobra), cortes (ver fatiar), encaixes [(ossos da peça, fundo da boca nela, fundo da boca no corpo)]}
 FENDAS = {}
 
 
@@ -165,6 +165,125 @@ def cortar(m, lado, onde):
     bm.free()
     m.data.update()
     return n, len(novas)
+
+
+def fatiar(m, cortes):
+    """Põe arestas na malha ao longo de cada corte (ponto, normal, onde(centro da face)), para as peças se separarem numa linha limpa."""
+    import bmesh
+    import numpy as np
+    bm = bmesh.new()
+    bm.from_mesh(m.data)
+    luz = bm.loops.layers.float_vector.new("luz")
+    for c, n in zip((c for f in bm.faces for c in f.loops), m.data.corner_normals):
+        c[luz] = n.vector
+    n = len(bm.verts)
+    for ponto, normal, onde in cortes:
+        fs = [f for f in bm.faces if onde(f.calc_center_median())]
+        geo = set(fs) | {e for f in fs for e in f.edges} | {v for f in fs for v in f.verts}
+        bmesh.ops.bisect_plane(bm, geom=list(geo), dist=1e-6, plane_co=ponto, plane_no=normal)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.verts.index_update()
+    novos = [v for v in bm.verts if v.index >= n]
+    lugar = {}
+    for v in novos:  # as duas beiradas da costura do UV caem no mesmo ponto
+        v.co = lugar.setdefault(tuple(round(x, 4) for x in v.co), v.co.copy())
+    bm.to_mesh(m.data)
+    bm.free()
+    sombra_de_antes(m)
+    print("FATIAS", m.name, len(novos), "pontos novos")
+
+
+def sombra_de_antes(m):
+    """A malha mudou, a luz não: as normais guardadas na camada "luz" voltam, senão a emenda aparece."""
+    import numpy as np
+    z = np.empty(len(m.data.loops) * 3, "f4")
+    m.data.update()
+    m.data.attributes["luz"].data.foreach_get("vector", z)
+    m.data.attributes.remove(m.data.attributes["luz"])
+    z = z.reshape(-1, 3)
+    m.data.normals_split_custom_set(z / np.maximum(np.linalg.norm(z, axis=1), 1e-9)[:, None])
+
+
+def encaixe(m, lado, fundo, folga=0.0004):
+    """Junta de peças rígidas: solta o que é de um `lado` (verdadeiro ou falso por vértice) sem tirar nada do lugar. A tira que ligava
+    os dois passa inteira para o lado falso (o corte fica na última linha do lado verdadeiro: ver fatiar) e cada boca é tapada até
+    um ponto de `fundo` (do lado falso, do verdadeiro). Parada, a malha é a mesma; mexendo, uma peça gira dentro da outra, em vez de
+    esticar a pele entre elas."""
+    import bmesh
+    import numpy as np
+    from mathutils import Vector
+    junto, _, co = soldada(m)
+    W, nomes = ler_pesos(m)
+    bm = bmesh.new()
+    bm.from_mesh(m.data)
+    bm.verts.ensure_lookup_table()
+    uv, luz = bm.loops.layers.uv.active, bm.loops.layers.float_vector.new("luz")  # a sombra de antes: a emenda não pode aparecer
+    for c, n in zip((c for f in bm.faces for c in f.loops), m.data.corner_normals):
+        c[luz] = n.vector
+    tira = [f for f in bm.faces if 0 < sum(bool(lado[v.index]) for v in f.verts) < 3]
+    peso, centro = {}, {j: Vector(p) for j, p in zip(junto, co)}
+    for f in tira:  # o ponto repetido segue os vizinhos do lado falso
+        w = np.mean([W[v.index] for v in f.verts if not lado[v.index]], axis=0)
+        for v in f.verts:
+            if lado[v.index]:
+                peso.setdefault(junto[v.index], []).append(w)
+    novos, donos, pesos = {}, [], []
+
+    def ponto(p, w):
+        donos.append(bm.verts.new(p))
+        pesos.append(w)
+        return donos[-1]
+
+    def face(vs, uvs, como, luzes=None):
+        n = bm.faces.new(vs)
+        n.material_index, n.smooth = como.material_index, True
+        n.normal_update()
+        for c, u, z in zip(n.loops, uvs, luzes or [n.normal] * 3):
+            c[uv].uv, c[luz] = u, z
+    beira = []
+    fundo_f, fundo_v = (Vector(p) for p in fundo)
+    for f in tira:
+        for v in f.verts:
+            if lado[v.index] and v.index not in novos:
+                p = centro[junto[v.index]]
+                novos[v.index] = ponto(p + (fundo_f - p).normalized() * folga, np.mean(peso[junto[v.index]], axis=0))
+        cantos = [(c.vert, c[uv].uv.copy()) for c in f.loops]
+        face([novos.get(v.index, v) for v, _ in cantos], [u for _, u in cantos], f, [c[luz].copy() for c in f.loops])
+        for (a, ua), (b, ub) in zip(cantos, cantos[1:] + cantos[:1]):
+            if lado[a.index] and lado[b.index]:
+                beira.append((a, b, ua, ub, f))
+    # cada volta da beira tem a sua tampa; aresta entre dois triângulos da tira não é beira
+    vezes = [frozenset((junto[x[0].index], junto[x[1].index])) for x in beira]
+    beira = [x for x, k in zip(beira, vezes) if vezes.count(k) == 1]
+    dono = {}
+
+    def raiz(j):
+        while dono.setdefault(j, j) != j:
+            j = dono[j]
+        return j
+    for a, b, *_ in beira:
+        dono[raiz(junto[a.index])] = raiz(junto[b.index])
+    voltas = {}
+    for x in beira:
+        voltas.setdefault(raiz(junto[x[0].index]), []).append(x)
+    for v in voltas.values():
+        pf = ponto(fundo_f, np.mean([pesos[donos.index(novos[a.index])] for a, *_ in v], axis=0))
+        pv = ponto(fundo_v, np.mean([W[a.index] for a, *_ in v], axis=0))
+        for a, b, ua, ub, f in v:
+            meio = (ua + ub) / 2
+            face([novos[b.index], novos[a.index], pf], [ub, ua, meio], f)
+            face([a, b, pv], [ua, ub, meio], f)
+    bmesh.ops.delete(bm, geom=tira, context="FACES_ONLY")
+    bm.verts.index_update()
+    quais, novo_w = [v.index for v in donos], np.array(pesos)
+    n = len(bm.verts)
+    bm.to_mesh(m.data)
+    bm.free()
+    sombra_de_antes(m)
+    T = np.zeros((n, W.shape[1]))
+    T[quais] = novo_w
+    por_pesos(m, T, nomes, np.array(quais))
+    print("ENCAIXE", m.name, len(tira), "triângulos na tira,", len(voltas), "voltas de", sorted(len(v) for v in voltas.values()))
 
 
 def lilas(c, p):
@@ -675,20 +794,161 @@ FENDAS["fen_besouro_raiz"] = dict(
         "rugido": (46, False, rugido_besouro, passos_besouro(pes_rugido_besouro))}, extras_besouro))
 
 
+# ================================================================ Escória Viva
+# Golem de ferro e metal derretido, de peças inteiras: o cadinho (lado e) e a manga de rocha com o punho (lado d) giram no
+# cotovelo, a ombreira acompanha metade do giro do braço e o tronco é um bloco que só dobra na cintura. Anda pesado, ergue o
+# cadinho por cima da cabeça e o derruba; para rugir, bate o punho nele como num gongo.
+def ossos_escoria():
+    return [osso(f"ombreira_{l}", (sg * 0.215, 0.02, 0.68), (sg * 0.3, 0.02, 0.77), f"clavicula_{l}") for l, sg in LADOS]
+
+
+CORTE_X, CORTE_Z = 0.168, 0.6  # o braço sai do tronco num plano em pé, e abaixo do sovaco o plano abre para fora
+
+
+def cortes_escoria():
+    perto = lambda c, sg: abs(c.x * sg - 0.185) < 0.06 and 0.5 < c.z < 0.86
+    return [x for _, sg in LADOS for x in (
+        ((0, 0, CORTE_Z), (0, 0, 1), lambda c, sg=sg: perto(c, sg)),
+        ((sg * CORTE_X, 0, CORTE_Z), (sg, 0, 0), lambda c, sg=sg: perto(c, sg) and c.z > CORTE_Z),
+        ((sg * CORTE_X, 0, CORTE_Z), (sg * 0.05, 0, 0.032), lambda c, sg=sg: perto(c, sg) and c.z < CORTE_Z))]
+
+
+def pesos_escoria(m, arm):
+    import numpy as np
+    junto, _, co = soldada(m)
+    x, y, z = co.T
+    ax = np.abs(x)
+    W, nomes = ler_pesos(m)
+    k = {o: i for i, o in enumerate(nomes)}
+    for o in ("ombreira_d", "ombreira_e"):
+        k.setdefault(o, len(nomes))
+        if o not in nomes:
+            nomes.append(o)
+            W = np.c_[W, np.zeros(len(W))]
+
+    def todo(quais, o):
+        W[quais] = 0
+        W[quais, k[o]] = 1
+    do_braco = {l: W[:, [k[f"{n}_{l}{f_}"] for n, f_ in (("braco", "_a"), ("braco", "_b"), ("mao", ""))]].sum(1) > 0.5 for l in "de"}
+    # tronco: cinto no quadril, peito e costas num bloco, a cintura no meio
+    corte = CORTE_X + 0.64 * np.clip(CORTE_Z - z, 0, 0.05) + 1e-5
+    meio = (ax <= corte) & (z > 0.425)
+    sobe = lambda de, ate: suave_(np.clip((z - de) / (ate - de), 0, 1))
+    W[meio] = 0
+    W[meio, k["quadril"]] = (1 - sobe(0.468, 0.497))[meio]
+    W[meio, k["peito"]] = sobe(0.505, 0.55)[meio]
+    W[meio, k["coluna"]] = (sobe(0.468, 0.497) - sobe(0.505, 0.55))[meio]
+    todo((np.abs(x + 0.003) < 0.064) & (y < -0.085) & (z > 0.632), "cabeca")
+    # braços
+    for l, sg in LADOS:
+        lado = x * sg > 0
+        aba = 0.61 + np.where(ax > 0.225, 0.75 * (ax - 0.225), 0.9 * (0.225 - ax))
+        ombro = lado & (ax > corte) & (z > aba)
+        braco_ = lado & (ax > corte) & (z > 0.42) & ~ombro
+        todo(braco_, f"braco_{l}_a")
+        todo(ombro, f"ombreira_{l}")
+    todo(do_braco["e"] & (z < 0.602 - 0.239 * (x + 0.45)), "braco_e_b")
+    todo(do_braco["d"] & (z < 0.49 + 0.45 * (x - 0.25)), "braco_d_b")
+    # a bota é uma peça só, do calcanhar aos dedos
+    for l, sg in LADOS:
+        pe_ = (x * sg > 0) & (z < 0.12) & ~do_braco[l]
+        bota = 1 - sobe(0.062, 0.1)
+        W[pe_] = 0
+        W[pe_, k[f"pe_{l}"]], W[pe_, k[f"perna_{l}_b"]] = bota[pe_], 1 - bota[pe_]
+    n = junto.max() + 1
+    S_ = np.zeros((n, W.shape[1]))
+    np.add.at(S_, junto, W)
+    por_pesos(m, S_[junto], nomes)
+
+
+def suave_(k):
+    return k * k * (3 - 2 * k)
+
+
+def golpe_cadinho(t):
+    """Ergue o cadinho por cima da cabeça com o tronco torcido para trás, segura um instante e o derruba na frente com o peso todo."""
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.1, -0.08), (0.36, 1), (0.48, 1.05), (GOLPE + 0.02, 0), (1, 0)])
+    vai = curva(t, [(0.47, 0), (GOLPE + 0.02, 1.04), (0.62, 0.98), (0.76, 0.95), (1, 0)])
+    P.gira("quadril", X, -0.08 * prep + 0.3 * vai)
+    tronco(P, frente=-0.22 * prep + 0.46 * vai, giro=-0.3 * prep + 0.3 * vai, cabeca=0.12 * prep - 0.35 * vai)
+    P.move("quadril", (0, 0.02 * prep - 0.03 * vai, -0.12 * vai))
+    braco(P, "e", -1, frente=2.35 * prep + 1.02 * vai, abre=0.12 * prep - 0.18 * vai, cotovelo=0.55 * prep)
+    braco(P, "d", 1, frente=-0.3 * prep - 0.45 * vai, abre=0.3 * prep + 0.25 * vai, cotovelo=0.45 * prep + 0.3 * vai)
+    return P
+
+
+def rugido_escoria(t):
+    """Junta os braços na frente do peito e bate o punho no cadinho; depois abre os dois, estufa o peito e ruge tremendo."""
+    P = Pose()
+    junta = curva(t, [(0, 0), (0.17, 0.75), (0.23, 0.6), (0.3, 1.0), (0.35, 0.97), (0.47, 0), (1, 0)])
+    abre = curva(t, [(0.33, 0), (0.5, 1.06), (0.57, 1), (0.8, 0.96), (1, 0)])
+    treme = pulso(t, 0.65, 0.2)
+    tronco(P, frente=0.1 * junta - 0.34 * abre + 0.012 * treme * onda(t, 13), cabeca=0.16 * junta - 0.06 * abre)
+    P.gira("cabeca", Z, 0.07 * treme * onda(t, 9)).gira("cabeca", Y, 0.05 * treme * onda(t, 9, 0.25))
+    P.move("quadril", (0, -0.01 * abre, -0.03 * junta + 0.004 * abre))
+    braco(P, "e", -1, frente=1.0 * junta + 0.1 * abre, abre=-0.35 * junta + 0.42 * abre, cotovelo=0.75 * junta + 0.25 * abre, gira=-0.75 * junta)
+    braco(P, "d", 1, frente=1.0 * junta + 0.1 * abre, abre=-0.35 * junta + 0.45 * abre, cotovelo=0.75 * junta + 0.35 * abre, gira=-0.75 * junta)
+    return P
+
+
+def junto_escoria(P, t, acao):
+    if acao == "parado":  # de vez em quando ergue o cadinho, olha para dentro e o sacode
+        k = curva(t, [(0, 0), (0.44, 0), (0.55, 1), (0.7, 1), (0.8, 0), (1, 0)])
+        braco(P, "e", -1, frente=0.35 * k, cotovelo=0.6 * k + 0.06 * k * onda(t, 12), abre=-0.12 * k, gira=-0.4 * k)
+        P.gira("cabeca", X, 0.16 * k)
+    elif acao in ("andar", "correr"):  # o cadinho cheio balança menos que o punho
+        c = acao == "correr"
+        braco(P, "e", -1, cotovelo=-0.3 if c else -0.1, abre=0.05)
+        braco(P, "d", 1, cotovelo=-0.2 if c else 0.0, abre=0.05)
+    elif acao == "morrer":  # deitado de peito, as pernas ficam esticadas com o bico da bota no chão
+        cai = curva(t, [(0, 0), (0.36, 0), (0.6, 1), (1, 1)])
+        for l, sg in LADOS:
+            perna(P, l, joelho=-0.35 * cai, pe=-0.75 * cai, sg=sg)
+        P.gira("cabeca", Z, 0.35 * cai)
+    for l in "de":  # a ombreira cobre o ombro: vai com metade do giro do braço
+        for eixo, ang in P.get(f"braco_{l}_a", ([], None))[0]:
+            P.gira(f"ombreira_{l}", eixo, 0.5 * ang)
+
+
+def escoria_no_chao(esq, poses, acao):
+    if acao == "morrer":
+        desabar(esq, poses, ["perna_d_a", "perna_e_a", "braco_d_a", "braco_e_a"])
+
+
+FENDAS["fen_escoria"] = dict(
+    rig=rig_dois([(0, 0.03, 0.4), (0, 0.025, 0.48), (0, 0.02, 0.54), (0, -0.07, 0.7), (0, -0.19, 0.74)],
+                 {"d": [(0.1, 0.03, 0.385), (0.152, -0.005, 0.24), (0.166, 0.055, 0.09), (0.205, -0.1, 0.015)],
+                  "e": [(-0.1, 0.03, 0.385), (-0.168, 0.0, 0.24), (-0.208, 0.058, 0.09), (-0.262, -0.095, 0.015)]},
+                 {"d": [(0.215, 0.02, 0.68), (0.345, 0.035, 0.515), (0.382, -0.01, 0.34), (0.37, -0.04, 0.18)],
+                  "e": [(-0.215, 0.02, 0.68), (-0.335, 0.03, 0.555), (-0.37, 0.0, 0.36), (-0.39, -0.025, 0.21)]},
+                 ossos_escoria()),
+    expoente=12.0, pesos=pesos_escoria, cortes=cortes_escoria(),
+    encaixes=[((f"ombreira_{l}", f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}"), (sg * 0.12, 0.02, 0.68), (sg * 0.15, 0.02, 0.68)) for l, sg in LADOS],
+    junto=dict(pose=junto_escoria, fim=escoria_no_chao), voxel=0.008,
+    anim=anim_dois_fluida("fen_escoria", (22, 0.6, 0.1, 0.05), (17, 0.52, 0.14, 0.075), golpe_cadinho, 1.0, 0.04, 0.22, tomba=1, pedra=True,
+                          especiais={"rugido": (46, rugido_escoria)}, molas=[Mola(["cabeca"], 3.4, 0.6, 0.3)]))
+
+
 def construir_fenda(nome, origem, destino):
     d = FENDAS[nome]
     m = importar(os.path.join(origem, nome + ".glb"))
+    if "cortes" in d:
+        fatiar(m, d["cortes"])
     arm = d["rig"](m, None)
     if "pesar" in d:
         info = d["pesar"](m, arm)
     else:
-        info = pesar_volume(m, arm, d.get("voxel", 0.01), prende=d.get("prende"))
+        info = pesar_volume(m, arm, d.get("voxel", 0.01), prende=d.get("prende"), expoente=d.get("expoente", 6.0))
         pesar_soltos(m)
     if "pesos" in d:
         d["pesos"](m, arm)
     if "dura" in d:
         peca_dura(m, d["dura"])
     soldar_pesos(m)
+    for ossos, *fundo in d.get("encaixes", []):
+        W, nomes = ler_pesos(m)
+        encaixe(m, W[:, [i for i, o in enumerate(nomes) if o in ossos]].sum(1) < 0.5, fundo)
     _junto.clear()
     _junto.update(d.get("junto", {}))
     d["anim"](arm)
