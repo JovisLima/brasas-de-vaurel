@@ -38,7 +38,7 @@ const MIUDOS := {"acampamento": 0.8, "pilar_apagado": 0.8, "pilar": 0.85, "ruina
 const ICONES := {
 	"sino": "Sino-Brasa", "portao": "Portão", "torre": "Torre-brasa", "forja": "Oficina do Ivo", "curtume": "Curtume da Nena",
 	"serraria": "Serraria", "pedreira": "Pedreira", "bau": "Baú", "quadro": "Quadro de pedidos", "cozinha": "Fogueira da cozinha",
-	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto", "municao": "Torre sem munição",
+	"melhoria": "Dá para melhorar", "conserto": "Precisa de conserto",
 	"acampamento": "Acampamento inimigo", "ninho": "Ninho", "segredo": "Pedra de segredo", "pilar_apagado": "Pilar apagado",
 	"pilar": "Pilar aceso", "peca": "Peça de artefato", "portal": "Portal do Guardião", "ruina": "Ruína", "fenda": "Fenda na Névoa",
 	"marco": "Marco", "caveira": "Perigo da terra", "barca": "Barca", "bicho": "Bicho selvagem", "montaria": "Sua montaria", "caravana": "Tobias, o mercador",
@@ -470,8 +470,6 @@ func _desenhar_vila() -> void:
 		if not is_instance_valid(a["no"]):
 			continue
 		var tipos: Array = []
-		if a.get("municao", false):
-			tipos.append(["municao", Color.WHITE if a["tem"] else Color(0.65, 0.63, 0.63, 0.9)])
 		if a["melhoria"]:
 			tipos.append(["melhoria", Color.WHITE])
 		if a["conserto"]:
