@@ -935,6 +935,12 @@ func _conferir_traje(delta: float) -> void:
 		_build_armor()
 
 
+## O clique que acabou de chegar foi num ícone da tela: não ataca, não desmonta e não mexe na mira.
+func ignorar_toque() -> void:
+	_tela_aberta = true
+	_espera_soltar = true
+
+
 ## Sozinho, a tela para o jogo e o _physics_process não chega a vê-la aberta: a tecla que a fechou também não age no mundo.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
@@ -964,7 +970,7 @@ func _physics_process(delta: float) -> void:
 	retorno_cd -= delta
 	if retorno_left > 0.0:
 		_canalizar_retorno(delta, input)
-	if not livre or reerguendo():
+	if not livre or reerguendo() or main.espiada.prende():
 		input = Vector2.ZERO
 	confused_left -= delta
 	slow_left -= delta
