@@ -36,8 +36,9 @@ def dentro_de(p, t):
     return abs(np.arctan2(cima, baixo).sum()) > np.pi
 
 
-def lacos(pos, normal, tri, menor=MENOR):
-    """Um triângulo por peça grande: do ponto mais fundo dela dentro de uma peça maior até a pele mais perto."""
+def lacos(pos, normal, tri, menor=MENOR, perto=None):
+    """Um triângulo por peça grande: do ponto mais fundo dela dentro de uma peça maior até a pele mais perto. Com `perto`, num
+    ponto da costura do UV dela perto dali: o triângulo fica sem área e não aparece nem quando a peça sai do lugar."""
     peca = pecas(pos, tri)
     tamanho = np.bincount(peca)
     ordem = [k for k in np.argsort(-tamanho) if tamanho[k] >= menor]
@@ -55,16 +56,22 @@ def lacos(pos, normal, tri, menor=MENOR):
                     break
                 dentro[i] = False
             fundo = np.where(dentro, d, -d)
+            if perto is not None:
+                _, lugar, vezes = np.unique(pos[dela], axis=0, return_inverse=True, return_counts=True)
+                fundo = -np.linalg.norm(pos[dela] - perto, axis=1) - (vezes[lugar.ravel()] < 2)
             i = fundo.argmax()
             melhor = max(melhor, (fundo[i], dela[i], dono[q[i]]))
         fundo, a, c = melhor
         t = tri[(tri == a).any(1)][0]
-        novos.append((a, next(v for v in t if v != a), c))
+        par = [v for v in dela if v != a and (pos[v] == pos[a]).all()] if perto is not None else []  # na costura: triângulo sem área
+        novos.append((a, par[0] if par else next(v for v in t if v != a), c))
         print("  peça de %d vértices amarrada a %.3f de fundo" % (tamanho[k], fundo))
     return np.array(novos, int).reshape(-1, 3)
 
 
-def amarrar(caminho, saida=None):
+def amarrar(caminho, saida=None, perto=None):
+    """`perto`: ponto nos eixos do Blender (ver `lacos`)."""
+    perto = perto and np.array([perto[0], perto[2], -perto[1]])
     dados = open(caminho, "rb").read()
     n = struct.unpack("<I", dados[12:16])[0]
     j, bruto = json.loads(dados[20:20 + n]), dados[28 + n:]
@@ -77,7 +84,7 @@ def amarrar(caminho, saida=None):
 
     for p in (p for m in j["meshes"] for p in m["primitives"]):
         tri = ler(p["indices"]).reshape(-1, 3).astype(int)
-        novos = lacos(ler(p["attributes"]["POSITION"]), ler(p["attributes"]["NORMAL"]), tri)
+        novos = lacos(ler(p["attributes"]["POSITION"]), ler(p["attributes"]["NORMAL"]), tri, perto=perto)
         a = j["accessors"][p["indices"]]
         assert sum(x.get("bufferView") == a["bufferView"] for x in j["accessors"]) == 1, "bloco dividido"
         todos = np.concatenate([tri, novos])
