@@ -10,6 +10,7 @@ extends Node3D
 const EnemyScript = preload("res://scripts/enemy.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const Boneco = preload("res://scripts/boneco.gd")
+const Bestiario = preload("res://scripts/bestiario.gd")
 
 const FILAS := {
 	"noite": ["enfumado", "rastejante", "cuspidor", "vulto", "asa", "pavio", "bruto", "bruto_elite", "capitao"],
@@ -116,7 +117,7 @@ func _fila(nome: String) -> void:
 		e.position = Vector3(x, e.voo, 0)
 		x += larg * 0.5 + 0.35
 		var letreiro := Label3D.new()
-		letreiro.text = "%s\n%.2f m" % [kind, m.altura]
+		letreiro.text = "%s\n%.1f m" % [_nome(kind), m.altura]
 		letreiro.font_size = 40
 		letreiro.pixel_size = 0.0055
 		letreiro.outline_size = 12
@@ -148,6 +149,15 @@ func _fila(nome: String) -> void:
 	await _foto(nome + "_jogo")
 	grupo.queue_free()
 	await get_tree().process_frame
+
+
+## O nome que o jogador vê no bestiário.
+func _nome(kind: String) -> String:
+	var id: String = Bestiario.FAMILIAS.get(kind, kind)
+	for p in Bestiario.PAGINAS:
+		if p[0] == id:
+			return p[1]
+	return kind.capitalize()
 
 
 func _foto(nome: String) -> void:
