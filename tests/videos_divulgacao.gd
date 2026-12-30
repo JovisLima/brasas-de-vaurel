@@ -110,6 +110,12 @@ func ligar(m: Node) -> void:
 			q._barra.visible = false
 	for it in main.destaques.itens:
 		it["quer"] = func(): return 0.0  # os fachos dourados que guiam quem joga
+	main.patrulha.set_process(false)  # os vigias abririam e fechariam os portões no meio das tomadas
+	main.fauna_viva.ceu = {}
+	main.fauna_viva._t_ceu = 1e9  # o bando que cruza o céu
+	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is CylinderMesh and mi.mesh.height > 39.0 and mi.mesh.height < 61.0:
+			mi.get_parent_node_3d().visible = false  # as chapadas lisas do horizonte: de longe parecem caixas
 
 
 func usar_portao(i: int) -> void:
@@ -138,7 +144,7 @@ func no_caminho(fora: float, ao_lado := 0.0, sobe := 0.0) -> Vector3:
 
 func hora(h: float, noite := false) -> void:
 	main.is_night = noite
-	main.phase_left = (main.duracao_dia() if not noite else 90.0) * (1.0 - h)
+	main.phase_left = (main.duracao_dia() if not noite else main.NIGHT_LENGTH) * (1.0 - h)
 
 
 ## Muda a hora e espera a luz, que acompanha devagar, assentar.
@@ -147,6 +153,14 @@ func luz(h: float, noite := false) -> void:
 	await espera(6.0)
 	hora(h, noite)
 	limpar()
+
+
+## Troca o tempo (um de tempo.gd, "trovoada" ou "" = limpo), já com a neve, as poças e o céu dele no lugar.
+func tempo(id: String) -> void:
+	main.tempo.definir(id)
+	main.clima.pular()
+	main.ceu_pintado.pular(main.tempo.codigo())
+	main.fogos.pular()  # as tochas: a chuva as apaga, e depois dela voltam
 
 
 func limpar() -> void:
@@ -170,12 +184,13 @@ func colosso(tipo: String, dist: float, variante := "") -> void:
 	await sem_colosso()
 	main._spawn_boss(tipo, 0, variante)
 	c = main.colossus
+	c._retomado = true  # sem as âncoras do Tecelão: elas nascem em volta dele
 	c.rota = [D * (main.MURO_RAIO - 4.0)]
 	c.marco.global_position = chao(c.rota[0])
 	c.marco.visible = false
-	for n in c.get_children():
-		if n is MeshInstance3D and n.mesh is CylinderMesh and n.mesh.height > 60.0:
-			n.visible = false  # o facho que mostra onde ele está, para quem joga de cima
+	c._facho.set_shader_parameter("forca", 0.0)  # o facho que mostra onde ele está, para quem joga de cima
+	if tipo == "silencio":
+		main._silence(false)  # ele apaga as luzes e abafa o som da partida
 	por_colosso(dist)
 	c.attack_cd = 9999.0
 
@@ -253,6 +268,8 @@ func grava(nome: String, dur: float, quadro: Callable, aquece := 0) -> void:
 	_pancadas = []
 	_t = 0.0
 	_ouvir(false)
+	for q in main.get_tree().get_nodes_in_group("players"):
+		_sem_silhueta(q)
 	quadro.call(0.0)
 	vp.disable_3d = false
 	vp.scaling_3d_scale = 0.3
@@ -304,30 +321,31 @@ func _ouvir(anota: bool) -> void:
 
 # ---------------------------------------------------------------- gente em cena
 
-## Quem joga junto nas tomadas em grupo: aparência (visual_jogador.gd), arma e armadura.
+## Quem joga junto nas tomadas em grupo: aparência (visual_jogador.gd), arma e traje (visuais.gd).
 const GRUPO := [
-	["f;cabelo_08;ruivo;pele1", "lanca_mare", "couraca_ferro"],
-	["m;cabelo_01;preto;pele5;barba_02", "malho_lodo", "armadura_eco"],
-	["f;cabelo_10;nevoa;pele3", "badalo_arauto", "manto_sal"],
+	["f;cabelo_08;ruivo;pele1", "lanca_mare", "algoz"],
+	["m;cabelo_01;preto;pele5;barba_02", "malho_lodo", "cavaleiro"],
+	["f;cabelo_10;nevoa;pele3", "cajado_triade", "tecno"],
 ]
 
 
-## O jogador de armadura de brasa e espada acesa: a silhueta que se reconhece em todos os vídeos.
+## O jogador de traje preto e ouro e espada acesa: a silhueta que se reconhece em todos os vídeos.
 func heroi() -> void:
 	if p.weapon_id != "lamina_sino":
 		p.weapon_id = "lamina_sino"
-		p.armor_id = "couraca_brasa"
 		p.apply_loadout(true)
-	_sem_silhueta(p)
+		p.enfeitar("", "", "mitico")
 
 
-## Tira a mancha de cor que mostra, a quem joga de cima, o personagem atrás de árvore e telhado.
+## Apaga a mancha de cor que mostra, a quem joga de cima, o personagem atrás de árvore e telhado. A luz de contorno, que vai
+## na mesma pilha de materiais, fica.
 func _sem_silhueta(q: Node) -> void:
 	for mi in q.find_children("*", "MeshInstance3D", true, false):
-		if mi.has_method("silhueta"):
-			mi.silhueta(Color(0, 0, 0, 0))
-		elif mi.material_overlay is ShaderMaterial and mi.material_overlay.shader == Util.SILHUETA:
-			mi.material_overlay = mi.material_overlay.next_pass
+		var m: Material = mi.material_overlay
+		while m != null:
+			if m is ShaderMaterial and String(m.shader.resource_path).get_file() in ["silhueta.gdshader", "capa_silhueta.gdshader"]:
+				m.set_shader_parameter("cor", Color(0, 0, 0, 0))
+			m = m.next_pass
 
 
 ## Os outros três jogadores, como o anfitrião os vê numa partida em grupo.
@@ -340,11 +358,10 @@ func grupo() -> Array:
 			main.criar_remoto(id)
 			var q = main.remotos[id]
 			q.weapon_id = GRUPO[i][1]
-			q.armor_id = GRUPO[i][2]
 			q.apply_loadout(true)
+			q.enfeitar("", "", GRUPO[i][2])
 			for r in q.find_children("*", "Label3D", true, false):
 				r.visible = false
-		_sem_silhueta(main.remotos[id])
 	return [p] + range(101, 101 + GRUPO.size()).map(func(id): return main.remotos[id])
 
 
@@ -372,33 +389,36 @@ func esconde_grupo() -> void:
 ## O pé cai na frente da câmera e ele aparece inteiro, contra o pôr do sol.
 func t1_pe() -> void:
 	poe(p, no_caminho(-14.0), Vector3.ZERO)
-	await luz(0.93)
+	await cena("", 0.9)
 	await colosso("eco", 60.0)
 	await espera(1.5)
 	await ate_a_passada(0.31)
 	var r := raio_do_colosso()
-	var de := no_caminho(r - 7.0, -0.5, 0.22)
+	var de := no_caminho(r - 9.5, -0.4, 0.25)
 	await grava("1_pe", 2.0, func(t: float):
 		_tremer_nos_passos()
-		olha(de, no_caminho(r - 2.0, -0.35, 3.4 + 1.0 * entre(t, 0.4, 2.0)), 84.0), 20)
+		olha(de, no_caminho(r - 2.0, -0.3, 5.4 + 1.2 * entre(t, 0.5, 2.0)), 86.0), 20)
 
 
-## De costas, na praia do outro lado do mar: lá em cima, no fim da estrada, a vila.
-func t1_costas() -> void:
+## De costas, na beira do mar: as lajes sobem da água na frente dele e, no fim da estrada, lá em cima, o portão da vila.
+func t1_mar() -> void:
 	heroi()
-	await luz(0.88)
-	await colosso("eco", 204.0)
+	poe(p, no_caminho(120.0, 0.0, 0.05), no_caminho(200.0))
+	await cena("", 0.88)
+	await colosso("eco", 197.0)
 	c.rota = [D * 60.0]
-	poe(p, no_caminho(143.0, 0.5, 0.05), no_caminho(200.0))
-	await espera(1.5)
-	await ate_a_passada(0.9)
+	var t0 := 0.0
+	while c._ponte == null and t0 < 16.0:
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+	await espera(0.7)
 	var r := raio_do_colosso()
-	await grava("1_costas", 2.6, func(t: float):
+	await grava("1_mar", 3.4, func(t: float):
 		_tremer_nos_passos(0.35)
-		var k := entre(t, 0.0, 2.6)
-		var de := D * (r + 29.0 - 1.5 * k) + L * 1.6
-		de.y = -2.2 + 2.2 * k
-		olha(de, D * r + Vector3(0, -5.4, 0), 34.0), 20)
+		var k := entre(t, 0.0, 3.4)
+		var de := D * (r + 34.0 - 3.0 * k) + L * (1.8 - 0.6 * k)
+		de.y = 3.2 + 3.8 * k
+		olha(de, D * (r - 14.0) + Vector3(0, -4.4 - 1.4 * k, 0), 45.0), 20)
 
 
 ## O dia de quem joga: lenha.
@@ -452,11 +472,10 @@ func t1_torre() -> void:
 ## O portão fecha, com ele lá fora, no meio do vão.
 func t1_fecha() -> void:
 	heroi()
-	esconde_grupo()
-	await luz(0.93)
-	await colosso("eco", 80.0)
+	await cena("", 0.93)
+	await colosso("eco", 72.0)
 	g.definir_aberto(true)
-	poe(p, no_caminho(19.0, 1.5, 0.05), no_caminho(60.0))
+	poe(p, no_caminho(21.0, 1.25, 0.05), no_caminho(60.0))
 	await espera(2.0)
 	await ate_a_passada(0.2)
 	await grava("1_fecha", 1.8, func(t: float):
@@ -465,7 +484,7 @@ func t1_fecha() -> void:
 		if quadro_em(t, 1.15):
 			pancada(0.35)
 			marca("portao_bate")
-		olha(no_caminho(7.0 + 0.5 * t, -0.3, 1.35), no_caminho(30.0, -0.1, 3.4), 40.0), 20)
+		olha(no_caminho(13.0 + 0.5 * t, -0.2, 0.55), no_caminho(30.0, 0.0, 3.9), 52.0), 20)
 
 
 func raio_do_colosso() -> float:
@@ -474,26 +493,24 @@ func raio_do_colosso() -> float:
 
 ## Os quatro na ponte e ele chegando contra o sol.
 func t1_ponte() -> void:
-	await luz(0.95)
+	await cena("", 0.95)
 	await colosso("eco", 68.0)
 	await espera(1.0)
 	await ate_a_passada(0.45)
 	var r := raio_do_colosso()
 	var todos := grupo()
 	for i in 4:
-		poe(todos[i], no_caminho(r - 15.0 + [0.0, 0.9, 0.5, 1.3][i], [-0.7, -2.5, 1.2, 3.0][i], 0.05), no_caminho(90.0))
+		poe(todos[i], no_caminho(r - 15.0 + [0.0, 0.8, 0.5, 1.2][i], [-0.45, 0.95, 2.2, -1.75][i], 0.05), no_caminho(90.0))
 	await espera(0.6)
 	await grava("1_ponte", 2.4, func(t: float):
 		_tremer_nos_passos(0.6)
-		olha(no_caminho(r - 31.0 + 1.5 * t / 2.4, 0.3, 1.0), no_caminho(r, 0.3, 4.6), 38.0), 20)
+		olha(no_caminho(r - 31.0 + 1.5 * t / 2.4, 0.25, 0.9), no_caminho(r, 0.25, 5.7), 40.0), 20)
 
 
 ## De dentro da vila: a cabeça dele passa por cima da portaria.
 func t1_portao() -> void:
-	esconde_grupo()
 	poe(p, no_caminho(-12.0), Vector3.ZERO)
-	g.definir_aberto(false)
-	await luz(0.95)
+	await cena("", 0.95)
 	await colosso("eco", 40.0)
 	await espera(0.5)
 	await ate_a_passada(0.4)
@@ -555,6 +572,131 @@ func t1_soco() -> void:
 		olha(no_caminho(r - 7.0, 0.35, 1.2), no_caminho(r, 0.0, 6.0 - 1.5 * entre(t, 0.2, 0.7)), 80.0), 20)
 	p.visual.visible = true
 
+
+# ---------------------------------------------------------------- vídeo 2: quantos golpes o portão aguenta
+
+## O cerco: um golpe de cada colosso no mesmo portão, cada um no seu tempo. No jogo cada golpe de colosso tira 15% da vida do
+## portão, e o sétimo derruba. [colosso, golpe, lado, tempo do dia, hora, noite]
+const CERCO := [
+	["eco", "soco", 1.0, "vendaval", 0.86, false],
+	["carapacu", "torre", 1.0, "nevasca", 0.5, false],
+	["tecelao", "chicote", 1.0, "chuva_cinzas", 0.96, false],
+	["mae_lodo", "tapa", 1.0, "chuva", 0.6, false],
+	["arauto", "malho", 1.0, "", 0.9, false],
+	["sentinela", "dois_punhos", 1.0, "neblina", 0.4, true],
+	["silencio", "garras", 1.0, "trovoada", 0.3, true],
+]
+const ANTES := 0.5  # s filmados antes da pancada
+const DEPOIS := 0.7  # e depois
+
+
+## A vila como a tomada pede: portão de pé, sem quem passe na frente da câmera, no tempo `clima` e na hora `h`.
+func cena(clima: String, h: float, noite := false) -> void:
+	esconde_grupo()
+	sem_vigias()
+	sem_moradores()
+	if g.desabado:
+		g.reerguer()
+	g.health = g.max_health
+	g.definir_aberto(false)
+	await tempo(clima)
+	await luz(h, noite)
+
+
+## Quem monta guarda não atrapalha: some das tomadas e não abre portão.
+func sem_vigias() -> void:
+	for q in main.get_tree().get_nodes_in_group("vigias"):
+		q.process_mode = Node.PROCESS_MODE_DISABLED
+		q.visible = false
+
+
+## Os moradores param a rotina e somem (ou voltam): em cena curta, quem passa na frente da câmera rouba a tomada.
+func sem_moradores(sim := true) -> void:
+	main.moradores.process_mode = Node.PROCESS_MODE_DISABLED if sim else Node.PROCESS_MODE_INHERIT
+	for q in main.moradores.gente:
+		q["no"].visible = not sim
+
+
+## O colosso `i` do cerco parado no portão, a `antes` s de a pancada bater, e quem joga do lado de dentro, de frente para ele.
+func _no_portao(i: int, antes: float) -> void:
+	var q: Array = CERCO[i]
+	heroi()
+	poe(p, no_caminho(-12.0), Vector3.ZERO)
+	await cena(q[3], q[4], q[5])
+	await colosso(q[0], 40.0)
+	por_colosso(main.MURO_RAIO + 0.3 + c.reach)
+	poe(p, no_caminho(16.0, -1.1, 0.05), no_caminho(26.0))
+	await espera(0.5)
+	golpe(q[1], g, q[2])
+	await espera(float(c.luta.kit[q[1]]["bate"]) / 30.0 / c.luta.ritmo - antes)
+
+
+## A câmera do cerco: sempre no mesmo lugar, dentro da vila, para só o colosso e o tempo mudarem.
+func _camera_do_cerco(k := 0.0) -> void:
+	olha(no_caminho(6.0 + k, -1.0, 1.5), no_caminho(28.0, 0.0, 6.0), 48.0)
+
+
+func _cerco(i: int) -> void:
+	await _no_portao(i, ANTES)
+	await grava("2_%d" % (i + 1), ANTES + DEPOIS, func(t: float):
+		if quadro_em(t, ANTES):
+			pancada(1.0)
+			marca("golpe", 1.0)
+		_camera_do_cerco(), 12)
+
+
+func t2_1() -> void:
+	await _cerco(0)
+
+
+func t2_2() -> void:
+	await _cerco(1)
+
+
+func t2_3() -> void:
+	await _cerco(2)
+
+
+func t2_4() -> void:
+	await _cerco(3)
+
+
+func t2_5() -> void:
+	await _cerco(4)
+
+
+func t2_6() -> void:
+	await _cerco(5)
+
+
+## O sétimo derruba: de dentro da vila, em câmera lenta, a portaria vem abaixo e ele fica de pé no vão.
+func t2_cai() -> void:
+	await _no_portao(6, 0.55)
+	g.health = g.max_health * 0.1
+	await grava("2_cai", 4.6, func(t: float):
+		Engine.time_scale = 1.0 if t < 0.5 else 0.45 if t < 3.6 else 1.0
+		if quadro_em(t, 0.55):
+			pancada(1.6)
+			marca("golpe", 1.6)
+		_camera_do_cerco(), 12)
+
+
+## Quem ficou: de frente, na chuva, com o sino atrás e um relâmpago no meio.
+func t2_voce() -> void:
+	heroi()
+	await sem_colosso()
+	await cena("trovoada", 0.3, true)
+	poe(p, no_caminho(16.0, -1.1, 0.05), no_caminho(26.0))
+	await espera(0.6)
+	var h: Vector3 = p.global_position
+	await grava("2_voce", 2.4, func(t: float):
+		if quadro_em(t, 0.7):
+			main.tempo._raio_em = 0.0
+		var k := entre(t, 0.0, 2.4)
+		olha(h + D * (3.5 - 1.2 * k) + L * (0.35 - 0.3 * k) + Vector3(0, 0.9 + 0.45 * k, 0), h + Vector3(0, 1.85 - 0.1 * k, 0), 46.0), 12)
+
+
+# ---------------------------------------------------------------- o fecho
 
 ## O sino toca: fundo do título, igual nos três vídeos.
 func t0_sino() -> void:
