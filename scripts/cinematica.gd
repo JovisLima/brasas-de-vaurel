@@ -49,12 +49,12 @@ const CENAS := [
 ## Página dos colossos: quando cada quadro entra (s), de que lado vem, recorte na tela, nome, câmera (início e fim),
 ## pivô da frente e a névoa do bioma.
 const QUADROS := [
-	{"em": 0.35, "vem": -1.0, "de": -0.06, "ate": 0.355, "nome": "Carapaçu", "cam": [Vector3(0.0, 0.0, 1.04), Vector3(0.0, 0.0, 1.10)],
-		"perto": Vector2(1.0, 1.09), "pivo": Vector2(0.5, 0.8), "nevoa": Color(0.86, 0.91, 0.97, 0.6)},
+	{"em": 0.35, "vem": -1.0, "de": -0.06, "ate": 0.355, "nome": "Carapaçu", "cam": [Vector3(0.0, -0.01, 1.04), Vector3(0.0, -0.03, 1.09)],
+		"perto": Vector2(1.0, 1.07), "pivo": Vector2(0.5, 0.4), "nevoa": Color(0.86, 0.91, 0.97, 0.6)},
 	{"em": 1.95, "vem": 1.0, "de": 0.365, "ate": 0.655, "nome": "O Tecelão de Cinza", "cam": [Vector3(0.0, -0.05, 1.12), Vector3(0.0, -0.07, 1.2)],
 		"perto": Vector2(1.0, 1.1), "pivo": Vector2(0.5, 0.55), "nevoa": Color(0.3, 0.16, 0.12, 0.5)},
-	{"em": 3.55, "vem": -1.0, "de": 0.665, "ate": 1.06, "nome": "Arauto de Ferrugem", "cam": [Vector3(0.04, 0.02, 1.3), Vector3(0.05, 0.02, 1.38)],
-		"perto": Vector2(1.0, 1.1), "pivo": Vector2(0.6, 0.78), "nevoa": Color(0.72, 0.46, 0.3, 0.45)},
+	{"em": 3.55, "vem": -1.0, "de": 0.665, "ate": 1.06, "nome": "Arauto de Ferrugem", "cam": [Vector3(0.03, -0.01, 1.08), Vector3(0.04, -0.03, 1.14)],
+		"perto": Vector2(1.0, 1.07), "pivo": Vector2(0.5, 0.4), "nevoa": Color(0.72, 0.46, 0.3, 0.45)},
 ]
 const INCLINA := 0.09
 

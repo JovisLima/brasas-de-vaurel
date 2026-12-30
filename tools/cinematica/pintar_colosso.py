@@ -19,6 +19,9 @@ ARTE = pathlib.Path(__file__).resolve().parents[2] / "assets/cinematica"
 CENAS = {
     "07_silencio": {"some": (0.405, 0.448), "ar": (0.16, 0.46, 0.42), "ar_geral": 0.05, "pincel": (4, 0.75), "luz": (0.82, 0.88, 0.90),
                     "banco": ((1760, 640, 2380, 800), (1240, 546))},
+    "04a_carapacu": {"some": (0.77, 0.835), "ar": (0.35, 0.82, 0.32), "ar_geral": 0.03, "pincel": (5, 0.75), "luz": (0.90, 0.94, 1.0)},
+    "04b_tecelao": {"some": (0.535, 0.59), "ar": (0.22, 0.58, 0.45), "ar_geral": 0.07, "pincel": (5, 0.75), "luz": (0.82, 0.80, 0.84)},
+    "04c_arauto": {"some": (0.755, 0.82), "ar": (0.40, 0.80, 0.34), "ar_geral": 0.03, "pincel": (5, 0.75), "luz": (0.86, 0.80, 0.74)},
 }
 
 
