@@ -40,7 +40,7 @@ const CENAS := [
 		"de": Vector3(0.0, 0.03, 1.14), "ate": Vector3(0.0, -0.025, 1.08), "perto": Vector2(1.0, 1.035), "pivo": Vector2(0.6, 0.3),
 		"calor": 0.3, "brasas": 45, "queima": Vector2(0.6, 0.45)},
 	{"arte": "07_silencio", "dura": 8.5, "lado": -1, "texto": "Só que toda noite, no fundo da névoa, algo sem voz escuta.",
-		"de": Vector3(0.0, 0.0, 1.04), "ate": Vector3(0.0, 0.01, 1.10), "perto": Vector2(0.97, 1.07), "pivo": Vector2(0.62, 0.45), "anda": [Vector2(0.0, -0.05), Vector2(0.0, 0.0)],
+		"de": Vector3(0.0, 0.015, 1.04), "ate": Vector3(0.0, -0.033, 1.08), "perto": Vector2(1.0, 1.05), "pivo": Vector2(0.62, 0.45),
 		"nevoa": Color(0.3, 0.36, 0.48, 0.5), "nevoa_topo": 0.45, "ondula": 0.006, "calor": 0.5, "brasas": 0, "queima": Vector2(0.37, 0.4)},
 	{"arte": "08_viajante", "dura": 14.0, "lado": 1, "texto": "O último sino ainda toca. E agora ele conta com você.", "logo": 7.0,
 		"de": Vector3(-0.01, 0.0, 1.04), "ate": Vector3(0.02, -0.02, 1.16), "perto": Vector2(1.0, 1.10), "pivo": Vector2(0.6, 0.42),

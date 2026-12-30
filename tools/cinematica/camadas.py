@@ -5,6 +5,7 @@ Entrada: pasta com <cena>.png (a pintura inteira), <cena>_fundo.png (sem o assun
 assunto, sobre magenta ou verde liso). A frente dá o recorte; a cor vem da pintura inteira, que não tem reflexo do
 fundo liso (menos em COR_PROPRIA, onde o gerador mudou o desenho). Os RETOQUES apagam o que ele inventou. As de SEM_FRENTE
 (os quadros i*, do mosaico da Irmã Calada, têm uma) entram inteiras, como fundo.
+A 07_silencio não está na lista: a frente dela é o colosso do jogo, feita por pintar_colosso.py.
 
     python3 tools/cinematica/camadas.py <pasta das pinturas> [cena ...]      (precisa de Pillow e numpy)
 """
@@ -14,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 SAIDA = pathlib.Path(__file__).resolve().parents[2] / "assets/cinematica"
-CENAS = ["01_sino_mae", "02_rachadura", "03_nevoa", "04a_carapacu", "04b_tecelao", "04c_arauto", "05_estilhaco", "06_vila", "07_silencio", "08_viajante",
+CENAS = ["01_sino_mae", "02_rachadura", "03_nevoa", "04a_carapacu", "04b_tecelao", "04c_arauto", "05_estilhaco", "06_vila", "08_viajante",
          "i1_ordem", "i2_alvorem", "i3_gesto", "i4_confronto"]
 SEM_FRENTE = ["i4_confronto"]
 # retângulos (x0, y0, x1, y1), em pixels da pintura, apagados da frente
@@ -23,8 +24,8 @@ RETOQUES = {
     "06_vila": [(1236, 800, 1358, 1175)],
 }
 # (y0, y1, x0, x1) em frações: a frente some aos poucos entre as duas alturas, só entre x0 e x1, para os pés
-# entrarem na neve e a barra do manto na névoa
-DESBOTE = {"04a_carapacu": (0.70, 0.84, 0, 1), "04b_tecelao": (0.50, 0.62, 0, 1), "07_silencio": (0.36, 0.47, 0.38, 0.69)}
+# entrarem na neve
+DESBOTE = {"04a_carapacu": (0.70, 0.84, 0, 1), "04b_tecelao": (0.50, 0.62, 0, 1)}
 COR_PROPRIA = ["02_rachadura", "04a_carapacu"]
 
 
