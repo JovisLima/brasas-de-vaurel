@@ -633,7 +633,6 @@ const ESQUENTA := 12  # quadros desenhados antes de gravar: o tempo do jogo corr
 func cena(clima: String, h: float, noite := false) -> void:
 	esconde_grupo()
 	sem_vigias()
-	sem_moradores()
 	if g.desabado:
 		g.reerguer()
 	_portao_quieto()
@@ -643,6 +642,8 @@ func cena(clima: String, h: float, noite := false) -> void:
 	main.drops.limpar()
 	sem_fogo()
 	await luz(h, noite)
+	main.abrigo.pular()  # quem se abrigou da chuva da cena passada já está de volta no lugar
+	sem_moradores()
 
 
 ## O portão da vez sem a barra de vida, que volta quando ele é reerguido, e sem ficar todo branco a cada golpe, que esconde a
@@ -744,7 +745,7 @@ func t2_cai() -> void:
 	await grava("2_cai", 4.6, func(t: float):
 		Engine.time_scale = 1.0 if t < 0.5 else 0.45 if t < 3.6 else 1.0
 		_relampago(t, 0.42)  # o céu clareia atrás dele quando a garra desce
-		if quadro_em(t, 0.55):
+		if quadro_em(t, 0.6):  # 0,55 s do jogo: os últimos 0,05 já em câmera lenta
 			pancada(1.6)
 			marca("golpe", 1.6)
 		_camera_do_cerco(), ESQUENTA)
@@ -766,9 +767,9 @@ func t2_voce() -> void:
 	poe(p, no_caminho(16.0, -1.1, 0.05), no_caminho(26.0))
 	await espera(0.6)
 	var h: Vector3 = p.global_position
-	await grava("2_voce", 2.4, func(t: float):
+	await grava("2_voce", 2.6, func(t: float):
 		_relampago(t, 0.7)
-		var k := entre(t, 0.0, 2.4)
+		var k := entre(t, 0.0, 2.6)
 		olha(h + D * (3.5 - 1.2 * k) + L * (0.35 - 0.3 * k) + Vector3(0, 0.9 + 0.45 * k, 0), h + Vector3(0, 1.85 - 0.1 * k, 0), 46.0), 12)
 
 
@@ -789,7 +790,7 @@ func t3_pipa() -> void:
 	var l := f.cross(Vector3.UP)
 	var antes: Transform3D = main.pipa.global_transform
 	main.pipa.global_position = onde
-	main.pipa.rotation.y = Util.yaw_for(-f)
+	main.pipa.rotation.y = Util.yaw_for(-f) + deg_to_rad(14.0)  # a mão sai da frente do rosto
 	for q in main.pipa.find_children("*", "Label3D", true, false):
 		q.layers = 0
 	for q in main.pipa.visual.get_children():
@@ -798,18 +799,40 @@ func t3_pipa() -> void:
 	# quem joga fica atrás da câmera: a luz que anda com ele acende o rosto dela
 	poe(p, onde - f * 2.2 + l * 0.6, onde)
 	p.visual.visible = false
-	await espera(2.0)
 	var ap: AnimationPlayer = main.pipa.visual.find_children("*", "AnimationPlayer", true, false)[0]
+	var filma := Node3D.new()  # ela olha para quem está vendo o vídeo
+	main.add_child(filma)
+	filma.global_position = onde - f * 2.2 + Vector3(0, 0.95 - 1.6, 0)
+	for v in get_tree().get_nodes_in_group("vida_npc"):
+		if main.pipa.is_ancestor_of(v):
+			v._jogador = filma
+			v._procura = 1e9
+	# a luva escura sumia no telhado queimado: uma luz de frente e, por trás, o clarão do fogo
+	var luzes := []
+	for q in [[Color(1.0, 0.86, 0.7), 1.8, 2.0, l * 0.75 - f * 1.25 + Vector3(0, 1.2, 0)], [Color(1.0, 0.5, 0.16), 2.4, 6.5, l * 0.95 + f * 0.75 + Vector3(0, 1.5, 0)]]:
+		var luz_dela := OmniLight3D.new()
+		luz_dela.light_color = q[0]
+		luz_dela.omni_range = q[1]
+		luz_dela.light_energy = q[2]
+		luz_dela.light_specular = 0.4
+		main.add_child(luz_dela)
+		luz_dela.global_position = onde + q[3]
+		luzes.append(luz_dela)
+	await espera(2.0)
 	await grava("3_pipa", 2.8, func(t: float):
+		ap.play("sim")
+		ap.seek(0.5 + 0.1 * entre(t, 0.0, 0.15) + 0.36 * t, true)  # o polegar já entra para cima e fica
 		if quadro_em(t, 0.0):
-			ap.play("sim")
-			ap.seek(0.7)  # já com o polegar para cima
-			ap.speed_scale = 0.6
 			for q in [[24.0, 9.0, 1.3], [30.0, 0.0, 1.7], [22.0, -4.0, 2.2], [34.0, 12.0, 2.5], [26.0, 5.0, 2.8]]:
 				brasa(onde + f * q[0] + l * q[1], q[2])
-		olha(onde - f * (2.2 - 0.12 * t) - l * 0.15 + Vector3(0, 0.95, 0), onde + f * 3.0 + Vector3(0, 2.2, 0), 58.0), 20)
-	ap.speed_scale = 1.0
+		olha(onde - f * (2.2 - 0.12 * t) + Vector3(0, 0.95, 0), onde + f * 3.0 + Vector3(0, 2.2, 0), 58.0), 20)
 	ap.play("idle")
+	for q in luzes + [filma]:
+		q.queue_free()
+	for v in get_tree().get_nodes_in_group("vida_npc"):
+		if v._jogador == filma:
+			v._jogador = null
+			v._procura = 0.0
 	main.pipa.global_transform = antes
 	p.visual.visible = true
 
@@ -823,7 +846,7 @@ func t3_brasa() -> void:
 	await espera(1.0)
 	brasa(Vector3(3.0, 0, -20.4), 1.8)
 	await espera(0.75)
-	await grava("3_brasa", 2.6, func(t: float):
+	await grava("3_brasa", 2.7, func(t: float):
 		if quadro_em(t, 0.0):
 			for q in [[12.0, -28.0, 1.45], [-9.0, -25.0, 1.8], [1.6, -15.4, 2.2], [4.0, -36.0, 1.1], [-4.0, -40.0, 1.3], [16.0, -38.0, 1.65],
 					[0.0, -34.0, 1.95], [9.0, -42.0, 2.1], [-6.0, -33.0, 2.35], [6.0, -30.0, 2.55]]:
