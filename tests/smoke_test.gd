@@ -3334,10 +3334,13 @@ func _run() -> void:
 	check(cc.fase == 2 and cc.shell_hp > 0.0 and cc.boss_status().contains("enfurecido"), "colosso se enfurece na fase 2 e junta nova concha")
 	# elementos: toda arma tem um, a vantagem muda o dano e o tempo do dia troca o colosso (completo em elementos_teste)
 	check(Game.WEAPONS.keys().all(func(w): return w == "maos" or main.Elementos.existe(main.Elementos.da_arma(w))), "toda arma tem um elemento")
-	# ao lado da vida de todo chefe há um ícone: o do elemento ou, em quem não tem, o rosto dele
+	# ao lado da vida de todo chefe vai o rosto dele, também com a pele que cada tempo dá ao colosso
 	var chefes: Array = main.BossScript.NAMES.keys() + main.MasmorraScript.CHEFES.keys() + load("res://scripts/bicho_fundo.gd").CHEFES.keys() + ["irma_calada", "bruto_elite", main.ExploracaoScript.ELITE_ACAMPAMENTO]
-	var sem_icone: Array = chefes.filter(func(k): return load("res://scripts/tema.gd").icone(main.Elementos.icone_da_vida(k, main.Elementos.do_inimigo(k))) == null)
-	check(sem_icone.is_empty(), "todo chefe tem ícone ao lado da vida %s" % [sem_icone])
+	var rostos: Array = chefes.map(func(k): return main.Elementos.icone_da_vida(k, main.Elementos.do_inimigo(k)))
+	for k in main.Elementos.NOME_VARIANTE:
+		rostos.append_array(main.Elementos.ORDEM.map(func(el): return main.Elementos.icone_da_vida(k, el, el)))
+	var sem_rosto: Array = rostos.filter(func(r): return not String(r).begins_with("chefe_") or load("res://scripts/tema.gd").icone(r) == null)
+	check(sem_rosto.is_empty(), "todo chefe tem o rosto ao lado da vida %s" % [sem_rosto])
 	var lobo_el = main._make_enemy("lobo_gelo", Vector3(0, 0.3, -60))
 	lobo_el.health = 1000.0
 	lobo_el.take_hit(100.0, null, "fogo")

@@ -699,6 +699,7 @@ func _montar_colosso() -> void:
 	boss_retrato.raio = 44.0
 	boss_retrato.size = Vector2(88, 88)
 	boss_retrato.position = Vector2(4, 0)
+	boss_retrato.lado = 70.0
 	boss_box.add_child(boss_retrato)
 	boss_label = Label.new()
 	boss_label.visible = false
@@ -1272,7 +1273,8 @@ func set_colosso(info: Dictionary) -> void:
 	_mostrar_fraquezas(el)
 	(boss_extra.get_parent() as Control).visible = boss_extra.text != "" or el != ""
 	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3)) if String(info.get("variante", "")) == "" else Elementos.cor(el)
-	boss_retrato.icone = Tema.icone(Elementos.icone_da_vida(kind, el))
+	boss_retrato.icone = Tema.icone(Elementos.icone_da_vida(kind, el, String(info.get("variante", ""))))
+	boss_retrato.selo = Tema.icone(Elementos.selo_da_vida(kind, el))
 	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1) if boss_retrato.icone == null else ""
 	boss_retrato.queue_redraw()
 	boss_box.visible = true
@@ -1443,6 +1445,8 @@ class Anel extends Control:
 	## Tamanho do ícone (0 = pelo raio).
 	var lado := 0.0
 	var texto := ""
+	## Ícone pequeno por cima do aro, embaixo à esquerda (o elemento do chefe).
+	var selo: Texture2D
 	## Ângulo (radianos, na tela) da seta do colosso no aro; NAN esconde.
 	var seta := NAN
 	## Quanto afinar o aro (o do mapa, quando ele cresce na tela).
@@ -1477,6 +1481,11 @@ class Anel extends Control:
 			# o aro vai por cima do miolo; com filhos (o minimapa), quem desenha o aro é o Anel de cima
 			if get_child_count() == 0:
 				_aro(c)
+			if selo != null:
+				var s := raio * 0.72
+				var p := c + Vector2(-0.72, 0.72) * (raio - 5.0)
+				draw_circle(p + Vector2(0, 1.5), s * 0.5 + 1.5, Color(0, 0, 0, 0.6))
+				draw_texture_rect(selo, Rect2(p - Vector2(s, s) / 2.0, Vector2(s, s)), false)
 			return
 		_aro(c)
 

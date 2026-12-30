@@ -1,8 +1,9 @@
-## Fotografa o rosto dos chefes sem elemento (o jogo mostra o elemento dos outros), com fundo transparente. Quem pinta, põe no aro
-## de cobre e grava em assets/interface/icones/chefe_<tipo>.png é tools/icones_chefes.py. Precisa de tela:
+## Fotografa o rosto dos chefes, com fundo transparente. Quem pinta, põe no aro de cobre, faz os rostos dos colossos vestidos com o
+## tempo do dia e grava em assets/interface/icones/chefe_<tipo>.png é tools/icones_chefes.py. Precisa de tela:
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-method forward_plus --rendering-driver vulkan \
 ##   res://tests/assar_chefes.tscn -- <pasta> [tipo...]
-## Chefe novo sem elemento: uma linha em ROSTOS, outra em Elementos.CHEFES_SEM_ELEMENTO, e rodar os dois.
+## Chefe novo: uma linha em ROSTOS, outra em Elementos.CHEFES e outra em CHEFES do icones_chefes.py; e rodar os dois. Corpo novo de
+## um chefe: rodar os dois com o nome dele.
 extends Node
 
 const EnemyScript = preload("res://scripts/enemy.gd")
@@ -10,6 +11,20 @@ const FOTO := 1024
 ## Por chefe: giro e inclinação do corpo (graus), o ponto do corpo que fica no meio da foto e o lado dela (em alturas do corpo),
 ## e em que ponto do "parado" ele está (0 a 1).
 const ROSTOS := {
+	"carapacu": {"giro": -14.0, "inclina": 0.0, "meio": Vector2(0.0, 0.42), "lado": 0.6, "tempo": 0.0},
+	"tecelao": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.06, 0.475), "lado": 0.35, "tempo": 0.0},
+	"mae_lodo": {"giro": 20.0, "inclina": 0.0, "meio": Vector2(0.15, 0.475), "lado": 0.42, "tempo": 0.0},
+	"eco": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.04, 0.755), "lado": 0.3, "tempo": 0.0},
+	"sentinela": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.0, 0.9), "lado": 0.3, "tempo": 0.0},
+	"arauto": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.0, 0.865), "lado": 0.29, "tempo": 0.0},
+	"silencio": {"giro": 38.0, "inclina": 0.0, "meio": Vector2(0.105, 0.825), "lado": 0.35, "tempo": 0.0},
+	"irma_calada": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.0, 0.775), "lado": 0.25, "tempo": 0.0},
+	"bruto_elite": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.02, 0.885), "lado": 0.3, "tempo": 0.0},
+	"guardiao": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.035, 0.755), "lado": 0.42, "tempo": 0.0},
+	"besouro_raiz": {"giro": 48.0, "inclina": 0.0, "meio": Vector2(0.24, 0.42), "lado": 0.48, "tempo": 0.0},
+	"escoria": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.04, 0.82), "lado": 0.32, "tempo": 0.0},
+	"escorpiao_sal": {"giro": 14.0, "inclina": 8.0, "meio": Vector2(0.07, 0.24), "lado": 0.37, "tempo": 0.0},
+	"sapo_badalo": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.08, 0.7), "lado": 0.7, "tempo": 0.0},
 	"capitao": {"giro": 14.0, "inclina": 0.0, "meio": Vector2(0.02, 0.885), "lado": 0.27, "tempo": 0.8},
 	"sineiro_mor": {"giro": 12.0, "inclina": -4.0, "meio": Vector2(0.0, 0.875), "lado": 0.27, "tempo": 0.6},
 	"isca_mae": {"giro": 34.0, "inclina": 4.0, "meio": Vector2(0.135, 0.755), "lado": 0.38, "tempo": 0.0},
