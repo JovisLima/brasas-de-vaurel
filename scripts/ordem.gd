@@ -8,6 +8,7 @@ const Util = preload("res://scripts/util.gd")
 const Enemy = preload("res://scripts/enemy.gd")
 const Vfx = preload("res://scripts/ordem/vfx.gd")
 const Irma = preload("res://scripts/ordem/irma_calada.gd")
+const CenaDaIrma = preload("res://scripts/ordem/cena_da_irma.gd")
 
 const SCRIPTS := {
 	"sabotador": preload("res://scripts/ordem/sabotador.gd"),
@@ -49,6 +50,7 @@ const TEMPO := 40.0
 
 var main
 var irma = null  # o nó dela, na luta ou ajoelhada (em toda máquina)
+var cena: Node  # o mosaico que conta quem ela é, antes da noite dela
 var _fervor := {}
 var _rng := RandomNumberGenerator.new()
 var _mudo := 0.0
@@ -64,6 +66,12 @@ var resta := 0.0
 ## O script de cada monstro comum: o da Ordem, ou o de sempre.
 static func script_de(kind: String) -> GDScript:
 	return SCRIPTS.get(kind, Enemy)
+
+
+func _ready() -> void:
+	cena = CenaDaIrma.new()
+	cena.main = main
+	add_child(cena)
 
 
 func eh_da_ordem(e) -> bool:
@@ -263,6 +271,11 @@ func desenhar(qual: String, pos: Vector3, args: Array, e = null) -> void:
 			main.conquistas.ganhar("irma_calada")
 		"se_foi":
 			Vfx.passo(main, pos, pos)
+		"cena":
+			if args[0]:
+				cena.abrir()
+			else:
+				cena.soltar()
 
 
 # ---------------------------------------------------------------- a Irmã Calada

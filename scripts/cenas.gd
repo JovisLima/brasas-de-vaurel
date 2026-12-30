@@ -2,11 +2,13 @@
 ## lobby), a badalada que começa toda partida, o final, quando o Silêncio cai, e a quebra do sino (queda_sino.gd).
 ## Nas três últimas a câmera passeia por tomadas fixas com faixas pretas e uma frase em cada tomada.
 ## Cada jogador vê a sua (no coop o mundo segue andando por trás). Espaço, Enter, Esc ou o Start do controle pulam.
+## O mosaico da Irmã Calada (mosaico.gd) também passa por aqui, mas com o mundo parado (ordem/cena_da_irma.gd).
 extends CanvasLayer
 
 const Tema = preload("res://scripts/tema.gd")
 
 const CinematicaScript = preload("res://scripts/cinematica.gd")
+const MosaicoScript = preload("res://scripts/mosaico.gd")
 const FundoDaNevoa = preload("res://scripts/ordem/fundo_da_nevoa.gd")
 
 const FAIXA := 0.11  # altura de cada faixa preta (fração da tela)
@@ -31,6 +33,7 @@ var _t := 0.0
 var _ao_fim: Callable
 var _sino_tocou := false
 var cinematica: Control
+var mosaico: Control
 var _hud_antes := true
 var _cima: ColorRect
 var _baixo: ColorRect
@@ -70,6 +73,9 @@ func _ready() -> void:
 	cinematica = CinematicaScript.new()
 	add_child(cinematica)
 	cinematica.acabou.connect(_historia_acabou)
+	mosaico = MosaicoScript.new()
+	add_child(mosaico)
+	mosaico.acabou.connect(_historia_acabou)
 	visible = false
 
 
@@ -95,18 +101,27 @@ func em_teste() -> bool:
 	return cena != null and cena.scene_file_path.begins_with("res://tests/")
 
 
-## Começa uma cena ("abertura", "badalada", "final", "final_calar" ou "quebra"). `ao_fim` roda quando acaba ou é pulada.
-func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
+## A cena `qual` passa nesta máquina agora?
+func passa(qual: String) -> bool:
+	if not deve_tocar() or main == null or main.player == null:
+		return false
+	return CinematicaScript.pronta() if qual == "abertura" else qual != "irma" or MosaicoScript.pronta()
+
+
+## Começa uma cena ("abertura", "badalada", "irma", "final", "final_calar" ou "quebra"). `ao_fim` roda quando acaba ou é
+## pulada. `grupo`: a página fica na tela até mosaico.soltar(), e quem não vê cenas também espera.
+func tocar(qual: String, ao_fim: Callable = Callable(), grupo := false) -> void:
 	if ativo:
 		pular()
-	if not deve_tocar() or main == null or main.player == null or (qual == "abertura" and not CinematicaScript.pronta()):
+	var vai := passa(qual)
+	if not vai and not grupo:
 		if qual == "badalada":
 			main.bell.badalar()
 		if ao_fim.is_valid():
 			ao_fim.call()
 		return
 	tipo = qual
-	var historia := qual == "abertura"
+	var historia := qual in ["abertura", "irma"]
 	_tomadas = [] if historia else tomadas(qual)
 	if qual == "final_calar":
 		_fundo = FundoDaNevoa.new()
@@ -122,6 +137,14 @@ func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	for n in [_cima, _baixo, _legenda, _dica]:
 		n.visible = not historia
 	_dica.visible = not historia and not sem_pular
+	if qual == "irma":
+		main.camera_cena = true  # ninguém anda nem abre janela por baixo da página
+		mosaico.espera_grupo = grupo
+		if vai:
+			mosaico.tocar(_grupo())
+		else:
+			mosaico.so_esperar()
+		return
 	if historia:
 		cinematica.tocar()
 		return
@@ -129,9 +152,18 @@ func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	_mostrar_tomada()
 
 
+## O visual de cada jogador da partida, o desta tela primeiro.
+func _grupo() -> Array:
+	var l := [main._visual_de(main.player)]
+	for p in get_tree().get_nodes_in_group("players"):
+		if p != main.player and not p.is_queued_for_deletion():
+			l.append(main._visual_de(p))
+	return l
+
+
 ## A história pintada está na tela?
 func em_historia() -> bool:
-	return ativo and cinematica.ativo
+	return ativo and (cinematica.ativo or mosaico.ativo)
 
 
 ## A badalada não gasta o dia de quem é dono do mundo.
@@ -140,7 +172,7 @@ func segura_o_dia() -> bool:
 
 
 func _historia_acabou() -> void:
-	if ativo and tipo == "abertura":
+	if ativo and tipo in ["abertura", "irma"]:
 		_terminar()
 
 
@@ -229,7 +261,7 @@ func _mostrar_tomada() -> void:
 
 
 func _process(delta: float) -> void:
-	if not ativo or cinematica.ativo:
+	if not ativo or em_historia():
 		return
 	# a tela de carregamento ainda cobre o mundo: a tomada espera para começar do começo
 	if main.carregando != null and is_instance_valid(main.carregando) and not main.carregando.saindo():
@@ -282,6 +314,14 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			cinematica.avancar()
 		return
+	if mosaico.ativo:
+		if event.is_action_pressed("ui_accept") and not event.is_echo():
+			mosaico.avancar()
+		elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			mosaico.pular()
+		if not event is InputEventMouseMotion:
+			get_viewport().set_input_as_handled()
+		return
 	if sem_pular:
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
@@ -301,6 +341,7 @@ func pular() -> void:
 func _terminar() -> void:
 	ativo = false
 	cinematica.terminar()
+	mosaico.terminar()
 	visible = false
 	sem_pular = false
 	_veu.color.a = 0.0
@@ -311,7 +352,7 @@ func _terminar() -> void:
 		_tocar_sino()  # pulou antes: o sino toca do mesmo jeito
 	main.camera_cena = false
 	main.hud.visible = _hud_antes or main.state == "playing"
-	if main.player != null and tipo != "abertura":
+	if main.player != null and not tipo in ["abertura", "irma"]:
 		main.camera.global_position = main.player.global_position + main.CAMERA_OFFSET
 		main.camera.look_at(main.player.global_position)
 	var cb := _ao_fim
