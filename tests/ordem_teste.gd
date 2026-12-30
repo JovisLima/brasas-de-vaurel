@@ -103,7 +103,11 @@ func _cena() -> void:
 	main.cenas.forcar = false
 	await ate(func(): return main.is_night, 2.0)
 	ver(main.is_night and not o.cena.correndo, "com as cenas desligadas, anoitece direto")
-	main.is_night = false
+	# de volta ao dia de antes, sem as levas das noites que começaram aqui
+	main.levas.clear()
+	main.spawn_queue = 0
+	main._start_day()
+	main.day = 1
 	main.phase_left = 9999.0
 
 
