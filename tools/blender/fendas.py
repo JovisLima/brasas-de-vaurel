@@ -11,8 +11,11 @@ _aqui = os.path.dirname(os.path.abspath(__file__))
 _eu_f, __name__ = __name__, "fendas"
 exec(open(os.path.join(_aqui, "padrao.py"), encoding="utf-8").read(), globals())
 __name__ = _eu_f
+sys.path.append(os.path.dirname(_aqui))
+from amarrar_pecas_glb import amarrar
 
-# nome -> {rig, anim, pesos (acerto depois do peso automático), voxel, prende, junto, dura (regra da cor do que não dobra)}
+# nome -> {rig, anim, pesos (acerto depois do peso automático) ou pesar (no lugar dele), voxel, prende, junto, dura (regra da cor do
+# que não dobra)}
 FENDAS = {}
 
 
@@ -407,12 +410,280 @@ FENDAS["ini_guardiao"] = dict(
                           + [Mola(["capa_a", "capa_b"], 2.0, 0.5, 0.6)]))
 
 
+# ================================================================ seis patas (Besouro-Raiz e Escorpião de Sal-Gema)
+def cadeia_pata(nome, pts):
+    """Coxa, canela e pé: encaixe, joelho, tornozelo e ponta."""
+    return cadeia(nome, [Vector(p) for p in pts], "corpo")
+
+
+def patas_plantadas(esq, pele, P_, meio):
+    """O pé pousa inteiro e fica plantado, com a canela e a coxa resolvidas até o tornozelo e o joelho para o lado em que veio.
+    Pata que não alcança as duas pontas do passo (`meio`) pisa mais perto do encaixe."""
+    import numpy as np
+    pn = Pernas(esq)
+    for p in P_:
+        a, b, c = p.ossos
+        pn.por(a[:-2], [a, b], {a: (X, Y, Z), b: (p.eixo_ergue,)}, sola=c)
+    pn.calcar(pele)
+    for p in P_:
+        n, (a, b, _) = p.ossos[0][:-2], p.ossos
+        h, j, pe = esq.rep[a].translation, esq.rep[b].translation, pn.pes[n]
+        u = pe["pisa"] - h
+        pn.joelho[n] = ((j - h) - u * ((j - h).dot(u) / u.length_squared)).normalized()
+        cheio, z = 0.965 * (esq.comp[a] + esq.comp[b]), pe["pisa"].z + pn.rolar(n, 0.0).z - h.z
+        falta = lambda q: max(0.0, *(Vector((q[0] - h.x, q[1] + s_ - h.y, z)).length - cheio for s_ in (-meio, meio)))
+        solto = pe["pisa"].xy
+        opcoes = [(solto.x + (h.x - solto.x) * k, solto.y + (h.y - solto.y) * v) for k in np.linspace(0, 0.5, 11) for v in np.linspace(0, 1, 41)]
+        x, y = min(opcoes, key=lambda q: (round(falta(q), 3), (Vector(q) - solto).length))
+        pe["pisa"] = Vector((x, y, pe["pisa"].z))
+    return pn
+
+
+def anim_seis(nome, andar, correr, clipes, extras, molas=(), baixa=0.0):
+    """andar/correr: (quadros, apoio, meio passo, altura do pé). clipes: {nome: (quadros, laço, pose(t), pés(t) ou None)}, pés
+    como em amostrar_fluido. extras(P, t, acao): cabeça, pinças e rabo na marcha."""
+    def fn(arm):
+        esq = Esqueleto(arm)
+        pele = Pele(arm, esq)
+        P_ = pernas(arm, "pata", n=3)
+        fases = {p.ossos[0][:-2]: p.fase for p in P_}
+
+        def marcha(m, acao):
+            k = 1.5 if acao == "correr" else 1.0
+
+            def pose(t):
+                P = Pose()  # o corpo cede logo depois que cada trio de patas pousa e pende para o lado que tem duas
+                P.move("raiz", (0.005 * k * onda(t, 1, 0.05), 0, -baixa - 0.008 * k + 0.006 * k * onda(t, 2, -0.29)))
+                P.gira("corpo", Y, 0.026 * k * onda(t, 1, 0.05)).gira("corpo", Z, 0.028 * k * onda(t, 1, 0.25))
+                P.gira("corpo", X, 0.02 * k + 0.014 * k * onda(t, 2, -0.1))
+                extras(P, t, acao)
+                return P
+
+            def pes(t):
+                passo = {n: m.pe(n, t) for n in m.fases}
+                return {n: d for n, (d, *_) in passo.items()}, {n: 0.4 * ar for n, (_, ar, *_) in passo.items()}
+            amostrar_fluido(arm, acao, m.quadros, pose, True, patas_plantadas(esq, pele, P_, m.meio), pes, molas, esq)
+        firme = patas_plantadas(esq, pele, P_, 0.0)
+        for clipe, (quadros, laco, pose, pes) in clipes.items():
+            amostrar_fluido(arm, clipe, quadros, pose, laco, firme, pes, molas, esq, cai=False)
+        ma, mc = Marcha(*andar, fases), Marcha(*correr, fases)
+        marcha(ma, "andar")
+        marcha(mc, "correr")
+        guardar_velocidade(nome, ma, mc)
+    return fn
+
+
+def pesos_da_pata(co, juntas, h=0.017):
+    """Pata de casca: cada pedaço é duro e só a junta mistura, no plano que corta o ângulo entre os dois."""
+    import numpy as np
+    p = [np.array(j, float) for j in juntas]
+    w = [np.ones(len(co))]
+    for a, j, b in zip(p, p[1:], p[2:]):
+        n = (j - a) / np.linalg.norm(j - a) + (b - j) / np.linalg.norm(b - j)
+        k = np.clip(((co - j) @ n / np.linalg.norm(n) + h) / (2 * h), 0, 1)
+        k = k * k * (3 - 2 * k)
+        w.append(w[-1] * k)
+        w[-2] = w[-2] - w[-1]
+    return np.stack(w, 1)
+
+
+# ================================================================ Besouro-Raiz
+# Um morro que anda: pedras, musgo e raízes nas costas, com o coração de cristal. O casco não dobra; quem se mexe é a frente,
+# em três peças que se encaixam (peito, gola e cabeça). Raspa o chão com a pata da frente, abaixa o chifre e ergue tudo.
+PATAS_BESOURO = [[(-0.07, -0.1, 0.25), (-0.165, -0.192, 0.222), (-0.222, -0.232, 0.055), (-0.256, -0.289, 0.02)],
+                 [(-0.1, 0.02, 0.215), (-0.215, 0.018, 0.2), (-0.282, 0.003, 0.05), (-0.31, -0.05, 0.02)],
+                 [(-0.12, 0.16, 0.2), (-0.235, 0.245, 0.178), (-0.262, 0.308, 0.04), (-0.268, 0.272, 0.016)]]
+
+
+def patas_besouro():
+    return {f"pata{i + 1}_{l}": [(-x * sg, y, z) for x, y, z in p] for i, p in enumerate(PATAS_BESOURO) for l, sg in LADOS}
+
+
+def rig_besouro(m, g):
+    ossos = [RAIZ, osso("corpo", (0, 0.16, 0.28), (0, -0.05, 0.3), "raiz"), osso("peito", (0, -0.09, 0.38), (0, -0.2, 0.38), "corpo"),
+             osso("gola", (0.015, -0.215, 0.37), (0.015, -0.3, 0.35), "peito"), osso("cabeca", (0.015, -0.31, 0.33), (0.02, -0.42, 0.33), "gola")]
+    ossos += [osso(f"boca_{l}", (0.015 + 0.03 * sg, -0.355, 0.262), (0.015 + 0.04 * sg, -0.38, 0.215), "cabeca") for l, sg in LADOS]
+    for n, p in patas_besouro().items():
+        ossos += cadeia_pata(n, p)
+    return criar_armadura(ossos)
+
+
+def pesar_besouro(m, arm):
+    import numpy as np
+    from scipy.sparse.csgraph import connected_components
+    junto, rede, co = soldada(m)
+    peca = connected_components(rede, directed=False)[1][junto]
+    x, y, z = co.T
+    nomes = [b.name for b in arm.data.bones if b.use_deform]
+    W = np.zeros((len(co), len(nomes)))
+    vai = lambda v, h: (lambda k: k * k * (3 - 2 * k))(np.clip((v + h) / (2 * h), 0, 1))
+    # as frestas entre as placas, vistas de lado: onde elas passam em cada altura
+    fresta = {"peito": np.interp(z, [0.26, 0.3, 0.56], [-0.05, -0.06, -0.1]), "gola": np.interp(z, [0.24, 0.3, 0.425], [-0.165, -0.19, -0.235]),
+              "cabeca": np.interp(z, [0.2, 0.29, 0.37], [-0.3, -0.306, -0.31])}
+    k = {"peito": vai(fresta["peito"] - y, 0.02) * vai(z - 0.25, 0.03), "gola": vai(fresta["gola"] - y, 0.012 + 0.03 * np.clip((0.3 - z) / 0.06, 0, 1)),
+         "cabeca": vai(fresta["cabeca"] - y, 0.012)}
+    k["peito"] = np.maximum(k["peito"], k["gola"])
+    W[:, nomes.index("corpo")] = 1 - k["peito"]
+    W[:, nomes.index("peito")] = k["peito"] - k["gola"]
+    W[:, nomes.index("gola")] = k["gola"] - k["cabeca"]
+    dente = vai(-0.352 - y, 0.006) * vai(0.256 - z, 0.006)
+    for l, sg in LADOS:
+        W[:, nomes.index(f"boca_{l}")] = k["cabeca"] * dente * vai((x - 0.015) * sg - 0.012, 0.006)
+    W[:, nomes.index("cabeca")] = k["cabeca"] - W[:, [nomes.index("boca_d"), nomes.index("boca_e")]].sum(1)
+    soltas = 0
+    for p in range(peca.max() + 1):
+        q = np.nonzero(peca == p)[0]
+        if len(q) > len(co) // 3 or len(q) < 200:  # o corpo, ou uma lasca de musgo solta dele
+            continue
+        n = min(patas_besouro(), key=lambda n: np.median(longe_de(co[q], arm, [f"{n}_{s_}" for s_ in "abc"])))
+        W[q] = 0
+        W[np.ix_(q, [nomes.index(f"{n}_{s_}") for s_ in "abc"])] = pesos_da_pata(co[q], patas_besouro()[n])
+        soltas += 1
+    for n in nomes:
+        m.vertex_groups.new(name=n)
+    por_pesos(m, W, nomes)
+    m.parent = arm
+    m.modifiers.new("Armature", 'ARMATURE').object = arm
+    return f"{soltas} patas soltas"
+
+
+def cabeca_besouro(P, x=0.0, z=0.0, y=0.0):
+    """Abaixar (x), virar (z) e entortar (y) a frente, repartido entre as três peças."""
+    P.gira("peito", X, 0.12 * x).gira("peito", Z, 0.12 * z)
+    P.gira("gola", X, 0.4 * x).gira("gola", Z, 0.4 * z).gira("gola", Y, 0.4 * y)
+    P.gira("cabeca", X, 0.55 * x).gira("cabeca", Z, 0.55 * z).gira("cabeca", Y, 0.6 * y)
+
+
+def boca_besouro(P, abre):
+    for l, sg in LADOS:
+        P.gira(f"boca_{l}", Y, -sg * 0.5 * abre).gira(f"boca_{l}", X, -0.3 * abre)
+
+
+def passos_besouro(f):
+    """pés(t) de um clipe: f(t, fila 1 a 3, sinal do lado) -> (desvio, inclinação do pé)."""
+    def pes(t):
+        r = {f"pata{i}_{l}": f(t, i, sg) for i in (1, 2, 3) for l, sg in LADOS}
+        return {n: Vector(d) for n, (d, _) in r.items()}, {n: a for n, (_, a) in r.items()}
+    return pes
+
+
+def parado_besouro(t):
+    P = Pose()
+    olha = curva(t, [(0, 0), (0.08, 0), (0.18, 1), (0.32, 1), (0.44, -0.85), (0.58, -0.85), (0.69, 0), (1, 0)])
+    sacode = pulso(t, 0.82, 0.075) * onda(t, 24)  # sacode a terra do casco
+    P.move("raiz", (0.008 * olha, 0, -0.007 + 0.006 * onda(t, 3) - 0.008 * pulso(t, 0.8, 0.12)))
+    P.gira("corpo", Z, 0.045 * olha + 0.012 * sacode).gira("corpo", Y, 0.02 * olha + 0.022 * sacode).gira("corpo", X, 0.01 * onda(t, 3, 0.2))
+    cabeca_besouro(P, 0.07 * onda(t, 3, 0.3) + 0.12 * pulso(t, 0.8, 0.12), 0.3 * olha, 0.12 * olha - 0.12 * sacode)
+    mastiga = pulso(t, 0.25, 0.13) + pulso(t, 0.51, 0.13)
+    boca_besouro(P, 0.45 * mastiga * (0.5 + 0.5 * onda(t, 20)) + 0.08 * onda(t, 3))
+    return P
+
+
+def pes_parado_besouro(t, i, sg):
+    ergue = pulso(t, {(1, 1): 0.13, (2, -1): 0.24, (3, 1): 0.38, (1, -1): 0.5, (2, 1): 0.62, (3, -1): 0.93}[(i, int(sg))], 0.03)
+    return (0, 0, 0.03 * ergue), 0.3 * ergue
+
+
+def ataque_besouro(t):
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.09, -0.08), (0.35, 1), (0.48, 1.07), (GOLPE + 0.02, 0), (1, 0)])
+    ergue = curva(t, [(0.47, 0), (GOLPE + 0.03, 1.06), (0.65, 0.97), (0.79, 0), (1, 0)])
+    vai = curva(t, [(0, 0), (0.34, -0.45), (0.48, -0.5), (GOLPE + 0.02, 1), (0.8, 0.95), (0.97, 0), (1, 0)])
+    bate = pulso(t, 0.82, 0.06)
+    P.move("raiz", (0, -0.11 * vai, -0.028 * prep + 0.02 * ergue - 0.022 * bate))
+    P.gira("corpo", X, 0.1 * prep - 0.25 * ergue + 0.045 * bate).gira("corpo", Z, 0.03 * curva(t, [(0.05, 0), (0.2, 1), (0.36, 0)]))
+    cabeca_besouro(P, 0.62 * prep - 0.85 * ergue + 0.18 * bate)
+    boca_besouro(P, 0.4 * prep + 0.6 * ergue)
+    return P
+
+
+def pes_ataque_besouro(t, i, sg):
+    passo = curva(t, [(0.47, 0), (GOLPE + 0.02, 1), (0.84 + 0.012 * i, 1), (0.95, 0), (1, 0)])
+    volta = pulso(t, 0.895 + 0.006 * i, 0.055)
+    if i == 1:
+        no_ar = curva(t, [(0.49, 0), (0.58, 1), (0.68, 0.85), (0.79, 0), (1, 0)])
+        d = Vector((0, -0.1 * passo, 0.115 * no_ar + 0.03 * volta))
+        if sg > 0:  # raspa o chão: leva a pata à frente e a arrasta para trás
+            d += Vector((0, curva(t, [(0.03, 0), (0.13, -0.045), (0.34, 0.05), (0.46, 0.05), (GOLPE, 0)]), 0.045 * pulso(t, 0.09, 0.06)))
+        return d, 0.5 * no_ar + 0.3 * volta
+    return (0, -0.075 * passo, 0.028 * pulso(t, 0.525, 0.04) + 0.026 * volta), 0.25 * volta
+
+
+def dano_besouro(t):
+    P = Pose()
+    k = curva(t, [(0, 0), (0.16, 1), (0.45, -0.2), (0.7, 0.06), (1, 0)])
+    P.move("raiz", (0, 0.04 * k, -0.02 * abs(k))).gira("corpo", X, -0.09 * k).gira("corpo", Y, 0.05 * k)
+    cabeca_besouro(P, -0.35 * k, 0.25 * k, 0.15 * k)
+    boca_besouro(P, 0.8 * max(0.0, k))
+    return P
+
+
+def rugido_besouro(t):
+    P = Pose()
+    junta = curva(t, [(0, 0), (0.18, 1), (0.26, 1.06), (0.38, 0), (1, 0)])
+    abre = curva(t, [(0.25, 0), (0.42, 1.06), (0.5, 1), (0.74, 0.97), (0.86, 0), (1, 0)])
+    treme, bate = pulso(t, 0.6, 0.2), pulso(t, 0.88, 0.065)
+    P.move("raiz", (0, 0.03 * junta + 0.03 * abre, -0.04 * junta + 0.03 * abre - 0.028 * bate))
+    P.gira("corpo", X, 0.08 * junta - 0.3 * abre + 0.05 * bate).gira("corpo", Y, 0.022 * treme * onda(t, 9))
+    cabeca_besouro(P, 0.5 * junta - 0.62 * abre + 0.05 * treme * onda(t, 12) + 0.2 * bate, 0.22 * treme * onda(t, 5), 0.12 * treme * onda(t, 5, 0.2))
+    boca_besouro(P, 1.2 * abre + 0.25 * treme * onda(t, 12))
+    return P
+
+
+def pes_rugido_besouro(t, i, sg):
+    if i > 1:
+        return (0, 0, 0), 0.0
+    alto = curva(t, [(0.27, 0), (0.42, 1.05), (0.5, 1), (0.74, 0.97), (0.86, 0), (1, 0)])
+    return (0.03 * sg * alto, -0.06 * alto, 0.2 * alto + 0.03 * pulso(t, 0.6, 0.2) * onda(t, 5, 0.25 * sg)), 0.7 * alto
+
+
+def morte_besouro(t):
+    """Ergue o chifre uma última vez, as patas escorregam para os lados e o morro inteiro senta torto no chão; a cabeça cai por
+    último, virada, e as patas do lado que ficou no alto se encolhem devagar."""
+    P = Pose()
+    ergue = pulso(t, 0.14, 0.14)
+    cai = curva(t, [(0, 0), (0.18, 0), (0.25, 0.1), (0.44, 1.03), (0.51, 0.93), (0.59, 1), (1, 1)])
+    aderna = curva(t, [(0.2, 0), (0.44, 0.75), (0.53, 1.06), (0.62, 0.96), (0.7, 1), (1, 1)])
+    tomba = curva(t, [(0.3, 0), (0.55, 1.05), (0.63, 0.9), (0.72, 1), (1, 1)])
+    P.move("raiz", (0.02 * aderna, 0.01 * ergue, -0.148 * cai + 0.01 * ergue))
+    P.gira("corpo", X, -0.13 * ergue + 0.05 * cai).gira("corpo", Y, 0.02 * pulso(t, 0.2, 0.12) * onda(t, 8) + 0.2 * aderna)
+    cabeca_besouro(P, -0.35 * ergue + 0.28 * tomba, 0.34 * tomba, 0.38 * tomba)
+    boca_besouro(P, 0.8 * ergue + 0.35 * tomba)
+    return P
+
+
+def pes_morte_besouro(t, i, sg):
+    abre = curva(t, [(0.22, 0), (0.45, 1), (1, 1)])
+    x, y = {1: (0.055, -0.045), 2: (0.082, 0.0), 3: (0.055, 0.055)}[i]
+    ultimo = 0.02 * (pulso(t, 0.6 + 0.04 * i, 0.04) + 0.6 * pulso(t, 0.72 + 0.05 * i, 0.04))
+    fecha = suave((t - 0.62 - 0.03 * i) / 0.24) if sg < 0 else 0.0
+    d = Vector((sg * x * abre, y * abre, 0.02 * pulso(t, 0.33 + 0.02 * i, 0.09) + ultimo))
+    return d + fecha * Vector((0.1 - sg * -x, -0.3 * y, 0.055)), 5 * ultimo + 0.9 * fecha
+
+
+def extras_besouro(P, t, acao):
+    k = 1.5 if acao == "correr" else 1.0
+    cabeca_besouro(P, 0.05 * k + 0.07 * k * onda(t, 2, 0.12) + (0.12 if acao == "correr" else 0.0), -0.06 * k * onda(t, 1, 0.2), -0.05 * k * onda(t, 1, 0.05))
+    boca_besouro(P, 0.15 + 0.1 * onda(t, 2, 0.3))
+
+
+FENDAS["fen_besouro_raiz"] = dict(
+    rig=rig_besouro, pesar=pesar_besouro,
+    anim=anim_seis("fen_besouro_raiz", (18, 0.58, 0.08, 0.055), (13, 0.5, 0.095, 0.06), {
+        "parado": (140, True, parado_besouro, passos_besouro(pes_parado_besouro)), "atacar": (42, False, ataque_besouro, passos_besouro(pes_ataque_besouro)),
+        "dano": (18, False, dano_besouro, None), "morrer": (64, False, morte_besouro, passos_besouro(pes_morte_besouro)),
+        "rugido": (46, False, rugido_besouro, passos_besouro(pes_rugido_besouro))}, extras_besouro))
+
+
 def construir_fenda(nome, origem, destino):
     d = FENDAS[nome]
     m = importar(os.path.join(origem, nome + ".glb"))
     arm = d["rig"](m, None)
-    info = pesar_volume(m, arm, d.get("voxel", 0.01), prende=d.get("prende"))
-    pesar_soltos(m)
+    if "pesar" in d:
+        info = d["pesar"](m, arm)
+    else:
+        info = pesar_volume(m, arm, d.get("voxel", 0.01), prende=d.get("prende"))
+        pesar_soltos(m)
     if "pesos" in d:
         d["pesos"](m, arm)
     if "dura" in d:
@@ -422,6 +693,7 @@ def construir_fenda(nome, origem, destino):
     _junto.update(d.get("junto", {}))
     d["anim"](arm)
     exportar(arm, m, os.path.join(destino, nome + ".glb"))
+    amarrar(os.path.join(destino, nome + ".glb"))
     print("FENDA", nome, "ossos", len(arm.data.bones), "acoes", [t.name for t in arm.animation_data.nla_tracks], info)
 
 

@@ -26,7 +26,7 @@ const DOMA_LIMITE := 120.0
 ## Com monstro a esta distância (m) a doma não começa: na sela o jogador não tem como se defender.
 const PERIGO := 12.0
 ## Depois que alguém leva uma montaria do mapa, outra da mesma espécie aparece no lugar (s), para quem ainda não tem.
-const RENASCE := 180.0
+const RENASCE := 295.0
 ## Topo das barras na ficha do estábulo: a mais rápida (%) e a que mais carrega (espaços).
 const MAIS_RAPIDA := 80.0
 const MAIOR_BOLSA := 12.0

@@ -23,11 +23,11 @@ const CHANCE_ENGUIA := 0.2
 const PEIXES := {"peixe": "Sardela-da-Névoa", "enguia": "Enguia-Brasa"}
 ## O desenho de cada prato é assets/interface/icones/comida_<id>.png (tools/blender/icones_3d.py).
 const RECEITAS := {
-	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 90.0, "cura": 3.0, "desc": "recupera 3 de vida por segundo"},
-	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 90.0, "cura": 1.0, "desc": "+20% de dano e recupera 1 de vida por segundo"},
-	"torta": {"nome": "Torta de Enguia-Brasa", "custo": {"enguia": 1, "peixe": 1, "brasa": 2}, "tempo": 120.0, "cura": 1.5, "desc": "+25% de vida máxima, +15% de velocidade e recupera 1,5 de vida por segundo"},
-	"refresco": {"nome": "Peixe no Gelo", "custo": {"peixe": 1, "gelo": 3}, "tempo": 150.0, "cura": 2.0, "desc": "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"},
-	"ensopado": {"nome": "Ensopado de Viagem", "custo": {"peixe": 2, "sal": 2, "brasa": 2}, "tempo": 150.0, "cura": 1.5, "clima": 0.6, "desc": "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"},
+	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 180.0, "cura": 3.0, "desc": "recupera 3 de vida por segundo"},
+	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 180.0, "cura": 1.0, "desc": "+20% de dano e recupera 1 de vida por segundo"},
+	"torta": {"nome": "Torta de Enguia-Brasa", "custo": {"enguia": 1, "peixe": 1, "brasa": 2}, "tempo": 240.0, "cura": 1.5, "desc": "+25% de vida máxima, +15% de velocidade e recupera 1,5 de vida por segundo"},
+	"refresco": {"nome": "Peixe no Gelo", "custo": {"peixe": 1, "gelo": 3}, "tempo": 300.0, "cura": 2.0, "desc": "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"},
+	"ensopado": {"nome": "Ensopado de Viagem", "custo": {"peixe": 2, "sal": 2, "brasa": 2}, "tempo": 300.0, "cura": 1.5, "clima": 0.6, "desc": "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"},
 }
 const FOGUEIRA_POS := preload("res://scripts/planta_vila.gd").FOGUEIRA
 

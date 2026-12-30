@@ -10,6 +10,8 @@ const CONTROLE_S := 4.0
 var titulo: Label
 var texto: Label
 var tempo: Label
+## Última linha: o que fazer com o ícone.
+var dica: Label
 
 
 func _init() -> void:
@@ -27,6 +29,7 @@ func _init() -> void:
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	tempo = _rotulo(v, 15, Tema.TEXTO_SUAVE)
+	dica = _rotulo(v, 15, Tema.BRASA_CLARA)
 
 
 func _rotulo(pai: Control, tam: int, cor: Color) -> Label:
@@ -38,13 +41,15 @@ func _rotulo(pai: Control, tam: int, cor: Color) -> Label:
 	return l
 
 
-func escrever(nome: String, cor: Color, desc: String, quando: String) -> void:
+func escrever(nome: String, cor: Color, desc: String, quando: String, clique := "") -> void:
 	titulo.text = nome
 	titulo.add_theme_color_override("font_color", cor)
 	var t := tr(Game.com_teclas(desc))
 	texto.text = t.substr(0, 1).to_upper() + t.substr(1)
 	tempo.text = Game.com_teclas(quando)
 	tempo.visible = tempo.text != ""
+	dica.text = Game.com_teclas(clique)
+	dica.visible = dica.text != ""
 	reset_size()
 
 

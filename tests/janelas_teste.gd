@@ -103,6 +103,111 @@ func ids(j) -> Array:
 	return j.itens.map(func(e): return e["id"])
 
 
+func clicar(id: String) -> void:
+	var j = main.hud.janela_melhorias
+	await get_tree().process_frame
+	var ponto: Vector2 = j.lugar_na_tela(j._indice(id)).get_center()
+	# mover primeiro: a janela lê o lugar do mouse, e não o do clique
+	var ev := InputEventMouseMotion.new()
+	ev.position = get_viewport().get_screen_transform() * ponto
+	ev.global_position = ev.position
+	Input.parse_input_event(ev)
+	Input.warp_mouse(ev.position)
+	for aperta in [true, false]:
+		var c := InputEventMouseButton.new()
+		c.button_index = MOUSE_BUTTON_LEFT
+		c.button_mask = MOUSE_BUTTON_MASK_LEFT if aperta else 0
+		c.pressed = aperta
+		c.position = ev.position
+		c.global_position = ev.position
+		Input.parse_input_event(c)
+		await espera(0.08)
+
+
+func tecla(k: int, sim: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = k as Key
+	ev.pressed = sim
+	Input.parse_input_event(ev)
+	await espera(0.08)
+
+
+func longe_do(ponto: Vector3) -> float:
+	return Vector2(main.foco_da_camera().x - ponto.x, main.foco_da_camera().z - ponto.z).length()
+
+
+## Clique no ícone: a câmera vai até a obra e volta (scripts/espiada.gd).
+func _espiada(p, jm) -> void:
+	var es = main.espiada
+	p.velocity = Vector3.ZERO
+	await espera(0.6)
+	check(jm.itens.all(func(e): return e["id"] == "arvore" or not e["onde"].is_empty() and e["onde"].all(es._existe)), "toda melhoria tem um lugar: %s" % str(ids(jm)))
+	var antes: Vector3 = p.global_position
+	await clicar("sino")
+	check(es.ativa and p.carga < 0.0 and not p._golpe_pendente, "o clique no Sino-Brasa leva a câmera e não vira golpe")
+	await espera(2.0)
+	check(longe_do(main.bell.global_position) < 0.5, "a câmera chega ao Sino-Brasa (%.1f m)" % longe_do(main.bell.global_position))
+	await foto("10_clique_sino")
+	await espera(3.0)
+	check(not es.ativa and longe_do(p.global_position) < 0.5 and p.global_position.distance_to(antes) < 0.5, "e volta sozinha")
+	# quatro portões: cada clique mostra outro
+	var vistos := {}
+	for i in 4:
+		await clicar("portao")
+		await espera(1.6)
+		for g in get_tree().get_nodes_in_group("portoes"):
+			if longe_do(g.global_position) < 0.5:
+				vistos[g] = true
+		if i == 1:
+			await foto("11_clique_portao")
+	check(vistos.size() == 4, "quatro cliques mostram os quatro portões (%d)" % vistos.size())
+	# andar devolve depressa
+	await tecla(KEY_D, true)
+	await espera(0.6)
+	check(not es.ativa, "andar traz a câmera de volta")
+	await tecla(KEY_D, false)
+	# atacar devolve na hora
+	await clicar("barcos")
+	await espera(2.0)
+	check(longe_do(p.global_position) > 40.0, "o cais, longe da vila (%.0f m)" % longe_do(p.global_position))
+	await foto("12_clique_cais")
+	await tecla(KEY_SPACE, true)
+	check(not es.ativa and longe_do(p.global_position) < 1.5, "atacar traz a câmera na hora")
+	await tecla(KEY_SPACE, false)
+	await espera(1.0)
+	# levar dano também
+	await clicar("sino")
+	await espera(0.8)
+	p.health -= 5.0
+	await espera(0.1)
+	check(not es.ativa, "levar dano traz a câmera na hora")
+	main.progressao._dados(p.oficio)["xp"] = 5000  # o nível é refeito da experiência a cada quadro
+	await espera(0.8)
+	await clicar("arvore")
+	await espera(0.3)
+	check(main.menu.is_open, "o clique nos pontos abre a árvore")
+	main.menu.close()
+	main.progressao._dados(p.oficio)["xp"] = 0
+	await espera(0.8)
+	# controle: segurar LB + R3
+	Game.usando_controle = true
+	await botao(JOY_BUTTON_LEFT_SHOULDER, true)
+	await botao(JOY_BUTTON_RIGHT_STICK, true)
+	await botao(JOY_BUTTON_RIGHT_STICK, false)
+	await espera(0.2)
+	check(not es.ativa, "no controle, o toque só mostra os detalhes")
+	await botao(JOY_BUTTON_RIGHT_STICK, true)
+	await espera(0.6)
+	check(es.ativa and es.id == jm.itens[1]["id"], "segurar leva a câmera")
+	await botao(JOY_BUTTON_RIGHT_STICK, false)
+	await botao(JOY_BUTTON_LEFT_SHOULDER, false)
+	await foto("13_controle")
+	es.cortar()
+	jm.largar()
+	Game.usando_controle = false
+	await espera(0.3)
+
+
 ## O que não é urgente sai da tela na hora da luta (scripts/tela_limpa.gd).
 func _tela_limpa(p, jm, je) -> void:
 	var hud = main.hud
@@ -266,6 +371,8 @@ func _run() -> void:
 			if not dentro(j.caixa):
 				check(false, "os detalhes de %s cabem na tela" % j.itens[i]["id"])
 		j.mostrar(-1)
+
+	await _espiada(p, jm)
 
 	# controle: LB + R3 e RB + R3
 	for par in [[JOY_BUTTON_LEFT_SHOULDER, jm], [JOY_BUTTON_RIGHT_SHOULDER, je]]:

@@ -24,7 +24,7 @@ const BALDES := 4.0
 ## Vila: quantos focos começam, quantos no máximo e de quanto em quanto tempo surge outro (só de dia).
 const VILA_INICIO := 3
 const VILA_MAX := 4
-const VILA_INTERVALO := 55.0
+const VILA_INTERVALO := 82.0
 
 var main
 ## Focos do mato: {pos, raio, no (FogoNoMapa ou null)}

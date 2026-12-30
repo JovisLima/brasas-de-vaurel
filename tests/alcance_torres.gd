@@ -2,7 +2,8 @@
 ## a torre de nível 1 não chega neles, a de nível 2 chega (das duas bases de cada portão).
 ## Uso: godot --headless --path . --fixed-fps 60 res://tests/alcance_torres.tscn   (termina com "ALCANCE OK" ou as falhas)
 ## Com "-- noite": uma noite inteira só com as torres, para comparar o balanceamento (só imprime). Com "-- noite acaba", cada
-## torre para nos tiros que couberem nela, como era quando a munição comum acabava.
+## torre para nos tiros que couberem nela, como era quando a munição comum acabava. A noite sai sem evento; "semente=N" muda
+## o sorteio.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -150,17 +151,21 @@ func _noite(portoes: Array) -> void:
 		t.set_nivel_torre(nivel)
 	for g in portoes:
 		g.set_level(2, true)
+	_sem_evento()
 	main._start_night()
 	main.menu.close()
 	Engine.time_scale = 4.0
 	var nasceram := {}
+	var pico := 0
+	var sino: float = main.bell.health
 	var acaba := "acaba" in OS.get_cmdline_user_args()
 	var mortos := [0]
 	var t := 0.0
-	while main.is_night and main.state == "playing" and t < 150.0:
+	while main.is_night and main.state == "playing" and t < main.NIGHT_LENGTH + 60.0:
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		contar_tiros()
+		sino = minf(sino, main.bell.health)
 		if acaba:
 			for x in torres():
 				if int(tiros.get(x, 0)) >= x.mun_max():
@@ -172,6 +177,22 @@ func _noite(portoes: Array) -> void:
 				continue
 			nasceram[e.get_instance_id()] = true
 			e.died.connect(func(_a = null, _b = null, _c = null): mortos[0] += 1)
-	print("NOITE (%d s, %s) nível %d dia %d: evento '%s', nasceram %d, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino %d/%d" % [t, main.state, nivel, main.day, main.evento, nasceram.size(), mortos[0], main.atacantes().size(),
-		torres().map(func(x): return int(tiros.get(x, 0))), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), main.bell.health, main.bell.max_health])
+		pico = maxi(pico, nasceram.size() - mortos[0])
+	print("NOITE (%d s, %s) nível %d dia %d: nasceram %d, no máximo %d vivos, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino no mínimo %d/%d" % [t, main.state, nivel, main.day, nasceram.size(), pico, mortos[0], main.atacantes().size(),
+		torres().map(func(x): return int(tiros.get(x, 0))), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), sino, main.bell.max_health])
 	get_tree().quit()
+
+
+## Põe o sorteio da partida numa sequência em que a noite sai sem evento, para comparar noites iguais.
+func _sem_evento() -> void:
+	var n := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("semente="):
+			n = int(a.trim_prefix("semente=")) * 100000
+	while true:
+		var r := RandomNumberGenerator.new()
+		r.seed = n
+		if range(4).all(func(_i): return r.randf() > Game.CHANCE_EVENTO_NOITE):
+			break
+		n += 1
+	main.rng.seed = n

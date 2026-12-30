@@ -18,6 +18,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
 const MelhoriasProntas = preload("res://scripts/melhorias_prontas.gd")
+const EspiadaScript = preload("res://scripts/espiada.gd")
 const EventosAtivos = preload("res://scripts/eventos_ativos.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
@@ -148,9 +149,13 @@ const NEVOA_INICIO := 625.0
 const NEVOA_PASSO := 17.0
 const NEVOA_MIN := 135.0
 const NEVOA_DANO := 6.0
-## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
-const DAY_LENGTH := 240.0
-const NIGHT_LENGTH := 90.0
+## Dia de 6 min, para dar tempo de explorar, e noite de 3 min com quatro levas (escolha do usuário em 29/12/2026; eram 4 min
+## e 1 min 30 s): a temporada de 20 noites dura cerca de 3 h. O que rende ou volta sozinho foi esticado junto, para a vila
+## ganhar por dia o mesmo de antes. Mudou aqui? Rever Game.PRODUTORAS e PRODUTORAS_NIVEL, resource_node.REGROW_TIME,
+## coleta_chao.VOLTA, coleta_cenario.VOLTA, fauna_viva.RENASCE, montarias.RENASCE (tudo pelo ciclo de dia e noite),
+## drops.TEMPO_INTERVALO, incendios.VILA_INTERVALO, masmorra.TEMPO (pelo dia), pesca.RECEITAS e pistas.HORA (pela noite).
+const DAY_LENGTH := 360.0
+const NIGHT_LENGTH := 180.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
 const BOSS_NIGHTS := {4: "carapacu", 8: "tecelao", 10: "eco", 12: "mae_lodo", 16: "arauto", 20: "silencio"}
@@ -254,7 +259,10 @@ const BIOMAS := {
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
 ## A noite vem em levas: [fração da noite já passada quando chega, fração dos inimigos]. A última traz
 ## o Bruto Brasa-Negra (a partir da noite ELITE_DESDE, nas noites sem colosso).
-const LEVAS := [[0.0, 0.45], [0.33, 0.35], [0.62, 0.2]]
+const LEVAS := [[0.0, 0.35], [0.25, 0.27], [0.5, 0.22], [0.72, 0.16]]
+## A leva a mais da noite de 3 min: 30% mais Enfumados nas noites comuns, e cada leva fica do tamanho das de antes. Nas noites
+## de colosso o total não muda: quem manda na duração delas é ele, e a vila já fica sozinha enquanto alguém vai enfrentá-lo.
+const LEVA_A_MAIS := 1.3
 const ELITE_DESDE := 3
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1], ["vulto", 5, 2], ["asa", 7, 2]]
 ## Câmera de jogo: mais perto do que antes (era 0, 20, 15) para o personagem ler bem; a roda do mouse aproxima/afasta.
@@ -432,6 +440,8 @@ var ilda_heard := -1
 var contract_done := false
 var blessing_day := -1
 var camera: Camera3D
+## A ida da câmera até o que pode melhorar (espiada.gd).
+var espiada
 var sun: DirectionalLight3D
 ## A lua (luz direcional do lado oposto ao sol, só de noite). Ver scripts/iluminacao.gd.
 var lua: DirectionalLight3D
@@ -479,8 +489,9 @@ const SILENCIO_COOP_SEM_FIM := 0.25
 ## Sozinho o Silêncio chegava à vila com ~900 de vida e derrubava o Sino (cada golpe tira 20%): na Chama Firme
 ## o bot perdeu a noite 20 em 2 de 3 sementes depois dos golpes novos (PR 158). 2.600 -> ~1.900.
 const SILENCIO_SOLO := 0.73
-## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
-const BRASA_COMUNS := 0.5
+## Com o triplo de Enfumados a brasa triplicou: os comuns deixam só uma parte (sorteada), elites e colossos não mudam.
+## Era metade; com a leva a mais (LEVA_A_MAIS) caiu para 0,4 e a noite rende a mesma brasa de antes.
+const BRASA_COMUNS := 0.4
 ## Força dos Enfumados por noite depois da noite 10. Foi 0,08 no 1º ajuste; com a corrida mais lenta
 ## (PR 131) o solo da Noite sem Fim perdia nas noites 10–13, então voltou a 0,05.
 const FORCA_DEPOIS_10 := 0.05
@@ -926,6 +937,9 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	espiada = EspiadaScript.new()
+	espiada.main = self
+	add_child(espiada)
 	doma = DomaScript.new()
 	doma.main = self
 	add_child(doma)
@@ -3077,6 +3091,8 @@ func _start_night() -> void:
 		# (ensaio com bots: no solo da Noite sem Fim a vila caía na noite 8 enquanto o jogador
 		# cortava as âncoras do Tecelão)
 		spawn_queue = maxi(1, int(round(spawn_queue * ENFUMADOS_NOITE_COLOSSO)))
+	else:
+		spawn_queue = int(round(spawn_queue * LEVA_A_MAIS))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
 	patrulha.anoitecer()  # os vigias fecham os portões (F abre de novo)
@@ -3138,7 +3154,7 @@ func _chegar_levas() -> void:
 		spawn_timer = minf(spawn_timer, 1.0)
 		if leva_atual > 1:
 			Fx.play("noite", -6.0, 0.0)
-			aviso_para_todos("%s leva da noite!%s" % ["Segunda" if leva_atual == 2 else "Última", " O Bruto Brasa-Negra vem junto." if bool(lv[2]) else ""], false)
+			aviso_para_todos("%s leva da noite!%s" % ["Última" if levas.is_empty() else "Segunda" if leva_atual == 2 else "Terceira", " O Bruto Brasa-Negra vem junto." if bool(lv[2]) else ""], false)
 		if leva_atual == 2:
 			ordem.na_leva()
 		if bool(lv[2]):
@@ -3353,7 +3369,7 @@ func _make_enemy(kind: String, pos: Vector3, veterano: String = ""):
 		e.health = e.max_health
 	_aplicar_dificuldade(e)
 	if not e.is_colossus and kind in ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "sabotador", "abafador", "portador_cinza"]:
-		# meia brasa por Enfumado comum, sorteando a fração (2 → 1; 1 → 0 ou 1)
+		# só parte da brasa por Enfumado comum, sorteando a fração (com 0,4: 2 → 0 ou 1; 3 → 1 ou 2)
 		e.xp_brasa = e.ember_drop
 		var meio := float(e.ember_drop) * BRASA_COMUNS
 		e.ember_drop = int(meio) + (1 if rng.randf() < meio - floor(meio) else 0)
@@ -4960,11 +4976,36 @@ func _update_camera(delta: float) -> void:
 	if caindo or (c != null and c.health > 0.0):
 		if player.global_position.distance_to(_queda_onde if caindo else c.global_position) < 40.0:
 			desejado = maxf(desejado, ZOOM_COLOSSO)
+	var olha: Vector3 = espiada.ponto(delta) if espiada.ativa else player.global_position
+	if espiada.prende():
+		desejado = maxf(desejado, 1.0)  # quem joga de perto ainda vê a construção inteira
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
-	ang_cam = lerpf(ang_cam, _angulo_da_camera(player.global_position, zoom_cam), clampf(delta * 4.0, 0.0, 1.0))
-	var off := Vector3(0, sin(ang_cam), cos(ang_cam)) * CAMERA_OFFSET.length() * zoom_cam
-	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
-	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
+	ang_cam = lerpf(ang_cam, _angulo_da_camera(olha, zoom_cam), clampf(delta * 4.0, 0.0, 1.0))
+	var off := _recuo_da_camera()
+	var goal: Vector3 = olha + off + ALTO_DO_FOCO
+	# a espiada já tem a própria suavidade; o personagem é seguido com um pequeno atraso
+	camera.global_position = goal if espiada.ativa else camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
+	camera.look_at(camera.global_position - off)
+
+
+## A câmera mira um pouco acima do chão.
+const ALTO_DO_FOCO := Vector3(0, 0.8, 0)
+
+
+func _recuo_da_camera() -> Vector3:
+	return Vector3(0, sin(ang_cam), cos(ang_cam)) * CAMERA_OFFSET.length() * zoom_cam
+
+
+## O ponto do chão no meio da tela da câmera de jogo.
+func foco_da_camera() -> Vector3:
+	return camera.global_position - _recuo_da_camera() - ALTO_DO_FOCO
+
+
+## Põe a câmera no personagem já neste quadro, sem o caminho de volta.
+func camera_no_jogador() -> void:
+	ang_cam = _angulo_da_camera(player.global_position, zoom_cam)
+	var off := _recuo_da_camera()
+	camera.global_position = player.global_position + off + ALTO_DO_FOCO
 	camera.look_at(camera.global_position - off)
 
 
@@ -4997,8 +5038,9 @@ func _focar_vista(delta: float) -> void:
 	if player == null or camera_cena or camera_foto or masmorra.no_fundo(player.global_position):
 		_abrir_vista()
 		return
-	Vista.foco = camera.global_position.distance_to(player.global_position)
-	camera.far = alcance.medir(camera, player.global_position, delta)
+	var foco: Vector3 = foco_da_camera() if espiada.ativa else player.global_position
+	Vista.foco = camera.global_position.distance_to(foco)
+	camera.far = alcance.medir(camera, foco, delta)
 	# a sombra só muda de tamanho quando a diferença vale a pena: cada mudança mexe um pouco na borda dela
 	if _fundo_da_vista <= 0.0 or alcance.fundo_meio > _fundo_alvo or alcance.fundo_meio < _fundo_alvo - 4.0:
 		_fundo_alvo = alcance.fundo_meio
@@ -6064,6 +6106,7 @@ func foto_do_meio() -> Dictionary:
 	return {
 		"meio": true,
 		"fase": phase_left,
+		"dura": [duracao_dia(), NIGHT_LENGTH],
 		"noite": is_night,
 		"pos": _lugar_para_salvar(),
 		"levas": levas.duplicate(true),
@@ -6095,7 +6138,10 @@ func _lugar_para_salvar() -> Array:
 
 func _aplicar_meio(data: Dictionary) -> void:
 	is_night = bool(data.get("noite", false))
-	phase_left = float(data.get("fase", phase_left))
+	# salvamento de quando o dia e a noite tinham outra duração (sem "dura": 4 min e 1 min 30 s): continua na mesma hora
+	var dura: Array = data.get("dura", [240.0, 90.0])
+	var estica: float = (NIGHT_LENGTH if is_night else duracao_dia()) / maxf(float(dura[1 if is_night else 0]), 1.0)
+	phase_left = float(data.get("fase", phase_left / estica)) * estica
 	mascotes.prova = String(data.get("prova", ""))
 	var pos: Array = data.get("pos", [])
 	if pos.size() == 2:
@@ -6122,7 +6168,7 @@ func _aplicar_meio(data: Dictionary) -> void:
 		return
 	avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
-	levas = Array(data.get("levas", []))
+	levas = Array(data.get("levas", [])).map(func(lv): return [float(lv[0]) * estica] + Array(lv).slice(1))
 	leva_atual = int(data.get("leva_atual", 0))
 	spawn_queue = int(data.get("fila", 0))
 	spawn_timer = 1.0
