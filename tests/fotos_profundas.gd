@@ -1,7 +1,7 @@
 ## Fotos das Fendas Profundas dentro do jogo: a tela como o jogador vê em cada andar, os golpes dos doze inimigos e os chefes.
 ## (tests/fotos_fundo.gd tira as dos modelos e do cenário sem abrir o mapa.)
 ## xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 20 --resolution 1280x720 \
-##   res://tests/fotos_profundas.tscn -- <pasta> [tela] [golpes] [chefes] [fim] [porta] [so=<kind>] [andar=<n>]
+##   res://tests/fotos_profundas.tscn -- <pasta> [tela] [golpes] [chefes] [fim] [giz] [porta] [so=<kind>] [andar=<n>]
 extends "res://tests/fotos_ordem.gd"
 
 const Profundas = preload("res://scripts/fendas_profundas.gd")
@@ -66,7 +66,7 @@ func _run() -> void:
 		perto(f.porta.global_position + Vector3(0, 2.4, 0), Vector3(9, 4, 3), 50.0)
 		await foto("porta-da-caverna-perto", false)
 	await _andar(andar)
-	for parte in ["tela", "golpes", "chefes", "fim"]:
+	for parte in ["tela", "golpes", "chefes", "fim", "giz"]:
 		if parte in partes:
 			await call("_" + parte)
 	get_tree().quit()
@@ -140,6 +140,30 @@ func _chefes() -> void:
 		await ate(func(): return c._gesto != "" or c.windup_left > 0.0, 6.0)
 		await espera(0.45)
 		await foto("chefe-%d" % n)
+
+
+## O desenho a giz de cada andar, na tela do jogo e de cima; no quinto, também o que se lê nele.
+func _giz() -> void:
+	for n in range(f.andar, 6):
+		if n != f.andar:
+			await _andar(n)
+		for e in f.inimigos:
+			if is_instance_valid(e) and e != f.chefe:
+				e.free()
+		f.inimigos = [f.chefe]
+		p.global_position = f.desenho.global_position + Vector3(1.6, 0.2, 2.4)
+		main.camera.current = true
+		await espera(1.6)
+		await foto("giz-%d" % n)
+		perto(f.desenho.global_position, Vector3(0, 5.6, 2.6), 50.0)
+		await foto("giz-%d-perto" % n, false)
+		if so == "um":
+			return
+	main.camera.current = true
+	f.interagir(p, f.desenho)
+	await espera(0.6)
+	await foto("giz-ler")
+	main.menu.close()
 
 
 ## A porta que não abre: como o jogador a vê, a cena inteira (uma foto no meio de cada tomada), as vagas acesas e a conversa.
