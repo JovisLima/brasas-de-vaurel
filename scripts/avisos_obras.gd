@@ -116,8 +116,9 @@ func _muros(pode: bool) -> void:
 func _mostrar() -> void:
 	var n := 0
 	if not (main.camera_cena or main.camera_foto):
+		var foco: Vector3 = main.foco_da_camera()  # a câmera pode estar mostrando uma obra longe do personagem (espiada.gd)
 		for a in lista:
-			if not is_instance_valid(a["no"]) or Util.flat_dist(a["no"].global_position, main.player.global_position) > LONGE:
+			if not is_instance_valid(a["no"]) or Util.flat_dist(a["no"].global_position, foco) > LONGE:
 				continue
 			var tipos := ["municao", "melhoria", "conserto"].filter(func(t) -> bool: return a.get(t, false))
 			for i in tipos.size():

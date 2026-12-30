@@ -10050,6 +10050,21 @@ msgstr "Reward: %s"
 msgid "%s: ver o que já dá para melhorar"
 msgstr "%s: see what you can already upgrade"
 
+msgid "Clique: ver onde fica"
+msgstr "Click: see where it is"
+
+msgid "Clique: abrir agora"
+msgstr "Click: open now"
+
+msgid "Segure %s: ver onde fica"
+msgstr "Hold %s: see where it is"
+
+msgid "Segure %s: abrir agora"
+msgstr "Hold %s: open now"
+
+msgid "Daqui de dentro não dá para ver esse lugar."
+msgstr "You can't see that place from in here."
+
 msgid "%s: ver os eventos de agora"
 msgstr "%s: see the current events"
 

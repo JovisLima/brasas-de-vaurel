@@ -18,6 +18,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
 const MelhoriasProntas = preload("res://scripts/melhorias_prontas.gd")
+const EspiadaScript = preload("res://scripts/espiada.gd")
 const EventosAtivos = preload("res://scripts/eventos_ativos.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
@@ -432,6 +433,8 @@ var ilda_heard := -1
 var contract_done := false
 var blessing_day := -1
 var camera: Camera3D
+## A ida da câmera até o que pode melhorar (espiada.gd).
+var espiada
 var sun: DirectionalLight3D
 ## A lua (luz direcional do lado oposto ao sol, só de noite). Ver scripts/iluminacao.gd.
 var lua: DirectionalLight3D
@@ -926,6 +929,9 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	espiada = EspiadaScript.new()
+	espiada.main = self
+	add_child(espiada)
 	doma = DomaScript.new()
 	doma.main = self
 	add_child(doma)
@@ -4952,11 +4958,36 @@ func _update_camera(delta: float) -> void:
 	if caindo or (c != null and c.health > 0.0):
 		if player.global_position.distance_to(_queda_onde if caindo else c.global_position) < 40.0:
 			desejado = maxf(desejado, ZOOM_COLOSSO)
+	var olha: Vector3 = espiada.ponto(delta) if espiada.ativa else player.global_position
+	if espiada.prende():
+		desejado = maxf(desejado, 1.0)  # quem joga de perto ainda vê a construção inteira
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
-	ang_cam = lerpf(ang_cam, _angulo_da_camera(player.global_position, zoom_cam), clampf(delta * 4.0, 0.0, 1.0))
-	var off := Vector3(0, sin(ang_cam), cos(ang_cam)) * CAMERA_OFFSET.length() * zoom_cam
-	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
-	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
+	ang_cam = lerpf(ang_cam, _angulo_da_camera(olha, zoom_cam), clampf(delta * 4.0, 0.0, 1.0))
+	var off := _recuo_da_camera()
+	var goal: Vector3 = olha + off + ALTO_DO_FOCO
+	# a espiada já tem a própria suavidade; o personagem é seguido com um pequeno atraso
+	camera.global_position = goal if espiada.ativa else camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
+	camera.look_at(camera.global_position - off)
+
+
+## A câmera mira um pouco acima do chão.
+const ALTO_DO_FOCO := Vector3(0, 0.8, 0)
+
+
+func _recuo_da_camera() -> Vector3:
+	return Vector3(0, sin(ang_cam), cos(ang_cam)) * CAMERA_OFFSET.length() * zoom_cam
+
+
+## O ponto do chão no meio da tela da câmera de jogo.
+func foco_da_camera() -> Vector3:
+	return camera.global_position - _recuo_da_camera() - ALTO_DO_FOCO
+
+
+## Põe a câmera no personagem já neste quadro, sem o caminho de volta.
+func camera_no_jogador() -> void:
+	ang_cam = _angulo_da_camera(player.global_position, zoom_cam)
+	var off := _recuo_da_camera()
+	camera.global_position = player.global_position + off + ALTO_DO_FOCO
 	camera.look_at(camera.global_position - off)
 
 
@@ -4989,8 +5020,9 @@ func _focar_vista(delta: float) -> void:
 	if player == null or camera_cena or camera_foto:
 		_abrir_vista()
 		return
-	Vista.foco = camera.global_position.distance_to(player.global_position)
-	camera.far = alcance.medir(camera, player.global_position, delta)
+	var foco: Vector3 = foco_da_camera() if espiada.ativa else player.global_position
+	Vista.foco = camera.global_position.distance_to(foco)
+	camera.far = alcance.medir(camera, foco, delta)
 	# a sombra só muda de tamanho quando a diferença vale a pena: cada mudança mexe um pouco na borda dela
 	if _fundo_da_vista <= 0.0 or alcance.fundo_meio > _fundo_alvo or alcance.fundo_meio < _fundo_alvo - 4.0:
 		_fundo_alvo = alcance.fundo_meio

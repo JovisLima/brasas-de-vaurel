@@ -1,7 +1,9 @@
 ## Janelinha do HUD com uma fileira de ícones: a de melhorias (embaixo do objetivo, melhorias_prontas.gd) e a de eventos
 ## (embaixo do relógio, eventos_ativos.gd). Sem nada para mostrar, ela some. Com o mouse em cima de um ícone aparecem os
-## detalhes; no controle, `acao` passa de um para o outro. O mouse é só lido: o clique continua valendo como ataque.
-## Cada item: id, nome, desc, icone (textura do tema), cor, canto (texto curto no ícone) e quando (última linha).
+## detalhes; no controle, `acao` passa de um para o outro. O clique num ícone de melhoria leva a câmera até o lugar
+## (espiada.gd); fora deles, continua valendo como ataque.
+## Cada item: id, nome, desc, icone (textura do tema), cor, canto (texto curto no ícone), quando (última linha) e, nas melhorias,
+## onde (os lugares que o clique mostra).
 extends PanelContainer
 
 const Tema = preload("res://scripts/tema.gd")
@@ -135,6 +137,32 @@ func proximo() -> void:
 	_escolhido_left = Detalhe.CONTROLE_S
 
 
+## O item debaixo do mouse ({} se nenhum).
+func no_mouse() -> Dictionary:
+	var i := em(_grade.get_local_mouse_position()) if is_visible_in_tree() else -1
+	return itens[i] if i >= 0 else {}
+
+
+## O item com os detalhes abertos pelo controle ({} se nenhum).
+func escolhido() -> Dictionary:
+	var i := _indice(_escolhido)
+	return itens[i] if i >= 0 else {}
+
+
+## Deixa abertos por mais um tempo os detalhes do item escolhido.
+func segurar_detalhes() -> void:
+	_escolhido_left = Detalhe.CONTROLE_S
+
+
+## O que o clique (ou segurar o botão, no controle) faz com o item.
+func _o_que_faz(e: Dictionary) -> String:
+	if e["id"] == "arvore":
+		return "Segure %s: abrir agora" % Game.tecla(acao) if Game.usando_controle else "Clique: abrir agora"
+	if (e.get("onde", []) as Array).is_empty():
+		return ""
+	return "Segure %s: ver onde fica" % Game.tecla(acao) if Game.usando_controle else "Clique: ver onde fica"
+
+
 func _indice(id: String) -> int:
 	for i in itens.size():
 		if itens[i]["id"] == id:
@@ -164,7 +192,7 @@ func mostrar(i: int) -> void:
 	if not caixa.visible:
 		return
 	var e: Dictionary = itens[i]
-	caixa.escrever(String(e["nome"]), Color(e["cor"]).lightened(0.35), String(e["desc"]), String(e["quando"]))
+	caixa.escrever(String(e["nome"]), Color(e["cor"]).lightened(0.35), String(e["desc"]), String(e["quando"]), _o_que_faz(e))
 	var tela: Vector2 = (caixa.get_parent() as Control).size
 	var para_pai := (caixa.get_parent() as Control).get_global_transform().affine_inverse()
 	var eu := para_pai * get_global_rect()
