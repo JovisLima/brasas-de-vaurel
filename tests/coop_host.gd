@@ -233,7 +233,7 @@ func _run() -> void:
 	check(c.arvore == ["c1"], "árvore do convidado chega ao anfitrião (Braço Firme)")
 	# a R do convidado adiantada por um abate (Sombra da Névoa, Rei da Caçada) chega pela fotografia
 	c.skill2_cd = 600.0
-	c.adiantar_r(500.0)
+	c.adiantar_r(100.0)
 	check(c.traje == "traje_geada" and c.trajes == ["traje_geada"], "convidado forja o Traje de Geada com o Ivo")
 	check(main.resgates.tem("bia") and Array(Save.account.get("resgatados", [])).has("bia"), "convidado resgata a Bia, que fica na conta do anfitrião")
 	check(main.ruina_andante.tocaram.has(c.peer_id), "o convidado toca o sino da Ruína Andante")
@@ -378,6 +378,7 @@ func _run() -> void:
 	c.weapon_id = "maca_fonte"
 	c.apply_loadout()
 	c.furia = Game.SUPREMA_GOLPES
+	c.suprema_cd = 0.0
 	c.health = c.max_health * 0.3
 	var vida_fc: float = c.health
 	check(main.PlayerScript.HabArma.usar(c, true), "convidado solta a Nascente")

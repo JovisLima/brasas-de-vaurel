@@ -42,6 +42,7 @@ func mirar(nome: String, onde: Vector3, acao: String, dir: Vector3, inimigos: Ar
 	p.skill_cd = 0.0
 	p.skill2_cd = 0.0
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	main.camera.global_position = p.global_position + main.CAMERA_OFFSET
 	var lado := Vector3(dir.z, 0, -dir.x)
 	var feitos: Array = []

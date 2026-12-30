@@ -188,7 +188,7 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 ## Protótipo 0.68: modo foto
 
 - **P** (ou "Modo foto" na pausa) abre o modo foto. O HUD e as placas somem e a câmera gira livre em volta do personagem: WASD ou o botão direito do mouse para girar, a roda ou R/F para aproximar.
-- **T** troca o filtro (Natural, Viva, Sépia, Preto e branco, Brasa). **Y** liga o desfoque de fundo, que só aparece no renderizador Forward+, o padrão do jogo. **U** esconde o personagem. As teclas 1 a 4 fazem emotes.
+- **T** troca o filtro (Natural, Viva, Sépia, Preto e branco, Brasa). **Y** liga o desfoque de fundo, que só aparece no renderizador Forward+, o padrão do jogo. **U** esconde o personagem. As teclas 5 a 8 fazem emotes.
 - No jogo solo o mundo congela (C solta). No coop o mundo segue andando.
 - **Enter** tira a foto sem o painel, com um clarão, e salva em `user://fotos/` (o caminho completo aparece no painel).
 - Esc ou P saem e devolvem câmera, filtro e HUD. A tecla P pode ser trocada em Opções > Controles.
@@ -855,12 +855,12 @@ As teclas se trocam em Opções > Controles; os botões do controle são fixos.
 | --- | --- | --- |
 | Mover | WASD ou setas | Analógico esquerdo |
 | Mirar | Mouse | Analógico direito |
-| Combo da arma | Botão direito, Espaço ou J | A |
-| Ataque pesado (segurar carrega) | Botão esquerdo ou U | Segurar A |
+| Combo da arma | Botão esquerdo, Espaço ou J | A |
+| Ataque pesado (segurar carrega; volta em 3 s, ou 6 s se foi carregado) | Botão direito ou U | Segurar A |
 | Trocar de arma | Tab | L3 |
 | Rolar (segurar corre) | Shift | RT |
 | Habilidade e segunda habilidade | E e R | Y e Select |
-| Especial e Suprema da arma lendária | Q e C | direcional → e ← |
+| Especial e Suprema da arma lendária | 1 e 2 | direcional → e ← |
 | Acorde da harpa (Bardo) | Botão do meio | B |
 | Frasco de Brasa (cura) | Ctrl | direcional ↓ |
 | Falar e interagir | F | X |
@@ -873,7 +873,7 @@ As teclas se trocam em Opções > Controles; os botões do controle são fixos.
 | Minimapa: perto, longe, inteiro | M | LB + ↑ |
 | Voltar para a vila (emergência) | Y | LB + ↓ |
 | Marcar no mapa | N ou botão do meio | direcional ↑ |
-| Emotes | 1, 2, 3 e 4 | RB + direcional |
+| Emotes | 5, 6, 7 e 8 | RB + direcional |
 | O que está ajudando ou atrapalhando você | mouse em cima do ícone | R3 |
 | Mostrar os controles | H | LB + Select |
 | Modo foto | P | LB + Start |

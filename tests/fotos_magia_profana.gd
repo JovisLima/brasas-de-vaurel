@@ -93,6 +93,7 @@ func conjurar(suprema: bool, sufixo: String, desintegra: bool) -> void:
 	var acum := 1.0 if suprema else 0.6
 	p.arma_cd = 0.0
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	var antes := _explosoes()
 	p.usar_arma(suprema)
 	await espera(acum * 0.75)

@@ -116,6 +116,7 @@ func _run() -> void:
 		else:
 			p.arma_cd = 0.0
 			p.furia = Game.SUPREMA_GOLPES
+			p.suprema_cd = 0.0
 			p.usar_arma(acao == "suprema")
 			await espera(float(c[2]))
 		await foto("%02d_%s_%s" % [n, arma, acao])
