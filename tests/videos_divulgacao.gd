@@ -98,6 +98,7 @@ func ligar(m: Node) -> void:
 	main.teste_dev.sino_imortal = true
 	Game.settings["tremor"] = false  # o tremor daqui é o da câmera de cinema
 	Game.settings["numeros"] = false
+	Fx.textos = false  # "Esquivou!", o nome do golpe
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Musica"), true)
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED  # como na placa do jogador (RX 580)
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
@@ -343,7 +344,7 @@ func _sem_silhueta(q: Node) -> void:
 	for mi in q.find_children("*", "MeshInstance3D", true, false):
 		var m: Material = mi.material_overlay
 		while m != null:
-			if m is ShaderMaterial and String(m.shader.resource_path).get_file() in ["silhueta.gdshader", "capa_silhueta.gdshader"]:
+			if m is ShaderMaterial and m.shader.code.contains("depth_test_disabled"):  # a do pano é uma cópia, sem arquivo
 				m.set_shader_parameter("cor", Color(0, 0, 0, 0))
 			m = m.next_pass
 
@@ -377,6 +378,13 @@ func poe(q: Node3D, onde: Vector3, para: Vector3) -> void:
 	if q != p:
 		q.alvo_pos = onde
 		q.anim_rede = "idle"
+
+
+## Faz quem joga correr nesta direção; chamar a cada quadro (com a câmera de cinema ligada, o teclado não manda nele).
+func corre(q: Node3D, para: Vector3, v := 6.5) -> void:
+	q.facing = para.normalized()
+	q.velocity.x = q.facing.x * v
+	q.velocity.z = q.facing.z * v
 
 
 func esconde_grupo() -> void:
@@ -421,52 +429,33 @@ func t1_mar() -> void:
 		olha(de, D * (r - 14.0) + Vector3(0, -4.4 - 1.4 * k, 0), 45.0), 20)
 
 
-## O dia de quem joga: lenha.
-func t1_lenha() -> void:
-	heroi()
-	esconde_grupo()
-	await sem_colosso()
-	await luz(0.8)
-	var a = null
-	for n in main.get_tree().get_nodes_in_group("recursos"):
-		if n.get("kind") == "madeira" and (a == null or n.global_position.distance_to(D * 60.0) < a.global_position.distance_to(D * 60.0)):
-			a = n
-	var lado_dela: Vector3 = (a.global_position - Vector3.ZERO).normalized()
-	var onde: Vector3 = chao(a.global_position - lado_dela * 1.7, 0.1)
-	poe(p, onde, a.global_position)
-	await espera(0.5)
-	var v: Vector3 = lado_dela.cross(Vector3.UP)
-	await grava("1_lenha", 1.4, func(t: float):
-		if quadro_em(t, 0.05) or quadro_em(t, 0.65):
-			p.golpear()
-		olha(onde + v * 4.2 - lado_dela * 1.8 + Vector3(0, 1.7, 0), onde + lado_dela * 0.9 + Vector3(0, 1.5, 0), 50.0), 20)
-
-
-## Uma torre sobe ao lado do portão.
+## Uma torre sobe ao lado do portão, com ele chegando por trás do muro.
 func t1_torre() -> void:
 	heroi()
-	esconde_grupo()
-	await sem_colosso()
-	await luz(0.9)
+	poe(p, no_caminho(-12.0), Vector3.ZERO)
+	await cena("", 0.92)
+	await colosso("eco", 47.0)
 	main.teste_dev._materiais()
+	var perto := D * 20.4 + L * 8.5
 	var base: Node3D = null
 	for b in main.get_tree().get_nodes_in_group("bases_torre"):
-		if base == null or b.global_position.distance_to(D * 20.4 + L * 8.5) < base.global_position.distance_to(D * 20.4 + L * 8.5):
+		if base == null or b.global_position.distance_to(perto) < base.global_position.distance_to(perto):
 			base = b
 	for s in main.get_tree().get_nodes_in_group("structures"):
 		if s.kind == "torre" and s.global_position.distance_to(base.global_position) < 1.0:
 			s.queue_free()
 	await espera(0.3)
 	main._refresh_bases()
-	var b: Vector3 = base.global_position
-	poe(p, chao(b - D * 2.3 - L * 0.6, 0.05), b)
-	await espera(0.3)
-	await grava("1_torre", 1.4, func(t: float):
+	poe(p, chao(base.global_position - D * 2.3 + L * 1.0, 0.05), base.global_position)
+	await espera(1.0)
+	await ate_a_passada(0.2)
+	await grava("1_torre", 1.6, func(t: float):
+		_tremer_nos_passos(0.6)
 		if quadro_em(t, 0.0):
 			p.gesto("obra")
-		if quadro_em(t, 0.25):
+		if quadro_em(t, 0.12):
 			main._build_on_base(p, base)
-		olha(chao(b - D * 6.6 + L * 1.4, 1.2), b + Vector3(0, 2.3, 0), 50.0), 20)
+		olha(chao(D * (12.0 + 0.5 * t) + L * 10.5, 5.5), chao(D * 30.0 + L * 4.5, 4.5 + 0.5 * entre(t, 0.4, 1.6)), 60.0), 20)
 
 
 ## O portão fecha, com ele lá fora, no meio do vão.
@@ -507,70 +496,71 @@ func t1_ponte() -> void:
 		olha(no_caminho(r - 31.0 + 1.5 * t / 2.4, 0.25, 0.9), no_caminho(r, 0.25, 5.7), 40.0), 20)
 
 
-## De dentro da vila: a cabeça dele passa por cima da portaria.
-func t1_portao() -> void:
-	poe(p, no_caminho(-12.0), Vector3.ZERO)
-	await cena("", 0.95)
-	await colosso("eco", 40.0)
-	await espera(0.5)
-	await ate_a_passada(0.4)
-	await grava("1_portao", 2.6, func(t: float):
-		_tremer_nos_passos(0.8)
-		olha(no_caminho(9.5, 1.6, 1.3), no_caminho(30.0, 0.0, 4.6 + 3.4 * entre(t, 0.0, 1.4)), 62.0), 20)
-
-
-## A luta, de noite, na frente do portão: ele soca, quem estava embaixo rola, e os outros batem.
+## A luta, de noite, na frente do portão, vista de baixo: ele soca o chão bem onde quem corria para ele acabou de rolar.
 func t1_luta() -> void:
-	g.definir_aberto(false)
-	await luz(0.12, true)
+	await cena("", 0.12, true)
 	await colosso("eco", 46.0)
+	c._contorno = null  # sem o casco de luz que pisca nele a cada golpe de quem está fora do quadro
 	c.rota = [D * 41.0]
 	await espera(1.2)
 	var r := raio_do_colosso()
 	var todos := grupo()
-	var onde := [[-7.6, 0.2], [-4.6, -4.4], [-4.2, 4.2], [-9.5, 3.6]]
 	for i in 4:
-		poe(todos[i], no_caminho(r + onde[i][0], onde[i][1], 0.05), c.global_position)
-	p.furia = Game.SUPREMA_GOLPES
+		poe(todos[i], no_caminho(r + [-9.4, -3.4, -3.4, -9.0][i], [2.0, -2.7, 3.4, -2.6][i], 0.05), c.global_position)
 	await espera(0.4)
 	golpe("soco", p, -1.0)
 	await espera(0.1)
-	await grava("1_luta", 3.6, func(t: float):
+	await grava("1_luta", 1.9, func(t: float):
 		limpar()
-		var para: Vector3 = ((c.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
-		if quadro_em(t, 0.35):
-			p.rolar(-L + D * 0.2)
-		if quadro_em(t, 1.0):
-			p.facing = para
-			p.usar_habilidade("arma_suprema")
-		if quadro_em(t, 2.3):
-			p.facing = para
-			p.golpear()
+		if t < 0.36:
+			corre(p, D)
+		if quadro_em(t, 0.38):
+			p.rolar(-L + D * 0.1)
 		for i in [1, 2, 3]:
 			if quadro_em(fmod(t, 0.75), 0.1 + 0.17 * i):
 				var q = todos[i]
 				main.acao_remota(100 + i, "atacar", [((c.global_position - q.global_position) * Vector3(1, 0, 1)).normalized(), false, ""])
 		if quadro_em(t, 0.9):
+			pancada(1.4)
+			marca("soco", 1.0)
+		if quadro_em(t, 1.6):
 			pancada(1.0)
-		olha(no_caminho(r - 17.5, 2.6, 6.2), no_caminho(r - 3.5, 0.0, 3.2), 56.0), 20)
+		var k := entre(t, 0.3, 1.0)
+		olha(no_caminho(r - 15.0, 2.2 - 0.8 * k, 1.3), no_caminho(r - 3.0, 0.4 - 0.7 * k, 4.6), 62.0), 20)
 
 
-## O punho vem na câmera.
-func t1_soco() -> void:
-	esconde_grupo()
-	await luz(0.12, true)
+## O golpe supremo: ele salta com a espada de ponta para baixo, na frente do punho erguido, e o chão racha em fogo.
+func t1_suprema() -> void:
+	await cena("", 0.12, true)
 	await colosso("eco", 46.0)
+	c._contorno = null
 	c.rota = [D * 41.0]
-	await espera(1.0)
+	await espera(1.2)
 	var r := raio_do_colosso()
-	poe(p, no_caminho(r - 6.0, 0.35, 0.05), c.global_position)
-	p.visual.visible = false
-	await espera(0.3)
+	var todos := grupo()
+	for i in 4:
+		poe(todos[i], no_caminho(r + [-5.6, -4.0, -3.8, -6.6][i], [0.3, -2.5, 2.9, -2.7][i], 0.05), c.global_position)
+	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
+	await espera(0.5)
 	golpe("soco", p, 1.0)
-	await espera(0.25)
-	await grava("1_soco", 1.0, func(t: float):
-		olha(no_caminho(r - 7.0, 0.35, 1.2), no_caminho(r, 0.0, 6.0 - 1.5 * entre(t, 0.2, 0.7)), 80.0), 20)
-	p.visual.visible = true
+	await espera(0.02)
+	p.usar_habilidade("arma_suprema")
+	await grava("1_suprema", 1.35, func(t: float):
+		limpar()
+		# devagar no alto do salto e, depois do fogo, quando o punho desce
+		Engine.time_scale = 0.5 if t > 0.15 and t < 0.55 else 0.3 if t > 0.86 and t < 1.2 else 1.0
+		if quadro_em(t, 0.74):
+			pancada(1.3)
+			marca("suprema", 1.0)
+		if quadro_em(t, 1.2):
+			pancada(1.6)
+			marca("soco", 1.4)
+		for i in [1, 2, 3]:
+			if quadro_em(t, 0.05 + 0.2 * i):
+				var q = todos[i]
+				main.acao_remota(100 + i, "atacar", [((c.global_position - q.global_position) * Vector3(1, 0, 1)).normalized(), false, ""])
+		olha(no_caminho(r - 9.8, 2.1, 0.8), no_caminho(r - 2.0, -0.3, 4.4), 72.0), 12)
 
 
 # ---------------------------------------------------------------- vídeo 2: quantos golpes o portão aguenta
@@ -700,10 +690,9 @@ func t2_voce() -> void:
 
 ## O sino toca: fundo do título, igual nos três vídeos.
 func t0_sino() -> void:
-	esconde_grupo()
 	await sem_colosso()
 	poe(p, no_caminho(30.0), Vector3.ZERO)
-	await luz(0.2, true)
+	await cena("", 0.2, true)
 	var b: Vector3 = main.bell.global_position
 	await grava("0_sino", 3.0, func(t: float):
 		limpar()
