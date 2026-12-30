@@ -19,15 +19,151 @@ noite, kit = padrao.noite, padrao.kit
 ARQUIVO = {"guardiao": "ini_guardiao", "besouro_raiz": "fen_besouro_raiz", "escoria": "fen_escoria", "escorpiao_sal": "fen_escorpiao_sal",
            "sapo_badalo": "fen_sapo_badalo"}
 VOLTA = {n: 270 for n in ARQUIVO}
-VOLTA["guardiao"] = 275
-TRIS = {"guardiao": 18000}
+VOLTA["guardiao"], VOLTA["besouro_raiz"] = 275, 0
+TRIS = {n: 18000 for n in ARQUIVO}
+TRIS_PATA = 850  # de cada pata que se reduz sozinha (PATAS)
+# musgo em lascas: reduzido direto, dobrava triângulos sobre si mesmos (cacos pretos). Antes, o corpo vira uma casca deste grão
+CASCA = {"besouro_raiz": 0.003}
 # asa fina: as duas faces não podem virar uma só
 SOLDA = {"guardiao": 0.00005}
-LINHA = {}
+# linha do meio vista de cima (x, y), do rabo ao focinho: o Besouro veio com a cabeça de lado
+LINHA = {"besouro_raiz": [(-0.04, 0.5), (-0.04, 0.2), (-0.04, 0), (-0.035, -0.15), (-0.012, -0.25), (0.025, -0.35), (0.06, -0.5)]}
 # meio do corpo fora do meio da caixa: quanto andar em X e Y
 DESLOCA = {"guardiao": (0.022, -0.05)}
 # membrana fina como papel: depois de reduzida, uma face atravessa a outra. (até que grossura, quanto cada face anda para fora)
 ENGROSSA = {"guardiao": (0.012, 0.0028)}
+# O Besouro veio com cinco patas: as três do lado esquerdo saem do corpo e voltam dos dois lados, a da direita espelhada; as
+# duas da direita somem, com o toco recolhido. (ponta, até onde andar na malha a partir dela, encaixe dentro da barriga, volta?)
+PATAS = {"besouro_raiz": [((-0.255, -0.289, 0.026), 0.38, (-0.07, -0.1, 0.25), True), ((-0.312, -0.05, 0.025), 0.255, (-0.1, 0.02, 0.215), True),
+                          ((-0.269, 0.275, 0.019), 0.22, (-0.12, 0.16, 0.2), True), ((0.397, -0.2, 0.032), 0.46, (0.03, -0.05, 0.27), False),
+                          ((0.405, 0.128, 0.03), 0.32, (0.06, 0.12, 0.26), False)]}
+TOCO = 0.13  # até onde, além do corte, o que sobra da pata tirada é puxado para dentro do corpo
+
+
+def objeto(nome, partes, mat):
+    """Objeto novo com as partes (pontos, triângulos, UV das pontas) juntas."""
+    i = np.cumsum([0] + [len(p) for p, _, _ in partes])
+    P, F, UV = np.concatenate([p for p, _, _ in partes]), np.concatenate([f + k for (_, f, _), k in zip(partes, i)]), np.concatenate([u for *_, u in partes])
+    usa, F = np.unique(F, return_inverse=True)
+    m = bpy.data.meshes.new(nome)
+    m.vertices.add(len(usa))
+    m.loops.add(F.size)
+    m.polygons.add(F.size // 3)
+    m.vertices.foreach_set("co", P[usa].astype("f4").ravel())
+    m.loops.foreach_set("vertex_index", F.astype("i4").ravel())
+    m.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype="i4"))
+    m.uv_layers.new(name="UVMap").data.foreach_set("uv", UV.astype("f4").ravel())
+    m.materials.append(mat)
+    m.update(calc_edges=True)
+    m.validate()  # triângulo repetido na beira do corte travava a redução
+    m.polygons.foreach_set("use_smooth", np.ones(len(m.polygons), bool))
+    o = bpy.data.objects.new(nome, m)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def do_outro_lado(parte):
+    P, F, UV = parte
+    return P * [-1, 1, 1], F[:, ::-1], UV[:, ::-1]
+
+
+PECAS = {}  # nome -> [corpo, patas do lado esquerdo], na malha cheia
+
+
+def patas_iguais(alta):
+    """Corta cada pata onde ela ainda é um tubo inteiro, tapa os dois buracos e leva a raiz dela até o encaixe, dentro do corpo."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    nome = alta.name.removesuffix("_alta")
+    P, F = kit.coords(alta).astype(float), noite.faces(alta)
+    UV = np.empty(len(F) * 6, "f4")
+    alta.data.uv_layers.active.data.foreach_get("uv", UV)
+    UV = UV.reshape(-1, 3, 2)
+    _, primeiro, junto = np.unique(P.round(6), axis=0, return_index=True, return_inverse=True)
+    F = primeiro[junto.ravel()][F]
+    E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    rede = coo_matrix((np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1) + 1e-9, (E[:, 0], E[:, 1])), (len(P), len(P))).tocsr()
+
+    def beira(quais):
+        """Arestas (a, b) por onde os triângulos `quais` dão para os outros, com o UV de cada ponta."""
+        meu = np.tile(quais, 3)
+        vai, volta = E[:, 0] * len(P) + E[:, 1], E[:, 1] * len(P) + E[:, 0]
+        k = np.nonzero(meu & np.isin(vai, volta[~meu]))[0]
+        f, c = k % len(F), k // len(F)
+        return E[k], UV[f, c], UV[f, (c + 1) % 3]
+
+    def tampa(pontos, L, a, b, topo):
+        return pontos, np.c_[L[:, 1], L[:, 0], np.full(len(L), topo)], np.stack([b, a, np.broadcast_to(a.mean(0), a.shape)], 1)
+    corpo, patas, tampas, novo_p = np.ones(len(F), bool), [], [], P.copy()
+    for ponta, ate, encaixe, volta in PATAS[nome]:
+        d = dijkstra(rede, directed=False, indices=np.linalg.norm(P - ponta, axis=1).argmin(), limit=ate + TOCO)
+        dela = (d[F] < ate).all(1)
+        corpo &= ~dela
+        L, a, b = beira(dela)
+        anel, novo = np.unique(L, return_inverse=True)
+        novo, meio = novo.reshape(L.shape), P[anel].mean(0)
+        print("PATA", nome, int(dela.sum()), "triângulos, anel de %.3f em" % np.linalg.norm(P[L[:, 0]] - P[L[:, 1]], axis=1).sum(), meio.round(3))
+        if not volta:
+            k = np.clip((ate + TOCO - d) / TOCO, 0, 1)[:, None]
+            novo_p += (np.array(encaixe) - P) * k * k * (3 - 2 * k)
+        tampas.append(tampa(np.r_[novo_p[anel], novo_p[anel].mean(0)[None]], novo[:, ::-1], b, a, len(anel)))
+        if not volta:
+            continue
+        # a raiz: o anel do corte anda até o encaixe, afinando, e fecha
+        n, encaixe = len(anel), np.array(encaixe)
+        voltas = [P[anel]] + [meio + (encaixe - meio) * k + (P[anel] - meio) * (1 - 0.35 * k * k) for k in (0.33, 0.67, 1.0)]
+        raiz = np.concatenate([*voltas, encaixe[None]])
+        t, u = [], []
+        for k in range(3):
+            v, e = novo + k * n, novo + (k + 1) * n
+            t += [np.c_[v[:, 1], v[:, 0], e[:, 0]], np.c_[v[:, 1], e[:, 0], e[:, 1]]]
+            u += [np.stack([b, a, a], 1), np.stack([b, a, b], 1)]
+        patas.append([(P, F[dela], UV[dela]), (raiz, np.concatenate(t), np.concatenate(u)), tampa(raiz, novo + 3 * n, a, b, 4 * n)])
+    PECAS[nome] = [[(novo_p, F[corpo], UV[corpo]), *tampas], *patas]
+    mat = alta.data.materials[0]
+    o = objeto("cheia", [p for peca in PECAS[nome] for p in peca] + [do_outro_lado(p) for peca in patas for p in peca], mat)
+    alta.data = o.data
+    bpy.data.objects.remove(o)
+
+
+def reduzir(alta, nome, _reduzir=kit.reduzir):
+    """Pata solta se reduz sozinha: junto com o corpo, a solda grudaria as duas onde se cruzam. A da direita é o espelho."""
+    if nome not in PECAS:
+        return _reduzir(alta, nome)
+    import bmesh
+    corpo, prontas = None, []
+    for i, partes in enumerate(PECAS[nome]):
+        o = objeto("peca", partes, alta.data.materials[0])
+        if i == 0 and nome in CASCA:
+            kit.so(o)
+            o.data.remesh_voxel_size = CASCA[nome]
+            bpy.ops.object.voxel_remesh()
+            a = o.modifiers.new("a", "SMOOTH")
+            a.factor, a.iterations = 0.5, 3
+            o.modifiers.new("t", "TRIANGULATE")
+            for x in "at":
+                bpy.ops.object.modifier_apply(modifier=x)
+        kit.TRI["peca"] = TRIS_PATA if i else kit.TRI[nome] - 2 * TRIS_PATA * (len(PECAS[nome]) - 1)
+        b = _reduzir(o, "peca")
+        bpy.data.objects.remove(o)
+        if i == 0:
+            corpo = b
+            continue
+        e = b.copy()
+        e.data = b.data.copy()
+        bpy.context.scene.collection.objects.link(e)
+        bm = bmesh.new()
+        bm.from_mesh(e.data)
+        for v in bm.verts:
+            v.co.x *= -1
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bm.to_mesh(e.data)
+        bm.free()
+        prontas += [b, e]
+    for b in prontas:
+        noite.juntar(corpo, b)
+    noite.abrir_uv(corpo)
+    return corpo
 
 
 def engrossar(alta):
@@ -55,9 +191,28 @@ def engrossar(alta):
     alta.data.update()
 
 
+def lugar_da_pintura(o, lado):
+    """O ponto do corpo em cada pixel da folha (zero onde não há corpo)."""
+    nt, sc = o.data.materials[0].node_tree, bpy.context.scene
+    margem, sc.render.bake.margin, sc.render.bake.use_selected_to_active = sc.render.bake.margin, 0, False
+    kit.so(o)
+    no = nt.nodes.new("ShaderNodeTexImage")
+    no.image = bpy.data.images.new("lugar", lado, lado, float_buffer=True)
+    no.image.colorspace_settings.name = "Non-Color"
+    nt.nodes.active = no
+    bpy.ops.object.bake(type="POSITION")
+    p = np.empty(lado * lado * 4, "f4")
+    no.image.pixels.foreach_get(p)
+    bpy.data.images.remove(no.image)
+    nt.nodes.remove(no)
+    sc.render.bake.margin = margem
+    return p.reshape(lado, lado, 4)[..., :3]
+
+
 def assar(alta, baixa, _assar=kit.assar):
     _assar(alta, baixa)
-    for n in baixa.data.materials[0].node_tree.nodes:
+    alta.hide_render = True  # as duas estão no mesmo lugar: uma taparia a outra
+    for n in list(baixa.data.materials[0].node_tree.nodes):
         if n.type != "TEX_IMAGE":
             continue
         im = n.image
@@ -66,10 +221,17 @@ def assar(alta, baixa, _assar=kit.assar):
         p = np.empty(len(im.pixels), "f4")
         im.pixels.foreach_get(p)
         p = p.reshape(im.size[1], im.size[0], 4)
-        if im.name.startswith("cor"):  # o raio que passa entre duas peças deixa um caco preto: vale a cor mais perto
-            furo = p[..., :3].max(2) < 0.004
-            print("FUROS", alta.name, "%.1f%%" % (100 * furo.mean()))
-            i = padrao.distance_transform_edt(furo, return_distances=False, return_indices=True)
+        if im.name.startswith("cor"):
+            # o raio que passa entre duas peças deixa um caco preto: vale a cor do ponto pintado mais perto no corpo
+            lugar = lugar_da_pintura(baixa, im.size[0])
+            corpo = np.abs(lugar).sum(2) > 0
+            furo = corpo & (p[..., :3].max(2) < 0.004)
+            print("FUROS", alta.name, "%.1f%%" % (100 * furo.sum() / corpo.sum()))
+            fonte = np.argwhere(corpo & ~furo)
+            fonte = fonte[np.random.default_rng(1).permutation(len(fonte))[:800000]]
+            q = fonte[cKDTree(lugar[fonte[:, 0], fonte[:, 1]]).query(lugar[furo], workers=-1)[1]]
+            p[furo, :3] = p[q[:, 0], q[:, 1], :3]
+            i = padrao.distance_transform_edt(~corpo, return_distances=False, return_indices=True)
             p[..., :3] = p[i[0], i[1], :3]
         else:  # relevo pelo avesso sombreia de preto: fica liso
             p[p[..., 2] < 0.62, :3] = (0.5, 0.5, 1)
@@ -79,11 +241,12 @@ def assar(alta, baixa, _assar=kit.assar):
 
 
 if __name__ == "__main__":
-    kit.assar, kit.LADO = assar, 2048
+    kit.assar, kit.reduzir, kit.LADO = assar, reduzir, 2048
     kit.SOLDA.update(SOLDA)
-    noite.ARQUIVO, noite.VOLTA, noite.TRIS, noite.CASCA = ARQUIVO, VOLTA, TRIS, {}
+    noite.ARQUIVO, noite.VOLTA, noite.TRIS, noite.CASCA = ARQUIVO, VOLTA, TRIS, {n: g for n, g in CASCA.items() if n not in PATAS}
     noite.OLHOS, noite.ROSTO, noite.FUMACA = {}, {}, {}
     padrao.LINHA, padrao.CABECA = LINHA, {}
     kit.DESLOCA.update(DESLOCA)
-    noite.AJUSTE = {**{n: padrao.endireitar for n in LINHA}, **{n: engrossar for n in ENGROSSA}}
+    acertos = {n: [f for f, lista in ((padrao.endireitar, LINHA), (patas_iguais, PATAS), (engrossar, ENGROSSA)) if n in lista] for n in ARQUIVO}
+    noite.AJUSTE = {n: lambda alta, fs=fs: [f(alta) for f in fs] for n, fs in acertos.items() if fs}
     noite.separar(sys.argv[1], sys.argv[2], sys.argv[3:])
