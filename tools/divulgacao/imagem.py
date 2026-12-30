@@ -77,6 +77,7 @@ def letras(texto, tam, cores=CREME, peso=800, espaco=0.02, halo=1.0):
     sobe, desce = f.getmetrics()
     m = int(tam * 0.55) + 8
     w, h = int(larg) + 2 * m, sobe + desce + 2 * m
+    w, h = w + w % 2, h + h % 2
     corpo, borda = Image.new("L", (w, h)), Image.new("L", (w, h))
     dc, db = ImageDraw.Draw(corpo), ImageDraw.Draw(borda)
     traco = max(2, round(tam * 0.028))
@@ -96,14 +97,20 @@ def letras(texto, tam, cores=CREME, peso=800, espaco=0.02, halo=1.0):
 
 
 def cola(base, camada, cx, cy, escala=1.0, alfa=1.0):
+    """Cola `camada` centrada em (cx, cy). Com escala, conta a fração do pixel: sem isso, o que cresce devagar treme."""
     if alfa <= 0.004:
         return
-    if abs(escala - 1.0) > 0.001:
-        camada = camada.resize((max(1, round(camada.width * escala)), max(1, round(camada.height * escala))), Image.BICUBIC)
+    w, h = camada.size
+    x, y = cx - w * escala / 2, cy - h * escala / 2
+    canto = (round(x), round(y))
+    if escala != 1.0:
+        canto = (math.floor(x), math.floor(y))
+        camada = camada.transform((math.ceil(w * escala) + 1, math.ceil(h * escala) + 1), Image.AFFINE,
+                                  (1 / escala, 0, (canto[0] - x) / escala, 0, 1 / escala, (canto[1] - y) / escala), Image.BICUBIC)
     mascara = camada.getchannel("A")
     if alfa < 0.996:
         mascara = mascara.point(lambda v: int(v * alfa))
-    base.paste(camada.convert("RGB"), (round(cx - camada.width / 2), round(cy - camada.height / 2)), mascara)
+    base.paste(camada.convert("RGB"), canto, mascara)
 
 
 def suave(x):
