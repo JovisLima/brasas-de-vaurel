@@ -438,6 +438,8 @@ func _correntes() -> void:
 			var a := de + TAU * i / quantas + r.randf_range(-0.2, 0.2)
 			if s["bocas"].any(func(b): return absf(angle_difference(b, a)) < 4.2 / s["raio"]):
 				continue
+			if planta.has("porta") and s["id"] == planta["chefe"] and absf(angle_difference(planta["porta"]["ang"], a)) < 6.6 / s["raio"]:
+				continue
 			var pos: Vector3 = s["meio"] + _rumo(a) * (s["raio"] + 0.75)
 			if sin(a) < -0.2:
 				_elos.append([pos + Vector3(0, -1.6, 0), (Vector3.UP + _rumo(a) * 0.06).normalized(), 34, 1.25])

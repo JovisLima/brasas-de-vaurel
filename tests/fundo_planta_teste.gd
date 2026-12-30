@@ -53,6 +53,15 @@ func _conferir(p: Dictionary, s: int, andar: int) -> void:
 		_falha("falta sala: %s" % [tipos], s, andar)
 	if p["pontes"].filter(func(t): return t["a"] == p["chefe"] or t["b"] == p["chefe"]).size() != 1:
 		_falha("a sala do chefe tem de ter uma entrada só", s, andar)
+	# a porta que não abre só existe no último andar, de frente para a câmera e com o caminho até ela livre
+	if p.has("porta") != (andar == Planta.ANDARES):
+		_falha("a porta do fundo está no andar errado", s, andar)
+	elif p.has("porta"):
+		var c: Dictionary = p["salas"][p["chefe"]]
+		if sin(p["porta"]["ang"]) > -0.3:
+			_falha("a porta ficou de costas para a câmera (%.0f graus)" % rad_to_deg(p["porta"]["ang"]), s, andar)
+		if p["pecas"].any(func(o): return o["sala"] == c["id"] and o["pos"].distance_to(p["porta"]["pos"]) < 5.0):
+			_falha("enfeite dentro da porta", s, andar)
 	for x in p["salas"]:
 		for y in p["salas"]:
 			if x["id"] < y["id"] and x["meio"].distance_to(y["meio"]) < x["raio"] + y["raio"] + Planta.FOLGA - 0.01:

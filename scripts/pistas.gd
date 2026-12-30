@@ -3,7 +3,9 @@
 ##   a semente da partida: no coop todos ouvem na mesma noite, sem nada pela rede);
 ## - o barqueiro fala dele, uma frase por viagem (travessia.gd pede com `do_barqueiro`);
 ## - o Tobias vende um pedaço de bronze de uma vila que ninguém conhece: o primeiro de cinco pedaços daquele sino. Não serve
-##   para nada ainda. Um basta para o grupo, e ele fica na conta de cada um (Save.account["pedacos_sino"]).
+##   para nada ainda. Um basta para o grupo, e ele fica na conta de cada um (Save.account["pedacos_sino"]);
+## - os outros quatro (e este, para quem não o comprou) estão no último baú das Fendas Profundas, um por terra. A porta do fundo
+##   tem uma vaga para cada (fim_do_fundo.gd).
 ## Textos em dialogos.gd. Som e figura feitos por tools/pistas_dlc.py.
 extends Node
 
@@ -12,6 +14,8 @@ const Dialogos = preload("res://scripts/dialogos.gd")
 ## O pedaço do Tobias na conta, e a compra desta temporada em Game.unlocks (vai no salvamento e na rede).
 const PEDACO := "alvorem"
 const CHAVE := "pedaco_sino:" + PEDACO
+## Terra (main.TERRAS) -> o pedaço dela.
+const PEDACOS := {"sino": PEDACO, "bosque": "bosque", "cinzas": "cinzas", "gelo": "gelo", "charco": "charco"}
 const CUSTO := {"pedra": 8, "sal": 2}
 
 ## Uma noite em cada tantas; e entre quantos segundos depois do anoitecer (a noite dura 90 s).
@@ -35,8 +39,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if Game.unlocks.has(CHAVE) and not na_conta():
-		_guardar()
+	for id in PEDACOS.values():
+		if Game.unlocks.has("pedaco_sino:" + id) and not na_conta(id):
+			_guardar(id)
 	_sino(delta)
 
 
@@ -95,8 +100,13 @@ func do_barqueiro() -> String:
 
 # ---------------------------------------------------------------- o pedaço de bronze
 
-func na_conta() -> bool:
-	return PEDACO in Array(Save.account.get("pedacos_sino", []))
+func na_conta(id: String = PEDACO) -> bool:
+	return id in meus_pedacos()
+
+
+## Os que esta conta já achou, desta temporada ou de outra.
+func meus_pedacos() -> Array:
+	return Array(Save.account.get("pedacos_sino", []))
 
 
 ## O grupo já tem o pedaço? Sozinho vale o de outra temporada; no coop pode haver alguém que ainda não o tenha na conta.
@@ -104,11 +114,41 @@ func tem_pedaco() -> bool:
 	return Game.unlocks.has(CHAVE) or (Rede.solo() and na_conta())
 
 
-func _guardar() -> void:
-	var l := Array(Save.account.get("pedacos_sino", []))
-	l.append(PEDACO)
+func _guardar(id: String) -> void:
+	var l := meus_pedacos()
+	l.append(id)
 	Save.account["pedacos_sino"] = l
 	Save.save_account()
+	var fundo = main.masmorra.profundas
+	if fundo != null and fundo.em_uso():
+		fundo.achou_pedaco(id)
+		var falta := PEDACOS.size() - l.size()
+		main.hud.toast("Um pedaço do sino antigo: \"%s\". %s" % [Dialogos.PEDACOS[id][1], "Era o último dos cinco." if falta <= 0 else ("Falta 1." if falta == 1 else "Faltam %d." % falta)])
+
+
+## O grupo achou o pedaço da terra `terra` (anfitrião): cada um guarda o seu quando a lista chega pela rede.
+func achar(terra: String) -> void:
+	Game.unlocks["pedaco_sino:" + String(PEDACOS.get(terra, PEDACO))] = true
+
+
+## A frase gravada no sino, com o que esta conta já leu dela.
+func frase() -> String:
+	var l: PackedStringArray = []
+	for id in Dialogos.PEDACOS:
+		l.append(Dialogos.PEDACOS[id][1] if na_conta(id) else "(...)")
+	return " ".join(l)
+
+
+## A frase e onde está o resto dela.
+func lista() -> String:
+	var onde: PackedStringArray = []
+	for id in Dialogos.PEDACOS:
+		if not na_conta(id):
+			onde.append(Dialogos.PEDACOS[id][0])
+	var t := "Nos pedaços se lê: \"%s\"" % frase()
+	if onde.is_empty():
+		return t + "\nOs cinco estão no lugar."
+	return t + "\nCada terra guarda um, no fundo das Fendas Profundas abertas nela. Falta: %s." % ", ".join(onde)
 
 
 ## O cartão dele na vitrine do Tobias.

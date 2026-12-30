@@ -78,6 +78,7 @@ func _porta() -> void:
 
 
 func _andar() -> void:
+	ver(await ate(func(): return f._sino_andar == 1, 12.0) >= 0.0, "o sino de baixo se ouve logo no primeiro andar")
 	ver(f.inimigos.size() > 8 and f.chefe.kind == "sineiro_mor", "o andar tem %d inimigos e o Sineiro-Mor" % f.inimigos.size())
 	ver(main.nome_do_lugar(p.global_position) == "Fendas Profundas · Andar 1 de 5", "o painel diz o andar")
 	ver(main.masmorra.ritmo() == 0.5, "sozinho lá embaixo, o tempo da vila cai pela metade")
@@ -232,8 +233,16 @@ func _chefes() -> void:
 		c._especial_cd = 0.0
 		await espera(6.0)
 		ver(is_instance_valid(c) and f.sala_de(c.global_position) == f.planta["chefe"] and absf(c.global_position.y - f.CENTRO.y) < 10.0, "continua na arena dele")
+		ver((f.fim != null) == (n == 5) and (n < 5 or not f.fim.barqueiro.visible), "a porta que não abre só existe no quinto andar, e o barqueiro ainda não está lá" if n == 5 else "sem porta neste andar")
+		if n == 5:
+			main.cenas.forcar = true
+			Save.account["pedacos_sino"] = []
+			Save.account["viu_porta_funda"] = false
+			f.nascer("sineta", c.global_position + Vector3(3, 0, 0), f.planta["chefe"])
 		await _vencer()
 		ver(f.estado == "vencido" and f.sino.visible and f.baus[-1].visible, "vencido: o sino e o baú aparecem")
+		if n == 5:
+			await _porta_do_fundo()
 		f.interagir(p, f.baus[-1])
 		f.interagir(p, f.sino)
 		ver(main.menu.is_open, "o sino pergunta se desce ou sai")
@@ -246,6 +255,29 @@ func _chefes() -> void:
 	await espera(0.4)
 	ver(not f.dentro(p.global_position) and f.estado == "fechada" and f.cenario == null, "no fim do quinto, volta para a saída da Fenda e tudo se fecha")
 	main.teste_dev.imortal = true
+
+
+## A cena da porta, a conversa e o pedaço do sino antigo da terra em que a Fenda abriu.
+func _porta_do_fundo() -> void:
+	ver(f.fim.barqueiro.visible and f.vivos().size() == 1 and get_tree().get_nodes_in_group("enemies").all(func(e): return not f.dentro(e.global_position)), "o barqueiro aparece e o resto do andar some")
+	ver(await ate(func(): return main.cenas.ativo and main.cenas.tipo == "fundo", 5.0) >= 0.0 and main.cenas._tomadas.size() == 6, "a cena da porta começa sozinha, inteira na primeira vez")
+	var longe: float = main.camera.far
+	ver(await ate(func(): return not main.cenas.ativo, 40.0) >= 0.0 and main.camera.far > longe and not main.camera_cena, "ela acaba e devolve a câmera")
+	f.interagir(p, f._do_fim[0])
+	ver(main.menu.is_open and main.menu.title_label.text == "Barqueiro", "o barqueiro responde")
+	main.menu.close()
+	f.interagir(p, f._do_fim[1])
+	ver(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "A porta do fundo", 6.0) >= 0.0, "olhar a porta mostra o arco e diz o que falta")
+	main.menu.close()
+	var id: String = main.pistas.PEDACOS[String(main.relevo.terra_de(main.masmorra.entrada_pos)["id"])]
+	f.interagir(p, f.baus[-1])
+	ver(await ate(func(): return main.cenas.ativo, 3.0) >= 0.0 and main.pistas.meus_pedacos() == [id], "o último baú guarda o pedaço desta terra: %s" % id)
+	await ate(func(): return not main.cenas.ativo, 8.0)
+	ver(f.fim._vagas.filter(func(v): return v["pedaco"].visible).map(func(v): return v["id"]) == [id], "e a vaga dele no arco se acende")
+	f.fim.cena()
+	ver(main.cenas._tomadas.size() == 2, "da segunda vez a cena é curta")
+	main.cenas.pular()
+	main.cenas.forcar = false
 
 
 func _entrar_de_novo() -> void:

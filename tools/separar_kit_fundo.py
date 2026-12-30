@@ -27,17 +27,19 @@ KITS = {
     "kit_f": [("fun_pedaco", 5000), ("fun_sino_partida", 5500), ("fun_rocha", 4500)],
     # o mapa redondo da imagem de referência: a plataforma e a ponte vêm sozinhas no arquivo
     "plataforma": [("fun_plataforma", 9000)], "ponte_arcos": [("fun_ponte_arcos", 7500)],
+    # a porta do último andar, com 11 m: a mesma da entrada, sozinha no arquivo para ter detalhe de perto
+    "porta_do_fundo": [("fun_porta_grande", 14000)],
     "kit_g": [("fun_torre", 3200), ("fun_aqueduto", 2600), ("fun_arcada", 6000), ("fun_peso", 2500)],
 }
 # lado da textura, quando não é 1024
-LADO = {"fun_plataforma": 2048, "fun_ponte_arcos": 2048}
+LADO = {"fun_porta_grande": 2048, "fun_plataforma": 2048, "fun_ponte_arcos": 2048}
 # onde passa o corte entre as peças, de 0 a 1: na largura da fila de cima, na da fila de baixo e na altura
 CORTE = {"kit_a": (0.6, 0.41, 0.5)}
 # sem corte: as quatro maiores peças ligadas, da que tem mais triângulos na malha cheia para a que tem menos
-TAMANHO = {"kit_b": [3, 1, 0, 2], "kit_c": [0, 1, 2, 3], "kit_d": [0, 1, 3, 2], "kit_e": [1, 0, 3, 2], "kit_f": [0, 2, 1], "plataforma": [0], "ponte_arcos": [0], "kit_g": [2, 1, 3, 0]}
+TAMANHO = {"kit_b": [3, 1, 0, 2], "kit_c": [0, 1, 2, 3], "kit_d": [0, 1, 3, 2], "kit_e": [1, 0, 3, 2], "kit_f": [0, 2, 1], "plataforma": [0], "ponte_arcos": [0], "porta_do_fundo": [0], "kit_g": [2, 1, 3, 0]}
 REDONDAS = ("fun_poco", "fun_cristal", "fun_sino_caido", "fun_altar", "fun_coluna", "fun_ossos", "fun_urna", "fun_pedaco", "fun_plataforma", "fun_peso")
 # nestas o prumo vem do piso em que se apoiam (a face de baixo do casco): em cima não há nada plano
-APOIO = ("fun_ancora", "fun_arco", "fun_lanterna", "fun_sino_caido", "fun_estatua", "fun_cristal", "fun_bau", "fun_porta", "fun_altar", "fun_coluna", "fun_gaiola", "fun_sarcofago", "fun_ossos", "fun_estandarte",
+APOIO = ("fun_ancora", "fun_arco", "fun_lanterna", "fun_sino_caido", "fun_estatua", "fun_cristal", "fun_bau", "fun_porta", "fun_porta_grande", "fun_altar", "fun_coluna", "fun_gaiola", "fun_sarcofago", "fun_ossos", "fun_estandarte",
          "fun_urna", "fun_pedaco", "fun_sino_partida", "fun_arcada")
 
 # nestas o prumo vem das paredes: o pé é cortado torto

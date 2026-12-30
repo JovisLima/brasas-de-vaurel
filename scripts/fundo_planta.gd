@@ -13,6 +13,9 @@ const SALAS := [[5, 6], [6, 7], [6, 8], [7, 8], [7, 9]]
 const RAIO_ENTRADA := 8.0
 const RAIO := Vector2(8.0, 12.5)
 const RAIO_CHEFE := 17.0
+## A porta do fundo, no último andar (fim_do_fundo.gd): meia largura na beira e quanto entra na arena.
+const PORTA_LARGA := 5.8
+const PORTA_ENTRA := 2.6
 ## Vão entre as beiras de duas plataformas ligadas, e o que tem de sobrar de abismo entre as que não são.
 const VAO := Vector2(11.0, 15.0)
 const FOLGA := 7.0
@@ -268,9 +271,15 @@ static func _mobiliar(rng: RandomNumberGenerator, p: Dictionary) -> void:
 			"descanso":
 				p["poco"] = {"sala": s["id"], "pos": s["meio"]}
 			"chefe":
-				# o sino gigante partido, encostado na beira do lado oposto à ponte
-				_peca(p, "fun_sino_caido", s, fundo, 4.2, 6.2, 3.1)
-				ocupa.append([fundo, 5.4 / r])
+				if p["andar"] == ANDARES:
+					# a porta que não abre: o mais ao norte que a ponte deixar, de frente para a câmera
+					var a := _ao_norte(ocupa, PORTA_LARGA / r)
+					p["porta"] = {"pos": s["meio"] + _rumo(a) * (r - PORTA_ENTRA), "ang": a}
+					ocupa.append([a, PORTA_LARGA / r])
+				else:
+					# o sino gigante partido, encostado na beira do lado oposto à ponte
+					_peca(p, "fun_sino_caido", s, fundo, 4.2, 6.2, 3.1)
+					ocupa.append([fundo, 5.4 / r])
 			"combate":
 				if r > 10.5 and rng.randf() < 0.6:
 					_peca(p, "fun_sino_caido", s, fundo, r * 0.42, 3.0, 1.5)
@@ -314,6 +323,15 @@ static func _mais_livre(ocupa: Array, rng: RandomNumberGenerator) -> float:
 			folga = f
 			melhor = a
 	return wrapf(melhor, -PI, PI)
+
+
+## O ângulo livre mais perto do norte (o lado de cima da tela) para uma peça de `meia` largura.
+static func _ao_norte(ocupa: Array, meia: float) -> float:
+	for i in 60:
+		var a := -PI / 2.0 + PI * i / 60.0 * (1.0 if i % 2 == 0 else -1.0)
+		if _vago(ocupa, a, meia):
+			return wrapf(a, -PI, PI)
+	return -PI / 2.0
 
 
 ## Embaralha pelo sorteio da planta (Array.shuffle usa o sorteio global, que é diferente em cada computador).

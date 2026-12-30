@@ -1,7 +1,7 @@
 ## Fotos das Fendas Profundas dentro do jogo: a tela como o jogador vê em cada andar, os golpes dos doze inimigos e os chefes.
 ## (tests/fotos_fundo.gd tira as dos modelos e do cenário sem abrir o mapa.)
 ## xvfb-run -a godot --path . --rendering-driver vulkan --rendering-method forward_plus --fixed-fps 20 --resolution 1280x720 \
-##   res://tests/fotos_profundas.tscn -- <pasta> [tela] [golpes] [chefes] [so=<kind>] [andar=<n>]
+##   res://tests/fotos_profundas.tscn -- <pasta> [tela] [golpes] [chefes] [fim] [porta] [so=<kind>] [andar=<n>]
 extends "res://tests/fotos_ordem.gd"
 
 const Profundas = preload("res://scripts/fendas_profundas.gd")
@@ -57,8 +57,16 @@ func _run() -> void:
 	main.masmorra.abrir()
 	f.estado = "porta"
 	main.masmorra.entrar(p)
+	if "porta" in partes:
+		f._aplicar_visual()
+		p.global_position = f.porta.global_position + Vector3(3.0, 0.2, 1.5)
+		main.camera.current = true
+		await espera(2.0)
+		await foto("porta-da-caverna")
+		perto(f.porta.global_position + Vector3(0, 2.4, 0), Vector3(9, 4, 3), 50.0)
+		await foto("porta-da-caverna-perto", false)
 	await _andar(andar)
-	for parte in ["tela", "golpes", "chefes"]:
+	for parte in ["tela", "golpes", "chefes", "fim"]:
 		if parte in partes:
 			await call("_" + parte)
 	get_tree().quit()
@@ -132,3 +140,48 @@ func _chefes() -> void:
 		await ate(func(): return c._gesto != "" or c.windup_left > 0.0, 6.0)
 		await espera(0.45)
 		await foto("chefe-%d" % n)
+
+
+## A porta que não abre: como o jogador a vê, a cena inteira (uma foto no meio de cada tomada), as vagas acesas e a conversa.
+## Só com andar=5. Os pedaços da conta ficam só na memória.
+func _fim() -> void:
+	Save.account["pedacos_sino"] = ["alvorem", "charco"]
+	Save.account["viu_porta_funda"] = false
+	f.fim.acender()
+	main.cenas.forcar = true
+	var meio: Vector3 = f.CENTRO + f.planta["salas"][f.planta["chefe"]]["meio"]
+	p.global_position = meio + (f.fim.global_position - meio) * 0.35 + Vector3(0, 0.2, 0)
+	f.chefe.health = 0.0
+	f.chefe._remove()
+	main.camera.current = true
+	await espera(1.5)
+	await foto("fim-0-jogo")
+	await ate(func(): return main.cenas.ativo, 6.0)
+	var i := 0
+	while main.cenas.ativo:
+		var dura: float = main.cenas._tomadas[main.cenas._i][4]
+		await ate(func(): return not main.cenas.ativo or main.cenas._t > dura * 0.5, 9.0)
+		i += 1
+		await foto("fim-%d" % i, true)
+		var agora: int = main.cenas._i
+		await ate(func(): return not main.cenas.ativo or main.cenas._i != agora, 9.0)
+	p.global_position = f.fim.barqueiro.global_position + f.fim.global_basis.z * 2.0
+	await espera(1.2)
+	f.interagir(p, f._do_fim[0])
+	await espera(0.6)
+	await foto("fim-conversa")
+	main.menu.close()
+	f.interagir(p, f._do_fim[1])
+	await ate(func(): return main.menu.is_open, 5.0)
+	await espera(0.3)
+	await foto("fim-ler")
+	main.menu.close()
+	f.interagir(p, f.baus[-1])
+	await ate(func(): return main.cenas.ativo, 4.0)
+	await espera(0.75)
+	await foto("fim-pedaco-1")
+	await espera(1.6)
+	await foto("fim-pedaco-2")
+	await ate(func(): return not main.cenas.ativo, 6.0)
+	await espera(0.4)
+	await foto("fim-depois")

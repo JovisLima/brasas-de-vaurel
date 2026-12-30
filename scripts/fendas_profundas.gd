@@ -14,6 +14,7 @@ const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Planta = preload("res://scripts/fundo_planta.gd")
 const Andar = preload("res://scripts/fundo_andar.gd")
+const FimScript = preload("res://scripts/fim_do_fundo.gd")
 const Bicho = preload("res://scripts/bicho_fundo.gd")
 const Vfx = preload("res://scripts/vfx_mundo/fundo.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
@@ -48,6 +49,12 @@ const BAU_CRESCE := 0.45
 const ARMA_SALA := [0.12, 0.15, 0.2, 0.2, 0.25]
 const ARMA_CHEFE := [0.4, 0.5, 0.65, 0.6, 1.0]
 const VOTO := 25.0
+## Segundos entre o último chefe cair e a cena da porta.
+const CENA_DEPOIS := 3.4
+## O sino atrás da porta do quinto andar, ouvido de cada andar: volume, o que se diz na primeira badalada e de quanto em quanto tempo.
+const SINO_VOLUME := [-11.0, -7.5, -4.0, -0.5, 3.0]
+const SINO_DIZ := ["Um sino tocou, muito abaixo de vocês.", "", "O sino de novo. Mais perto.", "Já dá para sentir o sino no chão.", "O sino está aqui, atrás da última plataforma."]
+const SINO_CADA := Vector2(42.0, 60.0)
 const QUEDA_DANO := 25.0
 const POCO_CURA := 0.6
 const COR := Color(1.0, 0.42, 0.32)
@@ -66,6 +73,7 @@ var sino: Node3D
 var baus: Array = []        # nós, na ordem da planta; o último é o do chefe
 var abertos: Array = []     # índices
 var poco: Node3D
+var fim: Node3D             # a porta que não abre (fim_do_fundo.gd), só no último andar
 var bebeu := {}             # peer -> true, neste andar
 var inimigos: Array = []
 var chefe = null
@@ -73,6 +81,7 @@ var chefe_id := 0
 var desceram := {}          # peer -> true
 var caidos := {}            # peer -> true: morreu lá embaixo e já voltou para a vila; não desce mais nesta vez
 var bolsas: Array = []      # {id, de, nome, itens, com, pos, no}: com = peer de quem leva (0 = no chão)
+var _do_fim: Array = []      # onde se fala com o barqueiro e se olha a porta
 var _prox_bolsa := 1
 var _morreu := {}
 var _pocas: Array = []      # {pos, raio, resta, dano, t}
@@ -81,6 +90,9 @@ var _depois := Callable()
 var votos := {}
 var eleitores: Array = []
 var _voto_resta := 0.0
+var _cena_em := 0.0          # > 0 enquanto a cena da porta espera (anfitrião)
+var _sino_em := 0.0
+var _sino_andar := 0         # o andar em que o sino de baixo já se apresentou
 var _avisou_ataque := false
 var _avisou_noite := false
 var pisadas := {}          # plataformas onde alguém já pisou neste andar (minimapa)
@@ -95,8 +107,7 @@ static func ligada() -> bool:
 func _ready() -> void:
 	porta = _ponto("porta_funda", 2.2)
 	porta.global_position = main.masmorra.CENTRO + Vector3(-main.masmorra.RAIO + 4.0, 0, -4.0)
-	porta.rotation.y = PI / 2.0
-	Tripo.objeto(porta, "fun_porta", Vector3(0, 5.2, 0), 0.0, 0)
+	Tripo.objeto(porta, "fun_porta", Vector3(0, 5.2, 0), PI / 2.0, 0)
 	PortalVfx.criar(porta, {"forma": PortalVfx.ARCO, "meio": Vector2(1.15, 1.75), "cor": COR, "pos": Vector3(0, 1.9, 0.25), "piso": -1.9, "tom": 0.7})
 	Util.sign_label(porta, "Fendas Profundas  (F)", Vector3(0, 5.6, 0)).modulate = COR_TXT
 	porta.visible = false
@@ -201,7 +212,7 @@ func _ponto(tipo: String, raio: float = 1.2) -> Node3D:
 func objetivo() -> Array:
 	if estado == "vencido":
 		if andar >= Planta.ANDARES:
-			return ["Vocês venceram o fundo", "Abra o último baú e toque o Sino de Partida ({interact}) para levar tudo para casa."]
+			return ["Vocês venceram o fundo", "Abra o último baú, fale com o barqueiro diante da porta e toque o Sino de Partida ({interact}) para levar tudo para casa."]
 		return ["Andar %d vencido" % andar, "Abra o baú do chefe e toque o Sino de Partida ({interact}) para descer ou sair."]
 	return ["Andar %d de %d: %s" % [andar, Planta.ANDARES, NOMES[andar - 1]], "%s espera na última plataforma. Quem cai deixa a bolsa no chão." % Bicho.CHEFES.get(kind_do_chefe(), "O chefe do andar")]
 
@@ -245,6 +256,8 @@ func desenhar_mapa(mm) -> void:
 		mm.icone("caveira", CENTRO + salas[planta["chefe"]]["meio"], true)
 	if estado == "vencido" and is_instance_valid(sino):
 		mm.icone("sino", sino.global_position, true, true)
+	if estado == "vencido" and is_instance_valid(fim):
+		mm.icone("aqui", fim.barqueiro.global_position, true, true)
 	for b in baus:
 		if is_instance_valid(b) and b.visible and pisadas.has(sala_de(b.global_position)):
 			mm.icone("bau", b.global_position)
@@ -262,6 +275,8 @@ func estacoes() -> Array:
 			l.append(sino)
 		if is_instance_valid(poco):
 			l.append(poco)
+		if is_instance_valid(fim) and estado == "vencido":
+			l.append_array(_do_fim)
 		for i in baus.size():
 			if is_instance_valid(baus[i]) and baus[i].visible and not i in abertos:
 				l.append(baus[i])
@@ -276,7 +291,7 @@ func eh_estacao(n) -> bool:
 
 
 const PROMPTS := {"porta_funda": "F: descer às Fendas Profundas", "sino_partida": "F: tocar o Sino de Partida", "poco_fundo": "F: beber do poço (cura)",
-	"bau_fundo": "F: abrir o baú", "bolsa": "F: levar a bolsa caída"}
+	"barqueiro_fundo": "F: falar com o barqueiro", "porta_fechada": "F: olhar a porta", "bau_fundo": "F: abrir o baú", "bolsa": "F: levar a bolsa caída"}
 
 
 func texto_prompt(n) -> String:
@@ -294,6 +309,9 @@ func interagir(who, n) -> void:
 			_menu_do_sino(who)
 		"poco_fundo":
 			_beber(who)
+		"barqueiro_fundo", "porta_fechada":
+			# a conversa e as vagas acesas são de cada um: abrem na máquina de quem perguntou
+			mostrar("fim_diz", CENTRO, [who.peer_id, String(n.get_meta("tipo"))])
 		"bau_fundo":
 			_abrir_bau(who, baus.find(n))
 		"bolsa":
@@ -408,6 +426,13 @@ func _erguer(s: int, n: int, g: int) -> void:
 		poco = _ponto("poco_fundo", 2.4)
 		poco.global_position = CENTRO + planta["poco"]["pos"]
 		Util.sign_label(poco, "Poço dos Sineiros  (F)", Vector3(0, 3.6, 0)).modulate = Color(0.7, 0.92, 1.0)
+	if planta.has("porta"):
+		fim = FimScript.erguer(main, CENTRO + planta["porta"]["pos"], -float(planta["porta"]["ang"]) - PI / 2.0)
+		for par in [["barqueiro_fundo", fim.barqueiro.global_position, 1.4], ["porta_fechada", fim.to_global(Vector3(1.6, 0, 1.8)), 1.8]]:
+			var no := _ponto(par[0], par[2])
+			no.global_position = par[1]
+			_do_fim.append(no)
+	_sino_em = 9.0
 	_aplicar_visual()
 
 
@@ -421,12 +446,15 @@ func _por_bau(pos: Vector3, giro: float, alto: float) -> void:
 
 
 func _desmontar() -> void:
-	for n in [cenario, sino, poco] + baus:
+	for n in [cenario, sino, poco, fim] + baus + _do_fim:
 		if is_instance_valid(n):
 			n.queue_free()
 	cenario = null
 	sino = null
 	poco = null
+	fim = null
+	_do_fim = []
+	_cena_em = 0.0
 	baus = []
 	abertos = []
 	bebeu = {}
@@ -565,6 +593,7 @@ func _process(delta: float) -> void:
 			if s >= 0:
 				pisadas[s] = true
 	_crescer_o_da_terra()
+	_tocar_o_de_baixo(delta)
 	if Rede.cliente() or not em_uso() or main.state != "playing":
 		return
 	if _mudando > 0.0:
@@ -592,10 +621,41 @@ func _process(delta: float) -> void:
 	if estado == "andar" and (chefe == null or not is_instance_valid(chefe) or chefe.health <= 0.0):
 		_venceu_o_andar()
 	_avisar_da_vila()
+	if _cena_em > 0.0:
+		_cena_em -= delta
+		if _cena_em <= 0.0:
+			mostrar("fim_cena", CENTRO, [])
 	if _voto_resta > 0.0:
 		_voto_resta -= delta
 		if _voto_resta <= 0.0 or votos.size() >= eleitores.filter(_ainda_vota).size():
 			_contar()
+
+
+## O sino atrás da porta, cada vez mais alto. Só se ouve aqui dentro, e cada máquina toca o seu.
+func _tocar_o_de_baixo(delta: float) -> void:
+	if not em_uso() or planta.is_empty() or _mudando > 0.0 or not dentro(main.player.global_position) or main.cenas.ativo:
+		return
+	_sino_em -= delta
+	if _sino_em > 0.0:
+		return
+	_sino_em = randf_range(SINO_CADA.x, SINO_CADA.y)
+	if is_instance_valid(fim):
+		fim.badalar(SINO_VOLUME[andar - 1])
+	else:
+		var cam := get_viewport().get_camera_3d()
+		var ouvido: Vector3 = cam.global_position if cam != null else main.player.global_position
+		var rumo: Vector3 = (CENTRO + planta["salas"][planta["chefe"]]["meio"] - main.player.global_position).normalized()
+		Fx.play_colosso("sino_fundo", ouvido + rumo * 20.0 + Vector3(0, -12.0, 0), SINO_VOLUME[andar - 1], 0.0)
+	if _sino_andar != andar:
+		_sino_andar = andar
+		if SINO_DIZ[andar - 1] != "":
+			main.hud.toast(SINO_DIZ[andar - 1])
+
+
+## Um pedaço do sino antigo entrou na conta de quem joga nesta máquina (pistas.gd).
+func achou_pedaco(id: String) -> void:
+	if is_instance_valid(fim) and dentro(main.player.global_position):
+		fim.encaixar(id)
 
 
 ## Quem passou da beira volta para a plataforma mais perto, machucado. Cada máquina cuida do seu jogador.
@@ -665,7 +725,14 @@ func _venceu_o_andar() -> void:
 	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["fenda"] * XP[andar - 1], "fendas")
 	var txt := "Andar %d vencido! O baú do chefe e o Sino de Partida estão no meio da arena." % andar
 	if andar >= Planta.ANDARES:
-		txt = "Vocês venceram o fundo das Fendas Profundas! O Sino de Partida leva todos para casa."
+		txt = "Vocês venceram o fundo das Fendas Profundas!"
+		# ninguém apanha no meio da cena: o que sobrou do andar volta para a sombra
+		for e in inimigos:
+			if is_instance_valid(e) and e.health > 0.0:
+				mostrar("sombra", e.global_position, [true])
+				e.queue_free()
+		inimigos = []
+		_cena_em = CENA_DEPOIS
 	main.aviso_para_todos(txt, true)
 
 
@@ -766,6 +833,8 @@ func _abrir_bau(who, i: int) -> void:
 		for k in premio:
 			Game.coletar(p, k, premio[k])
 	var txt := "Baú dos Sineiros: +%s para cada um." % Game.cost_str(premio)
+	if do_chefe and andar >= Planta.ANDARES:
+		main.pistas.achar(String(main.relevo.terra_de(main.masmorra.entrada_pos).get("id", "")))
 	var arma := _arma() if randf() < (ARMA_CHEFE if do_chefe else ARMA_SALA)[andar - 1] else ""
 	if arma != "":
 		Game.unlocks["arma:" + arma] = true
@@ -888,6 +957,9 @@ func desenhar(qual: String, pos: Vector3, args: Array) -> void:
 			estado = "andar"
 			_erguer(int(args[0]), int(args[1]), int(args[2]))
 		"fim":
+			if main.cenas.ativo and main.cenas.tipo == "fundo":
+				main.cenas.pular()
+			_sino_andar = 0
 			_desmontar()
 			estado = "fechada"
 			_aplicar_visual()
@@ -896,6 +968,17 @@ func desenhar(qual: String, pos: Vector3, args: Array) -> void:
 			_aplicar_visual()
 			Fx.play("sino", 0.0, 0.0)
 			Festa.badalada(main, pos, Color(1.0, 0.78, 0.46), 9.0, 2.0)
+		"fim_cena":
+			if is_instance_valid(fim) and dentro(main.player.global_position):
+				if main.menu.is_open:
+					main.fechar_telas()
+				fim.cena()
+		"fim_diz":
+			if is_instance_valid(fim) and int(args[0]) == Rede.meu_id():
+				if String(args[1]) == "porta_fechada":
+					fim.ler()
+				else:
+					fim.conversar()
 		"bau":
 			var i := int(args[0])
 			if not i in abertos:
@@ -949,6 +1032,8 @@ func _aplicar_visual() -> void:
 	porta.get_child(1).abrir(porta.visible, false)
 	if is_instance_valid(sino):
 		sino.visible = estado == "vencido"
+	if is_instance_valid(fim):
+		fim.barqueiro.visible = estado == "vencido"
 	for i in baus.size():
 		if is_instance_valid(baus[i]):
 			baus[i].visible = not i in abertos and (i < baus.size() - 1 or estado == "vencido")
