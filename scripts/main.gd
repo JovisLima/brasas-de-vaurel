@@ -2501,11 +2501,15 @@ func _decorate() -> void:
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	_enfeitar_praias(por_modelo)
 	_enfeitar_praias(por_modelo, PRAIA_VERDE, 193, 0.006)
+	# num nó só delas: filhas do main, cada tiro, número ou efeito que sumia fazia a Godot recontar as 10 mil (uns 4 ms)
+	var mata := Node3D.new()
+	mata.name = "Mata"
+	add_child(mata)
 	var postos := 0
 	for chave in por_modelo:
 		_andou(lerpf(0.6, 1.0, float(postos) / por_modelo.size()))
 		postos += 1
-		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
+		var refs := Modelos.multi(mata, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
 		if FLORES.any(func(f): return String(chave[0]).contains(f)):
 			for t in por_modelo[chave]:
@@ -3235,9 +3239,12 @@ func previsao_do_colosso() -> String:
 func _preparar_colosso() -> void:
 	var kind := chefe_da_noite(day)
 	var el := Elementos.variante(kind, tempo) if kind != "" else ""
-	if el != "":
-		BossScript.PeleElemental.preparar(kind, el)
-		ImpactosScript.VfxElementos.aquecer(self, el)
+	if el == "":
+		return
+	# aos poucos: o amanhecer já tem muito o que montar, e às vezes ainda há luta na vila
+	await BossScript.PeleElemental.preparar_aos_poucos(kind, el, get_tree())
+	await get_tree().process_frame
+	ImpactosScript.VfxElementos.aquecer(self, el)
 
 
 # ---- o ataque que continua de dia

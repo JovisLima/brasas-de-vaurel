@@ -11,6 +11,7 @@ const Efeitos = preload("res://scripts/efeitos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const Vista = preload("res://scripts/vista.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
@@ -415,6 +416,8 @@ func _process(delta: float) -> void:
 	if _vida_vista >= 0.0 and health < _vida_vista - 0.01 and health > 0.0:
 		_mostrar_barra()
 	_vida_vista = health
+	if _de_onde_dura > 0.0:
+		_deslizar(delta)
 	_tempo_barra(delta)
 
 
@@ -426,6 +429,11 @@ func _physics_process(delta: float) -> void:
 		if _vez_longe != 0:
 			return
 		delta = _tempo_longe
+	elif not is_colossus and _espera_a_vez(delta):
+		return
+	else:
+		delta += _tempo_junto
+		_tempo_junto = 0.0
 	_tempo_longe = 0.0
 	if main != null and main.relevo != null and not main.masmorra.dentro(global_position) and Vector2(global_position.x, global_position.z).length() < main.MAPA_RAIO - 0.5:
 		var h_chao: float = main.altura(global_position)
@@ -614,7 +622,7 @@ func _physics_process(delta: float) -> void:
 		Modelos.tocar_monstro(modelo, "andar" if move.length() > 0.1 else "parado")
 
 	# desvia de árvores e pedras quando fica preso
-	var real := get_real_velocity()
+	var real := _andou
 	real.y = 0.0
 	if _perto_de_alguem and move.length() > 0.1 and real.length() < speed * 0.25 and sidestep_left <= 0.0:
 		stuck_time += delta
@@ -938,13 +946,83 @@ func _ha_jogador_perto() -> bool:
 	return false
 
 
+## Bando grande (o aperto da noite no portão ou no sino): cada monstro anda um passo em cada RODIZIO, com o tempo somado, e os
+## vizinhos se revezam. O passo da física é a conta mais cara do ataque: com 60 Enfumados ele tomava 10 dos 16 ms de cada
+## passo e, com o quadro atrasado, a Godot repetia tudo até 8 vezes por quadro (9 FPS na noite 9, 29/12). Por isso também
+## ninguém anda duas vezes no mesmo quadro da tela. A velocidade, os tempos e o dano não mudam: só quantas vezes a conta é
+## feita. Quem está no bote, levando tranco ou é colosso anda sempre por inteiro.
+const RODIZIO := 2
+const RODIZIO_PRESO := 3  # empurrando os da frente sem sair do lugar, ou fora da tela
+const BANDO := 14  # até tantos andando perto, todo mundo anda por inteiro
+const MULTIDAO := 55  # a cada tantos no bando, um passo a mais de espera: a conta para de crescer com a multidão
+const JUNTO_MAX := 0.1  # s: num quadro muito lento, anda de novo para não atravessar nada de um salto
+static var rodizio := true  # os testes desligam, para comparar
+static var _bando := 0
+static var _bando_conta := 0
+static var _bando_quadro := -1
+var _tempo_junto := 0.0
+var _quadro_andou := -1
+var _de_onde := Vector3.ZERO  # quanto o desenho ainda está atrás do corpo
+var _de_onde_t := 0.0
+var _de_onde_dura := 0.0
+var _modelo_pos := Vector3.INF
+
+
+## Verdadeiro no passo em que este monstro espera a vez dele (o tempo fica somado para o próximo).
+func _espera_a_vez(delta: float) -> bool:
+	var agora := Engine.get_physics_frames()
+	if agora != _bando_quadro:
+		_bando_quadro = agora
+		_bando = _bando_conta
+		Vista.bando = _bando if rodizio else 0
+		_bando_conta = 0
+	if not _dormindo:
+		_bando_conta += 1
+	if not rodizio or _bando <= BANDO or bote_left > 0.0 or knockback != Vector3.ZERO or main == null:
+		return false
+	var cada := RODIZIO + _bando / MULTIDAO
+	if stuck_time > 0.0 or (modelo != null and modelo.get("_na_tela") == false):
+		cada += RODIZIO_PRESO - RODIZIO
+	var junto := _tempo_junto + delta
+	if junto < JUNTO_MAX and ((agora + _vez_longe) % cada != 0 and junto < delta * (cada - 0.5) or _quadro_andou == Engine.get_process_frames()):
+		_tempo_junto = junto
+		return true
+	_quadro_andou = Engine.get_process_frames()
+	return false
+
+
+## Entre um passo e outro do rodízio o desenho desliza até o corpo, em vez de andar aos pulinhos.
+func _deslizar(delta: float) -> void:
+	_de_onde_t += delta
+	var falta := 1.0 - _de_onde_t / _de_onde_dura
+	if falta <= 0.0:
+		_de_onde_dura = 0.0
+		modelo.position = _modelo_pos
+		return
+	modelo.position = _modelo_pos + visual.basis.inverse() * (_de_onde * falta)
+
+
 func _mover(delta: float) -> void:
 	if (_perto_de_alguem and _solto_left <= 0.0) or main == null or main.relevo == null:
+		var passo_fis := get_physics_process_delta_time()
+		var vezes := delta / passo_fis if delta > passo_fis * 1.5 and _perto_de_alguem and not is_colossus else 1.0
+		var antes := global_position
+		velocity *= vezes  # a física conta um passo só: o tempo somado entra na velocidade
 		if voo > 0.0:
 			move_and_slide()
 		else:
 			_passo.andar(main)
+		velocity /= vezes
+		_andou = get_real_velocity() / vezes
+		if vezes > 1.0 and modelo != null and modelo.get("_na_tela") != false:
+			if _modelo_pos == Vector3.INF:
+				_modelo_pos = modelo.position
+			_de_onde = antes - global_position
+			_de_onde_t = 0.0
+			_de_onde_dura = delta
+			modelo.position = _modelo_pos + visual.basis.inverse() * _de_onde
 		return
+	_andou = Vector3.ZERO
 	var passo := Vector3(velocity.x, 0.0, velocity.z) * delta
 	var novo := global_position + passo
 	# não entra no mar nem nos lagos andando sem física
@@ -967,6 +1045,7 @@ const PRESO_SOLTO := 1.6
 const FILA_LONGE := 18.0
 const FILA_LADO := 2.8
 var _solto_left := 0.0
+var _andou := Vector3.ZERO  # a velocidade de verdade no último passo
 var _marca := Vector3.INF
 var _marca_t := 0.0
 

@@ -728,6 +728,7 @@ var _montado := false
 ## somado: a pose é a mesma, só chega em menos quadros. Andando, um em três faria o pé tremer no chão: só na Baixa.
 ## Golpe, preparo, dano e morte vão sempre por inteiro.
 var _cada := 1
+const BANDO_CHEIO := 40  # monstros andando perto dos jogadores
 var _vez := 0
 var _junta := 0.0
 
@@ -754,6 +755,8 @@ func _conferir_vista(delta: float) -> bool:
 		var sempre := altura > GRANDE or _montado
 		var ve := sempre or Vista.ve(self)
 		_cada = 1 if sempre or not ve else 1 + ceili(Vista.longe(self) * 1.999)
+		if _cada == 1 and ve and not sempre and Vista.bando > BANDO_CHEIO:
+			_cada = 2  # no meio da multidão ninguém nota: quadro sim, quadro não
 		if ve != _na_tela:
 			_na_tela = ve
 			if not ve:

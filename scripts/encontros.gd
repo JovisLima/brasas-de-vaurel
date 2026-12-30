@@ -261,6 +261,7 @@ func _sortear_viajantes() -> void:
 		if is_instance_valid(v["no"]):
 			v["no"].queue_free()
 	viajantes.clear()
+	_a_caminho.clear()
 	_dia = int(main.day)
 	if _trilhas.is_empty():
 		return
@@ -274,16 +275,25 @@ func _sortear_viajantes() -> void:
 		# não entra no acampamento dos guardas, no fim da trilha
 		d1 = minf(d1, float(tr[0]["comp"]) - 24.0)
 		var d0 := minf(rng.randf_range(16.0, 26.0), d1 - 15.0)
-		var dados: Array = VIAJANTES[qi]
-		var no := Ponto.new()
-		no.name = "Viajante%d" % k
-		no.set_meta("viajante", k)
-		add_child(no)
-		var modelo := Tripo.personagem(no, String(dados[0]), 1.78)
-		var placa := Util.sign_label(no, String(dados[1]), Vector3(0, 2.15, 0))
-		placa.pixel_size = 0.0065
-		viajantes.append({"no": no, "modelo": modelo, "quem": qi, "trilha": tr[0], "d0": d0, "d1": d1, "fase": rng.randf() * 60.0,
-			"lado": rng.randf_range(-0.9, 0.9), "anim": "", "novo": true, "fala": rng.randi() % (dados[3] as Array).size()})
+		_a_caminho.append({"quem": qi, "trilha": tr[0], "d0": d0, "d1": d1, "fase": rng.randf() * 60.0,
+			"lado": rng.randf_range(-0.9, 0.9), "anim": "", "novo": true, "fala": rng.randi() % (VIAJANTES[qi][3] as Array).size()})
+
+
+## Os sorteados que ainda não têm corpo: um por quadro (cada um custa uns 15 ms, e o amanhecer já tem muito o que montar).
+var _a_caminho: Array = []
+
+
+func _por_viajante(v: Dictionary) -> void:
+	var dados: Array = VIAJANTES[int(v["quem"])]
+	var no := Ponto.new()
+	no.name = "Viajante%d" % viajantes.size()
+	no.set_meta("viajante", viajantes.size())
+	add_child(no)
+	v["no"] = no
+	v["modelo"] = Tripo.personagem(no, String(dados[0]), 1.78)
+	var placa := Util.sign_label(no, String(dados[1]), Vector3(0, 2.15, 0))
+	placa.pixel_size = 0.0065
+	viajantes.append(v)
 
 
 ## Metros andados na trilha aos `t` segundos do dia: vai e volta entre d0 e d1, com paradas nas pontas.
@@ -326,6 +336,8 @@ func _process(delta: float) -> void:
 		return
 	if _dia != int(main.day):
 		_sortear_viajantes()
+	elif not _a_caminho.is_empty():
+		_por_viajante(_a_caminho.pop_front())
 	var dur: float = main.duracao_dia()
 	for v in viajantes:
 		var no: Node3D = v["no"]
