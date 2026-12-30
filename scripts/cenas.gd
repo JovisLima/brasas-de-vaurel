@@ -95,7 +95,7 @@ func em_teste() -> bool:
 	return cena != null and cena.scene_file_path.begins_with("res://tests/")
 
 
-## Começa uma cena ("abertura", "badalada", "final", "final_calar" ou "quebra"). `ao_fim` roda quando acaba ou é pulada.
+## Começa uma cena ("abertura", "badalada", "final", "final_calar", "quebra" ou "fundo", a porta das Fendas Profundas). `ao_fim` roda quando acaba ou é pulada.
 func tocar(qual: String, ao_fim: Callable = Callable()) -> void:
 	if ativo:
 		pular()
@@ -151,6 +151,8 @@ func tomadas(qual: String) -> Array:
 	var pp: Vector3 = main.player.global_position
 	var ninho: Vector3 = main.regioes[main.AREAS.size()]["centro"] if main.regioes.size() > main.AREAS.size() else Vector3(150, 0, 0)
 	var para_ninho := Vector3(ninho.x, 0, ninho.z).normalized()
+	if qual == "fundo":
+		return main.masmorra.profundas.fim.tomadas()
 	if qual in ["final", "final_calar"]:
 		var lista := [
 			[sino + Vector3(7.5, 2.2, 8.5), sino + Vector3(6.0, 6.0, 7.0), sino + Vector3(0, 2.2, 0), sino + Vector3(0, 2.8, 0), 4.0, "O Silêncio foi calado."],
@@ -287,7 +289,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	# o final começa no último golpe da luta: no controle só o Start pula, e o Espaço (que também bate) espera um segundo
-	var golpe: bool = event is InputEventJoypadButton or (tipo in ["final", "final_calar", "quebra"] and _i == 0 and _t < 1.0 and event.is_action("attack"))
+	var golpe: bool = event is InputEventJoypadButton or (tipo in ["final", "final_calar", "quebra", "fundo"] and _i == 0 and _t < 1.0 and event.is_action("attack"))
 	if event.is_action_pressed("pause") or (not golpe and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"))):
 		get_viewport().set_input_as_handled()
 		pular()

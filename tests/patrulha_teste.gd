@@ -348,10 +348,11 @@ func sobras() -> void:
 	var longe = monstro("cuspidor", portoes[0].dir * 40.0)
 	longe.max_health = 1e6
 	longe.health = 1e6
+	longe.damage = 0.0  # não morre: se o cuspe doesse, o ferido cairia no caminho por sorteio
 	t = await ate(func(): return raio(vigias[0]) > main.MURO_RAIO + 3.0, 25.0)
 	vigias[0].health = vigias[0].max_health * 0.2
 	var t2 := await ate(func(): return no_posto(vigias[0]), 25.0)
-	ver(t > 0.0 and t2 > 0.0, "ferido, volta para o posto (%.0f s)" % t2)
+	ver(t > 0.0 and t2 > 0.0, "ferido, volta para o posto (saiu em %.0f s, voltou em %.0f s; caído: %s, a %.0f m do sino)" % [t, t2, vigias[0].dead, raio(vigias[0])])
 
 
 ## Fecha a passagem do vigia 0 ao lado da estrada com rochas, e depois com árvores.

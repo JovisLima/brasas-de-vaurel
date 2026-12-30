@@ -9,11 +9,16 @@ const Enemy = preload("res://scripts/enemy.gd")
 const Vfx = preload("res://scripts/ordem/vfx.gd")
 const Irma = preload("res://scripts/ordem/irma_calada.gd")
 
+const Fundo = preload("res://scripts/bicho_fundo.gd")
 const SCRIPTS := {
 	"sabotador": preload("res://scripts/ordem/sabotador.gd"),
 	"abafador": preload("res://scripts/ordem/abafador.gd"),
 	"portador_cinza": preload("res://scripts/ordem/portador.gd"),
 	"irma_calada": Irma,
+	# os das Fendas Profundas (DLC)
+	"sineiro_afundado": Fundo, "arrasta_corrente": Fundo, "isca_palida": Fundo, "porteiro_bronze": Fundo, "cicatriz": Fundo, "coro_fundo": Fundo,
+	"vaza_bronze": Fundo, "sineta": Fundo, "enguia": Fundo, "revoada": Fundo, "carcereiro": Fundo, "vidreiro": Fundo, "cicatriz_filhote": Fundo,
+	"sineiro_mor": Fundo, "isca_mae": Fundo, "porteiro_rei": Fundo, "cicatriz_velha": Fundo,
 }
 const MEMBROS := ["pavio", "sabotador", "abafador", "portador_cinza", "irma_calada"]
 
@@ -45,6 +50,8 @@ const CALAR := "ordem:calar"
 
 const TITULO := "A proposta da Irmã Calada"
 const PROPOSTA := "Ela pousa o apagador no chão, se ajoelha e fala com as mãos. Um Pavio traduz, baixinho:\n\n\"O Sino-Mãe não rachou sozinho. Ele prendia uma coisa lá embaixo, e cada badalada aperta o nó. O que vocês chamam de Silêncio é a ferida que esse nó abriu. Amanhã ele sobe. Toquem, e a névoa recua, e o nó continua. Ou deixem o sino calar uma vez, e vejam o que há no fundo.\""
+## Para quem comprou o bronze do Tobias (pistas.gd): Alvorém era a vila dela.
+const PROPOSTA_BRONZE := "\n\nAntes de se levantar, ela vê o pedaço de bronze de Alvorém. Passa o dedo sobre o nome, devagar, e fecha a mão. Esse sinal o Pavio não traduz."
 const TEMPO := 40.0
 
 var main
@@ -340,7 +347,8 @@ func propor() -> void:
 
 
 func texto() -> String:
-	return PROPOSTA if Rede.solo() else PROPOSTA + "\n\nO grupo vota: vale a mais votada (%d s). Empate toca o sino." % ceili(maxf(resta, 0.0))
+	var t := PROPOSTA + (PROPOSTA_BRONZE if main.pistas.tem_pedaco() else "")
+	return t if Rede.solo() else t + "\n\nO grupo vota: vale a mais votada (%d s). Empate toca o sino." % ceili(maxf(resta, 0.0))
 
 
 func _opcoes(peer: int) -> Array:

@@ -43,6 +43,45 @@ const BARQUEIRO_BRONZE := "Esse bronze que você leva... eu conheço a voz dele.
 const BRONZE_VISTO := "Um caco da boca de um sino, com ondas gravadas e um nome: Alvorém. A quebra é limpa. Outros quatro pedaços caberiam nela."
 const BRONZE_TOBIAS := "\"Veio na minha rede, freguês, de um lugar sem fundo. Alvorém? Ando por aqui há trinta anos e nunca vi essa vila em mapa nenhum.\""
 
+## Os cinco pedaços do sino antigo (pistas.gd), na ordem em que cabem na porta do fundo das Fendas Profundas. Cada um traz
+## uma parte da frase gravada na boca do sino: juntos, dizem o caminho de "Sob a Névoa".
+const PEDACOS := {
+	"alvorem": ["Terra do Sino", "Alvorém"],
+	"bosque": ["Ilha do Bosque", "chama quem"],
+	"cinzas": ["Ilha das Cinzas", "se perdeu:"],
+	"gelo": ["Ilha da Geleira", "siga o rio"],
+	"charco": ["Ilha do Charco", "debaixo da névoa."],
+}
+
+## A cena da porta que não abre, no fim das Fendas Profundas (fim_do_fundo.gd), e a conversa com o barqueiro depois dela.
+const FUNDO_CENA := [
+	"No fim das Fendas Profundas há uma porta.",
+	"Atrás dela, um sino toca.",
+	"\"Já vi o caminho que desce. Ele passa por aí.\"",
+	"\"Esses que vocês derrubaram não guardavam tesouro. Seguravam a passagem.\"",
+	"\"Cada um que cai, a Ferida abre mais um dedo. Já se perguntaram quem vocês estão ajudando?\"",
+]
+const FUNDO_PORTA := "Cinco vagas no arco, para um sino em cinco pedaços.\nA porta não se abre. Ainda não."
+const FUNDO_PORTA_CHEIA := "Os cinco pedaços estão no lugar. A porta treme, e não se abre.\nFalta o rio, e quem saiba descer por ele."
+const FUNDO_OI := "Demoraram. Barqueiro espera, é metade do ofício."
+const FUNDO_CONVERSA := [
+	["O que há atrás da porta?", "Água. Rua, telhado e água. E um sino que responde ao de vocês. Quem puxa a corda, isso eu também queria saber."],
+	["Quem eram os guardiões?", "Os que ficaram do lado de cá, segurando. Ninguém agradeceu. Nem vocês."],
+	["Então fizemos mal?", "Fizeram barulho. Se foi mal, a gente descobre quando a porta abrir. Agora já não dá para pôr de volta."],
+	["Quem riscou o chão?", "Uma mulher que não fala. Desceu antes de vocês, com giz no bolso e sem lanterna. Tocava um sino, lá na vila dela, antes de a névoa levar tudo. Este aqui atrás, se eu conheço a voz dele."],
+	["Como ela se abre?", "Com o sino que falta no arco, e com alguém que conheça o rio. Do sino, cuidem vocês."],
+]
+
+## Os desenhos a giz da Irmã Calada, um por andar (fundo_andar.gd, tools/desenhos_da_irma.py): cinco sinais da língua da Ordem.
+## Só no quinto, que repete os outros quatro, dá para ler a frase.
+const FUNDO_DESENHOS := [
+	"Uma mão aberta, com a palma virada para quem chega. Embaixo dela, uma figura enorme de braços abertos, de pé sobre um risco vermelho.\n\nO giz é recente. Quem desenhou não deixou uma palavra.",
+	"O mesmo giz, a mesma mão firme. Agora a mão tomba de lado, e a figura enorme está caída. Embaixo dela, o risco vermelho se abriu.",
+	"Um dedo aponta para a figura enorme, de pé outra vez. Em volta da cabeça dela, em forma de sino, há traços como os de um santo.",
+	"Dois punhos fechados numa corrente, e a corrente presa no chão, por cima do risco vermelho. O giz passou muitas vezes no mesmo lugar, com força.",
+	"Duas mãos juntas, como as folhas de uma porta. Embaixo, pequenos, os sinais dos outros andares: a palma, a mão que tomba, o dedo, os punhos.\n\nÉ a língua de sinais da Ordem do Pavio Apagado. Um por andar, e só agora a frase está inteira:\n\n\"Não derrubem quem segura a porta.\"\n\nEmbaixo, um sino pequeno e a única palavra que ela deixou: Alvorém.",
+]
+
 ## Trocas da Caravana: [dá, recebe].
 const TRADES := [
 	[{"madeira": 6}, {"pedra": 3}],
