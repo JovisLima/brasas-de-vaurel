@@ -321,6 +321,7 @@ def brasa(pasta, lingua):
     q = v.tomada("3_brasa")
     t, h = v.corta(q, 0.0, 8)
     v.textos.append(Texto(chuva, [t + 0.02, t + 2 * B], t + 8 * B - 0.14, tam=88))
+    m.toca(S.tom(S.som("madeira_2"), 0.8), h(0.62), -4, 0.1, sala=0.2)  # a primeira fura o telhado e estoura lá dentro
     for e, vol, lado in [(0.72, -2, 0.1), (1.12, -13, -0.3), (1.45, -6, 0.5), (1.8, -7, -0.5), (2.2, 0, -0.2), (2.4, -12, 0.3)]:
         m.toca(S.pancada(int(e * 10)) if vol > -10 else abafa(S.pancada(int(e * 10))), h(e), vol, lado, sala=0.3)
         if vol > -10:
