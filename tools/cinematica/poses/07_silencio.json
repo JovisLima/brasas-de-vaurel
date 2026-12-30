@@ -1,0 +1,9 @@
+{
+	"07_silencio": {
+		"tipo": "silencio", "clipe": "andar", "tempo": 0.15, "giro": -22,
+		"ossos": {"pescoco_a": [-6, 0, 6], "pescoco_b": [0, 0, 8], "cabeca": [4, -10, 0]},
+		"camera": [-0.25, 0.36, 1.7], "alvo": [-0.25, 0.345, 0], "abre": 41,
+		"ambiente": ["#5a78b8", 0.25],
+		"luzes": [["#cfe0ff", 4.2, [-24, 152], true], ["#7f9ce0", 0.45, [-40, -35], true], ["#ff8a3c", 0.06, [30, -40], false]]
+	}
+}

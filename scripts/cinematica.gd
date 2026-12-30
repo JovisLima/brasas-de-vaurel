@@ -40,7 +40,7 @@ const CENAS := [
 		"de": Vector3(0.0, 0.03, 1.14), "ate": Vector3(0.0, -0.025, 1.08), "perto": Vector2(1.0, 1.035), "pivo": Vector2(0.6, 0.3),
 		"calor": 0.3, "brasas": 45, "queima": Vector2(0.6, 0.45)},
 	{"arte": "07_silencio", "dura": 8.5, "lado": -1, "texto": "Só que toda noite, no fundo da névoa, algo sem voz escuta.",
-		"de": Vector3(0.0, 0.0, 1.04), "ate": Vector3(0.0, 0.01, 1.10), "perto": Vector2(0.97, 1.07), "pivo": Vector2(0.62, 0.45), "anda": [Vector2(0.0, -0.05), Vector2(0.0, 0.0)],
+		"de": Vector3(0.0, 0.015, 1.04), "ate": Vector3(0.0, -0.033, 1.08), "perto": Vector2(1.0, 1.05), "pivo": Vector2(0.62, 0.45),
 		"nevoa": Color(0.3, 0.36, 0.48, 0.5), "nevoa_topo": 0.45, "ondula": 0.006, "calor": 0.5, "brasas": 0, "queima": Vector2(0.37, 0.4)},
 	{"arte": "08_viajante", "dura": 14.0, "lado": 1, "texto": "O último sino ainda toca. E agora ele conta com você.", "logo": 7.0,
 		"de": Vector3(-0.01, 0.0, 1.04), "ate": Vector3(0.02, -0.02, 1.16), "perto": Vector2(1.0, 1.10), "pivo": Vector2(0.6, 0.42),
@@ -49,12 +49,12 @@ const CENAS := [
 ## Página dos colossos: quando cada quadro entra (s), de que lado vem, recorte na tela, nome, câmera (início e fim),
 ## pivô da frente e a névoa do bioma.
 const QUADROS := [
-	{"em": 0.35, "vem": -1.0, "de": -0.06, "ate": 0.355, "nome": "Carapaçu", "cam": [Vector3(0.0, 0.0, 1.04), Vector3(0.0, 0.0, 1.10)],
-		"perto": Vector2(1.0, 1.09), "pivo": Vector2(0.5, 0.8), "nevoa": Color(0.86, 0.91, 0.97, 0.6)},
+	{"em": 0.35, "vem": -1.0, "de": -0.06, "ate": 0.355, "nome": "Carapaçu", "cam": [Vector3(0.0, -0.01, 1.04), Vector3(0.0, -0.03, 1.09)],
+		"perto": Vector2(1.0, 1.07), "pivo": Vector2(0.5, 0.4), "nevoa": Color(0.86, 0.91, 0.97, 0.6)},
 	{"em": 1.95, "vem": 1.0, "de": 0.365, "ate": 0.655, "nome": "O Tecelão de Cinza", "cam": [Vector3(0.0, -0.05, 1.12), Vector3(0.0, -0.07, 1.2)],
 		"perto": Vector2(1.0, 1.1), "pivo": Vector2(0.5, 0.55), "nevoa": Color(0.3, 0.16, 0.12, 0.5)},
-	{"em": 3.55, "vem": -1.0, "de": 0.665, "ate": 1.06, "nome": "Arauto de Ferrugem", "cam": [Vector3(0.04, 0.02, 1.3), Vector3(0.05, 0.02, 1.38)],
-		"perto": Vector2(1.0, 1.1), "pivo": Vector2(0.6, 0.78), "nevoa": Color(0.72, 0.46, 0.3, 0.45)},
+	{"em": 3.55, "vem": -1.0, "de": 0.665, "ate": 1.06, "nome": "Arauto de Ferrugem", "cam": [Vector3(0.03, -0.01, 1.08), Vector3(0.04, -0.03, 1.14)],
+		"perto": Vector2(1.0, 1.07), "pivo": Vector2(0.5, 0.4), "nevoa": Color(0.72, 0.46, 0.3, 0.45)},
 ]
 const INCLINA := 0.09
 
