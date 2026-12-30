@@ -9,11 +9,16 @@ const Enemy = preload("res://scripts/enemy.gd")
 const Vfx = preload("res://scripts/ordem/vfx.gd")
 const Irma = preload("res://scripts/ordem/irma_calada.gd")
 
+const Fundo = preload("res://scripts/bicho_fundo.gd")
 const SCRIPTS := {
 	"sabotador": preload("res://scripts/ordem/sabotador.gd"),
 	"abafador": preload("res://scripts/ordem/abafador.gd"),
 	"portador_cinza": preload("res://scripts/ordem/portador.gd"),
 	"irma_calada": Irma,
+	# os das Fendas Profundas (DLC)
+	"sineiro_afundado": Fundo, "arrasta_corrente": Fundo, "isca_palida": Fundo, "porteiro_bronze": Fundo, "cicatriz": Fundo, "coro_fundo": Fundo,
+	"vaza_bronze": Fundo, "sineta": Fundo, "enguia": Fundo, "revoada": Fundo, "carcereiro": Fundo, "vidreiro": Fundo, "cicatriz_filhote": Fundo,
+	"sineiro_mor": Fundo, "isca_mae": Fundo, "porteiro_rei": Fundo, "cicatriz_velha": Fundo,
 }
 const MEMBROS := ["pavio", "sabotador", "abafador", "portador_cinza", "irma_calada"]
 

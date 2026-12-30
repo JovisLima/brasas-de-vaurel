@@ -27,23 +27,40 @@ def pecas(pos, tri):
     return connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)[1][ponto.ravel()]
 
 
+def dentro_de(p, t):
+    """O ponto está mesmo dentro da casca de triângulos `t`? (ângulo sólido: aceita casca com furos)"""
+    a, b, c = (t[:, k] - p for k in range(3))
+    la, lb, lc = (np.linalg.norm(v, axis=1) for v in (a, b, c))
+    cima = (a * np.cross(b, c)).sum(1)
+    baixo = la * lb * lc + (a * b).sum(1) * lc + (b * c).sum(1) * la + (c * a).sum(1) * lb
+    return abs(np.arctan2(cima, baixo).sum()) > np.pi
+
+
 def lacos(pos, normal, tri, menor=MENOR):
-    """Um triângulo por peça grande: do ponto mais fundo dela dentro da maior peça até a pele mais perto."""
+    """Um triângulo por peça grande: do ponto mais fundo dela dentro de uma peça maior até a pele mais perto."""
     peca = pecas(pos, tri)
     tamanho = np.bincount(peca)
-    corpo = np.where(peca == tamanho.argmax())[0]
-    pele = cKDTree(pos[corpo])
+    ordem = [k for k in np.argsort(-tamanho) if tamanho[k] >= menor]
     novos = []
-    for k in np.where(tamanho >= menor)[0]:
-        if k == tamanho.argmax():
-            continue
+    for n, k in enumerate(ordem[1:], 1):
         dela = np.where(peca == k)[0]
-        d, q = pele.query(pos[dela])
-        dentro = ((pos[dela] - pos[corpo[q]]) * normal[corpo[q]]).sum(1) < 0
-        i = np.where(dentro, d, -d).argmax()
-        t = tri[(tri == dela[i]).any(1)][0]
-        novos.append((dela[i], next(v for v in t if v != dela[i]), corpo[q[i]]))
-        print("  peça de %d vértices amarrada a %.3f de fundo" % (tamanho[k], d[i] if dentro[i] else -d[i]))
+        melhor = (-np.inf,)
+        for maior in ordem[:n]:
+            dono = np.where(peca == maior)[0]
+            d, q = cKDTree(pos[dono]).query(pos[dela])
+            dentro = ((pos[dela] - pos[dono[q]]) * normal[dono[q]]).sum(1) < 0
+            casca = pos[tri[peca[tri[:, 0]] == maior]]
+            for i in np.where(dentro)[0][np.argsort(-d[dentro])]:  # num canto, a normal da pele mais perto engana
+                if dentro_de(pos[dela[i]], casca):
+                    break
+                dentro[i] = False
+            fundo = np.where(dentro, d, -d)
+            i = fundo.argmax()
+            melhor = max(melhor, (fundo[i], dela[i], dono[q[i]]))
+        fundo, a, c = melhor
+        t = tri[(tri == a).any(1)][0]
+        novos.append((a, next(v for v in t if v != a), c))
+        print("  peça de %d vértices amarrada a %.3f de fundo" % (tamanho[k], fundo))
     return np.array(novos, int).reshape(-1, 3)
 
 
