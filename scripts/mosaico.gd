@@ -68,16 +68,14 @@ const OLHO := Vector3(0.0, 1.55, 3.7)
 const MIRA := Vector3(0.0, 1.3, -3.0)
 const LENTE := 34.0
 const ELA := Vector3(1.1, 0.0, -6.5)
-## A entrada deles: o quadro abre com o grupo já andando para ela, cada um no seu passo; param, preparam a arma e ficam
-## imóveis, como o resto do desenho. De quão longe vêm (m), a velocidade (m/s), o atraso de cada um (s), quanto dura a
-## freada e quanto dura o gesto com a arma (s).
+## A entrada deles: o quadro abre com o grupo já andando para ela, cada um no seu passo; param e ficam imóveis, como o
+## resto do desenho. De quão longe vêm (m), a velocidade (m/s), o atraso de cada um (s), quanto dura a freada e quanto o
+## último leva para assentar os pés (s).
 const LONGE := 2.6
 const PASSO := 1.55
 const ATRASO := [0.0, 0.35, 0.75, 0.5, 0.95, 0.2]
 const FREADA := 0.5
-const GESTO := 0.45
-## Quem luta de longe aponta a mão livre para ela; os outros erguem a arma por cima do ombro.
-const DE_LONGE := ["arco", "harpa", "funda", "cajado", "manopla", "soco"]
+const ASSENTA := 0.7
 
 var ativo := false
 ## No coop, ninguém volta para o mundo antes dos outros.
@@ -92,7 +90,7 @@ var _pagina: Control
 var _quadros: Array = []
 var _caixas: Array = []  # [caixa, segundo em que entra]
 var _filme: SubViewport
-var _gente: Array = []  # [pivô, corpo, lugar, rumo, segundo em que chega]
+var _gente: Array = []  # [pivô, lugar, rumo, segundo em que chega]
 var _congelados := false
 var _imoveis := 0.0
 var _dica: Label
@@ -229,30 +227,24 @@ func _filmar(visuais: Array) -> void:
 		pivo.rotation.y = atan2(-para.x, -para.z) + (0.0 if feito["tripo"] else PI)
 		if feito["pose"] != null:
 			feito["pose"].guarda = ""
-			_gente.append([pivo, feito["pose"], lugar, para, _comeco_dos_vivos() + float(ATRASO[i]) + LONGE / PASSO])
+			_gente.append([pivo, lugar, para, _comeco_dos_vivos() + float(ATRASO[i]) + LONGE / PASSO])
 	_dirigir(0.0)
 
 
-## O grupo chega andando, para diante dela e prepara a arma. As pernas seguem o chão que o pivô anda (corpo.gd).
+## O grupo chega andando e para diante dela. As pernas seguem o chão que o pivô anda (corpo.gd).
 func _dirigir(delta: float) -> void:
 	if _filme == null or _congelados:
 		return
-	var no_lugar := true
+	var no_lugar := _t > _comeco_dos_vivos()
 	for g in _gente:
-		var corpo = g[1]
 		# anda no mesmo passo e só freia no fim: a freada gasta metade do chão no mesmo tempo
-		var falta: float = float(g[4]) + FREADA * 0.5 - _t
+		var falta: float = float(g[3]) + FREADA * 0.5 - _t
 		var resta := PASSO * (falta - FREADA * 0.5) if falta > FREADA else PASSO * 0.5 * maxf(falta, 0.0) * maxf(falta, 0.0) / FREADA
-		g[0].position = g[2] - g[3] * minf(resta, LONGE + 2.0)
-		var gesto := clampf((_t - float(g[4]) - FREADA * 0.5) / GESTO, 0.0, 1.0)
-		if corpo.tipo in DE_LONGE:
-			corpo.mira = gesto > 0.0
-		else:
-			corpo.carga = gesto * 0.9
-		no_lugar = no_lugar and gesto >= 1.0
+		g[0].position = g[1] - g[2] * minf(resta, LONGE + 2.0)
+		no_lugar = no_lugar and falta <= 0.0
 	_filme.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _t > _comeco_dos_vivos() - 0.1 else SubViewport.UPDATE_DISABLED
 	_imoveis = _imoveis + delta if no_lugar else 0.0
-	if _imoveis > 0.4:
+	if _imoveis > ASSENTA:
 		_congelados = true
 		_filme.process_mode = Node.PROCESS_MODE_DISABLED
 		_filme.render_target_update_mode = SubViewport.UPDATE_ONCE
