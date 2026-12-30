@@ -115,6 +115,14 @@ static func icone(el: String) -> String:
 	return "elem_" + el if DADOS.has(el) else ""
 
 
+## Chefes sem elemento: ao lado da vida vai o rosto deles (icones/chefe_<tipo>.png, de tests/assar_chefes.tscn).
+const CHEFES_SEM_ELEMENTO := ["capitao", "sineiro_mor", "isca_mae", "porteiro_rei", "cicatriz_velha"]
+
+## O que vai ao lado da barra de vida de um inimigo: o elemento dele ou, no chefe sem elemento, o rosto ("" = nada).
+static func icone_da_vida(kind: String, el: String) -> String:
+	return "chefe_" + kind if not DADOS.has(el) and kind in CHEFES_SEM_ELEMENTO else icone(el)
+
+
 # ---------------------------------------------------------------- vantagens
 
 ## Quem bate com `atk` em `alvo`: 1 = forte, -1 = o alvo resiste, 0 = normal (ou um dos dois sem elemento).
