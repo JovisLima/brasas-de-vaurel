@@ -153,7 +153,7 @@ func _convidado() -> void:
 	await wait(1.5)
 	check(absf(p.global_position.y - f.CENTRO.y) < 0.8, "está de pé no chão (%.2f)" % (p.global_position.y - f.CENTRO.y))
 	check(main.nome_do_lugar(p.global_position) == "Fendas Profundas · Andar 1 de 5", "o painel dele diz o andar")
-	check(await ate(func(): return _da_rede("sineiro_mor") != null, 10.0) >= 0.0, "o chefe chega pela rede")
+	check(String(f.objetivo()[1]).begins_with("O Sineiro-Mor"), "o objetivo dele diz quem é o chefe")
 	check(await ate(func(): return _da_rede("isca_palida") != null and _da_rede("enguia") != null, 20.0) >= 0.0, "os bichos do andar chegam")
 	var viu := {}
 	await ate(func():
@@ -165,6 +165,7 @@ func _convidado() -> void:
 			viu["enguia %s" % ("embaixo" if g.modo == 1 else "em cima")] = g.visual.visible == (g.modo == 0)
 		return viu.size() >= 4, 13.0)
 	check(viu.size() >= 3 and not false in viu.values(), "quem se esconde some e aparece para ele também %s" % [viu])
+	check(await ate(func(): return _da_rede("sineiro_mor") != null, 40.0) >= 0.0, "o chefe chega pela rede quando ele está perto")
 	check(await ate(func(): return f.estado == "vencido" and f.sino.visible and f.baus[-1].visible, 40.0) >= 0.0, "o sino e o baú do chefe aparecem para ele")
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.begins_with("Votação"), 10.0) >= 0.0, "a votação chega")
 	check(_aperta("Sair"), "ele vota em sair")

@@ -206,9 +206,12 @@ func objetivo() -> Array:
 	return ["Andar %d de %d: %s" % [andar, Planta.ANDARES, NOMES[andar - 1]], "%s espera na última plataforma. Quem cai deixa a bolsa no chão." % Bicho.CHEFES.get(kind_do_chefe(), "O chefe do andar")]
 
 
+## Pelo andar, e não pelo inimigo: ao convidado o chefe só chega pela rede quando ele está perto.
 func kind_do_chefe() -> String:
-	var c = chefe if not Rede.cliente() else _bicho(chefe_id)
-	return String(c.kind) if c != null and is_instance_valid(c) else ""
+	if andar < 1:
+		return ""
+	var k: String = CHEFES[andar - 1]
+	return k if k != "" else String(main.masmorra.chefe_da_terra(main.masmorra.entrada_pos))
 
 
 ## O meio do andar, para o mapa inteiro (M).
@@ -452,11 +455,8 @@ func _povoar() -> void:
 	for i in planta["inimigos"]:
 		nascer(i["kind"], CENTRO + i["pos"], i["sala"])
 	var sc: Dictionary = planta["salas"][planta["chefe"]]
-	var kind: String = CHEFES[andar - 1]
-	var da_terra := kind == ""
-	if da_terra:
-		kind = main.masmorra.chefe_da_terra(main.masmorra.entrada_pos)
-	chefe = nascer(kind, CENTRO + sc["meio"], planta["chefe"])
+	var da_terra: bool = CHEFES[andar - 1] == ""
+	chefe = nascer(kind_do_chefe(), CENTRO + sc["meio"], planta["chefe"])
 	chefe_id = chefe.get_instance_id()
 	chefe.max_health *= (1.0 + CHEFE_GENTE * (gente - 1)) * (CHEFE_TERRA_VIDA if da_terra else 1.0)
 	chefe.health = chefe.max_health
