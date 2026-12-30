@@ -909,6 +909,10 @@ func t3_aranha() -> void:
 	c.rota = [o * 20.0]
 	c.global_position = chao(o * 30.5 + l * 0.8, 0.1)
 	c.visual.rotation.y = Util.yaw_for(-o)
+	var olho := o * 6.3 + l * 4.0
+	for q in main.incendios.vila:
+		if (q["pos"] - olho).angle_to(c.global_position - olho) < deg_to_rad(20.0):
+			q["fogo"]._fumaca.visible = false  # subia bem na frente da cara dela
 	await espera(1.0)
 	golpe("invocar", p, 1.0)
 	await espera(0.1)
