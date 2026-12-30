@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-KINDS = ["ivo", "nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia"]
+KINDS = ["ivo", "nena", "tobias", "ilda", "pipa", "voz", "vigias", "fia", "quim", "tito", "bia",
+         "ofc_andarilho", "ofc_curandeira", "ofc_bardo", "ofc_cacador", "ofc_batedor"]  # os viajantes das estradas
 LADO = 512  # tamanho no jogo
 BRASA = np.array([1.0, 0.55, 0.2])
 

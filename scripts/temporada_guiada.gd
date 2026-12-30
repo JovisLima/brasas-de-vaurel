@@ -15,7 +15,7 @@ const XP_ETAPA := 60.0
 ## [id, título, texto do cartão "Novo:" ao cumprir]. O texto do objetivo sai de _texto(id).
 const ETAPAS := [
 	["ferramenta", "Faça um machado",
-		"Ferramentas: com o machado, cada golpe tira material na hora. Ferramentas melhores tiram mais."],
+		"Ferramentas: o machado fica na secundária e tira mais material a cada golpe. {trocar_arma} troca de arma."],
 	["coleta", "Junte madeira e pedra",
 		"Construções: muros e torres seguram os Enfumados. Com 10 madeira, a Nena também faz a sua primeira armadura."],
 	["defesa", "Erga uma defesa",
@@ -104,7 +104,9 @@ func _id() -> String:
 func cumprida(id: String) -> bool:
 	match id:
 		"ferramenta":
-			return int(Game.WEAPONS[main.player.weapon_id]["coleta"]) >= 2  # a espada do Baluarte não conta: lenha é com machado
+			# a arma da classe não conta: o passo é forjar a primeira secundária
+			var outra: String = main.player.secundaria()
+			return outra != "" and int(Game.WEAPONS[outra]["coleta"]) >= 2
 		"coleta":
 			return COLETA.keys().all(func(k): return Game.total(k) >= int(COLETA[k])) or cumprida("defesa")
 		"defesa":
@@ -121,7 +123,7 @@ func cumprida(id: String) -> bool:
 		"sino":
 			return main.bell.level >= 2
 		"colosso":
-			return _marcas.has("colosso")
+			return _marcas.has("colosso") or Game.fragments > 0  # as marcas não vão no salvamento
 	return false
 
 

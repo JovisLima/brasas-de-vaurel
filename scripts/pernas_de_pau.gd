@@ -9,9 +9,12 @@ const ESTRIBO := 0.79 * ALTO  # altura da tábua onde vai o pé
 const ABRE := 0.155 * ALTO  # distância da vara ao meio do corpo
 const DENTRO := 0.085 * ALTO  # da vara até o meio da tábua, para dentro
 const CICLO := 1.7  # metros andados a cada dois passos
+const CICLO_A_PE := 1.25
 const APOIO := 0.6  # parte do ciclo com a vara no chão
 const LEVANTA := 0.26
 
+## Desceu delas (1): anda com os próprios pés e leva as varas no ombro. Entre 0 e 1, descendo.
+var desce := 0.0
 var corpo: Node3D
 var _varas := {}
 var _fase := 0.0
@@ -50,6 +53,8 @@ static func montar(visual: Node3D, modelo: Node3D, alt: float) -> SkeletonModifi
 		p._varas[par[0]] = vara
 	cena.free()
 	sk.add_child(p)
+	p._modelo = modelo
+	p._fecha = MaoFechada.prender(sk)
 	return p
 
 
@@ -63,7 +68,7 @@ func _process(delta: float) -> void:
 		var d := Vector2(pos.x - _antes.x, pos.z - _antes.z).length()
 		if d < 1.0:
 			alvo = d / delta
-			_fase = fposmod(_fase + d / CICLO, 1.0)
+			_fase = fposmod(_fase + d / lerpf(CICLO, CICLO_A_PE, desce), 1.0)
 	_antes = pos
 	_vel = lerpf(_vel, alvo, 1.0 - exp(-delta * 8.0))
 	_anda = move_toward(_anda, 1.0 if _vel > 0.15 else 0.0, delta * 2.6)
@@ -96,7 +101,15 @@ func _process_modification() -> void:
 			return
 		_ok = true
 	_a = quem.global_transform.affine_inverse() * sk.global_transform
-	
+	if _fecha != null:
+		_fecha.oficio = [1.0, 1.0] if desce >= 1.0 else []
+	if desce >= 1.0:
+		_altura_quadril = 0.0
+		corpo.position = Vector3.ZERO
+		for l in ["Left", "Right"]:
+			(_varas[l] as Node3D).transform = _no_ombro(-_lado if l == "Left" else _lado)
+			_mao_na_vara(sk, l, -_lado if l == "Left" else _lado)
+		return
 	var tornozelo: float = _rp["LeftFoot"].y - corpo.position.y
 	var perna: float = (_rp["LeftLeg"] - _rp["LeftUpLeg"]).length() + (_rp["LeftFoot"] - _rp["LeftLeg"]).length()
 	var raiz_y: float = _rp["LeftUpLeg"].y - corpo.position.y
@@ -116,7 +129,8 @@ func _process_modification() -> void:
 	var novo_y := teto - raiz_y
 	_altura_quadril = novo_y if _altura_quadril == 0.0 else lerpf(_altura_quadril, novo_y, 0.35)
 	# o corpo inteiro sobe para cima das varas; o quadril da animação continua valendo por cima disso
-	corpo.position.y = _altura_quadril
+	var k := smoothstep(0.0, 1.0, desce)
+	corpo.position.y = _altura_quadril * (1.0 - k)
 	corpo.position.x = balanco.x
 	corpo.position.z = balanco.z
 	_a = quem.global_transform.affine_inverse() * sk.global_transform
@@ -130,13 +144,28 @@ func _process_modification() -> void:
 		eixo = eixo.normalized()
 		var x := eixo.cross(Vector3.BACK).normalized()
 		var b := Basis(x, eixo, x.cross(eixo))
-		(_varas[l] as Node3D).transform = Transform3D(b, ponta)
+		(_varas[l] as Node3D).transform = Transform3D(b, ponta).interpolate_with(_no_ombro(s), k)
+		if k > 0.25:
+			continue  # já pulou para o chão: as pernas são as da animação
 		var pe := ponta + b * Vector3(-s * DENTRO, ESTRIBO + tornozelo, 0.03)
 		var frente := Vector3(0.1 * s, 0, -1)
 		var coxa: float = (_rp[l + "Leg"] - _rp[l + "UpLeg"]).length()
 		var canela: float = (_rp[l + "Foot"] - _rp[l + "Leg"]).length()
 		var j := _ik(raiz, pe, coxa, canela, frente)
-		_apontar(sk, l + "UpLeg", l + "Leg", j[0] - raiz, frente, Vector3.FORWARD)
-		_apontar(sk, l + "Leg", l + "Foot", j[1] - j[0], frente, Vector3.FORWARD)
+		_por_membro(sk, [l + "UpLeg", l + "Leg", l + "Foot"], raiz, j, frente, Vector3.FORWARD)
 		_por(sk, l + "Foot", b * _rb[l + "Foot"])
 		_por(sk, l + "ToeBase", b * _rb[l + "ToeBase"])
+
+
+## A vara deitada no ombro do lado `s`, com a ponta para trás e para cima.
+func _no_ombro(s: float) -> Transform3D:
+	var eixo := Vector3(s * 0.1, 0.2, 0.95).normalized()
+	var x := (Vector3.RIGHT - eixo * eixo.x).normalized()
+	return Transform3D(Basis(x, eixo, x.cross(eixo)), Vector3(s * 0.13 * altura, 0.83 * altura, 0) - eixo * ALTO * 0.5)
+
+
+func _mao_na_vara(sk: Skeleton3D, l: String, s: float) -> void:
+	if not _mao.has(l):
+		return
+	var t := _no_ombro(s)
+	_segurar(sk, l, t * Vector3(0, ALTO * 0.5 - 0.42, 0), t.basis.y, Vector3(s * 0.5, -1.0, 0.0))

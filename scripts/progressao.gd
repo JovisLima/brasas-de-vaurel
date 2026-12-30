@@ -21,6 +21,7 @@ const CUSTO_NO := [1, 1, 2, 2, 3, 2, 2, 3, 3, 4]
 const REQ := {1: [], 2: [1], 3: [1], 4: [2], 5: [3, 4], 6: [4], 7: [3], 8: [6], 9: [7], 10: [5, 8, 9]}
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
 const Classes = preload("res://scripts/classes.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 ## XP por coisa feita. "coleta" é por unidade de material; os outros, por vez.
 const XP := {
 	"abates": 0, "coleta": 1, "obras": 8, "salvos": 30,
@@ -74,13 +75,27 @@ const COMBATE_PROPRIO := {
 		{"id": "c9", "nome": "Sede de Luta", "desc": "seus golpes devolvem 6% do dano que causam em vida", "mods": {"roubo": 0.06}},
 		{"id": "c10", "nome": "Dança de Aço", "desc": "cada golpe que acerta dá +4% de dano, até 8 vezes (+32%); acaba se você passar 3 s sem acertar", "mods": {"danca": 0.04}},
 	],
+	"mago": [
+		{"id": "c1", "nome": "Faísca Viva", "desc": "+8% de dano", "mods": {"dano": 0.08}},
+		{"id": "c2", "nome": "Bola Inchada", "desc": "a Bola de Fogo estoura num raio de 4 m em vez de 3 m", "mods": {"bola_raio": 1.0}},
+		{"id": "c3", "nome": "Dardo que Fura", "desc": "os dardos do cajado atravessam o primeiro inimigo e acertam o de trás", "mods": {"atravessa": 1}},
+		{"id": "c4", "nome": "Corrente Longa", "desc": "o Relâmpago em Cadeia pula 5 vezes em vez de 3", "mods": {"raio_saltos": 2}},
+		{"id": "c5", "nome": "Sangue Quente", "desc": "+10% de dano e +6% de vida", "mods": {"dano": 0.10, "vida": 0.06}},
+		{"id": "c6", "nome": "Orbe Carregado", "desc": "o golpe carregado causa 25% mais dano", "mods": {"carregado": 0.25}},
+		{"id": "c7", "nome": "Chão em Chamas", "desc": "onde a Bola de Fogo estoura, o chão queima por 3 s", "mods": {"chao_fogo": 3.0}},
+		{"id": "c8", "nome": "Mira no Colosso", "desc": "+12% de dano em colossos e chefes", "mods": {"dano_chefe": 0.12}},
+		{"id": "c9", "nome": "Última Centelha", "desc": "quem você derruba estoura e fere os inimigos a até 2,5 m, com metade do dano da arma", "mods": {"estouro": 1}},
+		{"id": "c10", "nome": "Tormenta", "desc": "cada poder da Roda dos Elementos puxa o seguinte, que sai logo atrás com metade da força", "mods": {"eco": 0.5}},
+	],
 }
 ## Nome e cor dos galhos dessas classes, no lugar de "Combate" e "Ofício (...)".
 const GALHO_PROPRIO := {
 	"baluarte": {"combate": "Lâmina (dano)", "oficio": "Muralha (tanque)"},
+	"mago": {"combate": "Tormenta (dano em área)", "oficio": "Domínio (controle)"},
 }
 const COR_PROPRIA := {
 	"baluarte": {"oficio": Color(0.52, 0.76, 0.95)},
+	"mago": {"oficio": Color(0.6, 0.86, 1.0)},
 }
 ## Galho do Ofício: o 3º nó ("q2") libera a segunda habilidade, na tecla R.
 const OFICIO := {
@@ -97,11 +112,11 @@ const OFICIO := {
 		{"id": "o10", "nome": "Último de Pé", "desc": "a Muralha Viva dura 8 s em vez de 5 s; uma vez por noite, um golpe que derrubaria você deixa você com 40% da vida", "mods": {"muralha_tempo": 3.0, "milagre": 0.40}},
 	]},
 	"fundidor": {"nome": "Bigorna Viva", "nos": [
-		{"id": "o1", "nome": "Onda Curta", "desc": "onda de choque (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Onda Curta", "desc": "onda de choque ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Couro de Bigorna", "desc": "+10% de vida", "mods": {"vida": 0.10}},
-		{"id": "o3", "nome": "Pele de Bigorna", "desc": "libera R: por 6 s leva 40% menos dano e bate 40% mais forte", "mods": {}, "q2": true},
-		{"id": "o4", "nome": "Fornalha Acesa", "desc": "E volta 15% mais rápido", "mods": {"recarga": -0.15}},
-		{"id": "o5", "nome": "Coração de Forja", "desc": "R volta 30% mais rápido e +8% de defesa", "mods": {"recarga2": -0.30, "defesa": 0.08}},
+		{"id": "o3", "nome": "Pele de Bigorna", "desc": "libera {skill2}: por 6 s leva 40% menos dano e bate 40% mais forte", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Fornalha Acesa", "desc": "{skill} volta 15% mais rápido", "mods": {"recarga": -0.15}},
+		{"id": "o5", "nome": "Coração de Forja", "desc": "{skill2} volta 30% mais rápido e +8% de defesa", "mods": {"recarga2": -0.30, "defesa": 0.08}},
 		{"id": "o6", "nome": "Onda Larga", "desc": "a onda de choque alcança 6 m em vez de 4,5 m", "mods": {"onda_raio": 1.5}},
 		{"id": "o7", "nome": "Pele em Brasa", "desc": "com a Pele de Bigorna ativa, quem bate em você de perto leva 15 de dano", "mods": {"pele_fere": 15}},
 		{"id": "o8", "nome": "Metal Quente", "desc": "a onda de choque fere 50% mais e atordoa por 3 s em vez de 2 s", "mods": {"onda_dano": 0.5, "onda_tonto": 1.0}},
@@ -109,11 +124,11 @@ const OFICIO := {
 		{"id": "o10", "nome": "Colosso de Ferro", "desc": "a Pele de Bigorna dura 9 s em vez de 6 s e termina com uma onda de choque grátis", "mods": {"pele_tempo": 3.0, "pele_onda": 1}},
 	]},
 	"batedor": {"nome": "Olho de Falcão", "nos": [
-		{"id": "o1", "nome": "Mira Calma", "desc": "funda (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Mira Calma", "desc": "funda ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Pedra Afiada", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-		{"id": "o3", "nome": "Chuva de Pedras", "desc": "libera R: acerta e marca até 5 Enfumados na sua frente", "mods": {}, "q2": true},
+		{"id": "o3", "nome": "Chuva de Pedras", "desc": "libera {skill2}: acerta e marca até 5 Enfumados na sua frente", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Passo Largo", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
-		{"id": "o5", "nome": "Tiro de Mestre", "desc": "R volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
+		{"id": "o5", "nome": "Tiro de Mestre", "desc": "{skill2} volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
 		{"id": "o6", "nome": "Pedra Dupla", "desc": "a funda acerta também um segundo inimigo a até 5 m do alvo, com metade do dano", "mods": {"funda_dupla": 1}},
 		{"id": "o7", "nome": "Chuva Grossa", "desc": "a Chuva de Pedras acerta até 8 inimigos em vez de 5", "mods": {"chuva_alvos": 3}},
 		{"id": "o8", "nome": "Marca Funda", "desc": "suas marcas duram 8 s em vez de 5 s", "mods": {"marca_tempo": 3.0}},
@@ -121,11 +136,11 @@ const OFICIO := {
 		{"id": "o10", "nome": "Presa Marcada", "desc": "você causa 25% mais dano em inimigos marcados; quando derruba um deles, a funda volta na hora", "mods": {"dano_marcado": 0.25}},
 	]},
 	"curandeira": {"nome": "Sal Bento", "nos": [
-		{"id": "o1", "nome": "Sal Fino", "desc": "círculo de sal (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Sal Fino", "desc": "círculo de sal ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Mão Morna", "desc": "+10% de vida", "mods": {"vida": 0.10}},
-		{"id": "o3", "nome": "Sal de Socorro", "desc": "libera R: cura 35% da vida de quem está a até 9 m e tira lentidão", "mods": {}, "q2": true},
-		{"id": "o4", "nome": "Bênção da Maré", "desc": "E volta 15% mais rápido", "mods": {"recarga": -0.15}},
-		{"id": "o5", "nome": "Salmoura Viva", "desc": "R volta 30% mais rápido e +6% de defesa", "mods": {"recarga2": -0.30, "defesa": 0.06}},
+		{"id": "o3", "nome": "Sal de Socorro", "desc": "libera {skill2}: cura 35% da vida de quem está a até 9 m e tira lentidão", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Bênção da Maré", "desc": "{skill} volta 15% mais rápido", "mods": {"recarga": -0.15}},
+		{"id": "o5", "nome": "Salmoura Viva", "desc": "{skill2} volta 30% mais rápido e +6% de defesa", "mods": {"recarga2": -0.30, "defesa": 0.06}},
 		{"id": "o6", "nome": "Círculo Largo", "desc": "o círculo de sal tem 5,5 m de raio em vez de 4 m", "mods": {"sal_raio": 1.5}},
 		{"id": "o7", "nome": "Socorro Distante", "desc": "o Sal de Socorro alcança 14 m em vez de 9 m", "mods": {"socorro_raio": 5.0}},
 		{"id": "o8", "nome": "Sal Demorado", "desc": "o círculo de sal dura 9 s em vez de 6 s", "mods": {"sal_tempo": 3.0}},
@@ -133,11 +148,11 @@ const OFICIO := {
 		{"id": "o10", "nome": "Milagre da Maré", "desc": "o Sal de Socorro também levanta aliados caídos no alcance, com metade da vida; uma vez por noite, um golpe que derrubaria você a deixa com 35% da vida", "mods": {"milagre": 0.35}},
 	]},
 	"andarilho": {"nome": "Passo de Névoa", "nos": [
-		{"id": "o1", "nome": "Bruma Curta", "desc": "corrida na névoa (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Bruma Curta", "desc": "corrida na névoa ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Pernas de Ponte", "desc": "+6% de velocidade", "mods": {"vel": 0.06}},
-		{"id": "o3", "nome": "Salto de Névoa", "desc": "libera R: salta 7 m para a frente e atordoa quem estiver onde cair", "mods": {}, "q2": true},
+		{"id": "o3", "nome": "Salto de Névoa", "desc": "libera {skill2}: salta 7 m para a frente e atordoa quem estiver onde cair", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Mochila Funda", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-		{"id": "o5", "nome": "Filho da Névoa", "desc": "R volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
+		{"id": "o5", "nome": "Filho da Névoa", "desc": "{skill2} volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
 		{"id": "o6", "nome": "Névoa Longa", "desc": "a corrida na névoa dura 5 s em vez de 3 s", "mods": {"nevoa_tempo": 2.0}},
 		{"id": "o7", "nome": "Queda Pesada", "desc": "o pouso do salto alcança 5 m em vez de 3,5 m e fere 50% mais", "mods": {"pouso_raio": 1.5, "pouso_fere": 0.5}},
 		{"id": "o8", "nome": "Manto de Bruma", "desc": "durante a corrida na névoa, você leva 40% menos dano", "mods": {"manto": 0.4}},
@@ -145,11 +160,11 @@ const OFICIO := {
 		{"id": "o10", "nome": "Sombra da Névoa", "desc": "você causa 30% mais dano em inimigos tontos; derrubar um inimigo até 4 s depois do salto faz o salto voltar na hora", "mods": {"dano_tonto": 0.3, "salto_volta": 1}},
 	]},
 	"sineiro": {"nome": "Badalo Longo", "nos": [
-		{"id": "o1", "nome": "Corda Leve", "desc": "sino de mão (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Corda Leve", "desc": "sino de mão ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Bronze no Peito", "desc": "+6% de defesa", "mods": {"defesa": 0.06}},
-		{"id": "o3", "nome": "Dobre de Reparo", "desc": "libera R: conserta 30% de torres, portões e muros a até 10 m", "mods": {}, "q2": true},
-		{"id": "o4", "nome": "Sino-Mestre", "desc": "E volta 15% mais rápido", "mods": {"recarga": -0.15}},
-		{"id": "o5", "nome": "Dobre Final", "desc": "R volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
+		{"id": "o3", "nome": "Dobre de Reparo", "desc": "libera {skill2}: conserta 30% de torres, portões e muros a até 10 m", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Sino-Mestre", "desc": "{skill} volta 15% mais rápido", "mods": {"recarga": -0.15}},
+		{"id": "o5", "nome": "Dobre Final", "desc": "{skill2} volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
 		{"id": "o6", "nome": "Eco Longe", "desc": "o bônus de dano do sino de mão alcança 13 m em vez de 9 m", "mods": {"sino_raio": 4.0}},
 		{"id": "o7", "nome": "Bronze Reforçado", "desc": "o Dobre de Reparo conserta 45% em vez de 30%", "mods": {"reparo": 0.15}},
 		{"id": "o8", "nome": "Toque Demorado", "desc": "o bônus do sino de mão dura 12 s em vez de 8 s", "mods": {"sino_tempo": 4.0}},
@@ -157,23 +172,23 @@ const OFICIO := {
 		{"id": "o10", "nome": "Grande Badalada", "desc": "o sino de mão atordoa por 2 s e fere (25 de dano) os inimigos em todo o alcance, e cura 15% da vida dos aliados", "mods": {"badalada": 25}},
 	]},
 	"armadilheiro": {"nome": "Mãos de Mola", "nos": [
-		{"id": "o1", "nome": "Molas Prontas", "desc": "armadilha grátis (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Molas Prontas", "desc": "armadilha grátis ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Bolsos de Ferro", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-		{"id": "o3", "nome": "Torre de Bolso", "desc": "libera R: ergue uma torre-brasa grátis na sua frente", "mods": {}, "q2": true},
-		{"id": "o4", "nome": "Oficina Ambulante", "desc": "E volta 15% mais rápido", "mods": {"recarga": -0.15}},
-		{"id": "o5", "nome": "Engenho Fino", "desc": "R volta 30% mais rápido e +8% de vida", "mods": {"recarga2": -0.30, "vida": 0.08}},
+		{"id": "o3", "nome": "Torre de Bolso", "desc": "libera {skill2}: ergue uma torre-brasa grátis na sua frente", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Oficina Ambulante", "desc": "{skill} volta 15% mais rápido", "mods": {"recarga": -0.15}},
+		{"id": "o5", "nome": "Engenho Fino", "desc": "{skill2} volta 30% mais rápido e +8% de vida", "mods": {"recarga2": -0.30, "vida": 0.08}},
 		{"id": "o6", "nome": "Espinhos Longos", "desc": "suas armadilhas ferem 40% mais", "mods": {"espinho_dano": 0.4}},
 		{"id": "o7", "nome": "Torre Reforçada", "desc": "a Torre de Bolso tem 50% mais vida e causa 25% mais dano", "mods": {"bolso_vida": 0.5, "bolso_dano": 0.25}},
-		{"id": "o8", "nome": "Armadilha Dupla", "desc": "a habilidade E arma duas armadilhas lado a lado", "mods": {"armadilha_dupla": 1}},
+		{"id": "o8", "nome": "Armadilha Dupla", "desc": "a habilidade {skill} arma duas armadilhas lado a lado", "mods": {"armadilha_dupla": 1}},
 		{"id": "o9", "nome": "Mola Travada", "desc": "suas armadilhas prendem por 2 s em vez de 1 s", "mods": {"espinho_tonto": 1.0}},
 		{"id": "o10", "nome": "Mestre das Engenhocas", "desc": "suas torres atiram em dois alvos de uma vez, e suas armadilhas ferem todos a até 3 m", "mods": {"engenhocas": 1}},
 	]},
 	"bardo": {"nome": "Voz Longa", "nos": [
-		{"id": "o1", "nome": "Fôlego Fundo", "desc": "canção (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Fôlego Fundo", "desc": "canção ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Corda de Tripa", "desc": "+8% de vida", "mods": {"vida": 0.08}},
-		{"id": "o3", "nome": "Refrão de Coragem", "desc": "libera R: o grupo a até 9 m leva 30% menos dano por 6 s e perde lentidão e confusão", "mods": {}, "q2": true},
-		{"id": "o4", "nome": "Cantiga do Porto", "desc": "E volta 15% mais rápido", "mods": {"recarga": -0.15}},
-		{"id": "o5", "nome": "Coro de Vaurel", "desc": "R volta 30% mais rápido e +6% de velocidade", "mods": {"recarga2": -0.30, "vel": 0.06}},
+		{"id": "o3", "nome": "Refrão de Coragem", "desc": "libera {skill2}: o grupo a até 9 m leva 30% menos dano por 6 s e perde lentidão e confusão", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Cantiga do Porto", "desc": "{skill} volta 15% mais rápido", "mods": {"recarga": -0.15}},
+		{"id": "o5", "nome": "Coro de Vaurel", "desc": "{skill2} volta 30% mais rápido e +6% de velocidade", "mods": {"recarga2": -0.30, "vel": 0.06}},
 		{"id": "o6", "nome": "Voz que Alcança", "desc": "a canção alcança 12 m em vez de 9 m", "mods": {"cancao_raio": 3.0}},
 		{"id": "o7", "nome": "Refrão Longo", "desc": "o Refrão de Coragem dura 9 s em vez de 6 s", "mods": {"refrao_tempo": 3.0}},
 		{"id": "o8", "nome": "Canção de Cura", "desc": "a canção cura 5 de vida por segundo em vez de 3", "mods": {"cancao_cura": 2.0}},
@@ -181,21 +196,33 @@ const OFICIO := {
 		{"id": "o10", "nome": "Hino de Vaurel", "desc": "a canção também dá 20% mais dano ao grupo e deixa 30% mais lentos os inimigos no alcance", "mods": {"hino": 1}},
 	]},
 	"cacador": {"nome": "Rastro Fundo", "nos": [
-		{"id": "o1", "nome": "Laço Rápido", "desc": "laço (E) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o1", "nome": "Laço Rápido", "desc": "laço ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Faca de Esfola", "desc": "+8% de dano", "mods": {"dano": 0.08}},
-		{"id": "o3", "nome": "Rede de Caça", "desc": "libera R: prende e marca todos os Enfumados a até 7 m por 2 s", "mods": {}, "q2": true},
+		{"id": "o3", "nome": "Rede de Caça", "desc": "libera {skill2}: prende e marca todos os Enfumados a até 7 m por 2 s", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Couro de Caça", "desc": "+10% de vida", "mods": {"vida": 0.10}},
-		{"id": "o5", "nome": "Golpe de Misericórdia", "desc": "R volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
+		{"id": "o5", "nome": "Golpe de Misericórdia", "desc": "{skill2} volta 30% mais rápido e +8% de dano", "mods": {"recarga2": -0.30, "dano": 0.08}},
 		{"id": "o6", "nome": "Laços de Sobra", "desc": "você mantém até 5 laços armados em vez de 3", "mods": {"lacos": 2}},
 		{"id": "o7", "nome": "Rede Larga", "desc": "a Rede de Caça alcança 10 m em vez de 7 m", "mods": {"rede_raio": 3.0}},
 		{"id": "o8", "nome": "Nó Firme", "desc": "o laço prende por 4,5 s em vez de 3 s", "mods": {"laco_tempo": 1.5}},
 		{"id": "o9", "nome": "Rede de Espinhos", "desc": "a Rede de Caça também causa 30 de dano", "mods": {"rede_dano": 30}},
 		{"id": "o10", "nome": "Rei da Caçada", "desc": "o bônus de dano em inimigos presos ou tontos sobe de 30% para 60%, e cada um que você derruba adianta a Rede de Caça em 3 s", "mods": {"presa": 0.3, "rede_adianta": 3.0}},
 	]},
+	"mago": {"nome": "Domínio", "nos": [
+		{"id": "o1", "nome": "Roda Leve", "desc": "a Roda dos Elementos ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
+		{"id": "o2", "nome": "Gelo que Fica", "desc": "a Fileira de Gelo e a Conjunção congelam por 2 s em vez de 1,4 s", "mods": {"gelo_tempo": 0.6}},
+		{"id": "o3", "nome": "Conjunção", "desc": "libera {skill2}: num círculo de 5 m onde você mirar, cai um meteoro, o gelo prende quem estiver ali e os raios fecham", "mods": {}, "q2": true},
+		{"id": "o4", "nome": "Vento de Fogo", "desc": "a Bola de Fogo e o ataque pesado do cajado empurram os inimigos uns 3 m", "mods": {"empurra": 12.0}},
+		{"id": "o5", "nome": "Cabeça Fria", "desc": "a Conjunção volta 30% mais rápido e +8% de vida", "mods": {"recarga2": -0.30, "vida": 0.08}},
+		{"id": "o6", "nome": "Choque Pesado", "desc": "o raio dos seus poderes atordoa por 1 s em vez de 0,35 s", "mods": {"raio_tonto": 0.65}},
+		{"id": "o7", "nome": "Conjunção Larga", "desc": "a Conjunção cobre 6,5 m em vez de 5 m", "mods": {"conj_raio": 1.5}},
+		{"id": "o8", "nome": "Fileira Larga", "desc": "a Fileira de Gelo fica 60% mais larga", "mods": {"gelo_largo": 0.6}},
+		{"id": "o9", "nome": "Olho da Tormenta", "desc": "antes do gelo, a Conjunção arrasta os inimigos para o meio do círculo", "mods": {"conj_puxa": 1}},
+		{"id": "o10", "nome": "Senhor dos Três", "desc": "você causa 30% mais dano em inimigos congelados ou tontos, e cada um que derruba assim adianta a Conjunção em 2 s", "mods": {"dano_tonto": 0.3, "rede_adianta": 2.0}},
+	]},
 }
 ## Recarga da segunda habilidade (R) de cada ofício, em segundos.
-const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0}
-const NOME_Q2 := {"baluarte": "Muralha Viva", "fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça"}
+const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0, "mago": 24.0}
+const NOME_Q2 := {"baluarte": "Muralha Viva", "fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça", "mago": "Conjunção"}
 
 ## Quantas partidas a conta guarda (as mais velhas saem).
 const PARTIDAS_GUARDADAS := 4
@@ -569,8 +596,9 @@ func receber_feito(campo: String, n: int) -> void:
 ## Dificuldade e modificadores multiplicam o XP.
 func mult() -> float:
 	var m := float(main.dif().get("xp", 1.0)) if main.has_method("dif") else 1.0
+	var no_desafio: bool = main.get("desafio") != null and main.desafio.ativo  # lá os modificadores da conta não valem
 	for k in ["nevoa_densa", "sino_fragil"]:
-		if Save.mod_active(k):
+		if Save.mod_active(k) and not no_desafio:
 			m += 0.25
 	return m
 
@@ -614,7 +642,7 @@ func ganhar(n: int, na_conta: bool = true) -> void:
 func _subiu(of: String, nv: int) -> void:
 	_salvar(true)
 	Fx.play("sino", -4.0, 0.1)
-	Fx.burst(main.player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.35), 30, 4.0, 0.12, 0.8)
+	Festa.nivel(main, main.player)
 	var livres := pontos_do_nivel(nv) - gastos(arvore_de(of))
 	main.hud.show_message("%s chegou ao nível %d!\n%d ponto%s para a árvore de habilidades (%s)." % [Game.OFICIOS[of]["nome"], nv, livres, "" if livres == 1 else "s", Game.tecla("arvore")], 3.5)
 	main.player.apply_loadout()
@@ -671,10 +699,11 @@ func _sincronizar_convidado(p) -> void:
 		p.oficio = oficio_da_partida() if Game.OFICIOS.has(oficio_da_partida()) else oficio_escolhido()
 		travar_oficio(p.oficio)
 		carregar(p)
+		main._apply_cosmetic()  # o traje é o da classe desta partida
 	var sig := "%s|%d|%s" % [p.oficio, p.nivel, ",".join(p.arvore)]
 	if sig != _enviado:
 		_enviado = sig
-		Rede.acao.rpc_id(1, "progresso", [p.oficio, p.nivel, p.arvore])
+		Rede.acao.rpc_id(1, "progresso", [p.oficio, p.nivel, p.arvore, String(Save.account.get("id_conta", ""))])
 
 
 ## Põe no jogador deste computador o nível e a árvore que a classe dele tem nesta partida.
@@ -685,7 +714,7 @@ func carregar(p) -> void:
 
 
 ## Anfitrião: o convidado mandou ofício, nível e árvore. A classe só muda antes de o sino tocar.
-func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
+func receber_progresso(p, oficio: String, nv: int, arvore: Array, conta := "") -> void:
 	nv = clampi(nv, 1, NIVEL_MAX)
 	var chegou: bool = not p.has_meta("progresso_ok")
 	if Game.OFICIOS.has(oficio) and oficio != p.oficio and (main.preparo or chegou):
@@ -694,6 +723,10 @@ func receber_progresso(p, oficio: String, nv: int, arvore: Array) -> void:
 	if main.preparo or chegou:
 		main.arma_da_classe(p)
 	p.set_meta("progresso_ok", true)
+	if conta != "":
+		p.set_meta("id_conta", conta)
+	if chegou:
+		main.devolver_ao_convidado(p)
 	p.nivel = nv
 	p.arvore = limpar(p.oficio, arvore, nv)
 	p.apply_loadout()
@@ -757,6 +790,9 @@ func _aprender(id: String, voltar: Callable) -> void:
 	carregar(p)
 	Fx.play("bau")
 	var n := no(p.oficio, id)
+	for g in galhos(p.oficio):
+		if n in galhos(p.oficio)[g]:
+			Festa.aprende(main, p, cor_galho(p.oficio, g))
 	main.hud.toast("Aprendido: %s.%s" % [n["nome"], (" Segunda habilidade na tecla %s!" % Game.tecla("skill2")) if n.get("q2", false) else ""])
 	abrir_arvore(voltar, id)
 

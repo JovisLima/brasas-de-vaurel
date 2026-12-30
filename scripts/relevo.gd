@@ -82,6 +82,8 @@ var ilhotas: Array = []
 ## distâncias de cada célula às regiões e quanto ela é mar.
 var cache_dists := PackedFloat32Array()
 var cache_mar := PackedFloat32Array()
+## Quantos pontos da grade há entre cada célula de mar e a costa (0 em terra). Quem calcula é main._conta_do_mar.
+var cache_costa := PackedFloat32Array()
 var cache_passo := 0
 var _celula := -1
 ## terras + ilhotas (montado uma vez: somar os dois arrays a cada ponto custa caro).
@@ -228,6 +230,8 @@ func montar(trilhas: Array, lagos: Array) -> void:
 	cache_praia.resize(lado * lado)
 	cache_praia.fill(0.0)
 	for iz in lado:
+		if main.desistir:
+			return
 		main._andou(float(iz) / lado)
 		for ix in lado:
 			var p := Vector3((ix - n) * PASSO, 0.0, (iz - n) * PASSO)
@@ -537,6 +541,24 @@ func normal(p: Vector3) -> Vector3:
 	return Vector3(-hx, 2.0 * PASSO, -hz).normalized()
 
 
+## Inclina a peça chata (pele, esteira) como o chão debaixo dela: de nível, um lado enterrava e o outro ficava no ar.
+func deitar(no: Node3D) -> void:
+	no.global_basis = Basis(Quaternion(Vector3.UP, normal(no.global_position))) * no.global_basis
+
+
+## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
+func desnivel(p: Vector3, raio: float) -> float:
+	var h := altura(p)
+	var baixo := h
+	var alto := h
+	for f in [0.5, 1.0]:
+		for k in 8:
+			h = altura(p + Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0)) * raio * f)
+			baixo = minf(baixo, h)
+			alto = maxf(alto, h)
+	return alto - baixo
+
+
 ## Está no alto da chapada da vila (ou numa estrada já perto do alto)?
 func no_alto(p: Vector3) -> bool:
 	return altura(p) > -2.5 and Vector2(p.x, p.z).length() < PASSARELA_ATE + 6.0
@@ -571,6 +593,29 @@ func areia(p: Vector3) -> float:
 	var ix := clampi(roundi(p.x / PASSO) + n, 0, lado - 1)
 	var iz := clampi(roundi(p.z / PASSO) + n, 0, lado - 1)
 	return cache_praia[iz * lado + ix]
+
+
+## Abre no barranco a subida de um cais em `p`, para o lado `para_terra`: corta o que passa da ladeira, em 7 m de largura, e
+## seca as poças do caminho. Só antes de o chão ser montado (main._conta_do_chao lê a grade depois).
+func abrir_saida(p: Vector3, para_terra: Vector3) -> void:
+	const LADEIRA := 0.42
+	const ATE := 22.0
+	var lado_x := Vector3(-para_terra.z, 0, para_terra.x)
+	var meio := p + para_terra * ATE * 0.5
+	for iz in range(floori((meio.z - ATE) / PASSO) + n, ceili((meio.z + ATE) / PASSO) + n + 1):
+		for ix in range(floori((meio.x - ATE) / PASSO) + n, ceili((meio.x + ATE) / PASSO) + n + 1):
+			if ix < 0 or iz < 0 or ix >= lado or iz >= lado:
+				continue
+			var d := Vector3((ix - n) * PASSO, 0, (iz - n) * PASSO) - p
+			var z := d.x * para_terra.x + d.z * para_terra.z
+			var x := absf(d.x * lado_x.x + d.z * lado_x.z)
+			if z < -7.0 or z > ATE or x > 7.5:
+				continue
+			var i := iz * lado + ix
+			var h := alturas[i]
+			# debaixo do cais (z < -1) só tira o barranco que sobrar; a água fica como está
+			var certo := clampf(h, MAR_NIVEL + 0.55, MAR_NIVEL + 0.75 + LADEIRA * maxf(z, 0.0)) if z >= -1.0 else minf(h, MAR_NIVEL + 0.6)
+			alturas[i] = lerpf(h, certo, 1.0 - smoothstep(3.6, 7.5, x))
 
 
 ## Está na água do mar (com folga em metros para fora da linha da costa)?

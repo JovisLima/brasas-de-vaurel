@@ -10,6 +10,7 @@
 extends MeshInstance3D
 
 const Equipamento = preload("res://scripts/equipamento.gd")
+const Costas = preload("res://scripts/costas.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
@@ -19,6 +20,9 @@ const PASTA := "res://assets/modelos/capa/"
 const COLUNAS := 29  # as mesmas de capa_viva.glsl
 const LINHAS := 31
 const CAPSULAS := 17
+## Quem monta joga a capa por cima da garupa: por tantos segundos, este vento a mais (m/s, eixos do modelo: -Z é para trás).
+const MONTAR_SOPRO := 0.3
+const MONTAR_VENTO := Vector3(0, 9.0, -13.0)
 const LARG := COLUNAS * 2 - 1  # malha desenhada
 const ALT := LINHAS * 2 - 1
 const GROSSURA := 0.002  # metade da grossura do pano (m)
@@ -52,8 +56,19 @@ const GIRO_MAX := 12.0
 const GROSSO := 0.012  # distância do pano às cápsulas (m)
 const COURO := 0.02  # a mais nas cápsulas do tronco com armadura (m)
 const PULO := 2.0  # andou mais que isso num quadro (teleporte): recomeça vestida
-const TAMANHO := 4 * 3 + 9 + CAPSULAS * 6  # vec4 do buffer Quadro
+const NO_APOIO := 10.0
+const TAMANHO := 4 * 5 + 9 + CAPSULAS * 6  # vec4 do buffer Quadro
 const LONGE := 45.0  # da câmera (m): dali em diante não se vê o pano mexer
+## No fundo da tela (Vista.longe = 1) o pano faz a conta da qualidade Baixa, com metade dos subpassos, e um quadro sim, um não.
+const RITMO_LONGE := 0.5
+const FATIA := 0.06  # altura das fatias em que a arma por cima do pano é medida (m)
+const EM_VOLTA := 0.025  # o pano fica preso até esta distância dela, para os lados (m)
+const CEDE := 0.06  # quanto ele pode ser empurrado para as costas por ela (m)
+const RELEVO := 32  # casas, por lado, da grade das costas em que se mede até onde a armadura vai para trás
+const RELEVO_CASA := 0.03  # lado de cada casa (m)
+const RELEVO_DE := Vector2(-0.48, -0.54)  # canto de baixo da grade, no espaço das costas (m)
+const RELEVO_ABRE := Vector2(0.042, 0.05)  # até onde vale cada ponta: o pano só tem um ponto a cada 2 a 4 cm (m)
+const RELEVO_SOBRA := 0.008  # e a mais para trás: o pano desenhado é alisado entre os pontos (m)
 
 ## Corpo em que o pano esbarra: osso e deslocamento de cada ponta (m, eixos do modelo), os dois raios, a meia largura
 ## (zero = cápsula; senão uma placa de cantos redondos, como as costas e a palma da mão) e se a armadura engrossa. O
@@ -102,6 +117,7 @@ var _sk: Skeleton3D
 var _sk_local: Transform3D
 var _costas := -1
 var _pecas: Transform3D
+var _montado_t := 0.0  # há quanto tempo ele está montado (s)
 var _dono: Node  # o jogador, quando a capa é de um (para saber se está montado)
 var _ossos := PackedInt32Array()  # os ossos usados, sem repetir
 var _pontas := PackedInt32Array()  # por ponta de cápsula: qual deles
@@ -110,6 +126,7 @@ var _raios := PackedFloat32Array()
 var _larguras := PackedVector3Array()  # meia largura de cada cápsula, no espaço do osso da primeira ponta
 var _pernas := PackedInt32Array()  # joelhos, pés e quadril
 var _couro := 0.0
+var _armadura: MeshInstance3D  # a vestida, que marca o relevo das costas (_relevo)
 var _corpo := "m"
 var _jeito := jeito
 var _esbarra: Array = DO_JOGADOR
@@ -117,17 +134,20 @@ var _gpu: Dictionary = {}
 var _dt := 0.0
 var _quer := false
 var _comecou := false
+var _parou_longe := false  # parou por estar longe da câmera (LONGE): na volta segue da pose em que ficou, à vista de todos
+var _pulou := false  # este quadro ficou para ser somado ao seguinte (Vista.longe)
+var _calculada := false  # as texturas já têm uma pose dela
 var _antes := Transform3D.IDENTITY
 var _vel := Vector3.ZERO
 var _giro := Vector3.ZERO
 var _peito_antes := Transform3D.IDENTITY
 var _caps_antes := PackedVector4Array()
-var _arma: Node3D  # a arma guardada nas costas (contato_escalada.gd), ao escalar
-var _arma_tam := PackedVector3Array()  # pontas e meia largura dela, no lugar em que está presa; vazio = medir
-var _arma_raio := 0.0
 var _costas_no: Node3D  # onde ficam as peças das costas
-var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), ou a aljava do vigia, por cima da capa
-var _apertado := false  # o pano está preso entre as costas e ele
+var _escudo: Node3D  # o do Baluarte, quando vai nas costas (escudo.gd), a aljava do vigia ou a harpa do Bardo, por cima da capa
+var _apoio: Node3D  # o nó das costas (costas.gd), que segue a linha delas: as armas, o escudo e a harpa ficam nele
+var _apoio_antes := Transform3D.IDENTITY
+var _guardadas: Array = []  # as armas nas costas (equipamento.nas_costas), por cima da capa
+var _apertam := PackedInt64Array([0, 0])  # quem mexe no molde: o escudo e a armadura (0 = sem), e as armas
 var _fase := Vector2.ZERO
 var _tempo := 0.0
 var _dados := PackedVector4Array()
@@ -336,12 +356,16 @@ func silhueta(cor: Color) -> void:
 	if cor.a <= 0.0:
 		material_overlay = null
 		return
+	var x := ShaderMaterial.new()
+	x.shader = load("res://scripts/capa_silhueta.gdshader")
+	x.set_shader_parameter("cor", cor)
+	x.render_priority = 1
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/capa_silhueta.gdshader")
-	m.set_shader_parameter("cor", cor)
-	m.render_priority = 1
+	m.shader = load("res://scripts/capa_marca.gdshader")
+	m.next_pass = x
 	material_overlay = m
 	_ligar_texturas(m)
+	_ligar_texturas(x)
 
 
 func _ligar_texturas(m: ShaderMaterial) -> void:
@@ -409,22 +433,25 @@ func _ligar() -> void:
 	_criar_na_placa()
 
 
-## O que ele leva junto com a capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e a arma (por baixo) ou o
-## escudo e a aljava (por cima) podem estar nas costas.
+## O que ele leva junto com a capa: a armadura (malhas "Pele_*" do kit) engrossa o tronco, e por cima do pano, nas
+## costas, podem estar as armas guardadas e o escudo, a aljava ou a harpa.
 func _ver_trajes() -> void:
 	_couro = 0.0
-	_arma = null
-	_arma_tam.clear()
+	_armadura = null
 	_escudo = null
-	for nome in ["Escudo", "Aljava"]:
-		if _escudo == null and is_instance_valid(_costas_no):
-			_escudo = _costas_no.get_node_or_null(nome)
+	if _apoio == null and is_instance_valid(_sk) and _sk.has_node(Costas.NOME):
+		_apoio = _sk.get_node(Costas.NOME)
+		_apoio.child_order_changed.connect(_ver_trajes)
+	for nome in ["Escudo", "Aljava", "Harpa"]:
+		for onde in [_apoio, _costas_no]:
+			if _escudo == null and is_instance_valid(onde):
+				_escudo = onde.get_node_or_null(nome)
+	_guardadas = Equipamento.guardadas(_sk, true) if is_instance_valid(_sk) else []
 	if is_instance_valid(_sk):
 		for c in _sk.get_children():
-			if String(c.name).begins_with("Pele_"):
+			if String(c.name).begins_with("Pele_") and not c.is_queued_for_deletion():
 				_couro = COURO
-			elif String(c.name).begins_with("ArmaNasCostas") and not c.is_queued_for_deletion():
-				_arma = c
+				_armadura = c
 
 
 func _process(delta: float) -> void:
@@ -450,14 +477,18 @@ func _pose_pronta() -> void:
 
 
 func _a_vista() -> bool:
+	_parou_longe = false
 	if not is_visible_in_tree():
 		return false
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return true
 	var p := global_position + Vector3(0, 1, 0)
-	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE and cam.global_position.distance_to(p) > LONGE:
-		return false
+	_parou_longe = cam.projection == Camera3D.PROJECTION_PERSPECTIVE and cam.global_position.distance_to(p) > LONGE
+	return not _parou_longe and _no_quadro(cam, p)
+
+
+func _no_quadro(cam: Camera3D, p: Vector3) -> bool:
 	return cam.is_position_in_frustum(p) or cam.is_position_in_frustum(p + Vector3(0, 1.2, 0)) or cam.is_position_in_frustum(p - Vector3(0, 1.2, 0)) \
 			or cam.is_position_in_frustum(p + cam.global_basis.x * 1.4) or cam.is_position_in_frustum(p - cam.global_basis.x * 1.4)
 
@@ -476,80 +507,67 @@ func _capsulas_agora(cheio: float) -> PackedVector4Array:
 		caps.append(_v4(poses[_pontas[i * 2 + 1]] * _lugares[i * 2 + 1], (_raios[i * 2 + 1] + mais) * cheio))
 		caps.append(_v4(a.basis * _larguras[i], 0.0))
 	var quadril := poses[_pernas[4]].origin
-	if _dono != null and _dono.montado:
+	if _dono != null and _dono.montado and _montado_t < MONTAR_SOPRO:
+		pass  # acabou de montar: o pano ainda está subindo para cair por cima da garupa
+	elif _dono != null and _dono.montado:
 		# sentado: o lombo da montaria, atrás dele
 		caps.append(_v4(quadril + Vector3(0, -0.36, -0.3), 0.3))
 		caps.append(_v4(quadril + Vector3(0, -0.4, -1.0), 0.3))
+		# e a carga amarrada na sela, com o vão até as costas cheio: sem isso o pano caía entre as duas
+		var rolo: Vector4 = _dono.corpo.rolo_sela if _dono.corpo != null else Vector4.ZERO
+		if rolo.w > 0.0:
+			caps.append(Vector4.ZERO)
+			caps.append(_v4(quadril + Vector3(0, rolo.x + 0.07, -0.16), rolo.w))
+			caps.append(_v4(quadril + Vector3(0, rolo.x, -rolo.y), rolo.w))
+			caps.append(_v4(Vector3(rolo.z, 0, 0), 0.0))
+			return caps
 	else:
 		# o vão entre as pernas: sem isto a barra entra no meio delas
 		caps.append(_v4(quadril + Vector3(0, -0.1, 0), 0.055 * cheio))
 		caps.append(_v4((poses[_pernas[0]].origin + poses[_pernas[1]].origin + (poses[_pernas[2]].origin + poses[_pernas[3]].origin) * 0.6) / 3.2, 0.055 * cheio))
 	caps.append(Vector4.ZERO)
-	if not _apertado and is_instance_valid(_arma) and _medir_arma():
-		var t := _sk_local * _arma.transform
-		caps.append(_v4(t * _arma_tam[0], _arma_raio * cheio))
-		caps.append(_v4(t * _arma_tam[1], _arma_raio * cheio))
-		caps.append(_v4(t.basis * _arma_tam[2], 0.0))
 	return caps
-
-
-## O tamanho das malhas de `c`, no espaço dele.
-static func _caixa(c: Node3D) -> AABB:
-	var caixa := AABB()
-	for mi in c.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or not mi.visible:
-			continue
-		var t := Transform3D.IDENTITY
-		var n: Node = mi
-		while n != c:
-			t = (n as Node3D).transform * t
-			n = n.get_parent()
-		var a: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
-		caixa = a if caixa.size == Vector3.ZERO else caixa.merge(a)
-	return caixa
-
-
-## A arma das costas vira uma placa do tamanho dela: +Y corre pelo cabo e a chapa fica encostada nas costas.
-func _medir_arma() -> bool:
-	if not _arma_tam.is_empty():
-		return true
-	if _arma.get_child_count() == 0:
-		return false
-	var c := _arma.get_child(0) as Node3D
-	var caixa := _caixa(c)
-	# medidas em metros: o que está preso no osso vem na unidade do esqueleto
-	var k := (_sk_local * _arma.transform * c.transform).basis.get_scale().x
-	_arma_raio = clampf(caixa.size.z * 0.5 * k, 0.02, 0.07)
-	var meio := caixa.get_center()
-	var ponta := Vector3(0, maxf(caixa.size.y * 0.5 - _arma_raio / k, 0.0), 0)
-	_arma_tam = PackedVector3Array([c.transform * (meio - ponta), c.transform * (meio + ponta),
-			c.transform.basis * Vector3(clampf(caixa.size.x * 0.5 - _arma_raio / k, 0.0, 0.15 / k), 0, 0)])
-	return true
 
 
 func _passo() -> void:
 	_quer = false
+	var simples := Vista.longe(self) if _calculada and is_inside_tree() else 0.0
+	if simples >= 1.0 and not _pulou and _dt + get_process_delta_time() <= Vista.ESPERA_MAX:
+		_pulou = true  # este quadro se soma ao seguinte
+		return
+	_pulou = false
 	var dt := minf(_dt, 0.05)
 	_dt = 0.0
 	if dt <= 0.0 or not is_inside_tree() or _gpu.is_empty():
 		return
-	if not _a_vista():
+	# fora da vista o pano não anda; mas a primeira conta sai sempre, senão as posições ficam com o lixo que estava na
+	# memória da placa e a capa de quem está longe aparece rasgada pelo mapa inteiro
+	var parou_longe := _parou_longe
+	if not _a_vista() and _calculada:
 		_comecou = false
 		return
-	var aperta := is_instance_valid(_escudo) and _escudo.visible
-	if aperta != _apertado:
-		_apertado = aperta
+	var apertam := PackedInt64Array([_escudo.get_instance_id() if is_instance_valid(_escudo) and _escudo.visible else 0,
+			_armadura.get_instance_id() if is_instance_valid(_armadura) else 0])
+	for g in _guardadas:
+		if g.visible:
+			apertam.append(g.get_instance_id())
+	if apertam != _apertam:
+		_apertam = apertam
 		RenderingServer.call_on_render_thread(_trocar_molde.bind(_gpu, _dados_do_molde()))
 	var t := global_transform
 	var volta := t.basis.orthonormalized().transposed()  # mundo -> eixos do modelo
 	var recomeca := not _comecou or t.origin.distance_to(_antes.origin) > PULO
+	var segue := not _comecou and parou_longe and _calculada
 	var peito := _sk_local * _sk.get_bone_global_pose(_costas) * _pecas
+	var apoio: Transform3D = _sk_local * _apoio.quadro() if is_instance_valid(_apoio) else peito
 	var cima := volta * Vector3.UP
 	# deitado de costas, o pano fica estendido no chão por baixo dele: o corpo sai do caminho
-	var caps := _capsulas_agora(1.0 - smoothstep(0.35, 0.75, peito.basis.z.normalized().dot(cima)))
+	var cheio := 1.0 - smoothstep(0.35, 0.75, peito.basis.z.normalized().dot(cima))
+	var caps := _capsulas_agora(cheio)
 	if recomeca:
 		_antes = t
 		_peito_antes = peito
+		_apoio_antes = apoio
 		_caps_antes = caps
 		_vel = Vector3.ZERO
 		_giro = Vector3.ZERO
@@ -561,7 +579,7 @@ func _passo() -> void:
 		q = -q
 	var w := q.get_axis() * q.get_angle() / dt if q.get_angle() > 1e-5 else Vector3.ZERO
 	_giro += (w.limit_length(GIRO_MAX) - _giro) * macio
-	var n := clampi(ceili(dt * float(_jeito["ritmo"]) * (0.5 if Qualidade.atual() == "baixa" else 1.0)), 4, 16)
+	var n := clampi(ceili(dt * float(_jeito["ritmo"]) * (RITMO_LONGE if Qualidade.atual() == "baixa" else lerpf(1.0, RITMO_LONGE, simples))), 4, 16)
 	var h := dt / n
 	var vl := volta * _vel
 	var inercia: float = _jeito["inercia"]
@@ -573,6 +591,9 @@ func _passo() -> void:
 	var sopro := 0.6 + 0.4 * sin(_tempo * 0.35 + t.origin.x * 0.02 + t.origin.z * 0.015)
 	var vento := volta * (Vector3(0.8, 0.0, 0.6) * float(_jeito["vento"]) * sopro)
 	var corre := (vento - vl).length()
+	_montado_t = _montado_t + dt if _dono != null and _dono.montado else 0.0
+	if _montado_t > 0.0 and _montado_t < MONTAR_SOPRO:
+		vento += MONTAR_VENTO  # ao subir na sela ele joga a capa para trás
 	vento -= vl * (1.0 - inercia)  # o vento da corrida vem inteiro, mesmo com a inércia pela metade
 	_fase += Vector2(1.4 + 1.5 * corre, 2.1 + 2.4 * corre) * dt
 	var peso := volta * Vector3(0, -float(_jeito["peso"]), 0)
@@ -586,22 +607,26 @@ func _passo() -> void:
 	d[11] = _v4(ds, h)
 	d[12] = _v4(peso, n)
 	d[13] = _v4(vento, 0.2 + float(_jeito["turbulencia"]) * corre)
-	d[14] = Vector4(_jeito["arrasto"], _jeito["parado"], _jeito["alisa"], 1.0 if recomeca else 0.0)
+	d[14] = Vector4(_jeito["arrasto"], _jeito["parado"], _jeito["alisa"], 1.0 if recomeca and not segue else 0.0)
 	d[15] = _v4(vl * inercia, _jeito["junto"])
 	d[16] = Vector4(_fase.x, _fase.y, caps.size() / 3, 1.0)
 	d[17] = _v4(cima, 0.0)
 	d[18] = Vector4(0.0, _jeito["enviesado"], _jeito["dobra"], _jeito["atrito"])
-	d[19] = Vector4(VEL_MAX, _jeito["teto"], GROSSO, 0.0)
+	d[19] = Vector4(VEL_MAX, _jeito["teto"], GROSSO, cheio)
 	d[20] = Vector4(_jeito["sobe"], _jeito["assenta"], 0.0, 0.0)
+	_mat(d, 21, _apoio_antes)
+	_mat(d, 25, apoio)
 	for i in caps.size():
-		var k := 21 + i / 3 * 6 + i % 3
+		var k := 29 + i / 3 * 6 + i % 3
 		d[k] = _caps_antes[i] if i < _caps_antes.size() else caps[i]
 		d[k + 3] = caps[i]
 	RenderingServer.call_on_render_thread(_despachar.bind(_gpu, d.to_byte_array()))
 	_antes = t
 	_peito_antes = peito
+	_apoio_antes = apoio
 	_caps_antes = caps
 	_comecou = true
+	_calculada = true
 
 
 static func _v4(v: Vector3, w: float) -> Vector4:
@@ -626,13 +651,103 @@ func _criar_na_placa() -> void:
 	RenderingServer.call_on_render_thread(_montar_na_placa.bind(_gpu, _dados_do_molde()))
 
 
-## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[] (ver capa_viva.glsl). Com o escudo nas costas, a parte do
-## pano que fica embaixo dele não sai do lugar.
+static var _fatias := {}  # de cada arma, medidas uma vez
+
+
+## A arma por cima do pano, medida na malha em fatias ao longo do cabo: a altura da primeira e, de cada uma, de que lado
+## a que lado ela vai e as duas faces dela (m, nos eixos dela).
+static func _fatiar(id: String) -> Array:
+	if _fatias.has(id):
+		return _fatias[id]
+	var c := Node3D.new()
+	Equipamento.arma(c, id)  # fora da árvore ela é só a peça: o orbe do cajado faz o brilho dele ao entrar
+	_fatias[id] = _em_fatias(c)
+	c.free()
+	return _fatias[id]
+
+
+static func _em_fatias(c: Node3D) -> Array:
+	var caixa := Equipamento.caixa(c)
+	var fatias: Array = []
+	for i in int(caixa.size.y / FATIA) + 1:
+		fatias.append([INF, -INF, INF, -INF])
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.visible:
+			continue
+		var t := Tripo._ate_raiz(mi, c)
+		for s in mi.mesh.get_surface_count():
+			for v in t * (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var f: Array = fatias[clampi(int((v.y - caixa.position.y) / FATIA), 0, fatias.size() - 1)]
+				f[0] = minf(f[0], v.x)
+				f[1] = maxf(f[1], v.x)
+				f[2] = minf(f[2], v.z)
+				f[3] = maxf(f[3], v.z)
+	return [caixa.position.y, fatias]
+
+
+static func _na_fatia(medida: Array, p: Vector3) -> bool:
+	var f: Array = medida[1][clampi(int((p.y - float(medida[0])) / FATIA), 0, medida[1].size() - 1)]
+	return p.x > f[0] - EM_VOLTA and p.x < f[1] + EM_VOLTA
+
+
+static var _relevos := {}  # por corpo e malha de armadura
+
+
+## Até onde a armadura vestida vai para trás em cada casa da grade das costas (m), medido na malha dela em repouso. O pano
+## se apoia aí (capa_viva.glsl): sem isso os cristais e espinhos dos lados das costas furavam a capa, e engrossar o tronco
+## inteiro até a ponta deles faria dela uma prancha.
+func _relevo() -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(RELEVO * RELEVO)
+	if _apertam[1] == 0:
+		return r
+	var chave := [_corpo, _armadura.mesh.get_instance_id()]
+	if _relevos.has(chave):
+		return _relevos[chave]
+	var para := (_sk_local * _sk.get_bone_global_rest(_costas) * _pecas).affine_inverse() * _sk_local * _armadura.transform
+	for s in _armadura.mesh.get_surface_count():
+		if not (_armadura.mesh as ArrayMesh).surface_get_name(s).begins_with("peitoral"):
+			continue
+		for v: Vector3 in para * (_armadura.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			if v.z > -0.08:
+				continue
+			var de := ((Vector2(v.x, v.y) - RELEVO_ABRE - RELEVO_DE) / RELEVO_CASA - Vector2(0.5, 0.5)).ceil().max(Vector2.ZERO)
+			var ate := ((Vector2(v.x, v.y) + RELEVO_ABRE - RELEVO_DE) / RELEVO_CASA - Vector2(0.5, 0.5)).floor().min(Vector2.ONE * (RELEVO - 1))
+			for y in range(int(de.y), int(ate.y) + 1):
+				for x in range(int(de.x), int(ate.x) + 1):
+					r[y * RELEVO + x] = maxf(r[y * RELEVO + x], RELEVO_SOBRA - v.z)
+	# em volta das pontas ele desce a 45 graus: caindo a pique, a beira do pano se enganchava na última e ficava dobrada
+	for sentido: int in [1, -1]:
+		for n in r.size():
+			var k := n if sentido > 0 else r.size() - 1 - n
+			for v: Vector2i in [Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]:
+				var a := Vector2i(k % RELEVO, k / RELEVO) + v * sentido
+				if a == a.clamp(Vector2i.ZERO, Vector2i.ONE * (RELEVO - 1)):
+					r[k] = maxf(r[k], r[a.y * RELEVO + a.x] - RELEVO_CASA * v.length())
+	_relevos[chave] = r
+	return r
+
+
+## Repouso e molde num buffer só: vec4 repouso[], vec4 plano[], float relevo[] (ver capa_viva.glsl). Com o escudo ou armas
+## por cima, a parte do pano que fica embaixo deles não sai do lugar e anda com o nó das costas (folga + NO_APOIO).
 func _dados_do_molde() -> PackedByteArray:
-	var escudo := _escudo.transform if _apertado else Transform3D.IDENTITY
-	var sob := _caixa(_escudo) if _apertado else AABB()
+	var com_escudo := _apertam[0] != 0
+	# das costas em que o pano foi vestido (corpo reto) para o nó em que as peças ficam
+	var ao_apoio := Transform3D.IDENTITY
+	if is_instance_valid(_apoio):
+		ao_apoio = _apoio.quadro_reto().affine_inverse() * _sk.get_bone_global_rest(_costas) * _pecas
+	var escudo := ao_apoio.affine_inverse() * _escudo.transform if com_escudo else Transform3D.IDENTITY
+	var sob := Equipamento.caixa(_escudo) if com_escudo else AABB()
 	var fundo := sob.position.z * 0.75 - 0.005  # as beiras do escudo curvam para as costas de quem o leva
 	sob = sob.grow(-0.02)
+	# a harpa não enche a caixa dela: do lado das cordas o pano fica solto, senão o cotovelo o atravessa
+	var harpa: Array = _em_fatias(_escudo) if com_escudo and _escudo.name == "Harpa" else []
+	var armas: Array = []  # de cada uma: do anexo das costas para ela, de que lado (+Z ou -Z) é a face de fora e as fatias
+	for g in _guardadas:
+		if g.visible:
+			var para_ela := (g.get_child(0) as Node3D).transform.affine_inverse() * ao_apoio
+			armas.append([para_ela, -signf(para_ela.basis.z.z)] + _fatiar(String(g.get_meta("arma"))))
+	var relevo := _relevo()
 	var p: Array = molde()[_corpo]["vestido"]
 	var pl: Array = molde()[_corpo]["plano"]
 	var fio := PackedFloat32Array()  # de cada ponto até a gola, pelo fio em pé
@@ -643,12 +758,34 @@ func _dados_do_molde() -> PackedByteArray:
 		for i in COLUNAS:
 			var k := (j * COLUNAS + i) * 3
 			var q := Vector3(p[k], p[k + 1], p[k + 2])
+			var casa := Vector2i((Vector2(q.x, q.y) - RELEVO_DE) / RELEVO_CASA).clamp(Vector2i.ZERO, Vector2i.ONE * (RELEVO - 1))
+			var armadura := -relevo[casa.y * RELEVO + casa.x]
+			if j == 0:
+				# a borda presa não se mexe sozinha: sai já daqui da frente da beira da armadura, sem largar a gola
+				q.z = clampf(armadura, q.z - 0.015, q.z)
 			var preso := folga
-			if _apertado:
+			if com_escudo:
 				var e := escudo.affine_inverse() * q
-				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y:
+				if e.x > sob.position.x and e.x < sob.end.x and e.y > sob.position.y and e.y < sob.end.y \
+						and (harpa.is_empty() or _na_fatia(harpa, e)):
 					q = escudo * Vector3(e.x, e.y, minf(e.z, fundo))
+					if j > 0:
+						q.z = minf(q.z, armadura)  # sem ela aparecer por entre as cordas da harpa
 					preso = 0.008
+			var solto := q.z
+			for arma in armas if j > 0 else []:
+				var e: Vector3 = arma[0] * q
+				var f := int(floorf((e.y - float(arma[2])) / FATIA))
+				if f < 0 or f >= arma[3].size():
+					continue
+				var fatia: Array = arma[3][f]
+				if e.x > fatia[0] - EM_VOLTA and e.x < fatia[1] + EM_VOLTA:
+					var dentro: float = fatia[2] if arma[1] > 0.0 else -fatia[3]
+					q.z = clampf(q.z + e.z * arma[1] - (dentro - GROSSO), q.z, solto + CEDE)
+					preso = 0.008
+			if j > 0 and preso == 0.008:
+				q = ao_apoio * q
+				preso += NO_APOIO
 			a.append_array([q.x, q.y, q.z, preso])
 	for j in LINHAS:
 		for i in COLUNAS:
@@ -657,7 +794,7 @@ func _dados_do_molde() -> PackedByteArray:
 				var c := k - COLUNAS * 2
 				fio[i] += Vector2(pl[k], pl[k + 1]).distance_to(Vector2(pl[c], pl[c + 1]))
 			a.append_array([pl[k], pl[k + 1], 0.0 if j == 0 else 1.0, fio[i]])
-	return a.to_byte_array()
+	return (a + relevo).to_byte_array()
 
 
 static func _montar_na_placa(g: Dictionary, dados: PackedByteArray) -> void:

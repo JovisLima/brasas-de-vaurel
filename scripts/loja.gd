@@ -1,7 +1,11 @@
-## Loja de Vaurel: capas e pinturas de arma (Game.CAPAS / Game.PINTURAS). Só enfeite, nunca poder.
+## Loja de Vaurel: capas, pinturas de arma (Game.CAPAS / Game.PINTURAS) e os visuais de armadura e de armas (visuais.gd).
+## Só enfeite, nunca poder. Alguns visuais não se vendem: são prêmio de conquista.
 ## Paga com Lascas de Sino, que todo jogador ganha no fim de cada temporada (ganha ou perdida, no coop também).
 ## As peças melhores pedem um título de renome (Save.RENOME). Nada de dinheiro real. A tela é a aba_loja.gd.
 extends Node
+
+const Visuais = preload("res://scripts/visuais.gd")
+const Progressao = preload("res://scripts/progressao.gd")
 
 var main
 
@@ -16,21 +20,28 @@ func compradas() -> Array:
 
 
 func tem(id: String) -> bool:
-	return compradas().has(id)
+	var c := String(Visuais.item(id).get("conquista", ""))
+	return compradas().has(id) if c == "" else main.conquistas.tem(c)
 
 
 func item(id: String) -> Dictionary:
 	if Game.CAPAS.has(id):
 		return Game.CAPAS[id]
-	return Game.PINTURAS.get(id, {})
+	return Game.PINTURAS.get(id, Visuais.item(id))
 
 
+## Onde o enfeite fica na conta.
 func campo_de(id: String) -> String:
+	if Visuais.CONJUNTOS.has(id):
+		return "conjunto"
 	return "capa" if Game.CAPAS.has(id) else "pintura"
 
 
 ## Lascas que a temporada rende: 5 + 1 por noite + 5 por colosso (+20 se venceu).
 static func lascas_da_temporada(pacote: Dictionary) -> int:
+	if bool(pacote.get("sem_fim", false)):
+		# as 20 noites e os colossos da temporada já foram pagos na vitória: aqui só o que veio depois dela (como o XP)
+		return maxi(0, int(pacote.get("noites", 0)) - 21) + 5 * int(pacote.get("chefes_sem_fim", 0))
 	return 5 + int(pacote.get("noites", 0)) + 5 * int(pacote.get("colossos", 0)) + (20 if bool(pacote.get("venceu", false)) else 0)
 
 
@@ -38,7 +49,7 @@ func ganhar_da_temporada(pacote: Dictionary) -> int:
 	var n := lascas_da_temporada(pacote)
 	Save.account["lascas"] = lascas() + n
 	Save.save_account()
-	if main != null and main.hud != null:
+	if n > 0 and main != null and main.hud != null:
 		main.hud.toast("+%d Lascas de Sino para a Loja de Vaurel." % n)
 	return n
 
@@ -49,7 +60,9 @@ func motivo(id: String) -> String:
 	if it.is_empty():
 		return "não existe"
 	if tem(id):
-		return "já é sua"
+		return "já é seu" if Visuais.eh(id) else "já é sua"
+	if it.has("conquista"):
+		return "é prêmio de conquista"
 	if Save.nivel_renome() < int(it["renome"]):
 		return "precisa do título %s" % Save.RENOME[int(it["renome"]) - 1]["titulo"]
 	if lascas() < int(it["preco"]):
@@ -65,7 +78,10 @@ func comprar(id: String) -> bool:
 	l.append(id)
 	Save.account["compras"] = l
 	# já veste o que comprou
-	Save.account[campo_de(id)] = id
+	if Visuais.CONJUNTOS.has(id):
+		Visuais.escolher(id, Progressao.oficio_escolhido())
+	else:
+		Save.account[campo_de(id)] = id
 	Save.save_account()
 	if main != null and main.player != null:
 		main._apply_cosmetic()

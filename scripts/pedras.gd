@@ -1,8 +1,10 @@
 ## Pedras do cenário, conferidas depois que o mapa todo está montado e assentado no chão:
 ## 1. nada de pedra saindo do chão no meio das estradas nem na reta por onde o colosso vem: a que invade
 ##    encolhe até sair do caminho e, se não der, some; o mesmo em cima do que abre portais e locais
-##    (main.destaques: pilares, peças, portais, lumes, cais), que ficava coberto por rochedos;
-## 2. toda pedra que chega à altura da perna segura o jogador, com a forma da própria pedra (o contorno
+##    (main.destaques: pilares, peças, portais, lumes, cais), que ficava coberto por rochedos, e nas tendas e fogueiras dos
+##    acampamentos;
+## 2. nenhuma com o pé no ar: na encosta ela desce até o lado mais solto encostar no chão e, na parede, entra no barranco;
+## 3. toda pedra que chega à altura da perna segura o jogador, com a forma da própria pedra (o contorno
 ##    convexo da malha, na escala de cada cópia), e não mais um cilindro no meio dela.
 ## Vale para qualquer pedra posta por Modelos.multi (Modelos.eh_pedra) e para os paredões (lajes.gd): cada
 ## MultiMeshInstance3D de pedra guarda em "copias" os transforms dela (sem tela a Godot não os devolve).
@@ -28,6 +30,12 @@ const ALTURA_MIN := 0.55
 const LARGURA_MIN := 0.7
 ## Tentativas de encolher a pedra que invade o caminho.
 const ENCOLHE := [0.8, 0.6, 0.45]
+## Quanto a pedra pode descer para o pé encostar no chão (fração da altura dela): mais que isso ela sumia no barranco.
+const DESCE_ATE := 0.45
+## Vão (m) que ainda conta como pedra pendurada depois de descer.
+const PENDE := 0.4
+## Forro dos paredões (lajes.gd) e quinas do penhasco da vila: ficam na parede de propósito, com o pé enterrado nela.
+const FORRO := ["/pen_", "/cliff_"]
 const BLOCO := 64.0
 ## Pedras vazadas ou de copa larga: o contorno convexo delas viraria uma parede invisível, então a colisão é
 ## a própria malha.
@@ -42,6 +50,7 @@ var mexidas: Array = []
 
 static var _cascos := {}
 static var _pontos := {}
+static var _pes := {}
 static var _amostras := {}
 static var _faces := {}
 static var _malhas_tri := {}
@@ -73,7 +82,10 @@ static func avulsas(main: Node) -> Array:
 		var mi: MeshInstance3D = Tripo._malha(no)
 		if pai != main or mi == null:
 			continue  # recurso, marco, arena: já segura
-		saida.append({"modelo": no.get_meta("modelo"), "malha": Modelos.leve(mi.mesh, 700), "t": mi.global_transform, "mms": [], "i": 0, "no": no})
+		var modelo := String(no.get_meta("modelo"))
+		# as de Modelos.LEVES não aguentam o corte: a colisão sairia do que sobrou da pedra
+		var malha := Modelos.leve(mi.mesh, 700) if Modelos.leve_de(modelo) == modelo else mi.mesh
+		saida.append({"modelo": modelo, "malha": malha, "t": mi.global_transform, "mms": [], "i": 0, "no": no})
 	return saida
 
 
@@ -201,8 +213,9 @@ class Caminhos:
 		return r
 
 
-## Quantos metros a pedra sai do chão dentro de um caminho (0 = não invade).
-static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
+## Quantos metros a pedra sai do chão dentro de um caminho (0 = não invade). Passou de `basta`, para de medir: quem só quer
+## saber se ela cabe não precisa do resto.
+static func invade(main: Node, c: Dictionary, caminhos: Caminhos, basta: float = INF) -> float:
 	var malha: Mesh = c["malha"]
 	var t: Transform3D = c["t"]
 	if not caminhos.perto(t * malha.get_aabb()):
@@ -212,6 +225,8 @@ static func invade(main: Node, c: Dictionary, caminhos: Caminhos) -> float:
 		var chao: float = main.altura(p)
 		if chao > RelevoScript.MAR_NIVEL:
 			sai = maxf(sai, p.y - chao)
+			if sai > basta:
+				break
 	return sai
 
 
@@ -236,6 +251,66 @@ static func cobre(c: Dictionary, lugares: Dictionary) -> float:
 	return sai
 
 
+## O ponto mais baixo da pedra em cada oitavo da volta (na malha): por onde o pé dela toca o chão. `cima` é o lado da
+## malha virado para o céu (há pedra deitada de lado no arquivo).
+static func pe(malha: Mesh, cima: Vector3) -> PackedVector3Array:
+	var e := cima.abs().max_axis_index()
+	var chave := [malha, e, cima[e] > 0.0]
+	if not _pes.has(chave):
+		var caixa := malha.get_aabb()
+		var meio := caixa.get_center()
+		var x := (e + 1) % 3
+		var z := (e + 2) % 3
+		var baixo := {}
+		for v in pontos(malha):
+			var d := Vector2(v[x] - meio[x], v[z] - meio[z])
+			if d.length() < minf(caixa.size[x], caixa.size[z]) * 0.12:
+				continue  # rente ao meio não diz de que lado é
+			var k := int(fposmod(d.angle(), TAU) / TAU * 8.0) % 8
+			if not baixo.has(k) or v[e] * signf(cima[e]) < (baixo[k] as Vector3)[e] * signf(cima[e]):
+				baixo[k] = v
+		_pes[chave] = PackedVector3Array(baixo.values())
+	return _pes[chave]
+
+
+## Maior vão (m) entre o pé da pedra e o chão em volta dela, e para que lado ela está solta: [vão, direção].
+static func vao(main: Node, c: Dictionary) -> Array:
+	var t: Transform3D = c["t"]
+	var pontos_pe := pe(c["malha"], t.basis.inverse() * Vector3.UP)
+	var meio := Vector3.ZERO
+	for v in pontos_pe:
+		meio += t * v / pontos_pe.size()
+	var maior := 0.0
+	var lado := Vector3.ZERO
+	for v in pontos_pe:
+		var p := t * v
+		var ar: float = p.y - main.altura(p)
+		if ar > 0.05:
+			maior = maxf(maior, ar)
+			lado += Vector3(p.x - meio.x, 0, p.z - meio.z).normalized() * ar
+	return [maior, lado.normalized()]
+
+
+## Põe o pé da pedra no chão: ela desce até o lado mais solto encostar. Na parede e na beira do penhasco isso não basta
+## (a pedra pendia sobre o vazio, oca por baixo): ela entra no barranco até o pé sumir nele. Devolve se mexeu.
+static func assentar(main: Node, c: Dictionary) -> bool:
+	var solto := vao(main, c)
+	if solto[0] <= 0.05:
+		return false
+	var t: Transform3D = c["t"]
+	var caixa: AABB = t * (c["malha"] as Mesh).get_aabb()
+	t.origin.y -= minf(solto[0], caixa.size.y * DESCE_ATE)
+	c["t"] = t
+	var passo := minf(caixa.size.x, caixa.size.z) * 0.1
+	for k in 10:
+		solto = vao(main, c)
+		if solto[0] < PENDE:
+			break
+		t.origin -= solto[1] * passo
+		c["t"] = t
+	return true
+
+
 ## A pedra é alta e larga o bastante para segurar o jogador?
 static func segura(main: Node, c: Dictionary) -> bool:
 	var t: Transform3D = c["t"]
@@ -258,7 +333,7 @@ func montar(main: Node) -> void:
 				de_coleta[r[0]] = {}
 			de_coleta[r[0]][int(r[1])] = id
 	var caminhos := Caminhos.new(main)
-	var a_vista := _grade(main.destaques.chao_livre())
+	var a_vista := _grade(main.destaques.chao_livre() + load("res://scripts/acampamento_solido.gd").chao_livre(main) + main.travessia.chao_livre())
 	# baús, recursos e pontos de interesse não podem ficar dentro de uma colisão nova
 	var soltos: Array = []
 	for n in main.get_tree().get_nodes_in_group("hittable") + main.chests:
@@ -266,6 +341,7 @@ func montar(main: Node) -> void:
 			soltos.append((n as Node3D).global_position)
 	var livres := _grade(soltos + main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.exploracao.pontos_ocupados())
 	var corpos := {}
+	var fora := _tirar_da_fisica(main, itens)
 	var todas := copias(main)
 	var feitas := 0
 	for c in todas:
@@ -273,6 +349,9 @@ func montar(main: Node) -> void:
 			main._andou(float(feitas) / todas.size())
 		feitas += 1
 		var t: Transform3D = c["t"]
+		if not FORRO.any(func(n): return String(c["modelo"]).contains(n)) and assentar(main, c):
+			t = c["t"]
+			_trocar(c, t)
 		var id: int = de_coleta[c["mms"][0]].get(c["i"], -1) if de_coleta.has(c["mms"][0]) else -1
 		var col: CollisionShape3D = itens[id]["col"] if id >= 0 else null
 		var sai := maxf(invade(main, c, caminhos), cobre(c, a_vista))
@@ -284,7 +363,7 @@ func montar(main: Node) -> void:
 			for e in ENCOLHE:
 				# encolhe em volta do meio do pé, para não descolar do chão
 				c["t"] = Transform3D(t.basis.scaled(Vector3.ONE * e), pe + (t.origin - pe) * e)
-				if invade(main, c, caminhos) <= SOBRA and cobre(c, a_vista) <= SOBRA:
+				if invade(main, c, caminhos, SOBRA) <= SOBRA and cobre(c, a_vista) <= SOBRA:
 					coube = true
 					break
 			if not coube:
@@ -302,7 +381,12 @@ func montar(main: Node) -> void:
 			_trocar(c, t)
 			encolhidas += 1
 		if main.altura(t.origin) < RelevoScript.MAR_NIVEL - 0.5 or not segura(main, c):
-			continue  # dentro do mar (ninguém chega) ou baixa
+			# dentro do mar (ninguém chega) ou baixa: não segura ninguém. A que se colhe nasce dentro de um cilindro
+			# provisório de 3 m (main), que ficava em volta dela como uma parede que não se vê
+			if col != null:
+				col.queue_free()
+				itens[id]["col"] = null
+			continue
 		if col == null and _tapa(c, livres):
 			continue
 		var forma := _forma(c)
@@ -324,9 +408,17 @@ func montar(main: Node) -> void:
 				itens[id]["col"] = col
 		else:
 			col.shape = forma
-			col.global_position = t.origin
+			if fora.has(col.get_parent()):
+				col.position = t.origin
+			else:
+				col.global_position = t.origin
 		_marcar(col, c)
 		seguras += 1
+	var volta := fora.keys()
+	volta.sort_custom(func(a, b): return fora[a] < fora[b])  # na ordem, cada um cai no lugar de onde saiu
+	for corpo in volta:
+		main.add_child(corpo)
+		main.move_child(corpo, fora[corpo])
 	# as avulsas são do próprio acampamento ou ruína (lugar "ocupado"): só baú e recurso contam
 	livres = _grade(soltos)
 	for c in avulsas(main):
@@ -346,6 +438,19 @@ func montar(main: Node) -> void:
 	for k in corpos:
 		main.add_child(corpos[k])
 	main.coleta.fixar_transforms()
+
+
+## Os corpos com as colisões do cenário inteiro (main._decorate) saem da árvore enquanto as formas são trocadas: dentro dela,
+## cada troca refaz a conta do corpo todo, com milhares de formas. Devolve {corpo: lugar dele entre os filhos de `main`}.
+static func _tirar_da_fisica(main: Node, itens: Array) -> Dictionary:
+	var fora := {}
+	for item in itens:
+		var corpo: Node = item["col"].get_parent() if item["col"] != null else null
+		if corpo != null and not fora.has(corpo) and corpo.get_parent() == main and (corpo as Node3D).transform == Transform3D.IDENTITY:
+			fora[corpo] = corpo.get_index()
+	for corpo in fora:
+		main.remove_child(corpo)
+	return fora
 
 
 ## Guarda na colisão a pedra que se vê: na escalada, mãos e pés tocam a malha, não o contorno (contato_escalada.gd).

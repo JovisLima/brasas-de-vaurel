@@ -42,6 +42,9 @@ void vertex() {
 		p += n * ondula * 2.0;
 	}
 	vec3 m = (MODEL_MATRIX * vec4(r * p, 1.0)).xyz;
+	if (segue > 0.5) {
+		m.y += chao_em(m.xz, MODEL_MATRIX[3].y) - MODEL_MATRIX[3].y;
+	}
 	vec3 d = normalize(mat3(MODEL_MATRIX) * (r * NORMAL));
 	vec3 lado = cross(d, CAMERA_POSITION_WORLD - m);
 	lado /= max(length(lado), 1e-4);
@@ -61,6 +64,8 @@ void fragment() {
 		tem *= smoothstep(frente - rabo, frente - rabo * 0.15, u);
 	}
 	float ponta = exp(-max(0.0, frente - u) / 0.05) * step(frente, 1.05 + rabo);
+	// a frente que vai riscando é uma agulha, não um corte reto (v_m / u = comprimento da linha)
+	float agulha = sqrt(clamp((frente - u) * max(v_m, 0.0001) / max(u, 0.0001) / (largo * 9.0), 0.0004, 1.0));
 	float morre = clamp((v_idade - risca - segura) / some, 0.0, 1.0);
 	float grao = texture(ruidos, vec2(v_m * 0.35 + semente, UV.y * 0.3 + semente)).b;
 	float fio = texture(ruidos, vec2(UV.y * 0.8 + semente, v_m * 0.5 - t * 1.2)).r;
@@ -86,6 +91,7 @@ void fragment() {
 		ALBEDO = c * a * (1.0 + brilho * 0.35 * miolo);
 		ALPHA = clamp(a, 0.0, 1.0);
 	} else {
+		x = min(x / agulha, 1.0);
 		float beira = 1.0 - smoothstep(0.55, 1.0, x);
 		float miolo = (1.0 - smoothstep(0.12, 0.5, x)) * (0.55 + 0.5 * fio);
 		miolo = clamp(miolo + ponta * (1.0 - x), 0.0, 1.0);

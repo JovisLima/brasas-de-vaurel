@@ -8,7 +8,8 @@ const Golpes = preload("res://scripts/golpes_colossos.gd")
 const Visual = preload("res://scripts/vfx_golpes/base.gd")
 const Util = preload("res://scripts/util.gd")
 
-## Quanto o corpo inteiro consegue virar no preparo (rad/s) e até quanto o tronco vira a mais.
+## Quanto o corpo inteiro consegue virar no preparo (rad/s) e até quanto o tronco vira a mais. Quem não tem cintura traz no
+## golpe o seu "vira" e leva o preparo quase inteiro para virar, em vez de dois terços dele.
 const VIRA := 2.4
 const TORCE := 0.5
 const TORCE_MAX := 0.9
@@ -185,7 +186,7 @@ func comecar(nome: String, alvo: Node3D, anda: bool, do_lado: float = 0.0) -> vo
 			para = Vector3.FORWARD.rotated(Vector3.UP, _yaw0)
 		var giro := wrapf(Util.yaw_for(para.normalized()) - _yaw0, -PI, PI)
 		tronco = clampf(giro * 0.5, -torce, torce)
-		var cabe := VIRA * _tempo * 0.62
+		var cabe := float(g.get("vira", VIRA)) * _tempo * 0.62
 		_corpo = clampf(giro - tronco, -cabe, cabe)
 		if torce > 0.0:
 			tronco = clampf(giro - _corpo, -TORCE_MAX, TORCE_MAX)
@@ -230,7 +231,7 @@ func comecar(nome: String, alvo: Node3D, anda: bool, do_lado: float = 0.0) -> vo
 ## Onde cada jogador ao alcance vai estar (no máximo 6), o mais perto primeiro.
 func _de_cada_um(g: Dictionary) -> Array:
 	var r: Array = []
-	for p in chefe.get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(chefe.global_position, chefe.get_tree().get_nodes_in_group("players")):
 		if not p.dead and Util.flat_dist(p.global_position, chefe.global_position) < float(g["ate"]):
 			r.append(p.global_position + p.velocity * float(g.get("antecipa", 0.0)))
 	return r.slice(0, 6)
@@ -284,7 +285,8 @@ func processar(delta: float) -> void:
 		cds[n] = float(cds[n]) - delta
 	if golpe != "" and chefe.windup_left > 0.0:
 		_passou += delta
-		chefe.visual.rotation.y = _yaw0 + _corpo * smoothstep(0.06, 0.72, _passou / _tempo)
+		var k := _passou / _tempo
+		chefe.visual.rotation.y = _yaw0 + _corpo * (smoothstep(0.02, 0.92, k) if kit[golpe].has("vira") else smoothstep(0.06, 0.72, k))
 	elif _proximo != "" and chefe.livre():
 		_emendar()
 	_frentes(delta)
@@ -294,7 +296,7 @@ func _frentes(delta: float) -> void:
 	if frentes.is_empty():
 		return
 	var vivos: Array = []
-	for p in chefe.get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(chefe.global_position, chefe.get_tree().get_nodes_in_group("players")):
 		if chefe._alive(p):
 			vivos.append(p)
 	for f in frentes:

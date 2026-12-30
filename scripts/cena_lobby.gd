@@ -10,6 +10,8 @@ const TelaLobby = preload("res://scripts/tela_lobby.gd")
 const Vizinhos = preload("res://scripts/vizinhos.gd")
 
 const PUBLICAR_S := 0.15
+## Segundos com a mesma partida escolhida até começar a preparar o mapa dela (preparo_mapa.gd).
+const PREPARAR_S := 1.0
 const TIPOS := ["continuar", "nova", "desafio"]
 ## O cenário de cada tipo de partida (palco_lobby.CENARIOS).
 const CENARIO := {"nova": "entardecer", "continuar": "noite", "desafio": "rachadura"}
@@ -34,6 +36,9 @@ var _tentativas: Array = []
 var _tentando_s := 0.0
 var _entrando := false
 var _publicar_s := 0.0
+## O mapa da próxima temporada nova, sorteado já aqui para o jogo ir preparando ele enquanto se escolhe o resto.
+var semente_nova := randi_range(1, 0x7FFFFFFF)
+var _preparo_s := PREPARAR_S
 ## Os testes usam outra porta, para não esbarrar num jogo aberto.
 var porta: int = Rede.PORTA
 
@@ -136,6 +141,8 @@ func _primeiro_passo() -> void:
 		if Game.recado_lobby != "":
 			tela.show_message(Game.recado_lobby)
 			Game.recado_lobby = ""
+		if not Game.fim_no_lobby.is_empty():
+			diario.mostrar_no_lobby.call_deferred()
 		return
 	tela.criar_personagem()
 	if not bool(Save.account.get("viu_abertura", false)):
@@ -161,17 +168,36 @@ func faixa_desejada() -> String:
 
 func _process(delta: float) -> void:
 	Musica.querer(faixa_desejada())
-	for n in mascotes.nos.values():
-		n.visible = palco.mascotes_a_vista
-		if not n.has_meta("de_perto"):
-			n.set_meta("de_perto", true)
-			for p in n.find_children("*", "CPUParticles3D", true, false):
-				palco.virar_centelhas(p, 0.12, false)
+	for k in mascotes.nos:
+		mascotes.nos[k].visible = palco.mascotes_a_vista and (palco.perto == "" or k == -1)  # -1 = o meu
 	_publicar_s -= delta
 	if _publicar_s <= 0.0:
 		_publicar_s = PUBLICAR_S
 		publicar()
+	_preparar_mapa(delta)
 	_tentar(delta)
+
+
+## Adianta o mapa da partida escolhida. O convidado prepara o do anfitrião, que vem na escolha dele.
+func _preparar_mapa(delta: float) -> void:
+	var s := _semente_escolhida() if mando() else int(Rede.sala.escolha.get("semente", 0))
+	var p := PreparoMapa.atual()
+	if comecando or s == 0 or (p != null and p.semente == s):
+		_preparo_s = PREPARAR_S
+		return
+	_preparo_s -= delta
+	if _preparo_s <= 0.0:
+		PreparoMapa.pedir(s)
+
+
+## A semente do mapa que o JOGAR vai montar.
+func _semente_escolhida() -> int:
+	match tipo:
+		"continuar":
+			return int(salva.get("semente", 0))
+		"desafio":
+			return DesafioScript.semente_de(DesafioScript.semana_atual())
+	return semente_nova
 
 
 ## Os atalhos do lobby ficam na tela (tela_lobby.gd); os da partida não valem aqui.
@@ -194,7 +220,7 @@ func escolha() -> Dictionary:
 		"tipo": tipo, "dia": int(salva.get("dia", 1)), "semana": DesafioScript.semana_atual(),
 		"dificuldade": String(salva.get("dificuldade", dificuldade)) if tipo == "continuar" else (Game.DIFICULDADE_PADRAO if tipo == "desafio" else dificuldade),
 		"itens": itens if tipo == "nova" else [],
-		"partida": String(salva.get("partida", "")) if tipo == "continuar" else "",
+		"partida": String(salva.get("partida", "")) if tipo == "continuar" else "", "semente": _semente_escolhida(),
 		"atrasado": ProgressaoScript.nivel_atrasado(int(Dictionary(salva.get("progresso", {})).get("xp", 0))) if tipo == "continuar" else 1,
 	}
 
@@ -232,9 +258,8 @@ func meu_cartao() -> Dictionary:
 		c.merge({"arma": salva.get("arma", "maos"), "armadura": salva.get("armadura", "nenhuma")}, true)
 	elif mando() and tipo == "nova":
 		for id in itens:
-			for parte in ["arma", "armadura"]:
-				if Game.ITENS_INICIAIS[id].has(parte):
-					c[parte] = Game.ITENS_INICIAIS[id][parte]
+			if Game.ITENS_INICIAIS[id].has("armadura"):
+				c["armadura"] = Game.ITENS_INICIAIS[id]["armadura"]  # a arma da bagagem é a secundária: na mão fica a da classe
 	c["pronto"] = pronto and not mando()
 	return Rede.sala.limpar(c)
 
@@ -334,7 +359,7 @@ func _perguntar(perguntas: Array) -> void:
 
 func _comecar() -> void:
 	comecando = true
-	var p := {"tipo": tipo, "dificuldade": dificuldade, "itens": itens.duplicate()}
+	var p := {"tipo": tipo, "dificuldade": dificuldade, "itens": itens.duplicate(), "semente": semente_nova}
 	if tipo == "continuar":
 		p["dados"] = salva
 	vizinhos.parar()
@@ -463,7 +488,9 @@ func _proxima_tentativa() -> void:
 	if Rede.entrar(ip, porta) != OK:
 		_nao_conectou("")
 		return
-	menu.open("Entrando na sala...", "Procurando o anfitrião.", [_opt("Cancelar", true, sair_da_sala)], false)
+	var cancela := _opt("Cancelar", true, sair_da_sala)
+	cancela["volta"] = true  # Esc desiste
+	menu.open("Entrando na sala...", "Procurando o anfitrião.", [cancela], false)
 
 
 ## Um endereço que não responde passa a vez ao próximo; o último espera a resposta da rede por mais tempo.

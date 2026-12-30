@@ -1,8 +1,9 @@
 // Brasa pintada na textura do modelo (fogueira, braseiros do portão, das torres, dos pilares e da estrada) depois
-// que a chuva apaga a chama: passe por cima (material_overlay) que vira carvão molhado só o que tem cor de fogo, em
-// volta da chama apagada. Quem liga e desliga é fogos_vila.gd.
+// que a chuva apaga a chama: passe por cima (material_overlay) que cobre de carvão molhado só o que tem cor de fogo, em
+// volta da chama apagada, com a mesma luz da peça (escurecer a cor de baixo deixava a brasa verde e vermelha: o laranja
+// quase não tem azul). Quem liga e desliga é fogos_vila.gd.
 shader_type spatial;
-render_mode unshaded, blend_mul, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode cull_back, depth_draw_never, diffuse_lambert, specular_disabled;
 
 uniform sampler2D textura : source_color, filter_linear_mipmap, repeat_enable;
 // chamas desta peça: o lugar no mundo e, em w, quanto ela está apagada (0 a 1)
@@ -25,10 +26,12 @@ void fragment() {
 	for (int i = 0; i < 4; i++) {
 		frio = max(frio, chamas[i].w * (1.0 - smoothstep(raio * 0.75, raio, distance(mundo, chamas[i].xyz))));
 	}
-	// laranja e amarelo, ou o miolo claro da chama esculpida no fogareiro (quente, quase branco)
+	// laranja e amarelo; o vermelho escuro da brasa (cor pura: telha e madeira têm mais azul); ou o miolo claro dela
 	float claro = smoothstep(0.5, 0.7, min(t.r, t.g)) * smoothstep(0.03, 0.08, t.r - t.b);
-	frio *= max(smoothstep(0.2, 0.46, t.r - t.b), claro);
-	// o que falta multiplicar para a cor da textura virar carvão, com a brasa mais clara um pouco mais cinza
-	vec3 carvao = vec3(0.075, 0.066, 0.062) * (0.45 + 1.1 * dot(t, vec3(0.3, 0.6, 0.1)));
-	ALBEDO = mix(vec3(1.0), min(carvao / max(t, vec3(0.02)), vec3(1.0)), frio);
+	float puro = smoothstep(0.86, 0.94, (t.r - t.b) / max(t.r, 0.02)) * smoothstep(0.03, 0.1, t.r);
+	frio *= max(max(smoothstep(0.2, 0.46, t.r - t.b), puro), claro);
+	// carvão, com a brasa mais clara um pouco mais cinza
+	ALBEDO = vec3(0.075, 0.066, 0.062) * (0.45 + 1.1 * dot(t, vec3(0.3, 0.6, 0.1)));
+	ROUGHNESS = 1.0;
+	ALPHA = frio;
 }

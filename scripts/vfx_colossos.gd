@@ -28,8 +28,9 @@ static func paleta(kind: String) -> Dictionary:
 		"mae_lodo": # lodo seco com brasa por dentro
 			return C.paleta(Color(0.55, 0.42, 0.22), {"nucleo": Color(1.0, 0.8, 0.5), "borda": Color(0.22, 0.15, 0.07),
 					"fumaca": Color(0.42, 0.36, 0.26), "acento": Color(1.0, 0.55, 0.18), "aviso": Color(0.9, 0.62, 0.25),
-					"queimado": Color(0.1, 0.07, 0.03), "materia": "lodo", "materia_a": Color(0.15, 0.135, 0.2), "materia_b": Color(0.35, 0.335, 0.3),
-					"materia_c": Color(0.68, 0.64, 0.45)})
+					"queimado": Color(0.1, 0.07, 0.03), "materia": "lodo",
+					# o barro e o musgo do corpo dela
+					"materia_a": Color(0.12, 0.092, 0.058), "materia_b": Color(0.335, 0.285, 0.175), "materia_c": Color(0.53, 0.5, 0.28)})
 		"tecelao": # brasa e fios sobre cinza
 			return C.paleta(Color(1.0, 0.48, 0.16), {"nucleo": Color(1.0, 0.88, 0.65), "borda": Color(0.34, 0.12, 0.04),
 					"fumaca": Color(0.3, 0.29, 0.31), "acento": Color(1.0, 0.8, 0.45), "aviso": Color(1.0, 0.55, 0.2),
@@ -41,7 +42,9 @@ static func paleta(kind: String) -> Dictionary:
 		"eco": # pedra e poeira do cânion com veios de brasa
 			return C.paleta(Color(0.78, 0.62, 0.45), {"nucleo": Color(1.0, 0.86, 0.62), "borda": Color(0.3, 0.22, 0.15),
 					"fumaca": Color(0.58, 0.5, 0.4), "acento": Color(1.0, 0.5, 0.15), "aviso": Color(1.0, 0.62, 0.3),
-					"queimado": Color(0.1, 0.07, 0.05), "materia": "pedra"})
+					"queimado": Color(0.1, 0.07, 0.05), "materia": "pedra",
+					# o arenito do corpo dele: é também a pedra que ele arranca, atira e faz subir do chão
+					"materia_a": Color(0.215, 0.12, 0.078), "materia_b": Color(0.6, 0.395, 0.27), "materia_faixa": Color(0.82, 0.58, 0.4)})
 		"sentinela": # pedra do Sino Velho e badalo de bronze
 			return C.paleta(Color(0.86, 0.66, 0.36), {"nucleo": Color(1.0, 0.92, 0.7), "borda": Color(0.34, 0.27, 0.19),
 					"fumaca": Color(0.56, 0.52, 0.46), "acento": Color(1.0, 0.75, 0.35), "aviso": Color(1.0, 0.78, 0.4),

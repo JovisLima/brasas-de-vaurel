@@ -10,6 +10,7 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const RUINAS := {
 	"gelo": {"nome": "Santuário de Gelo", "lume": "Lume de Gelo-Azul", "ninho": 2, "cor": Color(0.55, 0.8, 1.0),
@@ -63,7 +64,8 @@ func _montar(id: String) -> void:
 		if def["coluna"] == "nat_coluna":
 			Tripo.tom(Tripo.objeto(pe, "nat_coluna", Vector3(1.6, 4.2 * alto, 1.6), a, 1500), 0.0, def["tom"])
 		else:
-			Tripo.tom(Tripo.objeto(pe, def["coluna"], Vector3(0, 4.2 * alto, 0), a, 2500), 1.0, Color(2.0, 1.9, 1.9))
+			# malha inteira (3 mil triângulos): a versão leve dela sai cheia de buracos
+			Tripo.tom(Tripo.objeto(pe, def["coluna"], Vector3(0, 4.2 * alto, 0), a, 3100), 1.0, Color(2.0, 1.9, 1.9))
 	var laje := Tripo.objeto(raiz, "rel_laje_a", Vector3(4.2, 0.4, 4.2), 0.0, 3000)
 	laje.position.y -= 0.25
 	Tripo.tom(laje, 0.0, def["tom"])
@@ -88,7 +90,7 @@ func _montar(id: String) -> void:
 		l.set_meta("lume", i)
 		main.add_child(l)
 		l.global_position = c + Vector3(cos(a), 0, sin(a)) * RAIO_LUMES
-		Tripo.peca(l, "ru_lume", 1.7, Vector3.ZERO, a)
+		Tripo.peca(l, "ru_lume", 1.43, Vector3.ZERO, a)
 		var luz := OmniLight3D.new()
 		luz.name = "Luz"
 		luz.light_color = def["cor"]
@@ -97,7 +99,7 @@ func _montar(id: String) -> void:
 		luz.position = Vector3(0, 1.4, 0)
 		luz.visible = false
 		l.add_child(luz)
-		# acesa, a orbe paira em cima da bacia (que tem 1,7 m)
+		# acesa, a orbe paira em cima dos carvões da bacia (a 1,4 m)
 		var chama := OrbeVfx.criar(l, "lume", {"cor": def["cor"], "pos": Vector3(0, 2.1, 0), "escala": 1.7})
 		chama.name = "Chama"
 		chama.visible = false
@@ -176,7 +178,6 @@ func acender(id: String, i: int) -> void:
 		return
 	d["acesos"][i] = true
 	Fx.play("forja")
-	Fx.burst(d["lumes"][i].global_position + Vector3(0, 1.3, 0), RUINAS[id]["cor"], 16, 3.0, 0.1)
 	if d["estado"] == "quieta":
 		d["estado"] = "acesa"
 		d["resta"] = TEMPO
@@ -189,16 +190,13 @@ func acender(id: String, i: int) -> void:
 func _acordar_guardas(id: String) -> void:
 	var d: Dictionary = ruinas[id]
 	var guardas: Array = RUINAS[id]["guardas"]
-	for k in guardas.size():
+	# quem sobrou da tentativa anterior continua valendo: só entram os que faltam
+	for k in range(mini(_guardas_vivos(id), guardas.size()), guardas.size()):
 		var a := TAU * k / guardas.size()
 		var pos: Vector3 = d["centro"] + Vector3(cos(a), 0, sin(a)) * 3.5
 		pos.y = 0.3
-		var e = main._make_enemy(guardas[k], pos)
-		e.is_guard = true  # guardam a ruína: não vão atrás da vila
-		e.home = pos
-		e.max_health *= 1.5
-		e.health = e.max_health
-		Fx.smoke(pos + Vector3(0, 0.8, 0), 1.0)
+		var e = main.novo_guarda(guardas[k], pos)  # guardam a ruína: não vão atrás da vila
+		Festa.surge(main, Vector3(pos.x, main.altura(pos), pos.z))
 		d["guardas"].append(e)
 
 
@@ -224,10 +222,12 @@ func abrir_relicario(id: String) -> void:
 	if d["estado"] != "vencida":
 		return
 	d["estado"] = "saqueada"
+	Game.unlocks["ruina:" + id] = true  # vai no salvamento: cada relicário é um por temporada
 	_aplicar_visual(id)
-	for k in RECOMPENSA:
-		Game.add(k, int(RECOMPENSA[k]))
-	var txt := "Relicário de %s: +%s." % [RUINAS[id]["nome"], Game.cost_str(RECOMPENSA)]
+	var premio: Dictionary = main.Perigo.achados(RECOMPENSA, main.Perigo.grau(main.Perigo.bioma_em(main, d["centro"])))
+	for k in premio:
+		Game.add(k, premio[k])
+	var txt := "Relicário de %s: +%s." % [RUINAS[id]["nome"], Game.cost_str(premio)]
 	var arma: String = main.masmorra._arma_rara()
 	if arma != "":
 		Game.unlocks["arma:" + arma] = true
@@ -235,13 +235,20 @@ func abrir_relicario(id: String) -> void:
 		a.arma = arma
 		main.add_child(a)
 		a.global_position = d["relicario"].global_position + Vector3(0, 0, 2.2)
-		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	else:
 		Game.add("brasa", 10)
 		txt += "\nE mais 10 de brasa."
 	Fx.play("bau")
-	Fx.burst(d["relicario"].global_position + Vector3(0, 1.0, 0), RUINAS[id]["cor"], 24, 4.0, 0.12, 0.7)
 	main.aviso_para_todos(txt, false)
+
+
+## Temporada salva: o relicário que já foi aberto continua vazio.
+func retomar() -> void:
+	for id in ruinas:
+		if Game.unlocks.has("ruina:" + id):
+			ruinas[id]["estado"] = "saqueada"
+			_aplicar_visual(id)
 
 
 func _process(delta: float) -> void:
@@ -271,7 +278,10 @@ func _aplicar_visual(id: String) -> void:
 		var chama: Node3D = l.get_node("Chama")
 		if d["acesos"][i] and not chama.visible:
 			chama.nascer()
+			Festa.lume(main, l.global_position + Vector3(0, 1.3, 0), RUINAS[id]["cor"])
 		chama.visible = d["acesos"][i]
+	if d["estado"] == "saqueada" and d["relicario"].visible:
+		Festa.relicario(main, d["relicario"].global_position, RUINAS[id]["cor"])
 	d["relicario"].visible = d["estado"] == "vencida"
 
 

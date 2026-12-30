@@ -9,6 +9,8 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
 const VfxCamadas = preload("res://scripts/vfx_camadas.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
+const RACHADO := preload("res://scripts/vfx/sino_rachado.gdshader")
 ## Um modelo do Tripo por nível (assets/modelos/tripo/vil_sino_n1..n3.glb), com a altura em metros.
 const ALTURA_NIVEL := [5.0, 5.4, 5.8]
 
@@ -28,6 +30,8 @@ var modelo: Node3D
 ## Peças que mostram o nível do sino (braseiros, estandartes, coroa de brasa).
 var enfeites: Node3D
 var _nivel_visual := 1
+var _barra: Node3D
+var _refeito := false  # o reforjo já foi mostrado
 ## O bronze separado da armação, só enquanto balança (ver badalar).
 var _eixo: Node3D
 var _balanco: Tween
@@ -51,7 +55,7 @@ const PULSE_DAMAGE := 20.0
 func _ready() -> void:
 	add_to_group("village")
 	# barra de vida 3D em cima do sino (só aparece quando ele está ferido)
-	BarraMundo.criar(self, BASE_ALTURA + ALTURA_NIVEL[0] + 1.6, 3.2, Color(1.0, 0.62, 0.2))
+	_barra = BarraMundo.criar(self, BASE_ALTURA + ALTURA_NIVEL[0] + 1.6, 3.2, Color(1.0, 0.62, 0.2))
 	# base do sino do Tripo (vil_praca.glb: dois degraus de laje com o sol de brasa no meio). Dá para subir:
 	# a colisão é um tronco de cone baixo (rampa suave por cima dos degraus), e o sino fica direto no alto
 	var base := Tripo.objeto(self, "vil_praca", Vector3(BASE_DIAMETRO, 0, BASE_DIAMETRO))
@@ -112,13 +116,42 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	elif int(get_meta("dobre_ate", 0)) > Time.get_ticks_msec():
 		amount *= 0.7
 	health = maxf(health - amount, 0.0)
-	piscar()
+	mostrar_golpe(_from, amount)
 	glow.light_energy = 0.6 + 1.6 * health / max_health
 	if health <= 0.0:
 		destroyed.emit()
 
 
+## O bronze levou um golpe de `de` (null no convidado, que só vê a vida cair). `quanto`: o dano, para o tamanho.
+func mostrar_golpe(de = null, quanto: float = 20.0) -> void:
+	piscar()
+	if not Obra.em_jogo(get_parent()):
+		return
+	var onde: Vector3 = (de as Node3D).global_position if de != null and is_instance_valid(de) else Vector3.INF
+	Obra.apanha_sino(get_parent(), self, onde, 0.7 + quanto / 60.0)
+
+
+## Onde está o bronze, em metros acima do pé do sino: [boca, alto].
+func _bronze() -> Array:
+	var b: Array = BRONZE[clampi(level, 1, BRONZE.size()) - 1]
+	return [BASE_ALTURA + float(b[0]), BASE_ALTURA + float(b[1])]
+
+
+func mostrar_cura() -> void:
+	if Obra.em_jogo(get_parent()):
+		Obra.cura_sino(get_parent(), global_position, _bronze()[0], _bronze()[1])
+
+
+## A bênção da noite foi escolhida (main.receber_bencao; no convidado, pela foto).
+func mostrar_bencao() -> void:
+	if Obra.em_jogo(get_parent()):
+		Obra.bencao(get_parent(), global_position, BASE_ALTURA + float(ALTURA_NIVEL[clampi(level, 1, ALTURA_NIVEL.size()) - 1]))
+
+
 func heal(amount: float) -> void:
+	# a bênção Sino Vivo cura um fio por quadro: isso não se mostra
+	if amount >= 40.0 and health < max_health * 0.97:
+		mostrar_cura()
 	health = minf(max_health, health + amount)
 	glow.light_energy = 0.6 + 1.6 * health / max_health
 
@@ -128,14 +161,37 @@ func _refresh_label() -> void:
 	level_label.text = "Sino-Brasa  nível %d%s  (F)" % [level, forged]
 
 
+## A vida máxima: a do nível, com o Sino Frágil (ou o Sino Trincado do Desafio), o reforjo e a Sentinela da Arena.
+## Tudo o que muda a vida do sino passa por aqui, para um bônus não apagar o outro.
+func vida_maxima() -> float:
+	var v := float(Game.BELL_LEVELS[level - 1]["vida"])
+	var m = Game.main_ref
+	var desafio = m.get("desafio") if m != null and is_instance_valid(m) else null
+	if desafio != null and desafio.ativo:
+		if desafio.tem("sino_trincado"):
+			v *= 0.5
+	elif Save.mod_active("sino_fragil"):
+		v *= 0.5
+	if Game.fragments >= 4:
+		v += REFORJO
+	if Game.unlocks.has("arena:sino"):
+		v *= SENTINELA
+	return v
+
+
+const REFORJO := 400.0
+const SENTINELA := 1.25
+
+
 ## Com os 4 fragmentos o sino é reforjado: mais vida e uma luz mais forte.
 func reforge() -> void:
-	max_health += 400.0
+	max_health = vida_maxima()
 	health = max_health
 	glow.light_energy = 3.2
 	glow.omni_range = 18.0
 	_refresh_label()
 	_brilho_reforjado()
+	_mostrar_reforjo()
 
 
 ## Sobe o sino de nível, se houver material. Retorna true se deu certo.
@@ -147,9 +203,9 @@ func upgrade(custo: Dictionary = {}) -> bool:
 	if not Game.pay_cost(custo if not custo.is_empty() else next["custo"]):
 		return false
 	level += 1
-	max_health = float(next["vida"])
+	max_health = vida_maxima()
 	health = max_health
-	glow.light_energy = 2.2
+	glow.light_energy = 2.2 if Game.fragments < 4 else 3.2
 	_refresh_label()
 	mostrar_nivel()
 	var tw := create_tween()
@@ -165,8 +221,21 @@ func upgrade(custo: Dictionary = {}) -> bool:
 func mostrar_nivel() -> void:
 	_nivel_visual = level
 	if modelo == null or int(modelo.get_meta("nivel", 0)) != level:
+		var subiu := modelo != null and int(modelo.get_meta("nivel", 0)) < level
 		_montar_modelo()
+		if subiu and Obra.em_jogo(get_parent()):
+			Obra.nivel_sino(get_parent(), global_position, _bronze()[0], _bronze()[1])
 	_brilho_reforjado()
+	_mostrar_reforjo()
+
+
+## Os quatro fragmentos se juntam no bronze: uma vez só, e não ao retomar uma partida em que isso já aconteceu.
+func _mostrar_reforjo() -> void:
+	if _refeito or Game.fragments < 4:
+		return
+	_refeito = true
+	if Obra.em_jogo(get_parent()):
+		Obra.nivel_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], true)
 
 
 func _montar_modelo() -> void:
@@ -179,17 +248,143 @@ func _montar_modelo() -> void:
 	modelo.set_meta("nivel", level)
 	modelo.set_meta("arquivo", "vil_sino_n%d" % n)
 	body_mesh = Modelos.malha(modelo)
+	_mat_racha = null
+	_rachar(_quanto)
+
+
+# ---------------------------------------------------------------- rachaduras
+
+## Abaixo de cada fração da vida o bronze racha mais um tanto (de 0 a 1). Consertado, com uma folga, a rachadura se fecha.
+const RACHAS := [[0.7, 0.3], [0.4, 0.52], [0.2, 0.74]]
+const FOLGA_RACHA := 0.06
+## Raio (m) até onde a malha é bronze e não armação, por nível (ver _e_bronze).
+const RAIO_BRONZE := [1.12, 9.0, 1.1]
+var _racha := 0       # quantas rachaduras há (0 a 3)
+var _quanto := 0.0    # o que está desenhado
+var _luz_racha := 1.0
+var _mat_racha: ShaderMaterial
+var _tw_racha: Tween
+var _olhar_racha := 0.0
+
+
+## Em cada computador, pela vida que ele vê: o convidado racha junto, sem mensagem a mais.
+func _process(delta: float) -> void:
+	_olhar_racha -= delta
+	if _olhar_racha > 0.0 or health <= 0.0:
+		return
+	_olhar_racha = 0.15
+	var f := health / maxf(max_health, 1.0)
+	var alvo := 0
+	for i in RACHAS.size():
+		if f < float(RACHAS[i][0]) + (FOLGA_RACHA if _racha > i else 0.0):
+			alvo = i + 1
+	if alvo == _racha:
+		return
+	var piorou := alvo > _racha
+	_racha = alvo
+	var ate: float = RACHAS[alvo - 1][1] if alvo > 0 else 0.0
+	if not Obra.em_jogo(get_parent()):  # a partida salva já veio com ele rachado
+		_rachar(ate)
+		return
+	_abrir_racha(ate, 0.35 if piorou else 1.2)
+	if piorou:
+		Fx.play_em("sentinela_laje", global_position, 2.0, 0.05, 1.15)
+		Fx.play_em("el_sino", global_position, 0.0, 0.05, 0.7)
+		Obra.racha_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], 0.6 + 0.2 * alvo)
+		if alvo >= 2 and get_parent().get("queda") != null:
+			get_parent().queda.adiantar()
+
+
+func _abrir_racha(ate: float, dur: float) -> void:
+	if _tw_racha != null:
+		_tw_racha.kill()
+	_tw_racha = create_tween()
+	_tw_racha.tween_method(_rachar, _quanto, ate, dur).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+
+## Desenha o bronze rachado até `quanto`. O passe entra logo depois do material do sino, e não no fim: os seguintes são o fosco
+## e a neve, que a arte_fosca troca por conta própria.
+func _rachar(quanto: float) -> void:
+	_quanto = quanto
+	var base := body_mesh.material_override if body_mesh != null else null
+	if base == null:
+		return
+	if quanto <= 0.0:
+		if _mat_racha != null and base.next_pass == _mat_racha:
+			base.next_pass = _mat_racha.next_pass
+		_mat_racha = null
+		return
+	if _mat_racha == null:
+		var n := clampi(level, 1, ALTURA_NIVEL.size())
+		_mat_racha = ShaderMaterial.new()
+		_mat_racha.shader = RACHADO
+		_mat_racha.set_shader_parameter("no_sino", Projection(suporte.global_transform.affine_inverse() * body_mesh.global_transform))
+		_mat_racha.set_shader_parameter("bronze", Vector4(BRONZE[n - 1][0], BRONZE[n - 1][1], EIXO_Z[n - 1], RAIO_BRONZE[n - 1]))
+		_mat_racha.next_pass = base.next_pass
+		base.next_pass = _mat_racha
+	_mat_racha.set_shader_parameter("quanto", quanto)
+	_mat_racha.set_shader_parameter("luz", _luz_racha)
+
+
+## A quebra (queda_sino.gd): o estalo `n` (1 a 3) rasga o bronze mais um pedaço e a brasa de dentro vaza mais forte.
+func estalar(n: int) -> void:
+	_racha = RACHAS.size()
+	_luz_racha = 0.9 + 0.7 * n
+	_abrir_racha(maxf(_quanto, [0.62, 0.82, 1.0][n - 1]), 0.4)
+	Fx.play("sentinela_laje", -1.0 + 2.0 * n, 0.04, 1.2 - 0.12 * n)
+	Fx.play("el_sino", 1.0 + n, 0.0, 0.8 - 0.1 * n)
+	Fx.shake(0.22 + 0.16 * n)
+	piscar(COR_BADALADA, 0.12 + 0.05 * n, 0.22)
+	glow.light_energy = 1.2 + 0.9 * n
+	Obra.racha_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], 0.7 + 0.3 * n)
+
+
+## O instante de silêncio antes do estouro: a luz se recolhe e volta toda para dentro do bronze.
+func prender_a_luz(dur: float) -> void:
+	Fx.play("carga", 2.0, 0.0, 0.6)
+	var tw := create_tween()
+	tw.tween_property(glow, "light_energy", 0.3, dur * 0.4)
+	tw.tween_property(glow, "light_energy", 7.0, dur * 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var luz := create_tween()
+	luz.tween_method(func(v: float) -> void:
+		_luz_racha = v
+		if _mat_racha != null:
+			_mat_racha.set_shader_parameter("luz", v), _luz_racha, 5.0, dur).set_ease(Tween.EASE_IN)
+	Obra.prende_sino(get_parent(), global_position, _bronze()[0], _bronze()[1], dur)
+
+
+## Nome e barra de vida saem da frente da câmera.
+func sem_placa() -> void:
+	level_label.visible = false
+	if _barra != null:  # sem tela não há barra
+		_barra.process_mode = Node.PROCESS_MODE_DISABLED
+		_barra.visible = false
+
+
+func sumir_luz() -> void:
+	for n in find_children("*", "CPUParticles3D", true, false):
+		n.visible = false
+	create_tween().tween_property(glow, "light_energy", 0.0, 0.5)
+
+
+## A malha volta a ser uma só, sem o vaivém da badalada, para se partir.
+func soltar_bronze() -> void:
+	_parar_balanco()
 
 
 # ---------------------------------------------------------------- badalada
 
 ## Por nível: quantos graus o bronze balança e a altura do eixo no modelo (no nível 2 ele fica apoiado nos pilares).
 const BALANCO := [[23.0, 4.0], [4.0, 2.15], [22.0, 4.1]]
+## O bronze não fica bem no meio do modelo: o z do eixo dele, por nível, medido em fatias de cada malha.
+const EIXO_Z := [-0.24, 0.0, -0.08]
 const VAIVEM_S := 2.2
 const BALANCO_S := 7.0
 ## Quando o badalo bate: na ponta do primeiro balanço, e outra vez, mais fraco, na ponta seguinte.
 const BATIDA_S := VAIVEM_S * 0.25
 const COR_BADALADA := Color(1.0, 0.66, 0.3)
+## Por nível: onde começa a boca e onde acaba a coroa do bronze, em metros no modelo (os mesmos cortes de _e_bronze).
+const BRONZE := [[1.0, 3.92], [2.16, 5.3], [0.98, 4.05]]
 ## Nível -> [malha da armação, malha do bronze].
 static var _partes := {}
 
@@ -205,14 +400,7 @@ func _soar(forca: float) -> void:
 	Fx.play("sino", lerpf(-14.0, 5.0, forca), 0.0, 0.82)
 	Fx.shake(0.32 * forca)
 	piscar(COR_BADALADA, 0.3 * forca, 0.9)
-	var mundo := get_parent()
-	var alto := Vector3(0, BASE_ALTURA + ALTURA_NIVEL[clampi(level, 1, 3) - 1] * 0.5, 0)
-	VfxCamadas.aneis(mundo, global_position, 15.0 * forca + 2.0, [Color(COR_BADALADA, 0.75), Color(1.0, 0.86, 0.55, 0.6)], 3 if forca > 0.5 else 1, 0.17, "anel_choque", 1.0)
-	VfxCamadas.onda_ar(mundo, global_position + alto, 11.0 * forca + 2.0, Color(1.0, 0.78, 0.45, 0.5 * forca), 0.8)
-	VfxCamadas.luz(self, alto + Vector3(0, 0, 1.6), COR_BADALADA, 3.0 * forca, 18.0, 1.1)
-	if forca > 0.5:
-		var pontos := VfxCamadas.temporario(mundo, global_position + Vector3(0, BASE_ALTURA + 0.4, 0), "FaiscasDoSino", 2.5)
-		VfxCamadas.faiscas_rasantes(pontos, Vector3.ZERO, 3.2, 0.16, 46, 1.2, [COR_BADALADA, Color(1.0, 0.86, 0.5), Color(1.0, 0.45, 0.15)], [3.0, 2.0, 2.0])
+	Obra.badalada(get_parent(), global_position, _bronze()[0], _bronze()[1], forca)
 
 
 func _balancar() -> void:
@@ -226,7 +414,7 @@ func _balancar() -> void:
 	_malha_inteira = body_mesh.mesh
 	body_mesh.mesh = _partes[n][0]
 	_eixo = Node3D.new()
-	_eixo.position = Vector3(0, BALANCO[n - 1][1], 0)
+	_eixo.position = Vector3(0, BALANCO[n - 1][1], EIXO_Z[n - 1])
 	suporte.add_child(_eixo)
 	var bronze := MeshInstance3D.new()
 	bronze.mesh = _partes[n][1]
@@ -287,10 +475,53 @@ static func _separar(malha: Mesh, no_suporte: Transform3D, n: int) -> Array:
 static func _e_bronze(n: int, p: Vector3) -> bool:
 	if n == 2:
 		return p.y > 2.16
-	var raio := Vector2(p.x, p.z).length()
+	# o limite fica no meio do vão que separa o bronze da armação e dos panos em cada altura
+	var y := p.y
+	var raio := Vector2(p.x, p.z - EIXO_Z[n - 1]).length()
 	if n == 3:
-		return p.y > 0.98 and p.y < 4.05 and raio < 1.12
-	return p.y > 1.0 and p.y < 3.92 and raio < (1.09 if p.y < 1.9 else (0.8 if p.y < 2.2 else 0.63))
+		return y > 0.98 and y < 4.03 and raio < (1.1 if y < 3.5 else 0.6)
+	if y < 1.0 or y > 3.92:
+		return false
+	if y < 2.15:
+		return raio < (0.9 if y < 1.35 else 1.12)
+	return raio < (0.775 if y < 3.05 else (0.62 if y < 3.2 else (0.5 if y < 3.3 else 0.4)))
+
+
+## Altura (m) em que a corrente do sino caído se partiu: dali para cima os elos vêm com lascas da trave que os prendia.
+const ELO_PARTIDO := 3.74
+
+## O sino de outra vila, caído e meio enterrado (Ruína do Sino Velho): só o bronze do modelo do nível 1, azinhavrado.
+static func caido(pai: Node3D) -> Node3D:
+	var inteiro := Tripo.objeto(pai, "vil_sino_n1", Vector3(0, ALTURA_NIVEL[0], 0))
+	var malha := Modelos.malha(inteiro)
+	var no_pai := pai.global_transform.affine_inverse() * malha.global_transform
+	if not _partes.has(1):
+		_partes[1] = _separar(malha.mesh, no_pai, 1)
+	var sino := Node3D.new()
+	pai.add_child(sino)
+	var bronze := MeshInstance3D.new()
+	var dados := (_partes[1][1] as ArrayMesh).surface_get_arrays(0)
+	var pontos: PackedVector3Array = no_pai * (dados[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var indices := PackedInt32Array()
+	for i in range(0, (dados[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 3):
+		var tri := (dados[Mesh.ARRAY_INDEX] as PackedInt32Array).slice(i, i + 3)
+		if maxf(pontos[tri[0]].y, maxf(pontos[tri[1]].y, pontos[tri[2]].y)) < ELO_PARTIDO:
+			indices.append_array(tri)
+	dados[Mesh.ARRAY_INDEX] = indices
+	var so_ele := SurfaceTool.new()
+	so_ele.create_from_arrays(dados)
+	so_ele.deindex()
+	so_ele.index()  # joga fora os vértices da armação, que esticavam a caixa da peça
+	bronze.mesh = so_ele.commit()
+	var mat := (malha.material_override if malha.material_override != null else malha.get_active_material(0)).duplicate() as StandardMaterial3D
+	mat.albedo_color *= Color(0.8, 0.95, 0.86)
+	bronze.material_override = mat
+	sino.add_child(bronze)
+	bronze.transform = Transform3D(Basis.IDENTITY, Vector3(0, -2.3, -EIXO_Z[0])) * no_pai  # o giro é em volta do meio do bronze
+	sino.position = Vector3(0, 0.62, 0)
+	sino.rotation = Vector3(0.0, 0.5, 1.82)  # deitado sobre a borda e a coroa, um palmo dentro da terra
+	inteiro.queue_free()
+	return sino
 
 
 ## Pisca claro ao levar dano (ou ao tocar) e volta ao brilho de sempre (com ou sem o reforjado).
@@ -321,18 +552,40 @@ func _brilho_reforjado() -> void:
 func _physics_process(delta: float) -> void:
 	if level < 3 or health <= 0.0:
 		return
+	if not _na_onda.is_empty():
+		_onda_passa(delta)
 	pulse_cd -= delta
 	if pulse_cd > 0.0:
 		return
 	var targets: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if Util.flat_dist(e.global_position, global_position) < PULSE_RADIUS:
-			targets.append(e)
+		var d := Util.flat_dist(e.global_position, global_position)
+		if d < PULSE_RADIUS:
+			targets.append([e, d / PULSE_RADIUS * ONDA_ABRE])
 	if targets.is_empty():
 		pulse_cd = OLHAR
 		return
 	pulse_cd = PULSE_INTERVAL
-	Util.ring(get_parent(), global_position, Color(1.0, 0.55, 0.2), PULSE_RADIUS)
-	for e in targets:
-		e.burn(2.0)
-		e.take_hit(PULSE_DAMAGE, null, "fogo")
+	Obra.pulso(get_parent(), global_position, PULSE_RADIUS)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["pulso_sino", global_position, [PULSE_RADIUS]])
+	targets.sort_custom(func(a, b): return a[1] < b[1])
+	_na_onda = targets
+	_onda_t = 0.0
+	_onda_passa(delta)
+
+
+## A onda do pulso queima cada um quando chega nele, do sino para fora, junto com o aro que se vê. Todos no mesmo passo, com
+## 100 monstros na praça, eram 100 golpes, números e labaredas de uma vez: uma engasgada de 40 ms a cada pulso.
+const ONDA_ABRE := 0.3
+var _na_onda: Array = []  # [monstro, s até a onda chegar], do mais perto ao mais longe
+var _onda_t := 0.0
+
+
+func _onda_passa(delta: float) -> void:
+	_onda_t += delta
+	while not _na_onda.is_empty() and float(_na_onda[0][1]) <= _onda_t:
+		var e = _na_onda.pop_front()[0]
+		if is_instance_valid(e) and not e.is_queued_for_deletion():
+			e.burn(2.0)
+			e.take_hit(PULSE_DAMAGE, null, "fogo")

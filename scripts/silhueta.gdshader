@@ -1,8 +1,9 @@
 // Silhueta do jogador atrás de árvore, rocha ou telhado. Compara com a profundidade da cena e só pinta quando o
-// que está na frente fica a mais de `folga` metros: assim o braço, a roupa, o cabelo e a arma do próprio jogador
-// não contam. (Com o teste de profundidade invertido, a cor do ofício era pintada em cima da pele e da calça.)
+// que está na frente fica a mais de `folga` metros: a grama e o arbusto encostados nele não contam. O corpo e a arma do
+// próprio jogador também não, a qualquer distância: silhueta_marca.gdshader passa antes e marca onde eles aparecem.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+stencil_mode read, compare_not_equal, 1;  // 1 = não conta como tampa: o próprio corpo (silhueta_marca), os mascotes (inimigo_tripo.shader_amigo) e as pedras do golpe (vfx/laje e outras)
 
 uniform vec4 cor : source_color = vec4(1.0, 0.6, 0.25, 0.42);
 uniform float folga = 1.1;

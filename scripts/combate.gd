@@ -14,68 +14,26 @@ const LEVES := ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "
 	"lobo_gelo", "lobo_brasa", "lobo_musgo", "javali_gelo", "javali_brasa", "javali_musgo", "fungo_gelo", "fungo_musgo",
 	"caranguejo", "lagosta", "peixe_homem", "brumeiro",
 	"aranha_musgo", "planta_boca", "espantalho", "vespa", "lagarto_gola", "abutre", "salamandra", "morcego_cinza",
-	"serpente_sal", "marujo_sal", "mosquito"]
+	"serpente_sal", "marujo_sal", "mosquito", "sabotador", "portador_cinza",
+	"sineiro_afundado", "isca_palida", "sineta", "revoada", "cicatriz_filhote"]
 const PESADOS := ["bruto", "bruto_elite", "guardiao", "capitao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo",
 	"escorinha", "armadura_oca", "bruto_pedra", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral",
-	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "tatu_rocha", "golem_minerio", "ieti", "tigre_gelo", "jacare_lodo"]
+	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "tatu_rocha", "golem_minerio", "ieti", "tigre_gelo", "jacare_lodo", "abafador", "irma_calada",
+	"arrasta_corrente", "porteiro_bronze", "vaza_bronze", "carcereiro", "enguia", "sineiro_mor", "isca_mae", "porteiro_rei", "cicatriz_velha"]
 ## Preparo mínimo do golpe do colosso (s), para dar tempo de ler o círculo e rolar para fora.
 const PREPARO_COLOSSO := 1.0
 
-static var _arco_cache := {}
-
-
-## Arco plano (leque) de `graus` de abertura, de raio interno ri a externo re, voltado para -Z.
-static func _arco(graus: float, ri: float, re: float) -> ArrayMesh:
-	var chave := "%d_%.2f_%.2f" % [int(graus), ri, re]
-	if _arco_cache.has(chave):
-		return _arco_cache[chave]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var passos := maxi(6, int(graus / 10.0))
-	var a0 := deg_to_rad(-graus * 0.5)
-	var da := deg_to_rad(graus) / passos
-	for i in passos:
-		var a := a0 + da * i
-		var b := a + da
-		# a ponta do arco (o fim do movimento) fica mais forte
-		var ka := float(i) / passos
-		var kb := float(i + 1) / passos
-		var p1 := Vector3(sin(a) * ri, 0, -cos(a) * ri)
-		var p2 := Vector3(sin(a) * re, 0, -cos(a) * re)
-		var p3 := Vector3(sin(b) * re, 0, -cos(b) * re)
-		var p4 := Vector3(sin(b) * ri, 0, -cos(b) * ri)
-		for par in [[p1, ka * 0.3], [p2, ka], [p3, kb], [p1, ka * 0.3], [p3, kb], [p4, kb * 0.3]]:
-			st.set_color(Color(1, 1, 1, par[1]))
-			st.add_vertex(par[0])
-	var m := st.commit()
-	_arco_cache[chave] = m
-	return m
-
-
-## Rastro do golpe do jogador. `alcance` em metros; `forte` = golpe carregado (varre em volta).
+## Meia-lua do golpe para quem não tem o corpo com esqueleto (o corpo novo solta a dele em vfx_golpes.gd). `alcance` em
+## metros; `forte` = golpe carregado (varre em volta).
 static func rastro(quem: Node3D, facing: Vector3, alcance: float, cor: Color, forte: bool) -> void:
 	if quem == null or not quem.is_inside_tree():
 		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = _arco(320.0 if forte else 130.0, maxf(0.3, alcance * 0.35), alcance + 0.25)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = cor
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	quem.get_parent().add_child(mi)
-	mi.global_position = quem.global_position + Vector3(0, 0.7 if not forte else 0.5, 0)
-	mi.rotation.y = Util.yaw_for(facing)
-	# o arco "corre" de um lado para o outro: gira um pouco enquanto some
-	mi.rotation.y += deg_to_rad(25.0)
-	var tw := mi.create_tween().set_parallel(true)
-	tw.tween_property(mi, "rotation:y", mi.rotation.y - deg_to_rad(50.0 if not forte else 90.0), 0.16)
-	tw.tween_property(m, "albedo_color:a", 0.0, 0.2).set_delay(0.08)
-	tw.chain().tween_callback(mi.queue_free)
+	var pal: Dictionary = load("res://scripts/vfx_basico.gd").viva_de(cor)
+	var cortes: GDScript = load("res://scripts/vfx_cortes.gd")
+	var onde := Transform3D(cortes.virado(facing), quem.global_position + Vector3(0, 0.95 if not forte else 0.7, 0))
+	var meio := 2.75 if forte else 1.15
+	cortes.arco(quem.get_parent(), onde, alcance + 0.25, meio, -meio, pal,
+			{"tempo": 0.1 if forte else 0.06, "segura": 0.06, "some": 0.34 if forte else 0.24, "dupla": forte, "pontas": "chama"})
 
 
 ## Cor do rastro pela raridade da arma.
@@ -110,6 +68,7 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool, altura_chao: flo
 	var tempo := 1.4 if colosso else 0.45
 	# com esqueleto (tools/blender), a própria animação de morte derruba o bicho; depois ele afunda
 	var anim := 0.0
+	var fundo := 1.6 if not colosso else 5.0
 	# quem morre voando despenca até o chão enquanto a animação roda
 	var chao := minf(altura_chao, origem.y)
 	if origem.y - chao > 0.6 and not colosso:
@@ -120,21 +79,23 @@ static func cadaver(visual: Node3D, de: Vector3, colosso: bool, altura_chao: flo
 	for c in visual.get_children():
 		if c.has_method("morrer"):
 			anim = c.morrer()
+			if not colosso:
+				fundo = maxf(fundo, float(c.altura) * 0.85)  # bicho grande deitado é mais alto que 1,6 m e ainda sumia aparecendo
 			break
 	if anim > 0.0:
 		var tw2 := pivo.create_tween()
 		tw2.tween_interval(anim + (0.6 if not colosso else 1.5))
-		tw2.tween_property(pivo, "position:y", chao - (1.6 if not colosso else 5.0), 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
+		tw2.tween_property(pivo, "position:y", chao - fundo, 0.8 if not colosso else 2.0).set_ease(Tween.EASE_IN)
 		tw2.tween_callback(pivo.queue_free)
 		return
 	var tw := pivo.create_tween()
 	tw.tween_property(pivo, "rotation:x", -1.35, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.35 if not colosso else 1.2)
-	tw.tween_property(pivo, "position:y", chao - (1.6 if not colosso else 5.0), 0.6 if not colosso else 1.6).set_ease(Tween.EASE_IN)
+	tw.tween_property(pivo, "position:y", chao - fundo, 0.6 if not colosso else 1.6).set_ease(Tween.EASE_IN)
 	tw.tween_callback(pivo.queue_free)
 
 
-## Borda vermelha na tela do jogador que apanhou (mais forte quanto maior o golpe).
+## Tinta vermelha que entra pelas beiras da tela de quem apanhou (mais fundo quanto maior o golpe) e recua.
 static func borda_de_dano(quem: Node, fracao: float) -> void:
 	if quem == null or not quem.is_inside_tree():
 		return
@@ -144,31 +105,30 @@ static func borda_de_dano(quem: Node, fracao: float) -> void:
 		camada = CanvasLayer.new()
 		camada.name = "BordaDano"
 		camada.layer = 5
-		var r := TextureRect.new()
+		var r := ColorRect.new()
 		r.name = "R"
 		r.set_anchors_preset(Control.PRESET_FULL_RECT)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.stretch_mode = TextureRect.STRETCH_SCALE
-		var g := Gradient.new()
-		g.set_color(0, Color(0.6, 0.0, 0.0, 0.0))
-		g.add_point(0.45, Color(0.6, 0.0, 0.0, 0.0))
-		g.set_color(g.get_point_count() - 1, Color(0.65, 0.02, 0.0, 0.85))
-		var gt := GradientTexture2D.new()
-		gt.gradient = g
-		gt.fill = GradientTexture2D.FILL_RADIAL
-		gt.fill_from = Vector2(0.5, 0.5)
-		gt.fill_to = Vector2(1.0, 1.0)
-		gt.width = 256
-		gt.height = 256
-		r.texture = gt
-		r.modulate.a = 0.0
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://scripts/vfx/borda_dano.gdshader")
+		sm.set_shader_parameter("ruidos", load("res://scripts/vfx_malhas.gd")._tex("vfx_ruidos"))
+		r.material = sm
 		camada.add_child(r)
 		tree.root.add_child(camada)
-	var rect: TextureRect = camada.get_node("R")
-	var alvo := clampf(0.35 + fracao * 2.5, 0.35, 1.0)
-	rect.modulate.a = maxf(rect.modulate.a, alvo)
+	var rect: ColorRect = camada.get_node("R")
+	var m := rect.material as ShaderMaterial
+	var antes = m.get_shader_parameter("forca")
+	var alvo := maxf(float(antes) if antes != null else 0.0, clampf(0.18 + fracao * 1.8, 0.18, 1.0))
+	if rect.has_meta("tw") and (rect.get_meta("tw") as Tween).is_valid():
+		(rect.get_meta("tw") as Tween).kill()
+	# apanhando sem parar (frio, veneno), a mancha é a mesma: só muda depois de sumir
+	if antes == null or float(antes) < 0.03:
+		m.set_shader_parameter("semente", randf())
+	rect.visible = true
 	var tw := rect.create_tween()
-	tw.tween_property(rect, "modulate:a", 0.0, 0.45).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(f: float) -> void: m.set_shader_parameter("forca", f), alvo, 0.0, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(rect.hide)
+	rect.set_meta("tw", tw)
 
 
 ## O corpo do monstro esquenta (brilho vermelho) enquanto prepara o golpe: é a hora de rolar.
@@ -184,9 +144,7 @@ static func brilho_preparo(mi: MeshInstance3D, tempo: float, forca: float = 0.35
 	var m := _material(mi)
 	if m == null:
 		return
-	if not m.has_meta("brilho_base"):
-		m.set_meta("brilho_base", m.emission_energy_multiplier if m.emission_enabled else 0.0)
-		m.set_meta("cor_brilho", m.emission if m.emission_enabled else Color.WHITE)
+	Util.guardar_brilho(m)
 	m.emission_enabled = true
 	m.emission = cor
 	m.emission_energy_multiplier = 0.0

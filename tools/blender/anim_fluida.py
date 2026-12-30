@@ -86,6 +86,35 @@ class Esqueleto:
             for n in ossos:
                 M[n] = self.matriz(po, n, M)
 
+    def dobrar(self, po, M, ossos, alvo, polo):
+        """Perna de duas juntas resolvida de uma vez, com o joelho sempre para o lado do `polo` (sem ficar paralelo a ela). É para quem se
+        ajoelha: com a canela dobrada rente à coxa, alcancar() pulava de uma solução para outra e as pernas tremiam."""
+        a, b = ossos
+        h0, j0, p0 = self.rep[a].translation, self.rep[b].translation, esq_ponta_repouso(self, b)
+        la, lb = (j0 - h0).length, (p0 - j0).length
+
+        def base(osso, eixo):
+            """O osso e a dobradiça dele como uma base ortonormal."""
+            y = osso.normalized()
+            x = (eixo - y * eixo.dot(y)).normalized()
+            return Matrix((x, y, x.cross(y))).transposed()
+
+        def plano(ate):
+            u = ate.normalized()
+            return u, (polo - u * polo.dot(u)).normalized()
+        u0, lado0 = plano(p0 - h0)
+        h = M[a].translation.copy()
+        ate = Vector(alvo) - h
+        u, lado = plano(ate)
+        d = max(abs(la - lb) + 1e-3 * la, min(0.985 * (la + lb), ate.length))
+        c = (la * la + d * d - lb * lb) / (2 * la * d)
+        j = h + (u * c + lado * math.sqrt(max(0.0, 1 - c * c))) * la
+        for n, novo, velho in ((a, j - h, j0 - h0), (b, h + u * d - j, p0 - j0)):
+            M[n] = self.matriz(po, n, M)
+            quer = (base(novo, u.cross(lado)) @ base(velho, u0.cross(lado0)).transposed()).to_quaternion() @ self.rep[n].to_quaternion()
+            self.gira_mundo(po, M, n, quer @ M[n].to_quaternion().inverted())
+            M[n] = self.matriz(po, n, M)
+
 
 class Marcha:
     """Um jeito de andar: quadros do ciclo, fração do ciclo com o pé no chão (apoio), meio passo e
@@ -158,11 +187,80 @@ class Pernas:
     """Os pés de um bicho: ossos de cada perna, onde o pé pisa e em que eixos cada junta dobra."""
 
     def __init__(self, esq):
-        self.esq, self.pes = esq, {}
+        self.esq, self.pes, self.pele, self.garra = esq, {}, None, False
+        self.joelho = {}    # {pé: para onde o joelho aponta}: perna resolvida por Esqueleto.dobrar (quem se ajoelha)
 
     def por(self, nome, ossos, eixos, pisa=None, sola=None):
         p = esq_ponta_repouso(self.esq, ossos[-1])
         self.pes[nome] = dict(ossos=ossos, eixos=eixos, pisa=Vector(pisa) if pisa else p, sola=sola)
+
+    def pousar(self, pele, base, meio):
+        """Leva o apoio de cada pata até o chão, com o corpo na pose `base`: na foto do modelo várias vieram no ar. Se a
+        perna não alcança ali nas duas pontas do passo (`meio`, o maior meio passo), pisa mais perto do quadril."""
+        import numpy as np
+        self.pele = pele  # daqui em diante a altura da pata sai da malha (firmar)
+        for nome, pe in self.pes.items():
+            ossos, solto = pe["ossos"], pe["pisa"]
+            quais = pele.de(ossos)
+            quadril = self.esq.fk(base)[ossos[0]].translation
+            cheio = 0.97 * sum(self.esq.comp[o] for o in ossos)
+            z = 0.0
+            for _ in range(6):
+                def falta(p):
+                    return max(0.0, *((p + Vector((0, s_, 0)) - quadril).length - cheio for s_ in (-meio, meio)))
+                opcoes = [Vector((solto.x + (quadril.x - solto.x) * a, solto.y + (quadril.y - solto.y) * b, z)) for a in np.linspace(0, 0.8, 17) for b in np.linspace(0, 1, 21)]
+                pe["pisa"] = min(opcoes, key=lambda p: (round(falta(p), 3), (p - solto).length))
+                baixos = []
+                for s_ in (-0.7 * meio, 0.0, 0.7 * meio):
+                    po = {o: [q.copy(), d.copy()] for o, (q, d) in base.items()}
+                    self.resolver(po, {nome: Vector((0, s_, 0))})
+                    baixos.append(np.sort(pele.alturas(self.esq.fk(po), quais))[:3].mean())
+                z -= float(np.mean(baixos))
+                if abs(np.mean(baixos)) < 1e-3:
+                    break
+
+    def firmar(self, pele, poses, alvos, laco):
+        """Depois de resolvidas, acerta a altura de cada pata pelo que dela encosta de verdade: a ponta inclina com o passo
+        e com o corpo, e furava o chão ou ficava no ar."""
+        import numpy as np
+        n = len(poses) - 1 if laco else len(poses)
+        for nome, pe in self.pes.items():
+            ossos = pe["ossos"] + [o for o in [pe["sola"]] if o]
+            # a sola fica na altura pedida e a canela, que no ar pode passar mais baixo que ela, só não entra no chão
+            sola, canela = pele.de(ossos[-1:] if pe["sola"] else ossos), pele.de(ossos[-2:] if pe["sola"] else ossos)
+            acerto = np.zeros(n)
+            for _ in range(3):
+                for f in range(n):
+                    d = alvos[f][0].get(nome)
+                    if d is None:
+                        continue
+                    M = self.esq.fk(poses[f])
+                    alto, baixo = (float(np.sort(pele.alturas(M, quais))[:3].mean()) for quais in (sola, canela))
+                    acerto[f] = np.clip(acerto[f] + max(d.z - alto, -baixo), -0.06, 0.06)
+                    self.resolver(poses[f], {nome: d + Vector((0, 0, float(acerto[f])))}, alvos[f][1])
+            if laco:
+                for o in ossos:
+                    poses[n][o] = [poses[0][o][0].copy(), poses[0][o][1].copy()]
+
+    def calcar(self, pele):
+        """A sola de cada pé, medida na malha a partir do tornozelo (rolar)."""
+        self.pele = pele
+        for pe in self.pes.values():
+            junta = self.esq.rep[pe["sola"]].translation
+            pe["planta"] = pele.co[pele.de([pe["sola"]])][:, :3] - [*junta]
+            pe["alto"] = junta.z
+
+    def rolar(self, nome, ang):
+        """Quanto o tornozelo anda para a sola inclinada encostar no chão sem furar: quem fica parado é o dedo (calcanhar no
+        alto, ang > 0) ou o calcanhar."""
+        import numpy as np
+        c = self.pes[nome]["planta"]
+
+        def gira(a):
+            return c[:, 1] * math.cos(a) - c[:, 2] * math.sin(a), c[:, 1] * math.sin(a) + c[:, 2] * math.cos(a)
+        toca = np.argsort(gira(0.4 if ang > 0 else -0.25)[1])[:3]
+        y, z = gira(ang)
+        return Vector((0, float((c[:, 1] - y)[toca].mean()), -self.pes[nome]["alto"] - float(np.sort(z)[:3].mean())))
 
     def resolver(self, po, desvios, solas=None):
         M = self.esq.fk(po)
@@ -170,18 +268,62 @@ class Pernas:
             if d is None:
                 continue
             pe = self.pes[nome]
-            self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"])
+            ang = (solas or {}).get(nome, 0.0)
+            if pe["sola"]:
+                d = d + self.rolar(nome, ang)
+            if nome in self.joelho:
+                self.esq.dobrar(po, M, pe["ossos"], pe["pisa"] + d, self.joelho[nome])
+            else:
+                self.esq.alcancar(po, M, pe["ossos"], pe["pisa"] + d, pe["eixos"])
             if pe["sola"]:  # o pé do bípede fica paralelo ao chão, mais a inclinação pedida
                 s_ = pe["sola"]
                 M[s_] = self.esq.matriz(po, s_, M)
-                quer = Quaternion(X, (solas or {}).get(nome, 0.0)) @ self.esq.rep[s_].to_quaternion()
+                quer = Quaternion(X, ang) @ self.esq.rep[s_].to_quaternion()
                 self.esq.gira_mundo(po, M, s_, quer @ M[s_].to_quaternion().inverted())
+            elif self.garra:
+                self.travar(po, M, pe["ossos"][-1])
 
+    def travar(self, po, M, o):
+        """Pata apoiada: a perna varre para trás e a garra girava com ela. O último osso torce em volta dele mesmo, sem sair do
+        joelho nem da ponta, até a garra ficar virada como no repouso."""
+        q = M[o].to_quaternion() @ self.esq.rep[o].to_quaternion().inverted()
+        giro = (2 * math.atan2(q.z, q.w) + math.pi) % TAU - math.pi
+        eixo = (self.esq.ponta(M, o) - M[o].translation).normalized()
+        if abs(eixo.z) > 0.3:
+            self.esq.gira_mundo(po, M, o, Quaternion(eixo, max(-0.7, min(0.7, -giro / eixo.z))))
+
+    def ceder(self, arm, poses, alvos, laco):
+        """Onde uma perna apoiada não chega ao chão, o corpo desce o que falta (até um vigésimo da altura), com os quadros
+        vizinhos começando antes: sem isso o quadril puxava o pé, que escorregava ou saía do chão de repente."""
+        import numpy as np
+        raiz, n = self.esq.ordem[0], len(poses) - 1 if laco else len(poses)
+        falta = np.zeros(n)
+        for f in range(n):
+            M = self.esq.fk(poses[f])
+            chao = {nome: d for nome, d in alvos[f][0].items() if d is not None and d.z < 1e-3}
+            if len(chao) <= len(self.pes) // 2 > 1:  # bote, com metade das patas no ar: as outras soltam o chão, não seguram o salto
+                continue
+            for nome, d in chao.items():
+                pe = self.pes[nome]
+                elos = [M[o].translation for o in pe["ossos"]] + [self.esq.ponta(M, pe["ossos"][-1])]
+                cheio = 0.98 * sum((b - a).length for a, b in zip(elos, elos[1:]))
+                ate = pe["pisa"] + d - elos[0]
+                if pe["sola"]:
+                    ate += self.rolar(nome, alvos[f][1].get(nome, 0.0))
+                falta[f] = max(falta[f], min(0.05, -ate.z - math.sqrt(max(0.0, cheio ** 2 - ate.xy.length_squared))))
+        for po, dz in zip(poses, sem_tranco(falta, laco)):
+            po[raiz][1] = po[raiz][1] + l_arm(arm.pose.bones[raiz], (0, 0, -dz))
+        if laco:
+            poses[n][raiz] = [poses[0][raiz][0].copy(), poses[0][raiz][1].copy()]
 
     def resolver_clipe(self, poses, alvos, laco):
         """Prende os pés no clipe inteiro sem o joelho virar de lado entre dois quadros: cada quadro parte da perna
         já resolvida do anterior. No laço, a segunda volta fecha com a primeira. Depois alisa os ângulos e prende de novo."""
         n = len(poses) - 1 if laco else len(poses)
+        if len(self.joelho) == len(self.pes):     # a solução é uma só: nada a alisar
+            for f in range(n):
+                self.resolver(poses[f], *alvos[f])
+            return
         soltas = [{o: po[o][0].copy() for pe in self.pes.values() for o in pe["ossos"]} for po in poses]
         ant = {}
 
@@ -200,7 +342,7 @@ class Pernas:
         for volta in range(24):
             feito = [{o: poses[f][o][0].copy() for o in soltas[f]} for f in range(n)]
             pior = max(2 * math.acos(min(1.0, abs(feito[f][o].dot(feito[f - 1][o])))) for f in range(0 if laco else 1, n) for o in feito[f])
-            if volta >= 3 and pior < 0.7:  # 40 graus num quadro
+            if volta >= 8 and pior < 0.5:  # 30 graus num quadro
                 break
             for f in range(n):
                 a, b = (f - 1) % n if laco else max(0, f - 1), (f + 1) % n if laco else min(n - 1, f + 1)
@@ -214,38 +356,135 @@ def mistura_q(a, b, k):
     return a.slerp(b if a.dot(b) >= 0 else -b, k)
 
 
-def assentar(arm, esq, poses, desde=0.5):
-    """Queda: o corpo nunca entra no chão e, a partir de `desde`, descansa encostado nele."""
+class Pele:
+    """Altura de cada vértice da malha numa pose: mostra o que encosta no chão e o que entra nele."""
+
+    def __init__(self, arm, esq):
+        import numpy as np
+        malha = next(o for o in arm.children if o.type == 'MESH')
+        vs = malha.data.vertices
+        self.esq, self.grupos = esq, [g.name for g in malha.vertex_groups]
+        self.co = np.array([(*v.co, 1.0) for v in vs])
+        W = np.zeros((len(vs), len(self.grupos)))
+        for v in vs:
+            for g in v.groups:
+                W[v.index, g.group] = g.weight
+        self.W = W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+
+    def de(self, ossos):
+        """Vértices que são mais destes ossos que dos outros."""
+        import numpy as np
+        return np.nonzero(np.isin(np.array(self.grupos)[self.W.argmax(1)], list(ossos)))[0]
+
+    def pontos(self, M, ossos, quais):
+        """(posição somada pelo peso, peso somado) destes ossos em cada vértice."""
+        import numpy as np
+        co, W = self.co[quais], self.W[quais]
+        P, w = np.zeros((len(co), 3)), np.zeros(len(co))
+        for k in np.nonzero(W.any(0))[0]:
+            n = self.grupos[k]
+            if n in ossos:
+                P += W[:, k, None] * (co @ np.array(M[n] @ self.esq.rep[n].inverted())[:3].T)
+                w += W[:, k]
+        return P, w
+
+    def alturas(self, M, quais=slice(None)):
+        return self.pontos(M, M, quais)[0][:, 2]
+
+
+def assentar(arm, esq, poses, desde=0.5, fora=()):
+    """Queda: o corpo nunca entra no chão e, a partir de `desde`, descansa encostado nele.
+    fora: começos de nome dos ossos que não contam (o que deita no chão por conta própria)."""
     import numpy as np
-    malha = next(o for o in arm.children if o.type == 'MESH')
-    grupos = [g.name for g in malha.vertex_groups]
-    vs = malha.data.vertices
-    co = np.array([(*v.co, 1.0) for v in vs])
-    W = np.zeros((len(vs), len(grupos)))
-    for v in vs:
-        for g in v.groups:
-            W[v.index, g.group] = g.weight
-    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    pele = Pele(arm, esq)
+    quais = pele.de([o for o in esq.ordem if not o.startswith(tuple(fora))]) if fora else slice(None)
     raiz = esq.ordem[0]
     sobe = []
     for i, po in enumerate(poses):
-        M = esq.fk(po)
-        z = sum(W[:, k] * (co @ np.array(M[n] @ esq.rep[n].inverted())[2]) for k, n in enumerate(grupos) if n in M)
-        baixo = float(np.sort(z)[4])
+        baixo = float(np.sort(pele.alturas(esq.fk(po), quais))[4])
         k = suave((i / (len(poses) - 1) - desde + 0.15) / 0.15)
         sobe.append(max(0.0, -baixo) * (1 - k) - baixo * k)
     for po, dz in zip(poses, sobe):
         po[raiz][1] = po[raiz][1] + l_arm(arm.pose.bones[raiz], (0, 0, dz))
 
 
+def levantar(esq, pele, poses, membros, laco):
+    """Pinça, chifre ou rabo que passaria do chão gira pela raiz do membro só o bastante para ficar acima dele.
+    membros: {primeiro osso: folga até o chão (negativa deixa cravar um pouco)}."""
+    import numpy as np
+    n = len(poses) - 1 if laco else len(poses)
+    angulos = np.linspace(0.0, 1.3, 66)
+    for raiz, folga in membros.items():
+        if raiz not in esq.pai:
+            continue
+        ramo = [raiz] + [o for o in esq.ordem if raiz in ascendentes(esq, o)]
+        quais = pele.de(ramo)
+        sg = -1.0 if esq_ponta_repouso(esq, ramo[-1]).y < esq.rep[raiz].translation.y else 1.0
+        falta = np.zeros(n)
+        for f in range(n):
+            M = esq.fk(poses[f])
+            h = M[raiz].translation
+            P, w = pele.pontos(M, ramo, quais)
+            resto = pele.alturas(M, quais) - P[:, 2]
+            y, z = P[:, 1] - w * h.y, P[:, 2] - w * h.z
+            alto = np.sort(np.cos(angulos)[:, None] * z + sg * np.sin(angulos)[:, None] * y + w * h.z + resto, axis=1)[:, :3].mean(1)
+            passa = np.nonzero(alto >= folga)[0]
+            falta[f] = angulos[passa[0] if len(passa) else alto.argmax()]
+        for f, giro in enumerate(sem_tranco(falta, laco)):
+            esq.gira_mundo(poses[f], esq.fk(poses[f]), raiz, Quaternion(X, sg * giro))
+        if laco:
+            poses[n][raiz] = [poses[0][raiz][0].copy(), poses[0][raiz][1].copy()]
+
+
+def tronco_de(esq, pele, pernas, membros):
+    """Vértices da barriga e dos cotovelos: tudo menos o que se levanta sozinho (`membros`) e a pata, que é para encostar."""
+    fora = {*membros, *(pe["ossos"][-1] for pe in pernas.pes.values())}
+    return pele.de([o for o in esq.ordem if not {o, *ascendentes(esq, o)} & fora])
+
+
+def erguer(arm, esq, pele, pernas, poses, alvos, laco, membros):
+    """Bicho rente ao chão: o corpo sobe o que falta para barriga e cotovelos não entrarem nele; as patas seguem onde pisam."""
+    import numpy as np
+    quais = tronco_de(esq, pele, pernas, membros)
+    raiz, n = esq.ordem[0], len(poses) - 1 if laco else len(poses)
+    for _ in range(4):
+        falta = np.array([max(0.0, -np.sort(pele.alturas(esq.fk(po), quais))[:5].mean()) for po in poses[:n]])
+        if falta.max() < 0.002:
+            break
+        for po, alvo, dz in zip(poses, alvos, sem_tranco(falta, laco)):
+            po[raiz][1] = po[raiz][1] + l_arm(arm.pose.bones[raiz], (0, 0, dz))
+            pernas.resolver(po, *alvo)
+    if laco:
+        for o in poses[0]:
+            poses[n][o] = [poses[0][o][0].copy(), poses[0][o][1].copy()]
+
+
+def sem_tranco(falta, laco):
+    """O acerto de cada quadro, com os vizinhos começando antes e acabando depois."""
+    import numpy as np
+    n, voltas = len(falta), range(-3, 4)
+    viz = lambda v, f: np.array([v[(f + d) % n if laco else min(n - 1, max(0, f + d))] for d in voltas])
+    topo = np.array([viz(falta, f).max() for f in range(n)])
+    peso = np.exp(-0.5 * (np.array(voltas) / 1.5) ** 2)
+    return [float(viz(topo, f) @ peso / peso.sum()) for f in range(n)]
+
+
+def ascendentes(esq, o):
+    while esq.pai[o]:
+        o = esq.pai[o]
+        yield o
+
+
 def esq_ponta_repouso(esq, n):
     return esq.rep[n] @ Vector((0, esq.comp[n], 0))
 
 
-def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True, antes=None):
+def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, molas=(), esq=None, cai=True, antes=None, chao=None, rente=False, fim=None):
     """Como rig_lib.amostrar, com pés presos e molas.
     pes(t) -> ({pé: desvio ou None (solto)}, {pé: inclinação da sola}); None = todos parados no lugar.
-    antes(po, t): acerto na pose pronta, antes de prender os pés (cabeça até o chão)."""
+    antes(po, t): acerto na pose pronta, antes de prender os pés (cabeça até o chão).
+    chao: {membro: folga}, o que não pode entrar no chão (levantar); rente: nem a barriga e os cotovelos (erguer).
+    fim(poses): última palavra sobre o clipe pronto (as pedras do Eco que desabam)."""
     esq = esq or Esqueleto(arm)
     poses = []
     for f in range(quadros + 1):
@@ -255,12 +494,32 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
             antes(po, t)
         poses.append(po)
     if pernas is not None:
-        pernas.resolver_clipe(poses, [pes(0.0 if laco and f == quadros else f / quadros) if pes else ({n: Vector() for n in pernas.pes}, {})
-                                      for f in range(quadros + 1)], laco)
+        alvos = [pes(0.0 if laco and f == quadros else f / quadros) if pes else ({n: Vector() for n in pernas.pes}, {}) for f in range(quadros + 1)]
+        if nome not in ("andar", "correr"):
+            pernas.ceder(arm, poses, alvos, laco)
+        pernas.resolver_clipe(poses, alvos, laco)
+        if rente:
+            erguer(arm, esq, Pele(arm, esq), pernas, poses, alvos, laco, chao or ())
+        if pernas.pele:
+            pernas.firmar(pernas.pele, poses, alvos, laco)
     if molas:
         aplicar_molas(esq, poses, molas, laco)
+    if chao:
+        levantar(esq, Pele(arm, esq), poses, chao, laco)
     if nome == "morrer" and cai:
         assentar(arm, esq, poses)
+    if hasattr(esq, "acabar"):  # o que segue o corpo pronto (o monte do ombro do Eco atrás do braço)
+        for po in poses:
+            esq.acabar(po)
+    if hasattr(esq, "soltar"):  # o que precisa do clipe inteiro: o que pende e o braço atrás da maça (Arauto)
+        esq.soltar(poses, laco)
+    if fim:
+        fim(poses)
+    return escrever_clipe(arm, nome, poses)
+
+
+def escrever_clipe(arm, nome, poses):
+    """Um quadro-chave por quadro. Cada osso da pose é [giro, lugar] ou [giro, lugar, tamanho] (as bolsas da Mãe-Lodo)."""
     act = bpy.data.actions.new(nome)
     if arm.animation_data is None:
         arm.animation_data_create()
@@ -276,6 +535,9 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
             pb.location = po[pb.name][1]
             pb.keyframe_insert("rotation_quaternion", frame=f)
             pb.keyframe_insert("location", frame=f)
+            if len(po[pb.name]) > 2:
+                pb.scale = po[pb.name][2]
+                pb.keyframe_insert("scale", frame=f)
     tr = arm.animation_data.nla_tracks.new()
     tr.name = nome
     tr.strips.new(nome, 0, act)
@@ -283,6 +545,7 @@ def amostrar_fluido(arm, nome, quadros, fn, laco=True, pernas=None, pes=None, mo
     for pb in arm.pose.bones:
         pb.rotation_quaternion = Quaternion()
         pb.location = Vector()
+        pb.scale = (1, 1, 1)
     return act
 
 
@@ -302,15 +565,16 @@ FASES_GALOPE = {"2_e": 0.0, "2_d": 0.1, "1_e": 0.45, "1_d": 0.57}     # galope: 
 FASES_TROTE = {"2_e": 0.0, "1_d": 0.03, "2_d": 0.5, "1_e": 0.53}      # trote: pares cruzados
 
 
-def pernas_quatro(esq):
+def pernas_quatro(esq, pele, abertas=None):
+    """abertas: pernas para os lados (jacaré), com o maior meio passo. O ombro gira de lado, com o cotovelo na mesma altura, e
+    a pata pisa mais perto do corpo se a perna não chega às duas pontas do passo."""
     pn = Pernas(esq)
     pontas = {fl: esq_ponta_repouso(esq, f"pata{fl}_c") for fl in FASES_PASSO}
-    pn.comp = {}
-    for fl, p in pontas.items():
+    for fl in pontas:
         o = [f"pata{fl}_{s_}" for s_ in "abc"]
         # a perna leva o tornozelo; o pé tem osso próprio e fica deitado no chão
-        pn.por(fl, o, {o[0]: (X, Y), o[1]: (X,), o[2]: (X,)}, sola=f"pe{fl}")
-        pn.comp[fl] = abs((esq_ponta_repouso(esq, f"pe{fl}") - p).y)
+        pn.por(fl, o, {n: (X, Y, Z) for n in o} if abertas else {o[0]: (X, Y), o[1]: (X,), o[2]: (X,)}, sola=f"pe{fl}")
+    pn.calcar(pele)
     # para andar, o meio do passo é o meio do par (as patas vêm da foto uma na frente da outra)
     pn.meio = {}
     for fr in "12":
@@ -318,23 +582,36 @@ def pernas_quatro(esq):
         # e nunca muito adiante do ombro, senão a perna só estica e não empurra o corpo
         y = max(y, (esq.rep[f"pata{fr}_d_a"].translation.y + esq.rep[f"pata{fr}_e_a"].translation.y) / 2 - 0.025)
         for l in "de":
-            pn.meio[f"{fr}_{l}"] = Vector((0, y - pontas[f"{fr}_{l}"].y, 0))
+            fl = f"{fr}_{l}"
+            pn.meio[fl] = Vector((0, y - pontas[fl].y, 0))
+            if abertas:
+                quadril, pe = esq.rep[f"pata{fl}_a"].translation, pontas[fl] + pn.meio[fl]
+                longe = (0.94 * sum(esq.comp[o] for o in pn.pes[fl]["ossos"])) ** 2 - (pe.z - quadril.z) ** 2 - (abs(pe.y - quadril.y) + abertas) ** 2
+                pn.meio[fl].x = min(0.0, math.sqrt(max(0.0, longe)) - abs(pe.x - quadril.x)) * (1 if pe.x > quadril.x else -1)
     return pn
 
 
-def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=0.5, molas=(), extra=None, pasta=1.0, gestos=()):
+def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=0.5, molas=(), extra=None, pasta=1.0, gestos=(), abertas=False):
     """andar e correr: Marcha. peso 0 (leve) a 1 (pesado): menos salto, mais ginga.
     extra(P, acao, t) mexe no que só alguns têm (asas). pasta: quanto abaixa a cabeça parado.
-    gestos: clipes de descanso que o bicho tem (pastar, farejar, fucar, uivar, empinar)."""
+    gestos: clipes de descanso que o bicho tem (pastar, farejar, fucar, uivar, empinar).
+    abertas: bicho rente ao chão, de pernas para os lados.
+    Fora dos gestos nada entra no chão: rabo e pescoço se levantam sozinhos e, por barriga ou cotovelo, o corpo todo sobe."""
     def fn(arm):
         esq = Esqueleto(arm)
-        pn = pernas_quatro(esq)
+        pele = Pele(arm, esq)
+        pn = pernas_quatro(esq, pele, max(andar.meio, correr.meio) if abertas else None)
+        rente = dict(chao={"rabo_a": 0.0, "pescoco": 0.0}, rente=True)
+        vao = sorted(pele.co[tronco_de(esq, pele, pn, rente["chao"]), 2])[4]
+        agacha = min(1.0, vao / 0.08)  # quem já anda com a barriga e os cotovelos rentes quase não agacha
         ossos = arm.pose.bones
         orelhas = [l for l in "de" if f"orelha_{l}" in ossos]
 
         def fim(P, acao, t):
             if extra:
                 extra(P, acao, t)
+            if abertas and "quadril" in P and acao != "morrer":
+                P["quadril"][1].z *= 0.25  # a barriga já anda quase no chão
             return P
 
         def orelha(P, lado, frente=0.0, abre=0.0):
@@ -384,10 +661,9 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
                     # no fim do apoio rola na ponta dos dedos, no ar o pé pende para trás, e pousa plano
                     empurra = max(0.0, ((k or 0.0) - 0.68) / 0.32) if u is None else 0.0
                     so[fl] = 0.55 * empurra if u is None else 0.55 * (1 - suave(u / 0.85)) + 0.75 * ar * (1 - u) - 0.1 * pulso(u, 0.85, 0.15)
-                    d.z += pn.comp[fl] * math.sin(0.55 * (empurra if u is None else (1 - suave(u / 0.6)))) * 0.9
                     r[fl] = d + pn.meio[fl]
                 return r, so
-            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)
+            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq, **rente)
 
         def parado(t):
             # respira, troca o peso de lado, olha em volta, abaixa para farejar; as patas não saem do lugar
@@ -413,35 +689,65 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             return fim(P, "parado", t)
 
         BATE = GOLPE + 0.05
+        quadril0 = esq.rep["quadril"].translation
+        atras = (esq_ponta_repouso(esq, "pata2_d_c") + esq_ponta_repouso(esq, "pata2_e_c")) / 2
+        eixo = Vector((0, atras.y, quadril0.z * 0.8))  # gira em volta da anca
+
+        def ergue_se(t, k, quanto):
+            """De pé nas patas de trás, com as da frente remando no ar."""
+            P = Pose()
+            ang = -quanto * k
+            P.gira("quadril", X, ang)
+            P.move("quadril", Quaternion(X, ang) @ (quadril0 - eixo) + eixo - quadril0 + Vector((0, 0, -0.03 * max(0, k))))
+            P.gira("pescoco", X, 0.3 * k)
+            P.gira("cabeca", X, 0.35 * k)
+            P.gira("rabo_a", X, 0.35 * k)
+            for i, l in enumerate("de"):
+                rema = 0.35 * onda(t, 4, 0.5 * i) * max(0, k)
+                pata_q(P, f"pata1_{l}", frente=0.55 * max(0, k) + rema, dobra=1.1 * max(0, k) + 0.5 * rema)
+                orelha(P, l, 0.4 * max(0, k))
+            return P
+
+        def sobe_patada(t):
+            return curva(t, [(0, 0), (0.1, -0.12), (0.4, 1), (0.47, 1.04), (BATE, 0), (0.62, -0.1), (0.76, 0), (1, 0)])
 
         def pose_ataque(t):
             P = Pose()
             prep = curva(t, [(0, 0), (0.38, 1), (0.5, 1.06), (BATE, 0), (1, 0)])
             vai = curva(t, [(0, 0), (0.5, 0), (BATE, 1), (0.7, 0.86), (0.78, 0.9), (1, 0)])
+            desce = agacha * prep
             if ataque == "cabecada":
                 # abaixa a cabeça, recua o peso e joga galhada ou presas de baixo para cima
-                P.move("quadril", (0, 0.07 * prep - 0.13 * vai, -0.035 * prep - 0.005 * vai))
-                P.gira("quadril", X, 0.07 * prep - 0.05 * vai)
-                P.gira("peito", X, 0.12 * prep - 0.06 * vai)
+                P.move("quadril", (0, 0.07 * desce - 0.13 * vai, -0.035 * desce - 0.005 * vai))
+                P.gira("quadril", X, 0.07 * desce - 0.05 * vai)
+                P.gira("peito", X, 0.12 * desce - 0.06 * vai)
                 P.gira("pescoco", X, 0.5 * prep + 0.12 * vai)
                 P.gira("cabeca", X, 0.42 * prep - 0.34 * vai)
                 P.gira("pescoco", Z, 0.1 * prep - 0.12 * vai)
             elif ataque == "bote":
                 # agacha com o peso atrás, salta com as quatro patas, morde no ar e volta num pulinho
                 volta = pulso(t, 0.88, 0.1)
-                P.move("quadril", (0, 0.09 * prep - 0.3 * vai, -0.1 * prep + 0.13 * pulso(t, 0.54, 0.09) - 0.03 * pulso(t, 0.67, 0.07) + 0.03 * volta))
-                P.gira("quadril", X, 0.1 * prep - 0.32 * pulso(t, 0.52, 0.08) + 0.16 * pulso(t, 0.63, 0.07))
-                P.gira("peito", X, 0.1 * prep - 0.1 * pulso(t, 0.52, 0.08) + 0.08 * vai)
+                P.move("quadril", (0, 0.09 * desce - 0.3 * vai, -0.1 * desce + 0.13 * pulso(t, 0.54, 0.09) - 0.03 * pulso(t, 0.67, 0.07) + 0.03 * volta))
+                P.gira("quadril", X, 0.1 * desce - 0.32 * pulso(t, 0.52, 0.08) + 0.16 * pulso(t, 0.63, 0.07))
+                P.gira("peito", X, 0.1 * desce - 0.1 * pulso(t, 0.52, 0.08) + 0.08 * vai)
                 P.gira("pescoco", X, -0.2 * prep + 0.26 * vai)
                 P.gira("cabeca", X, -0.14 * prep - 0.32 * pulso(t, 0.54, 0.06) + 0.05 * vai)
                 sacode = onda((t - BATE) / 0.14) * pulso(t, 0.7, 0.11)
                 P.gira("cabeca", Z, 0.32 * sacode)
                 P.gira("pescoco", Z, 0.16 * sacode)
+            elif ataque == "patada":
+                # ergue-se nas patas de trás e desaba com as duas da frente
+                P = ergue_se(t, sobe_patada(t), 0.62)
+                P.gira("pescoco", X, 0.2 * vai)
+                P.gira("cabeca", X, -0.3 * pulso(t, 0.42, 0.14) + 0.12 * vai)
+                P.gira("peito", X, 0.1 * vai)
+                P.gira("peito", Z, 0.08 * onda(t, 2) * prep)
+                return fim(P, "atacar", t)
             else:
                 # agacha para trás, salta com as patas da frente e morde
-                P.move("quadril", (0, 0.07 * prep - 0.16 * vai, -0.05 * prep + 0.012 * vai))
-                P.gira("quadril", X, 0.06 * prep - 0.1 * pulso(t, 0.53, 0.08))
-                P.gira("peito", X, 0.05 * prep + 0.06 * vai)
+                P.move("quadril", (0, 0.07 * desce - 0.16 * vai, -0.05 * desce + 0.012 * vai))
+                P.gira("quadril", X, 0.06 * desce - 0.1 * pulso(t, 0.53, 0.08))
+                P.gira("peito", X, 0.05 * desce + 0.06 * vai)
                 P.gira("pescoco", X, -0.18 * prep + 0.3 * vai)
                 P.gira("cabeca", X, -0.12 * prep - 0.1 * vai)
                 sacode = onda((t - BATE) / 0.2) * pulso(t, 0.7, 0.14)
@@ -456,8 +762,14 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             P.gira("rabo_a", X, -0.35 * prep + 0.2 * vai)
             return fim(P, "atacar", t)
 
+        # quem tem perna curta levanta menos a pata no golpe: a perna dobrava inteira e o cotovelo virava de lado
+        ergue = min(0.09, 0.5 * (esq.rep["pata1_d_a"].translation - pn.pes["1_d"]["pisa"]).length)
+
         def pes_ataque(t):
             r = {}
+            if ataque == "patada":
+                solto = 0.09 < t < BATE and sobe_patada(t) > 0.02
+                return {"1_d": None if solto else Vector(), "1_e": None if solto else Vector(), "2_d": Vector(), "2_e": Vector()}, {}
             if ataque == "bote":
                 for i, l in enumerate("de"):
                     for fr, a, b, c in (("1", 0.44, 0.6, 0.8), ("2", 0.5, 0.65, 0.84)):
@@ -469,7 +781,7 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             for i, l in enumerate("de"):
                 a, b = 0.46 + 0.02 * i, 0.58 + 0.02 * i
                 fr = curva(t, [(0, 0), (a, 0), (b, 1), (0.8 + 0.06 * i, 1), (0.92 + 0.06 * i, 0), (1, 0)])
-                ar = pulso(t, (a + b) / 2, (b - a) / 2) * 0.09 + pulso(t, 0.86 + 0.06 * i, 0.055) * 0.035
+                ar = pulso(t, (a + b) / 2, (b - a) / 2) * ergue + pulso(t, 0.86 + 0.06 * i, 0.055) * 0.035
                 r[f"1_{l}"] = Vector((0, -0.12 * fr, ar))
                 r[f"2_{l}"] = Vector()
             return r, {}
@@ -567,24 +879,9 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
         def empina(t):
             return curva(t, [(0, 0), (0.12, -0.12), (0.36, 1), (0.46, 1.05), (0.58, 0.95), (0.8, 0), (0.88, -0.05), (1, 0)])
 
-        quadril0 = esq.rep["quadril"].translation
-        atras = (esq_ponta_repouso(esq, "pata2_d_c") + esq_ponta_repouso(esq, "pata2_e_c")) / 2
-        eixo = Vector((0, atras.y, quadril0.z * 0.8))  # gira em volta da anca
-
         def empinar(t):
-            P = Pose()
-            k = empina(t)
-            ang = -0.72 * k
-            P.gira("quadril", X, ang)
-            P.move("quadril", Quaternion(X, ang) @ (quadril0 - eixo) + eixo - quadril0 + Vector((0, 0, -0.03 * max(0, k))))
-            P.gira("pescoco", X, 0.3 * k)
-            P.gira("cabeca", X, 0.35 * k)
-            P.gira("cabeca", Z, 0.1 * onda(t, 3) * max(0, k))
-            P.gira("rabo_a", X, 0.35 * k)
-            for i, l in enumerate("de"):
-                rema = 0.35 * onda(t, 4, 0.5 * i) * max(0, k)
-                pata_q(P, f"pata1_{l}", frente=0.55 * max(0, k) + rema, dobra=1.1 * max(0, k) + 0.5 * rema)
-                orelha(P, l, 0.4 * max(0, k))
+            P = ergue_se(t, empina(t), 0.72)
+            P.gira("cabeca", Z, 0.1 * onda(t, 3) * max(0, empina(t)))
             return fim(P, "parado", t)
 
         def pes_empinar(t):
@@ -604,11 +901,11 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
             else:
                 amostrar_fluido(arm, g, GESTOS[g][0], gesto(g), False, pn, None, molas, esq, antes=GESTOS[g][1])
 
-        amostrar_fluido(arm, "parado", 150, parado, True, pn, None, molas, esq)
+        amostrar_fluido(arm, "parado", 150, parado, True, pn, None, molas, esq, **rente)
         marcha(andar, "andar")
         marcha(correr, "correr")
-        amostrar_fluido(arm, "atacar", 36, pose_ataque, False, pn, pes_ataque, molas, esq)
-        amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq)
+        amostrar_fluido(arm, "atacar", 36, pose_ataque, False, pn, pes_ataque, molas, esq, **rente)
+        amostrar_fluido(arm, "dano", 18, dano, False, pn, None, molas, esq, **rente)
         amostrar_fluido(arm, "morrer", 54, morrer, False, None, None, molas, esq)
         guardar_velocidade(nome, andar, correr)
     return fn
@@ -617,6 +914,7 @@ def anim_quatro_fluida(nome, andar, correr, ataque="mordida", galope=True, peso=
 # ================================================================ seis patas em volta do corpo
 def pernas_volta(esq, P_, juntas=2):
     pn = Pernas(esq)
+    pn.garra = True
     for p in P_:
         a, *resto = p.ossos[:juntas]
         # os três eixos na raiz: só com erguer e virar, a pata que passa embaixo do corpo dava meia-volta num quadro
@@ -624,15 +922,30 @@ def pernas_volta(esq, P_, juntas=2):
     return pn
 
 
-def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7, n=3, juntas=2):
+def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7, n=3, juntas=2, baixa=0.0, empina=0.0, chao=None):
     """andar/correr: (quadros, apoio, meio passo, altura do pé). extras(P, t, prep, vai, acao): garras,
     chifre, antenas e cauda. chifre: abaixa e chifra; senão empina e bate com as garras.
-    n: patas de cada lado; juntas: ossos de cada pata."""
+    n: patas de cada lado; juntas: ossos de cada pata.
+    baixa e empina: quanto o corpo desce e levanta a frente para todas as patas alcançarem o chão.
+    chao: {membro: folga}, o que não entra no chão (levantar); no golpe ele pode encostar."""
     def fn(arm):
         esq = Esqueleto(arm)
-        P_ = pernas(arm, "pata", n=n)
-        pn = pernas_volta(esq, P_, juntas)
+        pele = Pele(arm, esq)
+        P_ = [p for p in pernas(arm, "pata", n=n) if len(pele.de(p.ossos))]  # pata que a malha não tem não pisa
         fases = {p.ossos[0][:-2]: p.fase for p in P_}
+
+        def assenta(pose, quanto=lambda t: 1.0):
+            def com_base(t):
+                P = pose(t)
+                P.move("raiz", (0, 0, -baixa * quanto(t)))
+                return P.gira("corpo", X, -empina * quanto(t))
+            return com_base
+
+        def apoio(meio):
+            pn = pernas_volta(esq, P_, juntas)
+            pn.pousar(pele, esq.pose(assenta(lambda t: Pose())(0.0)), meio)
+            return pn
+        firme = apoio(0.05)
 
         def marcha(m, acao):
             k = 1.6 if acao == "correr" else 1.0
@@ -648,7 +961,7 @@ def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7, n
                 P.gira("corpo", X, 0.03 * k + 0.02 * k * onda(t, 2, 0.3))
                 extras(P, t, 0.0, 0.0, acao)
                 return P
-            amostrar_fluido(arm, acao, m.quadros, pose, True, pn, lambda t: ({n: m.pe(n, t)[0] for n in m.fases}, {}), molas, esq)
+            amostrar_fluido(arm, acao, m.quadros, assenta(pose), True, apoio(m.meio), lambda t: ({n: m.pe(n, t)[0] for n in m.fases}, {}), molas, esq, chao=chao)
 
         def parado(t):
             P = Pose()
@@ -715,35 +1028,37 @@ def anim_volta_fluida(nome, andar, correr, extras, chifre, molas=(), vira=2.7, n
             return P
 
         ma, mc = Marcha(*andar, fases), Marcha(*correr, fases)
-        amostrar_fluido(arm, "parado", 130, parado, True, pn, pes_parado, molas, esq)
+        amostrar_fluido(arm, "parado", 130, assenta(parado), True, firme, pes_parado, molas, esq, chao=chao)
         marcha(ma, "andar")
         marcha(mc, "correr")
-        amostrar_fluido(arm, "atacar", 36, atacar, False, pn, pes_ataque, molas, esq)
-        amostrar_fluido(arm, "dano", 16, dano, False, pn, None, molas, esq)
-        amostrar_fluido(arm, "morrer", 54, morrer, False, None, None, molas, esq)
+        amostrar_fluido(arm, "atacar", 36, assenta(atacar), False, firme, pes_ataque, molas, esq, chao={o: min(f, -0.01) for o, f in (chao or {}).items()}, rente=True)
+        amostrar_fluido(arm, "dano", 16, assenta(dano), False, firme, None, molas, esq, chao=chao)
+        amostrar_fluido(arm, "morrer", 54, assenta(morrer, lambda t: 1 - suave((t - 0.3) / 0.3)), False, None, None, molas, esq)
         guardar_velocidade(nome, ma, mc)
     return fn
 
 
 # ================================================================ dois pés
-def pernas_dois(esq):
+def pernas_dois(esq, pele):
     pn = Pernas(esq)
     for l in "de":
         a, b, pe = f"perna_{l}_a", f"perna_{l}_b", f"pe_{l}"
         pn.por(l, [a, b], {a: (X, Y), b: (X,)}, sola=pe)
+    pn.calcar(pele)
     y = (pn.pes["d"]["pisa"].y + pn.pes["e"]["pisa"].y) / 2
     pn.meio = {l: Vector((0, y - pn.pes[l]["pisa"].y, 0)) for l in "de"}
     return pn
 
 
-def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False, pisao=0.0):
+def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.32, passo_golpe=0.08, molas=(), tomba=-1, especiais=None, pedra=False, pisao=0.0, salto=0.0):
     """andar/correr: (quadros, apoio, meio passo, altura do pé); correr None = só anda (os gigantes).
     tomba: -1 cai de costas, 1 de bruços. especiais: {clipe: (quadros, pose)} com os pés no chão.
     pedra: corpo duro (gigantes de pedra e ferro): perna de apoio esticada, tronco num bloco só, sem gingado.
-    pisao: altura do pé no clipe "pisar" (o mesmo ciclo do "andar", com cada pé cravado no chão); 0 = não tem."""
+    pisao: altura do pé no clipe "pisar" (o mesmo ciclo do "andar", com cada pé cravado no chão); 0 = não tem.
+    salto: quanto o corpo sobe entre um pé e outro no "correr", para corrida de passo largo (apoio menor que meio ciclo)."""
     def fn(arm):
         esq = Esqueleto(arm)
-        pn = pernas_dois(esq)
+        pn = pernas_dois(esq, Pele(arm, esq))
         mole = 0.25 if pedra else 1.0  # quanto o corpo cede, ginga e torce
 
         def duro(P, k=0.3):
@@ -753,9 +1068,15 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                 P["quadril"] = (g, Vector((d.x * k, d.y * 0.7, d.z * k)))
             return P
 
-        def rola(k):
-            """Fim do apoio: o calcanhar sobe e a perna de trás alcança mais sem o quadril descer."""
-            return 0.035 * suave((k - 0.6) / 0.4)
+        def pisada(m, l, t):
+            """(desvio do pé, inclinação da sola): pousa o calcanhar, assenta e no fim rola na ponta, com a perna de trás
+            alcançando mais sem o quadril descer. A pedra pousa a sola inteira."""
+            d, ar, u, k = m.pe(l, t)
+            if pedra:
+                return d, 0.45 * (suave((k - 0.6) / 0.4) if u is None else 1 - suave(u / 0.7))
+            if u is None:
+                return d, -0.22 * max(0.0, 1 - k / 0.18) + 0.4 * max(0.0, (k - 0.72) / 0.28)
+            return d, 0.4 * (1 - u) - 0.22 * u + 0.25 * ar * (1 - u)
 
         def altura_do_quadril(m):
             """Altura do quadril em cada quadro para a perna que está no chão ficar esticada (só pedra)."""
@@ -763,12 +1084,11 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
             for f in range(m.quadros):
                 z = 0.0
                 for l in "de":
-                    d, _, u, _ = m.pe(l, f / m.quadros)
-                    if u is None:
+                    if m.pe(l, f / m.quadros)[2] is None:
+                        d, ang = pisada(m, l, f / m.quadros)
                         junta = esq.rep[f"perna_{l}_a"].translation
-                        pisa = pn.pes[l]["pisa"] + Vector((0, 0, rola(m.pe(l, f / m.quadros)[3])))
                         comp = (junta - pn.pes[l]["pisa"]).length
-                        longe = junta - (pisa + pn.meio[l] + d)
+                        longe = junta - (pn.pes[l]["pisa"] + pn.meio[l] + d + pn.rolar(l, ang))
                         z = min(z, math.sqrt(max(0.0, comp ** 2 - longe.x ** 2 - longe.y ** 2)) - longe.z)
                 alto.append(z)
             n, j = len(alto), max(2, m.quadros // 14)
@@ -797,6 +1117,11 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
                     for l, sg in LADOS:
                         braco(P, l, sg, abre=0.45 * no_alto, cotovelo=0.5 * no_alto)
                     P.gira("coluna", X, 0.12 - 0.26 * no_alto)
+                if corre and salto:
+                    # os dois pés no ar no meio de cada passo: aí o corpo está no alto, inclinado para a frente
+                    P.move("quadril", (0, 0, salto * onda(t, 2, 0.25 - (m.apoio + 0.5))))
+                    P.gira("quadril", X, 0.1 + 0.03 * onda(t, 2, -(m.apoio + 0.5)))
+                    P.gira("cabeca", X, -0.08)
                 if pedra:
                     # o peso cai de uma perna para a outra; quadril, tronco e cabeça vão juntos, quase sem torcer
                     P.move("quadril", (0.024 * onda(t, 1, 0.02), 0, alto[round(t * m.quadros) % m.quadros]))
@@ -816,16 +1141,7 @@ def anim_dois_fluida(nome, andar, correr, ataque, peso=0.5, curvado=0.06, bal=0.
             def pes(t):
                 r, so = {}, {}
                 for l in "de":
-                    d, ar, u, k = m.pe(l, t)
-                    if u is None:  # apoio: pousa o calcanhar, assenta e no fim rola na ponta
-                        so[l] = -0.22 * max(0.0, 1 - k / 0.18) + 0.4 * max(0.0, (k - 0.72) / 0.28)
-                        d.z += 0.022 * max(0.0, (k - 0.72) / 0.28)
-                    else:
-                        so[l] = 0.4 * (1 - u) - 0.22 * u + 0.25 * ar * (1 - u)
-                        d.z += 0.022 * (1 - u)
-                    if pedra:  # pousa a sola inteira, fica plantada e só no fim rola na ponta
-                        so[l] = 0.45 * (rola(k) / 0.035 if u is None else 1 - suave(u / 0.7))
-                        d.z = rola(k) if u is None else m.sobe * ar + 0.035 * (1 - suave(u / 0.7))
+                    d, so[l] = pisada(m, l, t)
                     r[l] = d + pn.meio[l]
                 return r, so
             amostrar_fluido(arm, acao, m.quadros, pose, True, pn, pes, molas, esq)

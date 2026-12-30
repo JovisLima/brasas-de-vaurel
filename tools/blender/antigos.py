@@ -10,9 +10,10 @@ import sys
 
 _aqui = os.path.dirname(os.path.abspath(__file__))
 _nome, __name__ = __name__, "antigos"
-for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_sentinela.py",
-           "golpes_arauto.py", "golpes_mae_lodo.py", "golpes_patas.py", "golpes_carapacu.py", "golpes_tecelao.py", "golpes_silencio.py",
-           "mortes_colossos.py"):
+for _f in ("rig_lib.py", "rig_criaturas.py", "anim_criaturas.py", "anim_fluida.py", "kit_criaturas.py", "pesos_regioes.py", "golpes_colossos.py", "golpes_armadura.py",
+           "golpes_patas.py", "chefes/rig_carapacu.py", "golpes_carapacu.py", "chefes/rig_tecelao.py", "golpes_tecelao.py", "chefes/rig_silencio.py", "golpes_silencio.py",
+           "mortes_colossos.py", "chefes/rig_eco.py", "golpes_eco.py", "chefes/rig_mae_lodo.py", "quatro_patas.py", "golpes_mae_lodo.py", "chefes/rig_arauto.py", "golpes_arauto.py",
+           "chefes/rig_sentinela.py", "golpes_sentinela.py"):
     exec(open(os.path.join(_aqui, _f), encoding="utf-8").read(), globals())
 __name__ = _nome
 
@@ -93,9 +94,40 @@ CRIATURAS["ini_rastejante"]["anim"] = anim_volta_fluida(
     "ini_rastejante", (16, 0.58, 0.07, 0.05), (11, 0.5, 0.095, 0.07), extras_antigos("ini_rastejante"), False,
     [Mola(["boca"], 3.0, 0.3)], vira=2.6, n=3, juntas=3)
 CRIATURAS["fen_escorpiao_sal"]["anim"] = anim_volta_fluida(
-    "fen_escorpiao_sal", (20, 0.6, 0.07, 0.045), (14, 0.52, 0.1, 0.06), extras_antigos("fen_escorpiao_sal"), False,
+    "fen_escorpiao_sal", (20, 0.6, 0.07, 0.045), (14, 0.46, 0.165, 0.07), extras_antigos("fen_escorpiao_sal"), False,
     [Mola(["rabo_c", "rabo_e"], 3.6, 0.6, 0.5), Mola(["pinca_d_b", "pinca_d_c", "pinca_e_b", "pinca_e_c"], 4.0, 0.5, 0.8)],
     vira=0.12, n=4, juntas=3)
+
+
+def pesos_rastejante(m, arm):
+    """Perna de ferro é dura e só puxa a perna: o peso automático levava junto as bolhas e entortava o pote a cada passo.
+    O braço que sai do corpo até o alto da perna fica com o corpo: é ali em cima que ela gira."""
+    def perna(ossos_, juntas):
+        def regra(p):
+            fora = (p.xy.length - juntas[0].xy.length + 0.035) / 0.03
+            if fora <= 0:
+                return {"corpo": 1.0}
+            # em que altura da perna: quanto já passou de cada junta
+            d, s = min(((p - (a + (b - a) * k)).length, i + k) for i, (a, b) in enumerate(zip(juntas, juntas[1:]))
+                       for k in [max(0.0, min(1.0, (p - a).dot(b - a) / (b - a).length_squared))])
+            w = {o: max(0.0, min(1.0, (s - i) / 0.4 + 0.5)) - (max(0.0, min(1.0, (s - i - 1) / 0.4 + 0.5)) if i < 2 else 0.0) for i, o in enumerate(ossos_)}
+            w[ossos_[0]] += 1.0 - sum(w.values())
+            k = min(1.0, fora)
+            return {"corpo": 1.0 - k, **{o: x * k for o, x in w.items()}}
+        return regra
+
+    volta = [k * math.tau / 16 for k in range(16)]
+    sementes = {"corpo": [(r * math.cos(a), r * math.sin(a), z) for r, z in ((0.12, 0.08), (0.36, 0.32), (0.36, 0.42), (0.2, 0.6)) for a in volta]}
+    ossos = {"corpo": ["corpo", "boca"]}
+    for nome in sorted({b.name[:-2] for b in arm.data.bones if b.name.startswith("pata")}):
+        bs = [arm.data.bones[f"{nome}_{x}"] for x in "abc"]
+        juntas = [b.head_local.copy() for b in bs] + [bs[-1].tail_local.copy()]
+        sementes[nome] = [tuple(a.lerp(b, k)) for a, b in zip(juntas, juntas[1:]) for k in (0.3, 0.6, 1.0)]
+        ossos[nome] = perna([b.name for b in bs], juntas)
+    pesar_por_peca(m, sementes, ossos)
+
+
+CRIATURAS["ini_rastejante"]["pesos"] = pesos_rastejante
 
 
 def colher(antiga, arm):
@@ -144,14 +176,11 @@ CRIATURAS["ini_vulto"]["anim"] = anim_no_ar(anim_vulto, [Mola(["fumaca_c", "fuma
 # peso, curvado, balanço dos braços, andar (quadros, no chão, meio passo, altura do pé). Os golpes são os
 # de anim_criaturas.py, no mesmo tempo (o jogo conta com ele), agora com os pés presos.
 GIGANTES = {
-    "col_eco": (anim_eco, 1.0, 0.12, 0.16, (62, 0.64, 0.17, 0.04)),
     "che_sentinela": (anim_sentinela, 0.8, 0.02, 0.1, (46, 0.62, 0.17, 0.04)),
-    "col_arauto": (anim_arauto, 0.6, 0.0, 0.14, (48, 0.62, 0.17, 0.04)),
-    "col_mae_lodo": (anim_mae_lodo, 1.0, 0.12, 0.22, (46, 0.64, 0.12, 0.035)),
 }
 
 
-# Só a Sentinela corre, e só na versão pequena dela, a Armadura Oca ("marcha" em VARIANTES, inimigo_tripo.gd).
+# O modelo antigo da Sentinela ficou para a Armadura Oca, que corre ("marcha" em inimigo_tripo.gd).
 CORRIDA = {"che_sentinela": (24, 0.44, 0.17, 0.07)}
 
 
@@ -211,13 +240,8 @@ GOLPES_ANDANDO = {"soco_d": (38, soco_andando("d")), "soco_e": (38, soco_andando
 
 def anim_gigante(nome):
     antiga, peso, curvado, bal, andar = GIGANTES[nome]
-    pedra = nome != "col_mae_lodo"  # só a Mãe-Lodo é mole; pedra e ferro não balançam
     golpes = dict(GOLPES_ANDANDO)
-    if nome == "col_arauto":
-        golpes["varrer"] = (42, varrida_andando("e"))  # a maça está na mão esquerda
-    molas = [Mola([f"braco_{l}_b", f"mao_{l}"], 2.0, 0.45, 0.7) for l in "de"] + [Mola(["cabeca"], 2.2, 0.5, 0.5)]
-    if pedra:
-        molas = [Mola(["mao_e"], 1.5, 0.35, 0.5)] if nome == "col_arauto" else []  # a maça do Arauto pesa no pulso
+    molas = []  # pedra não balança
 
     def fn(arm):
         velhos = colher(antiga, arm)
@@ -226,109 +250,15 @@ def anim_gigante(nome):
         feitos = {n + l for n, g in novos.items() for l in (("_d", "_e", "") if g.lados else ("",))}
         velhos_golpes = {n: v for n, v in {**especiais, **golpes}.items() if n not in feitos}
         anim_dois_fluida(nome, andar, CORRIDA.get(nome), velhos["atacar"][1], peso, curvado, bal, passo_golpe=0.06, molas=molas,
-                         tomba=1 if nome == "col_mae_lodo" else -1, especiais=velhos_golpes, pedra=pedra, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
+                         tomba=-1, especiais=velhos_golpes, pedra=True, pisao=0.0 if "pisar" in feitos else 0.12)(arm)
         if novos:
             esq = Esqueleto(arm)
-            gravar_golpes(arm, esq, pernas_dois(esq), base, novos, mais[0] if mais else molas)
+            gravar_golpes(arm, esq, pernas_dois(esq, Pele(arm, esq)), base, novos, mais[0] if mais else molas)
     return fn
 
 
 for _n in GIGANTES:
     CRIATURAS[_n]["anim"] = anim_gigante(_n)
-
-
-def golpes_carapacu():
-    """Pinças: uma belisca à frente, uma varre de lado, as duas jogam gelo por cima da torre."""
-    def pinca(lado_, sgs):
-        def fn(t):
-            P = Pose()
-            arma = curva(t, [(0, 0), (0.36, 1), (0.48, 1.05), (GOLPE, 0), (1, 0)])
-            vai = curva(t, [(0, 0), (0.48, 0), (GOLPE, 1), (0.7, 1), (1, 0)])
-            for l, sg in LADOS:
-                k = 1.0 if sg == sgs else 0.25
-                P.gira(f"garra_{l}_a", X, -0.35 - 0.7 * arma * k + 0.45 * vai * k)
-                P.gira(f"garra_{l}_a", Y, sg * 0.3 * arma * k)
-                P.gira(f"garra_{l}_a", Z, sg * (0.35 * arma - 0.25 * vai) * k)
-                P.gira(f"garra_{l}_b", X, -0.25 - 0.5 * arma * k + 0.3 * vai * k)
-                P.gira(f"garra_{l}_c", Z, sg * (0.5 * arma - 0.15 * vai) * k)
-            P.gira("torre_a", X, -0.05 * arma + 0.08 * vai)
-            P.gira("torre_a", Y, sgs * (0.05 * arma - 0.05 * vai))
-            P.gira("cabeca", X, -0.1 * arma + 0.12 * vai)
-            return P
-        return fn
-
-    def varrer(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.38, 1), (0.46, 1), (0.66, -1), (0.8, -0.9), (1, 0)])
-        P.gira("garra_d_a", X, -0.35 - 0.2 * abs(arma))
-        P.gira("garra_d_a", Z, 0.85 * arma)
-        P.gira("garra_d_b", Z, 0.3 * arma)
-        P.gira("garra_d_c", Z, 0.4 * max(0, arma))
-        P.gira("garra_e_a", X, -0.35)
-        P.gira("garra_e_a", Z, 0.2 * arma)
-        P.gira("garra_e_b", X, -0.25)
-        P.gira("torre_a", Z, 0.12 * arma)
-        P.gira("torre_a", Y, 0.05 * arma)
-        return P
-
-    def lancar(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.3, -0.5), (0.5, -0.5), (0.62, 1), (0.75, 0.9), (1, 0)])
-        for l, sg in LADOS:
-            P.gira(f"garra_{l}_a", X, -0.35 - 0.95 * max(0, arma) + 0.4 * max(0, -arma))
-            P.gira(f"garra_{l}_b", X, -0.25 - 0.55 * max(0, arma))
-            P.gira(f"garra_{l}_c", Z, sg * 0.45 * max(0, arma))
-        P.gira("torre_a", X, 0.1 * max(0, -arma) - 0.07 * max(0, arma))
-        return P
-    return {"soco_d": (38, pinca("d", 1), False), "soco_e": (38, pinca("e", -1), False), "varrer": (42, varrer, False), "lancar": (44, lancar, False)}
-
-
-def golpes_tecelao():
-    """Quatro braços: os dois de um lado chicoteiam, os quatro varrem, os de cima jogam a brasa."""
-    def braco4(P, l, sg, i, sobe, frente, abre):
-        P.gira(f"braco{i}_{l}_a", X, -1.3 * sobe - 0.9 * frente)
-        P.gira(f"braco{i}_{l}_a", Y, -sg * abre)
-        P.gira(f"braco{i}_{l}_b", X, -0.6 * sobe + 0.3 * frente)
-
-    def chicote(sgs):
-        def fn(t):
-            P = Pose()
-            for i in (1, 2):
-                a = 0.03 * (i - 1)  # o braço de baixo chega um instante depois
-                arma = curva(t, [(0, 0), (0.36 + a, 1), (0.47 + a, 1), (GOLPE + a, 0), (1, 0)])
-                vai = curva(t, [(0, 0), (0.47 + a, 0), (GOLPE + a, 1), (0.7, 1), (1, 0)])
-                for l, sg in LADOS:
-                    k = 1.0 if sg == sgs else 0.2
-                    braco4(P, l, sg, i, arma * k, vai * k, 0.35 * arma * k)
-            arma = curva(t, [(0, 0), (0.36, 1), (0.47, 1), (GOLPE, -1), (0.7, -0.9), (1, 0)])
-            P.gira("coluna", Z, sgs * 0.4 * arma)
-            P.gira("coluna", X, -0.1 * max(0, arma) + 0.25 * max(0, -arma))
-            P.gira("cabeca", Z, -sgs * 0.3 * arma)
-            return P
-        return fn
-
-    def varrer(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.38, 1), (0.46, 1), (0.66, -1), (0.8, -0.9), (1, 0)])
-        for l, sg in LADOS:
-            for i in (1, 2):
-                braco4(P, l, sg, i, 0.0, 0.7 * curva(t, [(0, 0), (0.38, 1), (0.8, 1), (1, 0)]), 0.6 * max(0, arma * sg))
-        P.gira("coluna", Z, 0.7 * arma)
-        P.gira("coluna", X, 0.15 * abs(arma))
-        P.gira("cabeca", Z, -0.45 * arma)
-        return P
-
-    def lancar(t):
-        P = Pose()
-        arma = curva(t, [(0, 0), (0.42, 1), (0.5, 1), (0.62, 0), (1, 0)])
-        solta = curva(t, [(0, 0), (0.5, 0), (0.62, 1), (0.75, 0.8), (1, 0)])
-        for l, sg in LADOS:
-            braco4(P, l, sg, 1, arma, solta, 0.15 * arma)
-            braco4(P, l, sg, 2, 0.0, 0.2 * arma, 0.5 * arma)
-        P.gira("coluna", X, -0.2 * arma + 0.35 * solta)
-        P.gira("tear", X, -0.1 * arma + 0.1 * solta)
-        return P
-    return {"soco_d": (38, chicote(1), False), "soco_e": (38, chicote(-1), False), "varrer": (42, varrer, False), "lancar": (44, lancar, False)}
 
 
 def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
@@ -358,11 +288,9 @@ def anim_gigante_patas(nome, antiga, n, andar, molas, golpes):
     return fn
 
 
-CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu, 4, (38, 0.64, 0.12, 0.05), [
-    Mola(["olho_torre_e", "olho_torre_d"], 2.5, 0.25), Mola(["garra_e_b", "garra_e_c", "garra_d_b", "garra_d_c"], 2.5, 0.45, 0.8)], golpes_carapacu())
-CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao, 3, (42, 0.62, 0.1, 0.04), [
-    Mola([f"braco{i}_{l}_{s_}" for i in (1, 2) for l in "de" for s_ in "bc"], 3.0, 0.4, 0.9), Mola(["tear"], 1.6, 0.3), Mola(["cabeca"], 2.5, 0.5, 0.6)], golpes_tecelao())
-ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_carapacu", "col_tecelao", "col_silencio"]
+CRIATURAS["col_carapacu"]["anim"] = anim_gigante_patas("col_carapacu", anim_carapacu_novo, 3, (44, 0.64, 0.1, 0.06), MOLAS_CARA, socos_carapacu())
+CRIATURAS["col_tecelao"]["anim"] = anim_gigante_patas("col_tecelao", anim_tecelao_novo, 3, (44, 0.66, 0.085, 0.055), [], socos_tecelao())
+ANTIGOS = [*ANTIGOS_QUATRO, *ANTIGOS_DOIS, "ini_rastejante", "fen_escorpiao_sal", "ini_asa", "ini_vulto", *GIGANTES, "col_eco", "col_mae_lodo", "col_arauto", "col_carapacu", "col_tecelao", "col_silencio", "col_sentinela"]
 
 
 def soltar_esqueleto(m):
@@ -381,18 +309,29 @@ def endireitar(m, graus):
     m.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z)))
 
 
+# Já saem inteiros da oficina (tools/blender/chefes/), com o nome do osso de cada peça anotado no peso.
+DA_OFICINA = ("col_eco", "col_mae_lodo", "col_arauto", "col_sentinela")
+
+
 def construir_antigo(nome, origem, destino, voxel=0.01):
     m = importar(os.path.join(origem, nome + ".glb"))
     ja_feito = "correr" in {a.name.split("_")[0] for a in bpy.data.actions}  # saiu daqui: já está direito
+    if nome in DA_OFICINA:
+        anotar_ossos(m)
+    prontos = pesos_prontos(m) if CRIATURAS[nome].get("pesos_prontos") else None  # pele macia: já vem pesada da oficina
     soltar_esqueleto(m)
     if nome in ENDIREITAR and not ja_feito:
         endireitar(m, ENDIREITAR[nome])
-    if nome.startswith("col_") or nome.startswith("che_"):
+    if nome.startswith(("col_", "che_")) and nome not in DA_OFICINA and not prontos:
         fechar_furos(m)
-    g = Grafo(m, voxel=voxel)
-    arm = CRIATURAS[nome]["rig"](m, g)
-    info = pesar(m, arm, g)
-    pesar_soltos(m)
+    if prontos:
+        arm = CRIATURAS[nome]["rig"](m, None)
+        info = devolver_pesos(m, arm, prontos)
+    else:
+        g = Grafo(m, voxel=voxel)
+        arm = CRIATURAS[nome]["rig"](m, g)
+        info = pesar(m, arm, g)
+        pesar_soltos(m)
     if "pesos" in CRIATURAS[nome]:
         CRIATURAS[nome]["pesos"](m, arm)
     if nome in QUATRO:

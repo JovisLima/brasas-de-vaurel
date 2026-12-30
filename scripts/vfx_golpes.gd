@@ -16,6 +16,7 @@ const Elementos = preload("res://scripts/elementos.gd")
 const Combos = preload("res://scripts/combos.gd")
 const Coreografia = preload("res://scripts/coreografia.gd")
 const SonsGolpes = preload("res://scripts/sons_golpes.gd")
+const Fichas = preload("res://scripts/armas/fichas.gd")
 
 const CIMA := Vector3.UP
 
@@ -43,9 +44,16 @@ const ARMAS := {
 	"badalo_arauto": {"puxa": ["acento", 1.0], "corte": {"pontas": "onda", "dentes": 1.1, "grosso": 0.8, "fundo": 0.25, "dupla": 1.0, "corpo": 1.0}},
 	"maca_fonte": {"puxa": ["acento", 0.6], "corte": {"pontas": "onda", "dentes": 1.7, "grosso": 0.8, "fundo": 0.55, "cai": 0.8, "corpo": 0.95, "lambe": 0.3}},
 	"cetro_brasa_negra": {"corte": {"pontas": "chama", "dentes": 1.9, "grosso": 1.0, "fundo": 0.75, "lambe": 0.8, "corpo": 1.0, "some": 0.36}},
+	"cajado_aprendiz": {},
+	"cajado_triade": {},
 	"espada_vigia": {"pal": ACO, "corte": {"pontas": "agulha", "dentes": 0.8, "grosso": 0.6, "fundo": 0.3, "corpo": 0.9}},
 	"espada_sal": {"corte": {"pontas": "agulha", "dentes": 1.2, "grosso": 0.62, "fundo": 0.45, "corpo": 0.95}},
 }
+
+## A linha da arma: desta tabela ou do arquivo dela (scripts/armas).
+static func visual(arma: String) -> Dictionary:
+	return ARMAS[arma] if ARMAS.has(arma) else Fichas.dado(arma, "VISUAL", {})
+
 
 ## Golpes de ponta: agulha de luz no lugar da meia-lua -> meia largura (m).
 const PONTA := {"jab": 0.2, "cruzado": 0.24, "sal_estocada": 0.24, "sal_alta": 0.24, "sal_cravo": 0.3, "sal_cravo_forte": 0.34, "mare_estocada": 0.42,
@@ -69,6 +77,8 @@ const SEM_CORTE := ["cetro_batida", "vigia_escudada"]
 static func evento(p, nome: String, ev: Array) -> void:
 	if not Combos.GOLPES.has(nome) or not C.ok(p.main) or p.corpo == null or not visivel():
 		return
+	if Combos.eh_tiro(nome) and String(ev[1]) != "prepara":
+		return  # quem se vê é o projétil (vfx_tiro.gd)
 	match String(ev[1]):
 		"prepara":
 			_prepara(p)
@@ -83,9 +93,11 @@ static func visivel() -> bool:
 	return DisplayServer.get_name() != "headless" or OS.has_environment("VFX_SEM_TELA")
 
 
-## Paleta da arma: a do elemento, puxada para o tom dela.
-static func paleta(arma: String) -> Dictionary:
-	var e: Dictionary = ARMAS.get(arma, {})
+## Paleta da arma: a do elemento, puxada para o tom dela. `el`: elemento de quem a segura, se não for o dela (Mago).
+static func paleta(arma: String, el: String = "") -> Dictionary:
+	if el != "" and el != Elementos.da_arma(arma):
+		return Elementos.paleta(el).duplicate()
+	var e: Dictionary = visual(arma)
 	var pal: Dictionary = (e["pal"] if e.has("pal") else Elementos.paleta(Elementos.da_arma(arma))).duplicate()
 	if e.has("puxa"):
 		pal["energia"] = (pal["energia"] as Color).lerp(pal[e["puxa"][0]], float(e["puxa"][1]))
@@ -150,10 +162,13 @@ class Golpe extends RefCounted:
 	func comprimento() -> float:
 		return 0.06 if arma == "maos" else float(p.corpo.comprimento)
 
-	## Mão e ponta da arma no instante do acerto, no mundo. No soco: o ombro e a mão.
-	func arma_no_acerto(mais: float = 0.0) -> Array:
+	## Mão e ponta da arma no instante do acerto, no mundo (a da esquerda se é ela quem bate; `qual` = "dir" ou "esq" pede
+	## uma). No soco: o ombro e a mão.
+	func arma_no_acerto(mais: float = 0.0, qual: String = "") -> Array:
 		var t := float(Coreografia.feito(nome)["acerto"]) + mais
-		var a: Array = Coreografia.arma_em(nome, t, comprimento())
+		var a: Array = Coreografia.arma_em(nome, t, comprimento(), qual)
+		if p.corpo.tipo == "manopla":
+			return [base * Vector3(0, 1.3, 0.1), base * (a[1] as Vector3)]
 		if arma == "maos":
 			return [base * Vector3(0, 1.3, 0.1), base * (Coreografia.livre_em(nome, t) if nome in CANHOTOS else a[0])]
 		return [base * (a[0] as Vector3), base * (a[1] as Vector3)]
@@ -169,7 +184,7 @@ class Golpe extends RefCounted:
 
 	func no_chao(v: Vector3) -> Vector3:
 		var t := Efeitos._terreno(raiz)
-		return Vector3(v.x, float(t.altura(v)) if t != null and M._segue(raiz, pe) else pe.y, v.z)
+		return Vector3(v.x, Efeitos.altura_chao(t, v) if t != null and M._segue(raiz, pe) else pe.y, v.z)
 
 	func ritmo() -> float:
 		return p.corpo.coreo.ritmo if p.corpo.coreo != null else 1.0
@@ -178,18 +193,22 @@ class Golpe extends RefCounted:
 # ---------------------------------------------------------------- a arma cortando
 
 static func _corte(g: Golpe) -> void:
-	var op: Dictionary = (ARMAS.get(g.arma, {}).get("corte", {}) as Dictionary).duplicate()
+	var op: Dictionary = (visual(g.arma).get("corte", {}) as Dictionary).duplicate()
 	op["ritmo"] = g.ritmo()
 	op["segura"] = 0.09
 	op["some"] = maxf(0.42, float(op.get("some", 0.0))) if g.nivel > 0 else float(op.get("some", 0.34))
-	if PONTA.has(g.nome):
-		_estocada(g, float(PONTA[g.nome]), op)
-	elif not g.nome in SEM_CORTE:
+	op.merge(Fichas.dado(g.arma, "CORTES", {}).get(g.nome, {}), true)  # o que é só deste golpe
+	var ponta := float(PONTA.get(g.nome, Fichas.dado(g.arma, "PONTA", {}).get(g.nome, 0.0)))
+	if ponta > 0.0:
+		_estocada(g, ponta, op)
+	elif not g.nome in SEM_CORTE and not g.nome in Fichas.dado(g.arma, "SEM_CORTE", []):
 		if g.nome.begins_with("cetro_foice"):
 			op["raio"] = g.alcance  # a foice tem o tamanho todo do golpe
 		op["esquerda"] = g.nome in CANHOTOS
 		K.do_golpe(g.raiz, g.base, g.nome, g.comprimento(), g.alcance, g.pal, op)
-	_acende(g, g.adiante(g.alcance * 0.45), 1.0 if g.nivel == 0 else 1.4, {"dura": 0.26, "luz": 0.0})
+		if String(Coreografia.feito(g.nome).get("mao", "")) == "duas":
+			K.do_golpe(g.raiz, g.base, g.nome, g.comprimento(), g.alcance, g.pal, M._com(op, {"lado": "esq"}))
+	_acende(g, g.adiante(g.alcance * 0.45), 1.0 if g.nivel == 0 else 1.4, M._com({"dura": 0.26, "luz": 0.0}, visual(g.arma).get("chao", {})))
 
 
 ## O chão acende debaixo do golpe, no dobro de `raio`.
@@ -214,7 +233,7 @@ static func _estocada(g: Golpe, largura: float, op: Dictionary) -> void:
 	var mao: Vector3 = a[0]
 	var dir: Vector3 = ((a[1] as Vector3) - mao).normalized()
 	var ate := mao + dir * maxf(mao.distance_to(a[1]) + 0.25, g.alcance - Vector2(mao.x - g.pe.x, mao.z - g.pe.z).length())
-	if g.arma == "maos":
+	if g.p.corpo.pulso_reto():
 		mao = mao.lerp(a[1], 0.6)
 	var o2 := op.duplicate()
 	for k in ["grosso", "dentes", "garras", "cai", "lambe"]:
@@ -259,6 +278,10 @@ static func _acerto(g: Golpe) -> void:
 			_cetro(g)
 		"espada_vigia", "espada_sal":
 			_espada(g)
+		_:
+			var ficha := Fichas.de(g.arma)
+			if ficha != null:
+				ficha.call("golpe", g)
 
 
 ## Anel pequeno atravessado no caminho de um golpe de ponta.
@@ -712,13 +735,16 @@ static func _prepara(p) -> void:
 	c.name = "Carga"
 	c.p = p
 	c.corpo = p.corpo
-	c.pal = paleta(String(p.weapon_id))
+	c.pal = paleta(String(p.weapon_id), p.elemento_da_mao())
 	c.pal_chao = com_chao(c.pal, p.main, p.global_position)
-	c.soco = p.corpo.tipo == "soco"
+	c.soco = p.corpo.pulso_reto()
 	punho.add_child(c)
 	c.position = Vector3(0, 0.05 if c.soco else p.corpo.comprimento * 0.86, 0)
-	if not c.soco:
-		c.luz = K.acesa(punho, c.pal, {"brilho": 1.6})
+	for no in [punho, p.corpo.punho_esq]:
+		if no != null and no.get_child_count() > 0 and p.corpo.tipo != "soco":
+			var luz := K.acesa(no, c.pal, {"brilho": 1.6})
+			if luz != null:
+				c.luzes.append(luz)
 	c.som = SonsGolpes.preparo(p, c)
 
 
@@ -732,7 +758,7 @@ class Carga extends Node3D:
 	var corpo
 	var pal := {}
 	var pal_chao := {}
-	var luz
+	var luzes: Array = []
 	var som
 	var soco := false
 	var _t := 0.0
@@ -742,8 +768,9 @@ class Carga extends Node3D:
 
 	func _process(delta: float) -> void:
 		if corpo == null or not is_instance_valid(corpo) or float(corpo.preparo) < 0.0:
-			if luz != null and is_instance_valid(luz):
-				luz.apagar(0.18)
+			for luz in luzes:
+				if is_instance_valid(luz):
+					luz.apagar(0.18)
 			if som != null:
 				create_tween().tween_property(som, "volume_db", -50.0, 0.12)
 			set_process(false)
@@ -752,8 +779,9 @@ class Carga extends Node3D:
 			return
 		_t += delta
 		var k := clampf(_t / CHEIO, 0.0, 1.0)
-		if luz != null and is_instance_valid(luz):
-			luz.forca(k * k * 0.75 + (0.25 + 0.1 * sin(_t * 22.0) if _encheu else 0.0))
+		for luz in luzes:
+			if is_instance_valid(luz):
+				luz.forca(k * k * 0.75 + (0.25 + 0.1 * sin(_t * 22.0) if _encheu else 0.0))
 		_prox -= delta
 		if _prox <= 0.0:
 			_prox = PULSO

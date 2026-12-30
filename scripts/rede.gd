@@ -251,7 +251,8 @@ func no_mundo() -> bool:
 ## Começa a partida `p` (ver Game.partida), sozinho ou com a sala: sorteia o mundo, avisa todos e troca de cena.
 func iniciar(p: Dictionary) -> void:
 	p["id"] = "%08x%08x" % [randi(), randi()]
-	p["semente"] = randi_range(1, 0x7FFFFFFF)
+	if int(p.get("semente", 0)) == 0:
+		p["semente"] = randi_range(1, 0x7FFFFFFF)  # o lobby já manda a dele, que veio preparando
 	var tipo := String(p.get("tipo", "nova"))
 	if tipo == "continuar":
 		# o mesmo mundo e o mesmo nível de quando ela foi salva
@@ -345,7 +346,7 @@ func _process(delta: float) -> void:
 		if _tempo <= 0.0:
 			_tempo = 1.0 / FOTOS_POR_SEG
 			var p = main.player
-			mover.rpc_id(1, p.global_position, p.visual.rotation.y, p.facing, p.anim_atual())
+			mover.rpc_id(1, p.global_position, p.visual.rotation.y, p.facing, p.anim_atual(), main.travessia.foto_bordo(p))
 
 
 # ---------------------------------------------------------------- conexão
@@ -413,9 +414,9 @@ func pronto() -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func mover(pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
+func mover(pos: Vector3, giro: float, frente: Vector3, anim: String, bordo: Array) -> void:
 	if modo == "host" and no_mundo():
-		main.mover_remoto(multiplayer.get_remote_sender_id(), pos, giro, frente, anim)
+		main.mover_remoto(multiplayer.get_remote_sender_id(), pos, giro, frente, anim, bordo)
 
 
 ## Ação do convidado executada pelo anfitrião: "atacar", "habilidade", "interagir", "construir", "cair",
@@ -442,9 +443,9 @@ func bem_vindo(semente_mundo: int, id_partida: String) -> void:
 
 ## O anfitrião tocou o Sino-Brasa: a partida começa para todos ao mesmo tempo.
 @rpc("authority", "reliable")
-func badalada() -> void:
+func badalada(dia: int, noite: bool, nova: bool) -> void:
 	if main != null and is_instance_valid(main) and main.pronto_na_rede:
-		main.receber_badalada()
+		main.receber_badalada(dia, noite, nova)
 
 
 ## O anfitrião terminou a partida e levou a sala de volta para o lobby.
@@ -496,8 +497,7 @@ func aviso(texto: String, grande: bool, duracao: float) -> void:
 @rpc("authority", "reliable")
 func teleportar(pos: Vector3) -> void:
 	if main != null and is_instance_valid(main):
-		main.player.global_position = pos
-		main.player.velocity = Vector3.ZERO
+		main.player.ir_para(pos)
 
 
 ## Emote ou marca no mapa de algum jogador, repassado pelo anfitrião.

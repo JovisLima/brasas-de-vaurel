@@ -8,31 +8,47 @@ const Iluminacao = preload("res://scripts/iluminacao.gd")
 const Util = preload("res://scripts/util.gd")
 const VilaArte = preload("res://scripts/vila_arte.gd")
 const BonecoLobby = preload("res://scripts/boneco_lobby.gd")
+const PosturaLobby = preload("res://scripts/postura_lobby.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const Malhas = preload("res://scripts/vfx_malhas.gd")
 
 const MAX_JOGADORES := 6
 ## Pedestais, na ordem em que enchem (o meu é o primeiro), e quanto cada um vira para o meio (rad).
 const LUGARES := [Vector3(0, 0, 0), Vector3(1.48, 0, -1.05), Vector3(-1.48, 0, -1.05), Vector3(2.8, 0, -2.2), Vector3(-2.8, 0, -2.2), Vector3(4.05, 0, -3.4)]
 const GIROS := [-0.12, -0.16, 0.12, -0.26, 0.22, -0.34]
 const PEDESTAL := 0.16
+## O mascote de cada lugar: no terraço, à frente dos pedestais e sem encostar em nenhum, virado para o meio (rad).
+const MASCOTES := [Vector3(-1.3, 0, 0.3), Vector3(1.3, 0, 0.3), Vector3(-2.7, 0, -0.55), Vector3(2.7, 0, -0.55), Vector3(-3.95, 0, -1.7), Vector3(3.95, 0, -1.7)]
+const MASCOTE_GIRO := 0.55
+## Quem voa paira atrás das pessoas, cada um num vão.
+const MASCOTES_NO_AR := [Vector3(-0.95, 1.38, -1.6), Vector3(0.74, 1.38, -1.35), Vector3(-2.14, 1.38, -2.4), Vector3(2.14, 1.38, -2.4), Vector3(-3.9, 1.38, -3.0), Vector3(3.42, 1.38, -3.6)]
 ## Raio do terraço.
 const RAIO := 7.4
 ## Câmera do lobby por número de jogadores: [centro x, altura, distância, altura para onde olha]. Com a sala enchendo,
-## o grupo escorrega para a esquerda: à direita ficam o cartão da partida e o JOGAR.
+## o grupo escorrega para a esquerda (à direita ficam o cartão da partida e o JOGAR) e ela recua até os mascotes das
+## pontas caberem na tela.
 const CAMERA := {
 	1: [0.0, 1.78, 6.2, 1.16],
 	2: [0.3, 1.82, 7.0, 1.2],
 	3: [0.0, 1.86, 7.8, 1.25],
-	4: [0.85, 1.92, 8.8, 1.34],
-	5: [0.75, 1.96, 9.5, 1.4],
-	6: [1.35, 2.0, 10.2, 1.44],
+	4: [0.85, 1.96, 9.3, 1.39],
+	5: [0.75, 2.02, 10.3, 1.46],
+	6: [1.35, 2.15, 12.1, 1.58],
 }
 const CAMPO := 28.0
 ## Quadros de perto (telas Classes e Personagem): [desvio x, altura, distância, altura para onde olha].
 const PERTO := {
 	"inteiro": [0.0, 1.5, 5.6, 1.12],
+	"mascote": [-0.6, 1.5, 5.6, 1.12],
 	"rosto": [0.0, 1.76, 2.3, 1.72],
+	"orelha": [0.0, 1.76, 2.3, 1.72],
+	"pescoco": [0.0, 1.66, 2.3, 1.58],
 	"costas": [0.0, 1.6, 5.2, 1.16],
 }
+## Neles o personagem fica quieto, para se ver bem o que está sendo escolhido.
+const DE_PERTO := ["rosto", "orelha", "pescoco"]
+## Os quadros em que o personagem não fica de frente (rad).
+const GIRO_PERTO := {"costas": PI - 0.35, "orelha": 0.85}
 ## O cenário de cada tipo de partida: pintura (assets/cinematica), névoa e luzes que combinam com ela.
 ## O sol do entardecer é bem quente de propósito: as texturas de pele (peles/calmas) contam com a luz quente do jogo,
 ## e com uma luz mais branca a pele clara vira porcelana.
@@ -69,10 +85,10 @@ var cenario := ""
 ## Quadro da câmera: "" (o lobby inteiro) ou um dos de PERTO, com o personagem deslocado para o lado livre da tela.
 var perto := ""
 var desvio := 0.0
-## De perto, o mascote tapa o que se quer ver; quem precisa dele à mostra (a escolha do mascote) liga de novo.
+## De perto, o mascote tapa o que se quer ver: só aparece no lobby inteiro e no quadro dele.
 var mascotes_a_vista := true
 var _pedestais: Array = []
-var _aneis: Array[StandardMaterial3D] = []
+var _aneis: Array[MeshInstance3D] = []
 var _lencois: Array[ShaderMaterial] = []
 var _alvo_cam := Vector3(0, 1.75, 6.4)
 var _alvo_olhar := Vector3(0, 1.08, 0)
@@ -179,28 +195,25 @@ func _montar_terraco() -> void:
 		p.position = LUGARES[i]
 		add_child(p)
 		Tripo.objeto(p, "kit_disco_pedra", Vector3(1.35, PEDESTAL, 1.35), float(i) * 0.9)
+		# o mesmo anel de letras de sino dos portais e dos locais do mapa (destaque_chao.gdshader), deitado na pedra
 		var anel := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = 0.565
-		t.outer_radius = 0.6
-		t.rings = 48
-		t.ring_segments = 6
-		anel.mesh = t
-		anel.scale.y = 0.35
-		anel.position.y = PEDESTAL + 0.004
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(0.9, 0.6, 0.3)
+		anel.mesh = QuadMesh.new()
+		(anel.mesh as QuadMesh).size = Vector2.ONE * 1.3
+		anel.rotation.x = -PI / 2.0
+		anel.position.y = PEDESTAL + 0.012
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/destaque_chao.gdshader")
+		m.set_shader_parameter("ruidos", Malhas._tex("vfx_ruidos"))
 		anel.material_override = m
 		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.add_child(anel)
-		_aneis.append(m)
+		_aneis.append(anel)
 		_pedestais.append(p)
 	# o que emoldura: braseiros, estandartes e pedras na beira do terraço
 	for lado in [-1.0, 1.0]:
-		var b := Tripo.peca(self, "est_braseiro", 1.75, Vector3(lado * 3.9 + 0.5, 0, -4.4), lado)
-		Fx.fogo(b, Vector3(0, 1.62, 0), 0.75, true, 7.0)
-		virar_centelhas(Fx.embers(b, Vector3(0, 1.8, 0), 0.25, 10), 0.13)
+		var b := Tripo.peca(self, "est_braseiro", 1.545, Vector3(lado * 3.9 + 0.5, 0, -4.4), lado)
+		Fx.fogo(b, Vector3(0, 1.53, 0), 0.75, true, 7.0)
+		_miudas(Fx.embers(b, Vector3(0, 1.7, 0), 0.25, 10))
 		Tripo.peca(self, "pr_estandarte", 3.3, Vector3(lado * 5.6 + 0.6, -0.1, -5.6), -lado * 0.25)
 		Tripo.peca(self, "nat_rocha_kit_monte", 2.6, Vector3(lado * 8.6 + 0.6, -0.6, -6.2), lado * 1.4)
 	# longe da câmera: de perto, uma brasa vira uma bola desfocada na frente de tudo
@@ -209,35 +222,14 @@ func _montar_terraco() -> void:
 		voam.lifetime = 5.0
 		voam.preprocess = 5.0
 		voam.gravity = Vector3(0.14, 0.2, 0)
-		virar_centelhas(voam, 0.15)
+		_miudas(voam)
 
 
-## Troca as bolinhas de Fx.embers por pontos de luz que acendem e somem: aqui a câmera chega perto delas. `brasa` =
-## cor de brasa que esfria; sem ela, fica a cor que a partícula já tem (as dos mascotes).
-func virar_centelhas(p: CPUParticles3D, lado: float, brasa := true) -> void:
-	if p == null:
-		return
-	var q := QuadMesh.new()
-	q.size = Vector2(lado, lado)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.albedo_texture = preload("res://assets/efeitos/fx_brasa.png")
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	p.mesh = q
-	p.scale_amount_min = 0.45
-	p.scale_amount_max = 1.25
-	var r := Gradient.new()
-	r.offsets = PackedFloat32Array([0.0, 0.12, 0.45, 0.6, 0.75, 1.0])
-	r.colors = PackedColorArray([Color(1.0, 0.75, 0.35, 0.0), Color(1.6, 0.95, 0.4, 1.0), Color(1.5, 0.62, 0.2, 0.9),
-		Color(1.2, 0.42, 0.12, 0.45), Color(1.4, 0.5, 0.15, 0.8), Color(0.9, 0.22, 0.06, 0.0)])
-	if not brasa:
-		for i in r.colors.size():
-			r.set_color(i, Color(1.3, 1.3, 1.3, r.get_color(i).a))
-	p.color_ramp = r
+## As brasas do jogo, menores: aqui a câmera chega perto delas.
+func _miudas(p: CPUParticles3D) -> void:
+	if p != null:
+		p.scale_amount_min = 0.3
+		p.scale_amount_max = 0.75
 
 
 ## Troca a pintura e as luzes (o tipo de partida mudou). Aos poucos, menos na primeira vez.
@@ -292,7 +284,7 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 		if not membros.has(id):
 			var saindo: Node3D = bonecos[id]
 			bonecos.erase(id)
-			Fx.burst(saindo.global_position + Vector3(0, 1.0, 0), Color(0.75, 0.72, 0.8), 18, 2.5, 0.1, 0.8)
+			Festa.levado(self, saindo.global_position, 0.7)
 			saindo.queue_free()
 	for i in ordem.size():
 		var id: int = ordem[i]
@@ -304,27 +296,44 @@ func mostrar(membros: Dictionary, meu: int) -> void:
 			Util.buraco(b, 0.46, SOMBRA_DO_PE, Vector3(0, 0.008, 0))
 			bonecos[id] = b
 		var bn = bonecos[id]
+		bn.lugar = i
 		bn.position = LUGARES[i] + Vector3(0, PEDESTAL, 0)
 		bn.rotation.y = GIROS[i]
 		var cor: Color = Game.OFICIOS.get(String(membros[id]["oficio"]), {"cor": Color.WHITE})["cor"]
 		if bn.vestir(id, membros[id]):
 			_chegou(bn, cor, novo)
-		_aneis[i].albedo_color = _cor_do_anel(bn, cor, ordem.size())
+		_acende_anel(i, _cor_do_anel(bn, cor, ordem.size()))
+	_posar(ordem)
 	for i in _pedestais.size():
 		_pedestais[i].visible = i < ordem.size() + vagas_a_vista(ordem.size())
 		if i >= ordem.size():
-			_aneis[i].albedo_color = Color(0.42, 0.38, 0.36)
+			_acende_anel(i, Color(0.42, 0.38, 0.36), 0.45)
 	_ver_so_o_meu()
 	_mirar()
+
+
+## Cada um espera do jeito da classe dele, sem repetir o de outro, e quem está nas pontas se vira para o meio.
+func _posar(ordem: Array) -> void:
+	var em_uso := []
+	for id in ordem:
+		var b = bonecos[id]
+		var qual := PosturaLobby.livre_para(b.oficio, em_uso)
+		em_uso.append(qual)
+		b.posar(qual, LUGARES[b.lugar].x < 0.0, perto in DE_PERTO)
+
+
+func _acende_anel(i: int, cor: Color, nivel: float = 1.0) -> void:
+	(_aneis[i].material_override as ShaderMaterial).set_shader_parameter("cor", cor)
+	_aneis[i].set_instance_shader_parameter("nivel", nivel)
 
 
 ## Sozinho, a cor da classe. Com gente na sala, o anel diz quem já está pronto.
 func _cor_do_anel(b: Node3D, cor: Color, quantos: int) -> Color:
 	if quantos == 1:
-		return cor.lerp(Color.WHITE, 0.15) * 1.15
+		return cor
 	if b.pronto_lobby:
-		return Color(0.5, 1.15, 0.55)
-	return Color(1.15, 0.85, 0.45) if b.peer_id == 1 else Color(0.8, 0.7, 0.64)
+		return Color(0.4, 0.95, 0.45)
+	return Color(1.0, 0.7, 0.3) if b.peer_id == 1 else Color(0.8, 0.7, 0.64)
 
 
 ## Eu primeiro, o anfitrião em seguida e os outros pela ordem em que chegaram.
@@ -344,17 +353,21 @@ static func vagas_a_vista(n: int) -> int:
 	return mini(2, MAX_JOGADORES - n)
 
 
-## Onde ficam os "+": o meio do pedestal vazio, na altura do peito.
+## Onde ficam os "+": o meio do pedestal vazio, na altura do peito (e acima da cabeça de um mascote que esteja na frente).
 func vagas() -> Array:
 	var r: Array = []
 	var n := bonecos.size()
 	for i in range(n, n + vagas_a_vista(n)):
-		r.append(LUGARES[i] + Vector3(0, PEDESTAL + 0.95, 0))
+		r.append(LUGARES[i] + Vector3(0, PEDESTAL + 1.25, 0))
 	return r
 
 
+func lugar_do_mascote(b: Node3D, voa: bool) -> Vector3:
+	return MASCOTES_NO_AR[b.lugar] if voa else MASCOTES[b.lugar]
+
+
 func _chegou(b: Node3D, cor: Color, novo: bool) -> void:
-	Fx.burst(b.global_position + Vector3(0, 0.9, 0), cor.lerp(Color.WHITE, 0.25), 26 if novo else 14, 3.2, 0.09, 0.7)
+	Festa.entra(b, cor, novo)
 	if DisplayServer.get_name() == "headless":
 		return
 	b.scale = Vector3.ONE * (0.86 if novo else 0.95)
@@ -368,14 +381,15 @@ func acenar(id: int, qual: int) -> void:
 
 # ---------------------------------------------------------------- câmera
 
-## De perto no meu personagem ("inteiro", "rosto" ou "costas") ou, com "", no lobby inteiro. `lado` empurra o
+## De perto no meu personagem (um dos quadros de PERTO) ou, com "", no lobby inteiro. `lado` empurra o
 ## personagem na tela: a fração da largura em que ele deve ficar, contada do meio.
 func focar(qual: String, lado: float = 0.0) -> void:
 	perto = qual
 	desvio = lado
-	mascotes_a_vista = qual == ""
+	mascotes_a_vista = qual in ["", "mascote"]
 	if bonecos.has(eu):
-		bonecos[eu].giro = PI - 0.35 if qual == "costas" else 0.0
+		bonecos[eu].giro = GIRO_PERTO.get(qual, 0.0)
+		bonecos[eu].posar(bonecos[eu].jeito, bonecos[eu].espelha, qual in DE_PERTO)
 	_ver_so_o_meu()
 	_mirar()
 
@@ -402,7 +416,7 @@ func _mirar() -> void:
 	if perto != "":
 		# largura do que a câmera vê na distância do personagem
 		var tela := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1600, 900)
-		x = -desvio * 2.0 * float(c[2]) * tan(deg_to_rad(CAMPO) * 0.5) * tela.x / maxf(tela.y, 1.0)
+		x -= desvio * 2.0 * float(c[2]) * tan(deg_to_rad(CAMPO) * 0.5) * tela.x / maxf(tela.y, 1.0)
 	_alvo_cam = Vector3(x, float(c[1]), float(c[2]))
 	_alvo_olhar = Vector3(x, float(c[3]), 0.0)
 

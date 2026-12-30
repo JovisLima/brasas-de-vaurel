@@ -13,9 +13,11 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PocoVila = preload("res://scripts/poco_vila.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
+const ChaoScript = preload("res://scripts/chao.gd")
 const Casas = preload("res://scripts/casas.gd")
+const Muralha = preload("res://scripts/muralha.gd")
 ## Triângulos de cada casa e banca do Tripo (os originais têm ~24 mil).
-const TRIS_CASA := 7000
+const TRIS_CASA := 12500  # com 6 mil as telhas ficavam amassadas na câmera do jogo
 const TRIS_BANCA := 4000
 
 const PRACA_RAIO := 9.5
@@ -26,6 +28,8 @@ const PORTAO_PRINCIPAL := 0
 ## Estrada calçada do portão principal: até onde vai, a partir do centro.
 const ESTRADA_FIM := 56.0
 const ESTRADA_LARGURA := 4.8
+## Vão livre (m) entre a torre do portão e a ponta de cada muro baixo da estrada: passa-se por ele para o gramado de fora.
+const VAO_DO_PORTAO := 2.2
 ## Arco de ruína (ruined_stone_arch) da ponte principal: largura e altura (m). O vão livre é 30% da
 ## largura no pé (os pilares do modelo são grossos): passagem de ~2,3 m, os pés por cima do muro.
 ## Antes 10 × 6 m: grande demais perto do personagem (1,8 m); agora ~2,4 vezes a altura dele.
@@ -61,6 +65,7 @@ var poco: PocoVila
 var _nevoa: Array = []  # [{"no", "base", "fase", "alfa"}]
 var _t := 0.0
 static var _mats_calcada := {}
+static var _textura_calcada: Texture2D
 ## Caixa de cada peça de ruína (.glb do usuário), para pôr com a base no chão e no tamanho em metros.
 static var _caixas := {}
 
@@ -124,7 +129,8 @@ func na_rua(pos: Vector3, folga: float) -> bool:
 
 ## Calçamento de pedra irregular (assets/texturas/chao/calcamento_pedra.jpg) no shader
 ## shaders/cobble_paving_painterly.gdshader: fosco, sem repetição, terra ocre nas juntas e musgo nas
-## bordas. `forma`: 0 sem borda, 1 faixa (bordas em ±meia em z local), 2 disco (borda no raio meia).
+## bordas. `forma`: 0 sem borda, 1 faixa (bordas em ±meia em z local), 2 disco (borda no raio meia), 3 piso da
+## vila (a borda vem na malha, de _calcamento).
 ## Cada forma/largura tem o seu material (as bordas mudam); os ajustes de cor e escala são os mesmos.
 static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMaterial:
 	var chave := "%d:%.2f" % [forma, meia]
@@ -132,9 +138,13 @@ static func material_calcada(forma: int = 0, meia: float = 0.0) -> ShaderMateria
 		return _mats_calcada[chave]
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/cobble_paving_painterly.gdshader")
-	m.set_shader_parameter("textura", preload("res://assets/texturas/chao/calcamento_pedra.jpg"))
+	if _textura_calcada == null:
+		_textura_calcada = ChaoScript.com_mipmaps("res://assets/texturas/chao/calcamento_pedra.jpg")
+	m.set_shader_parameter("textura", _textura_calcada)
 	m.set_shader_parameter("forma_borda", forma)
 	m.set_shader_parameter("meia_largura", meia)
+	if forma == 3:
+		m.set_shader_parameter("forca_contato", 0.0)  # não há mureta na beira: a faixa escura parecia riscada a régua
 	# a textura puxa para o rosa com a luz quente do fim de tarde: pedra mais cinza e terrosa
 	m.set_shader_parameter("tingir_pedra", 0.5)
 	_mats_calcada[chave] = m
@@ -198,58 +208,129 @@ static func largo_no_relevo(n: Node3D, raio: float, altura: Callable) -> MeshIns
 
 
 ## O calçamento é só desenho: pisa-se no relevo (altura 0). Fica rente a ele, senão os pés aparecem
-## enterrados na pedra (tests/pes_calcamento.tscn mede). Meio-fio, ruas e praça, um por cima do outro.
-const TOPO_MEIO_FIO := 0.012
-const TOPO_RUA := 0.016
-const TOPO_PRACA := 0.02
+## enterrados na pedra (tests/pes_calcamento.tscn mede).
+const TOPO_PISO := 0.02
 const TOPO_PONTE := 0.012
+## Meia largura das ruas dos portões e do caminho do poço, e o raio da quina onde elas se emendam (m).
+const RUA_MEIA := 1.7
+const CAMINHO_MEIA := 1.2
+const QUINA := 1.0
+## Malha do piso, em quadrados de PISO_CELULA m. A até PISO_BEIRA m da beira as pedras podem faltar e a terra delas
+## avança até PISO_FORA m na grama (calcada_beira.gdshader); dali para dentro o piso é inteiro e opaco.
+const PISO_CELULA := 0.5
+const PISO_BEIRA := 1.25
+const PISO_FORA := 1.4
+## Terreiro de terra batida debaixo da Serraria e da Pedreira.
+const TERREIRO_RAIO := 2.5
 
 
+## Praça, ruas dos portões, caminho e largo do poço numa peça só: a beira corre contínua de um para o outro. Leva
+## também a terra batida das produtoras, que se desfaz na grama do mesmo jeito.
 func _calcamento() -> void:
-	# praça: meio-fio de pedra mais escura e o calçamento por cima (a base do sino, do Tripo, fica no meio)
-	var meio_fio := Util.mesh(self, Util.cyl(PRACA_RAIO + 0.45, PRACA_RAIO + 0.55, 0.08, 48), Color(0.42, 0.39, 0.35), Vector3(0, TOPO_MEIO_FIO - 0.04, 0))
-	meio_fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var praca := MeshInstance3D.new()
-	praca.mesh = Util.cyl(PRACA_RAIO, PRACA_RAIO, 0.1, 48)
-	praca.material_override = material_calcada(2, PRACA_RAIO)
-	praca.position = Vector3(0, TOPO_PRACA - 0.05, 0)
-	praca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(praca)
-	# ruas de pedra de cada portão até a praça
+	var trechos: Array = [[PocoVila.POS.normalized(), CAMINHO_MEIA, PocoVila.POS.length()]]  # [direção, meia largura, até onde]
 	for ar in main.AREAS:
 		var a := deg_to_rad(float(ar["angulo"]))
-		var dir := Vector3(cos(a), 0, sin(a))
-		_faixa(dir * (PRACA_RAIO - 0.5), dir * (main.MURO_RAIO + 0.6), 3.4)
+		trechos.append([Vector3(cos(a), 0, sin(a)), RUA_MEIA, main.MURO_RAIO + 1.0])
+	var meio := ceili((main.MURO_RAIO + 1.0 + PISO_FORA) / PISO_CELULA)
+	var lado := meio * 2 + 1
+	var dentro := PackedFloat32Array()
+	var terra := PackedFloat32Array()
+	dentro.resize(lado * lado)
+	terra.resize(lado * lado)
+	for j in lado:
+		for i in lado:
+			var p := Vector3(i - meio, 0, j - meio) * PISO_CELULA
+			dentro[j * lado + i] = _no_piso(p, trechos)
+			terra[j * lado + i] = TERREIRO_RAIO - minf(Util.flat_dist(p, PlantaVila.PRODUTORAS["serraria"]), Util.flat_dist(p, PlantaVila.PRODUTORAS["pedreira"]))
+	var malha := ArrayMesh.new()
+	for beira in [false, true]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var feitos := {}
+		for j in range(1, lado - 2):
+			for i in range(1, lado - 2):
+				var k := j * lado + i
+				var menor := minf(minf(dentro[k], dentro[k + 1]), minf(dentro[k + lado], dentro[k + lado + 1]))
+				var maior := maxf(maxf(dentro[k], dentro[k + 1]), maxf(dentro[k + lado], dentro[k + lado + 1]))
+				var barro := maxf(maxf(terra[k], terra[k + 1]), maxf(terra[k + lado], terra[k + lado + 1]))
+				if maxf(maior, barro) < -PISO_FORA or (menor < PISO_BEIRA) != beira:
+					continue
+				for q in [k, k + 1, k + lado, k + 1, k + lado + 1, k + lado]:
+					if not feitos.has(q):
+						feitos[q] = feitos.size()
+						st.set_normal(Vector3.UP)
+						st.set_uv(Vector2(dentro[q], terra[q]))
+						st.set_uv2(Vector2(dentro[q + 1] - dentro[q - 1], dentro[q + lado] - dentro[q - lado]) / (2.0 * PISO_CELULA))
+						st.add_vertex(Vector3((q % lado - meio) * PISO_CELULA, TOPO_PISO, (q / lado - meio) * PISO_CELULA))
+					st.add_index(feitos[q])
+		st.set_material(_material_beira() if beira else material_calcada(3))
+		st.commit(malha)
+	var piso := MeshInstance3D.new()
+	piso.name = "Calcamento"
+	piso.mesh = malha
+	piso.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(piso)
+	_pedras_soltas(trechos)
 
 
-## Poço no largo ao sul, com o chão calçado em volta e um caminho até a praça.
+## Pedras que se soltaram do calçamento, meio enterradas na terra da beira, de uma a três juntas (as mesmas peças
+## das estradas). Sorteio próprio: o do mapa não pode mudar.
+func _pedras_soltas(trechos: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2712
+	var postas := {"a": [], "b": []}
+	var lugares: Array = []
+	var raio: float = main.MURO_RAIO - 1.5
+	for k in 900:
+		var a := rng.randf() * TAU
+		var p := Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * raio
+		var giro := rng.randf() * TAU
+		var tam := rng.randf_range(1.0, 1.6)
+		var fora := -_no_piso(p, trechos)
+		if fora < 0.05 or fora > 0.9 or PlantaVila.ocupado(p, 0.3):
+			continue
+		for i in 1 + k % 3:
+			var q := p + Vector3(cos(giro + i * 2.4), 0, sin(giro + i * 2.4)) * 0.42 * i
+			if _no_piso(q, trechos) > 0.0 or lugares.any(func(o): return Util.flat_dist(o, q) < 0.4):
+				continue
+			lugares.append(q)
+			var e := tam * (1.0 - 0.2 * i)
+			var base := Basis(Vector3(cos(giro), 0, sin(giro)), 0.04) * Basis(Vector3.UP, giro + i).scaled_local(Vector3(e, 1.0, e))
+			postas["ab"[(k + i) % 2]].append(Transform3D(base, q + Vector3.DOWN * 0.01))
+	for m in postas:
+		# pedra tão baixa fica inteira no escuro que o acabamento fosco dá ao pé das coisas: a cor já desconta isso
+		Modelos.multi(self, "tripo/est_calcamento_" + m, postas[m], Color(0.82, 0.90, 0.84), 250)
+
+
+## Quantos metros o ponto está para dentro da beira do calçamento (negativo = fora).
+static func _no_piso(p: Vector3, trechos: Array) -> float:
+	var d := PRACA_RAIO - p.length()
+	for t in trechos:
+		var ao_longo := p.dot(t[0])
+		if ao_longo > 0.0:
+			d = _emendar(d, minf(float(t[1]) - absf(p.cross(t[0]).y), float(t[2]) - ao_longo))
+	return _emendar(d, LARGO_RAIO - Util.flat_dist(p, PocoVila.POS))
+
+
+static func _emendar(a: float, b: float) -> float:
+	var h := maxf(QUINA - absf(a - b), 0.0)
+	return maxf(a, b) + h * h / (4.0 * QUINA)
+
+
+## A mesma pedra da praça, com a beira que se desfaz na grama.
+static func _material_beira() -> ShaderMaterial:
+	var m: ShaderMaterial = material_calcada(3).duplicate()
+	m.shader = preload("res://shaders/calcada_beira.gdshader")
+	m.set_shader_parameter("pedras", ChaoScript.com_mipmaps("res://assets/texturas/chao/calcamento_pedras.png"))
+	m.render_priority = -19  # logo depois das estradas (-20), antes de sombras de contato, pegadas e avisos
+	return m
+
+
+## Poço no largo ao sul.
 func _poco() -> void:
-	var p := PocoVila.POS
-	# rente ao relevo (altura 0), em que se pisa: mais alto, os pés aparecem enterrados na pedra
-	_faixa(p.normalized() * (PRACA_RAIO - 0.5), p, 2.4, 0.014)
-	var largo := MeshInstance3D.new()
-	largo.mesh = Util.cyl(LARGO_RAIO, LARGO_RAIO, 0.1, 40)
-	largo.material_override = material_calcada(2, LARGO_RAIO)
-	largo.position = p + Vector3(0, 0.018 - 0.05, 0)
-	largo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(largo)
 	poco = PocoVila.new()
 	add_child(poco)
 	poco.montar()
-
-
-## Faixa calçada reta entre dois pontos.
-func _faixa(de: Vector3, ate: Vector3, largura: float, topo: float = TOPO_RUA) -> MeshInstance3D:
-	var d := ate - de
-	d.y = 0.0
-	var mi := MeshInstance3D.new()
-	mi.mesh = Util.box(Vector3(d.length(), topo * 2.0, largura))
-	mi.material_override = material_calcada(1, largura / 2.0)
-	mi.position = (de + ate) / 2.0
-	mi.rotation.y = atan2(-d.z, d.x)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
 
 
 ## Caminho de terra com lajes soltas entre dois pontos (mesma malha/shader das trilhas: UV.x = distância
@@ -394,8 +475,8 @@ func _bancas() -> void:
 		var forma := BoxShape3D.new()
 		forma.size = Vector3(2.2, 1.2, 1.4)
 		Util.collider(n, forma, Vector3(0, 0.6, 0))
-		# toldo, balcão e mercadoria; a frente do modelo é o -Z
-		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), PI, TRIS_BANCA)
+		# toldo, balcão e mercadoria do lado da praça (a frente do modelo é o +Z)
+		Tripo.objeto(n, "vil_banca", Vector3(0, 2.6, 0), 0.0, TRIS_BANCA)
 		casas.append({"pos": pos, "giro": n.rotation.y, "tipo": "banca"})
 
 
@@ -445,7 +526,7 @@ static func braseiro(pai: Node3D, pos: Vector3, tamanho: float = 1.0, com_luz: b
 ## muro de pedra com entalhes e hera dos dois lados (trechos inteiros e quebrados), colunas caídas
 ## nas beiras e, na ponte principal, o arco de pedra cruzando a estrada no meio do caminho.
 ## Os penhascos modulares (lajes.gd) fecham o desfiladeiro debaixo da passarela.
-## Hierarquia: VilaArte/Ponte_<i>/{Muros, Arco, Colunas, Tochas, Colisao}.
+## Hierarquia: VilaArte/Ponte_<i>/{Muros, Arco, Colunas, Tochas, Colisao, Muretas, Grade}.
 func _estrada(dir: Vector3, indice: int) -> void:
 	var lado := Vector3(-dir.z, 0, dir.x)
 	var ini: float = main.MURO_RAIO + 0.6
@@ -460,11 +541,12 @@ func _estrada(dir: Vector3, indice: int) -> void:
 	var muros := _grupo(ponte, "Muros")
 	var colunas := _grupo(ponte, "Colunas")
 	var tochas := _grupo(ponte, "Tochas")
-	var colisao := StaticBody3D.new()
-	colisao.name = "Colisao"
-	colisao.collision_layer = 64  # cenário: segura jogadores e Enfumados
-	colisao.collision_mask = 0
-	ponte.add_child(colisao)
+	var colisao := _corpo_solido(ponte, "Colisao")
+	# os muros baixos: andando contra eles o jogador sobe e passa para o outro lado (player._escalar)
+	var muretas := _corpo_solido(ponte, "Muretas")
+	muretas.set_meta("escalavel", true)
+	# para os Enfumados, que não sobem, o muro segue inteiro e alto até a ponta: ninguém cai da estrada no aperto da fila
+	var grade := _corpo_solido(ponte, "Grade", Muralha.CAMADA_PORTAO)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7741 + indice * 131
 	var principal := indice == PORTAO_PRINCIPAL
@@ -473,29 +555,36 @@ func _estrada(dir: Vector3, indice: int) -> void:
 	var arco_larg := ARCO_LARGURA * 0.35
 	# muro dos dois lados, em trechos de 3 a 4,5 m que se encostam; alguns baixos e quebrados
 	for s in [-1.0, 1.0]:
-		var k := ini + 2.2
+		var beira: Vector3 = lado * s * (meia + 0.32)
+		var k := ini + VAO_DO_PORTAO
+		_caixa_colisao(grade, dir * (k + fim) / 2.0 + beira, dir, Vector3(fim - k, 2.4, 0.7))
 		var n := 0
 		while k < fim - 0.6:
 			var comp := minf(rng.randf_range(3.0, 4.5), fim - k)
+			var de := k
 			var meio := k + comp / 2.0
 			k += comp - 0.15
 			n += 1
 			if absf(meio - arco_em) < arco_larg * 0.5 + 0.4:
-				continue  # o arco ocupa este pedaço
+				# aqui fica o arco: o muro vai até encostar nos pés dele
+				for par in [[de, arco_em - 0.5], [arco_em + 0.5, de + comp]]:
+					if par[1] - par[0] > 0.6:
+						_mureta(muros, muretas, dir * (par[0] + par[1]) / 2.0 + beira, dir * -s, Vector3(par[1] - par[0], 1.0, 0.72))
+				continue
 			var quebrado := rng.randf() < 0.35
 			var alt := rng.randf_range(0.55, 0.75) if quebrado else rng.randf_range(0.95, 1.25)
-			var base: Vector3 = dir * meio + lado * s * (meia + 0.32)
-			# a face trabalhada do muro (+Z do modelo) para a estrada
-			_ruina(muros, "lev_ruined_stone_wall", base, dir * -s, Vector3(comp + 0.25, alt, 0.72 * rng.randf_range(0.95, 1.1)))
+			var base: Vector3 = dir * meio + beira
+			_mureta(muros, muretas, base, dir * -s, Vector3(comp, alt, 0.72 * rng.randf_range(0.95, 1.1)))
 			# tocha em cima do muro, alternando os lados
 			if n % 3 == (1 if s > 0 else 2) and not quebrado:
 				var poste := Node3D.new()
 				tochas.add_child(poste)
 				poste.position = base + Vector3(0, alt - 0.05, 0)
+				_poste_solido(colisao, poste.position)
 				# braseiro de ferro do Tripo (est_braseiro) no lugar do pau e da tigela low poly (pedido de 10/12)
-				Tripo.objeto(poste, "est_braseiro", Vector3(0, 1.35, 0), rng.randf() * TAU)
-				Fx.fogo(poste, Vector3(0, 1.32, 0), 0.6)
-				Fx.embers(poste, Vector3(0, 1.5, 0), 0.15, 5)
+				Tripo.objeto(poste, "est_braseiro", Vector3(0, 1.19, 0), rng.randf() * TAU)
+				Fx.fogo(poste, Vector3(0, 1.18, 0), 0.6)
+				Fx.embers(poste, Vector3(0, 1.35, 0), 0.15, 5)
 				if n % 2 == 0:
 					var l := OmniLight3D.new()
 					l.light_color = Color(1.0, 0.58, 0.25)
@@ -504,8 +593,6 @@ func _estrada(dir: Vector3, indice: int) -> void:
 					l.position = Vector3(0, 1.8, 0)
 					poste.add_child(l)
 					Iluminacao.fogo(l)
-		# colisão contínua do lado: ninguém cai da ponte nem passa pelos vãos do muro quebrado
-		_caixa_colisao(colisao, dir * (ini + fim) / 2.0 + lado * s * (meia + 0.32), dir, Vector3(fim - ini, 1.6, 0.7))
 	if principal:
 		_arco(ponte, colisao, dir * arco_em, dir, lado)
 	# colunas caídas na beira de fora (mais na esquerda) e perto da quina do desfiladeiro
@@ -523,6 +610,64 @@ func _estrada(dir: Vector3, indice: int) -> void:
 		var frente := (-lado * float(pc[1])).rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
 		_ruina(colunas, "lev_broken_columns_cluster", p, Vector3.UP.cross(frente).normalized(), Vector3(e, e * 0.85, e * 0.83))
 		_caixa_colisao(colisao, p, dir, Vector3(e * 0.7, 2.6, e * 0.6))
+
+
+## Um trecho do muro baixo da estrada, com a base no meio de `base`: a face trabalhada do modelo (+Z) olha para a estrada,
+## e a colisão tem a altura da pedra que se vê, para quem sobe nele não ficar de pé no ar. Os trechos se encostam: ninguém
+## sai da estrada sem querer.
+func _mureta(muros: Node3D, corpo: StaticBody3D, base: Vector3, eixo_x: Vector3, tam: Vector3) -> void:
+	_ruina(muros, "lev_ruined_stone_wall", base, eixo_x, tam + Vector3(0.25, 0, 0))
+	_caixa_colisao(corpo, base, eixo_x, tam)
+
+
+## O braseiro em cima do muro: quem sobe ali escorrega para o lado dele, em vez de passar por dentro.
+func _poste_solido(corpo: StaticBody3D, pos: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var cil := CylinderShape3D.new()
+	cil.radius = 0.2
+	cil.height = 1.4
+	cs.shape = cil
+	cs.position = pos + Vector3(0, 0.7, 0)
+	corpo.add_child(cs)
+
+
+## Quem não escala (os Enfumados atrás de um jogador) dá a volta no muro baixo da estrada pelo vão do portão: o próximo ponto do
+## caminho de `de` até `para`, ou o próprio `para` se não há muro no meio.
+func pelo_vao(de: Vector3, para: Vector3) -> Vector3:
+	var ini: float = main.MURO_RAIO + 0.6 + VAO_DO_PORTAO  # onde o muro começa
+	var vao := ini - VAO_DO_PORTAO * 0.4  # o meio do vão, descontada a base da torre
+	var linha := ESTRADA_LARGURA / 2.0 + 0.32
+	for ar in main.AREAS:
+		var g := deg_to_rad(float(ar["angulo"]))
+		var dir := Vector3(cos(g), 0, sin(g))
+		var lado := Vector3(-dir.z, 0, dir.x)
+		var x := de.dot(dir)
+		if x < main.MURO_RAIO or x > ESTRADA_FIM + 1.0:
+			continue
+		var x2 := para.dot(dir)
+		for s in ([1.0, -1.0] if de.dot(lado) > 0.0 else [-1.0, 1.0]):
+			# distância até a linha do muro deste lado: positiva para fora da estrada
+			var eu: float = de.dot(lado) * s - linha
+			var la: float = para.dot(lado) * s - linha
+			var no_vao := x < ini + 0.1 and x2 > ini - 0.3 and absf(eu) < 1.0  # passando: não corta a quina do muro
+			if not no_vao:
+				if eu * la >= 0.0:
+					continue
+				var cruza := lerpf(x, x2, eu / (eu - la))
+				if cruza < ini - 0.5 or cruza > ESTRADA_FIM + 0.5:
+					continue
+			var passa := no_vao or absf(x - vao) < 0.45
+			return dir * vao + lado * s * (linha + (signf(la) * 1.3 if passa else signf(eu) * 1.1)) + Vector3(0, para.y, 0)
+	return para
+
+
+func _corpo_solido(pai: Node3D, nome: String, camada: int = 64) -> StaticBody3D:
+	var c := StaticBody3D.new()
+	c.name = nome
+	c.collision_layer = camada  # 64, cenário: segura jogadores e Enfumados
+	c.collision_mask = 0
+	pai.add_child(c)
+	return c
 
 
 ## Arco de pedra cruzando a estrada: os pés ficam em cima dos muros e só eles têm colisão (passagem

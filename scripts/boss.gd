@@ -70,6 +70,7 @@ var rota: Array = []
 ## Ponte de magia sobre o mar (ponte_magica.gd) que ele está atravessando agora, e quando olhar de novo.
 var _ponte: Node3D = null
 var _ponte_cd := 0.0
+var _olhou_o_mar := false
 var marco: Node3D
 var _facho: ShaderMaterial
 var quedas := 0
@@ -94,6 +95,10 @@ const ATOS := {1: "Ato 1: o Véu", 2: "Ato 2: os Sinos Mudos", 3: "Ato 3: a Últ
 var chamar_cd := 6.0
 ## Golpe que passa na frente do que ele estiver fazendo: a fúria e a troca de ato não esperam.
 var interrompe := ""
+## A forma mais forte, chamada para a prova final de um pet (mascotes.gd): mais vida e dano (main._spawn_boss), outro nome
+## e o corpo aceso por dentro desde o começo.
+var prova := false
+const PROVA_ACESO := 0.45
 ## Quanto a fúria já acendeu o corpo (0 a 1): sobe na hora em que a animação dela estoura, não no golpe que a provocou.
 var _furia_k := 0.0
 var _virando := false
@@ -101,7 +106,8 @@ var _onda_avisada := false
 
 
 func boss_name() -> String:
-	return Elementos.nome_do_colosso(kind, NAMES[kind], variante)
+	var nome := Elementos.nome_do_colosso(kind, NAMES[kind], variante)
+	return "%s, desperto" % nome if prova else nome
 
 
 func kind_fx() -> String:
@@ -142,15 +148,16 @@ func _ready() -> void:
 		marco.global_position = rota[0]
 	# facho de névoa acesa sobre o colosso: dá para ver de longe onde ele está
 	# (começa acima da cabeça: em volta do corpo, o vermelho tingia o modelo inteiro)
-	var facho := Util.mesh(self, Util.cyl(0.8, 1.6, 70.0, 10), Color(1.0, 0.35, 0.2), Vector3(0, 35.0 + 2.2 * s, 0), 1.0)
-	# coluna macia que some nas pontas e se mexe como fumaça (scripts/facho.gdshader)
+	var facho := Util.mesh(self, Util.cyl(1.1, 1.7, 70.0, 16), Color.WHITE, Vector3(0, 35.0 + 2.2 * s, 0))
 	_facho = ShaderMaterial.new()
 	_facho.shader = load("res://scripts/facho.gdshader")
+	_facho.set_shader_parameter("ruidos", VfxGolpes.Malhas._tex("vfx_ruidos"))
 	facho.material_override = _facho
 	_cor_do_facho()
 	# sem tampas: de cima, o disco do pé aparecia como um corte reto
 	(facho.mesh as CylinderMesh).cap_top = false
 	(facho.mesh as CylinderMesh).cap_bottom = false
+	(facho.mesh as CylinderMesh).rings = 14
 	facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ponto fraco: uma brasa exposta nas costas (o modelo olha para -Z, então as costas ficam em +Z).
 	# Os colossos do Tripo trazem a brasa no próprio modelo (scripts/inimigo_tripo.gd).
@@ -163,7 +170,9 @@ func _ready() -> void:
 			_montar_concha()
 		"tecelao":
 			if not Rede.cliente():
-				_spawn_anchors.call_deferred()
+				(func():
+					if not _retomado:
+						_spawn_anchors()).call_deferred()
 		"arauto":
 			# o sino desafinado que ele carrega (o modelo do Tripo já tem)
 			if not _tripo():
@@ -186,7 +195,7 @@ func _ready() -> void:
 		"silencio":
 			shield = 4
 			if _tripo():
-				return  # o manto do Tripo já desfia fumaça; o véu escuro esconderia o modelo
+				return  # o dragão já solta sombra da ponta das asas; o véu escuro esconderia o modelo
 			var veil := Util.mesh(visual, Util.sphere(3.4), Color(0.0, 0.0, 0.0, 0.3), Vector3(0, 3.4, 0))
 			var veil_mat := veil.material_override as StandardMaterial3D
 			veil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -310,7 +319,7 @@ func _pescar() -> void:
 	for i in 3:
 		if has_meta("arena"):
 			var a := randf() * TAU
-			main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0)
+			_da_arena(main._make_enemy("enfumado", global_position + Vector3(cos(a), 0.3, sin(a)) * 6.0))
 		else:
 			main._spawn_enemy(false)
 		var novo: Node3D = get_tree().get_nodes_in_group("enemies")[-1]
@@ -328,7 +337,7 @@ func ao_acertar(nome: String, p: Node3D) -> void:
 func _jogador_perto(raio: float, longe_de: float = 0.0) -> Node3D:
 	var melhor: Node3D = null
 	var dmin := raio
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if p.dead:
 			continue
 		var d := Util.flat_dist(p.global_position, global_position) - float(p.hit_radius)
@@ -380,8 +389,11 @@ func stun(seconds: float, origem: String = "") -> void:
 	super.stun(seconds, origem)
 	eco_carga_left = 0.0
 	parado_left = 0.0
-	Combate.apagar_preparo(body_mesh)
 	luta.parar()
+	if elementais != null:
+		elementais.interromper()
+	if enfurecido() and not _virando and health > 0.0:
+		visual.scale = Vector3.ONE * 1.1  # o tamanho da fúria (a tontura dos outros volta ao normal)
 
 
 # ---------------------------------------------------------------- corpo sem trancos
@@ -414,7 +426,7 @@ func _seguir_rota() -> void:
 		global_position = Vector3(volta.x, main.altura(volta) + 0.5, volta.z)
 		velocity = Vector3.ZERO
 		quedas += 1
-		Fx.smoke(global_position + Vector3(0, 2.0, 0), 3.0)
+		Inimigos.colosso_chega(main, global_position, VfxColossos.paleta(kind_fx()), 4.5)
 	if rota.is_empty():
 		return
 	# preso num buraco ou numa margem íngreme: mede o quanto avançou até o próximo ponto, não a velocidade (no
@@ -451,7 +463,7 @@ func _exit_tree() -> void:
 	if luta != null:
 		VfxGolpes.cancela(luta._preparo)
 	if _ponte != null and is_instance_valid(_ponte):
-		_ponte.desfazer()
+		_ponte.desfazer(8.0 if health <= 0.5 else 0.0)  # morto, o corpo dele ainda se desfaz em cima dela
 	if is_instance_valid(marco):
 		marco.queue_free()
 	if kind == "silencio":
@@ -480,10 +492,11 @@ func _saltar(passo: float) -> void:
 
 
 ## Chegou na beira do mar: conjura uma ponte de magia até a outra terra; do outro lado, ela some.
-## Roda no anfitrião e nos convidados (só depende da posição do colosso).
+## Só onde ele pensa (anfitrião ou solo): o convidado recebe as pontas em aplicar_rede e monta a dele. O guardião da Arena
+## fica fora: ela é debaixo do mapa, e o mar que há por cima não é caminho dele.
 func _ponte_no_mar(delta: float) -> void:
 	_ponte_cd -= delta
-	if _ponte_cd > 0.0 or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
+	if _ponte_cd > 0.0 or has_meta("arena") or main == null or main.relevo == null or main.relevo.ilhas.is_empty():
 		return
 	_ponte_cd = 0.25
 	var relevo = main.relevo
@@ -497,7 +510,10 @@ func _ponte_no_mar(delta: float) -> void:
 			_ponte.desfazer()
 			_ponte = null
 		return
-	if relevo.no_mar(global_position):
+	# partida retomada no meio da travessia: ele nasce em cima do mar, e a ponte já está de pé
+	var no_meio: bool = relevo.no_mar(global_position) and not _olhou_o_mar
+	_olhou_o_mar = true
+	if relevo.no_mar(global_position) and not no_meio:
 		return
 	# para onde ele vai: o próximo ponto da rota, ou o Sino
 	var alvo_r: Vector3 = rota[0] if not rota.is_empty() else main.bell.global_position
@@ -508,34 +524,45 @@ func _ponte_no_mar(delta: float) -> void:
 	dir = dir.normalized()
 	var s: float = KINDS[kind]["escala"]
 	var olhar := 2.5 + 1.2 * s
-	if not relevo.no_mar(global_position + dir * olhar):
+	if not no_meio and not relevo.no_mar(global_position + dir * olhar):
 		return
-	# acha onde a terra volta (três metros seguidos fora do mar)
-	var inicio := global_position + dir * maxf(0.5, olhar - 2.5)
-	var t := olhar
-	var seco := 0
-	while t < 320.0:
-		if relevo.no_mar(global_position + dir * t):
-			seco = 0
-		else:
-			seco += 1
-			if seco >= 3:
-				break
-		t += 1.0
-	if t >= 320.0:
+	var t := _terra_firme(dir, 0.0 if no_meio else olhar)
+	var atras := _terra_firme(-dir, 0.0) + 0.5 if no_meio else -maxf(0.5, olhar - 2.5)
+	if t < 0.0 or (no_meio and atras < 0.5):
 		return
+	var inicio := global_position - dir * atras
 	var fim := global_position + dir * (t + 2.0)
 	inicio.y = main.altura(inicio)
 	fim.y = main.altura(fim)
 	var base := RelevoScriptBoss.MAR_NIVEL + 0.9
-	inicio.y = maxf(inicio.y, base) - PonteMagica.ESPESSURA * 0.5
-	fim.y = maxf(fim.y, base) - PonteMagica.ESPESSURA * 0.5
-	var p = PonteMagica.new()
-	p.de = inicio
-	p.ate = fim
-	p.cor = Color(KINDS[kind].get("cor", Color(1.0, 0.5, 0.2))).lerp(Color(1.0, 0.55, 0.2), 0.5)
-	main.add_child(p)
-	_ponte = p
+	inicio.y = maxf(inicio.y, base)
+	fim.y = maxf(fim.y, base)
+	_conjurar_ponte(inicio, fim, 60.0 if no_meio else 0.0)
+	if no_meio:
+		global_position.y = _ponte.altura_em(global_position) + 0.1
+		velocity = Vector3.ZERO
+
+
+## A quantos metros dele, para `dir`, a terra volta (três metros seguidos fora do mar); -1 se não volta. Olha a partir de `de`.
+func _terra_firme(dir: Vector3, de: float) -> float:
+	var t := de
+	var seco := 0
+	while t < 320.0:
+		seco = 0 if main.relevo.no_mar(global_position + dir * t) else seco + 1
+		if seco >= 3:
+			return t
+		t += 1.0
+	return -1.0
+
+
+## `idade`: segundos que ela já tem (0 = sobe agora).
+func _conjurar_ponte(de: Vector3, ate: Vector3, idade: float) -> void:
+	_ponte = PonteMagica.new()
+	_ponte.de = de
+	_ponte.ate = ate
+	_ponte.pal = VfxColossos.paleta(kind_fx())
+	_ponte.idade = idade
+	main.add_child(_ponte)
 
 
 func _physics_process(delta: float) -> void:
@@ -584,7 +611,8 @@ func _physics_process(delta: float) -> void:
 			_silencio_process(delta)
 
 
-func burn(seconds: float) -> void:
+func burn(seconds: float, de = null) -> void:
+	super.burn(seconds, de)
 	if kind == "mae_lodo":
 		if dry_left <= 0.0:
 			_evento("seca")
@@ -606,7 +634,7 @@ func _tripo() -> bool:
 ## Concha rachada e fase 2 no modelo do Tripo (anfitrião e convidados, ver aplicar_rede).
 func _visual_estado() -> void:
 	if _tripo() and not _virando:
-		modelo.estado(_furia_k, 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
+		modelo.estado(maxf(_furia_k, PROVA_ACESO if prova else 0.0), 1.0 if kind == "carapacu" and shell_hp <= 0.0 else 0.0)
 
 
 ## O corpo cresce um pouco, acende e ganha a aura quando a animação da fúria (ou do ato) estoura. Anfitrião: _enfurecer;
@@ -637,6 +665,7 @@ func _interromper() -> void:
 ## Convidado no coop: fase e concha vêm do anfitrião em boss_info().
 func aplicar_rede(info: Dictionary) -> void:
 	variante = String(info.get("variante", ""))
+	prova = bool(info.get("prova", false))
 	var f := int(info.get("fase", fase))
 	var concha := bool(info.get("concha", shell_hp > 0.0))
 	var enf_antes := enfurecido()
@@ -645,6 +674,44 @@ func aplicar_rede(info: Dictionary) -> void:
 		_virar_fase()
 	shell_hp = shell_max if concha else 0.0
 	_visual_estado()
+	# a ponte sobre o mar: as mesmas pontas; quem entrou no meio da travessia já a encontra de pé
+	var pontas: Array = info.get("ponte", [])
+	if _ponte != null and (pontas.is_empty() or not (pontas[0] as Vector3).is_equal_approx(_ponte.de)):
+		_ponte.desfazer()
+		_ponte = null
+	if _ponte == null and not pontas.is_empty():
+		_conjurar_ponte(pontas[0], pontas[1], pontas[2] if float(pontas[2]) > 1.5 else 0.0)
+
+
+## Para o salvamento: os fios-âncora (ou Sinos Mudos) que ainda estão de pé.
+func foto_ancoras() -> Array:
+	return anchors.filter(func(a): return is_instance_valid(a) and a.health > 0.0).map(func(a): return [a.global_position.x, a.global_position.z, a.health, a.tipo])
+
+
+## Temporada salva no meio da luta: a fase, a concha, as divisões e as âncoras voltam como estavam, sem refazer a
+## fúria nem o aviso dela. Salvamento antigo só tem a fase: o resto sai dela e da vida.
+var _retomado := false
+func retomar(d: Dictionary) -> void:
+	_retomado = true  # os fios do Tecelão nascem com atraso (_ready): os salvos valem no lugar deles
+	fase = maxi(1, int(d.get("fase", 1)))
+	shield = int(d.get("escudo", shield))
+	if enfurecido():
+		speed *= 1.25
+		damage *= 1.2
+		attack_interval *= 0.8
+		_virar_fase()
+	if kind == "carapacu":
+		shell_hp = float(d.get("concha", 0.0 if fase > 1 else shell_max))
+		if shell_hp <= 0.0 and is_instance_valid(shell):
+			shell.queue_free()
+		_visual_estado()
+	splits_done = int(d.get("divisoes", clampi(int((1.0 - health / maxf(max_health, 1.0)) / 0.25), 0, 3)))
+	if not d.has("ancoras"):
+		if kind == "tecelao" and fase == 1:
+			_retomado = false  # salvamento antigo na primeira fase: os três fios de sempre
+		return
+	for a in d["ancoras"]:
+		_por_ancora(Vector3(float(a[0]), 0, float(a[1])), String(a[3])).health = float(a[2])
 
 
 func _montar_concha() -> void:
@@ -712,7 +779,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 				amount *= 2.0
 		"silencio":
 			if shield > 0:
-				_warn("Toque o sino reforjado (F no Sino-Brasa) para romper o Silêncio!")
+				_warn("Toque o sino reforjado ({interact} no Sino-Brasa) para romper o Silêncio!")
 				return
 			if _anchors_alive() > 0:
 				amount *= SINO_MUDO_REDUZ
@@ -791,17 +858,25 @@ func _crack_shell() -> void:
 	if is_instance_valid(shell):
 		shell.queue_free()
 	_visual_estado()
-	main.hud.toast("A concha do Carapaçu rachou! A carne está exposta.")
+	_avisar_todos("A concha do Carapaçu rachou! A carne está exposta.")
 
 
 ## As três bolhas saltam do corpo; cada uma vira um Lodinho onde cai.
 func _split(zonas: Array) -> void:
-	main.hud.toast("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
+	_avisar_todos("A Mãe-Lodo se dividiu! Use fogo (torres, Martelo-Brasa, sino) para secá-la.")
 	for z: PackedFloat32Array in zonas:
 		var onde := GolpesColossos.centro(z)
 		get_tree().create_timer(z[GolpesColossos.T], false, true).timeout.connect(func() -> void:
 			if is_inside_tree() and main != null:
-				main._make_enemy("lodinho", Vector3(onde.x, global_position.y + 0.3, onde.z)))
+				_da_arena(main._make_enemy("lodinho", Vector3(onde.x, global_position.y + 0.3, onde.z))))
+
+
+## Quem ele chama na Arena é de lá: não vai atrás da vila e some com ele (exploracao.gd).
+func _da_arena(e) -> void:
+	if has_meta("arena") and e != null:
+		e.is_guard = true
+		e.home = home
+		e.set_meta("da_arena", get_meta("arena"))
 
 
 func _spawn_anchors(tipo: String = "") -> void:
@@ -817,14 +892,18 @@ func _spawn_anchors(tipo: String = "") -> void:
 		var r := 12.0 if not has_meta("arena") else 9.0
 		if tipo == "mudo":
 			r = 14.5
-		var anchor = AnchorScript.new()
-		anchor.tipo = tipo
-		main.add_child(anchor)
-		var ap := centro + Vector3(cos(a) * r, 0, sin(a) * r)
-		if not has_meta("arena"):
-			ap.y = main.altura(ap)
-		anchor.global_position = ap
-		anchors.append(anchor)
+		_por_ancora(centro + Vector3(cos(a) * r, 0, sin(a) * r), tipo)
+
+
+func _por_ancora(onde: Vector3, tipo: String) -> Node3D:
+	var anchor = AnchorScript.new()
+	anchor.tipo = tipo
+	main.add_child(anchor)
+	if not has_meta("arena"):
+		onde.y = main.altura(onde)
+	anchor.global_position = onde
+	anchors.append(anchor)
+	return anchor
 
 
 func _anchors_alive() -> int:
@@ -856,10 +935,14 @@ func _avisar_todos(texto: String) -> void:
 
 ## Arauto: o sino desafinado inverte os controles de quem está perto.
 func _toll() -> void:
-	for p in get_tree().get_nodes_in_group("players"):
+	var texto := "O sino desafinado confundiu você! Afine-o no Sino-Brasa ({interact})."
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if not p.dead and Util.flat_dist(p.global_position, global_position) < 25.0:
 			p.confused_left = 3.0
-	main.hud.toast("O sino desafinado confundiu você! Afine-o no Sino-Brasa (F).")
+			if p == main.player:
+				main.hud.toast(texto)
+			elif p.remoto and Rede.host():
+				Rede.aviso.rpc_id(int(p.peer_id), texto, false, 0.0)
 
 
 ## Chamado quando um jogador usa o Sino-Brasa durante a luta.
@@ -877,6 +960,8 @@ func bell_action() -> String:
 				_evento("toque" if shield > 0 else "rompe")
 				if shield == 0:
 					return "O Silêncio se rompeu! Agora ele pode ser ferido."
+				if main.ordem.calar():
+					return "O sino segura a voz. Faltam %d silêncios." % shield
 				return "O sino ecoa. Faltam %d toques." % shield
 			return ""
 	return ""
@@ -920,7 +1005,12 @@ func boss_status() -> String:
 func boss_info() -> Dictionary:
 	var st := boss_status()
 	var cab := "%s  %d / %d" % [boss_name(), int(health), int(max_health)]
-	return {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	var info := {"nome": boss_name(), "kind": kind, "elemento": elemento, "variante": variante, "vida": health, "max": max_health, "fase": fase, "fases": 3 if kind == "silencio" else 2, "concha": shell_hp > 0.0, "extra": st.substr(cab.length())}
+	if prova:
+		info["prova"] = true
+	if _ponte != null:
+		info["ponte"] = [_ponte.de, _ponte.ate, _ponte.idade]
+	return info
 
 
 # ---------------------------------------------------------------- O Silêncio (chefe final)
@@ -937,7 +1027,7 @@ func _silencio_process(delta: float) -> void:
 	if fase == 3:
 		chamar_cd -= delta
 		if chamar_cd <= 0.0 and livre():
-			chamar_cd = 12.0
+			chamar_cd = 9.0 if prova else 12.0
 			luta.comecar("invocar", self, false)
 
 
@@ -950,7 +1040,7 @@ func _abrir_a_noite(zonas: Array) -> void:
 				var pos := Vector3(onde.x, global_position.y + 0.3, onde.z)
 				if not has_meta("arena"):
 					pos.y = main.altura(pos) + 0.3
-				main._make_enemy("enfumado", pos))
+				_da_arena(main._make_enemy("enfumado", pos)))
 
 
 ## Ato 2: os Sinos Mudos brotam em volta do Silêncio.
@@ -964,9 +1054,7 @@ func _ato_dois() -> void:
 
 ## Aviso grande no meio da tela para todos.
 func _anunciar(texto: String) -> void:
-	main.hud.show_message(texto, 6.0)
-	if Rede.host():
-		Rede.a_todos(&"aviso", [texto, true, 6.0])
+	main.aviso_para_todos(texto, true)
 
 
 func _soltar_sinos_mudos() -> void:

@@ -1,7 +1,8 @@
 ## Personagem vestido fora do mapa: corpo, armadura, capa, arma e escudo, na pose parada do jogo. Serve à prévia 3D
 ## dos menus (previa_3d.gd) e aos personagens do lobby (boneco_lobby.gd). `v` é o Dictionary de main._visual_de:
-## arma, armadura, pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd). Com
-## "escudo": false, a classe de escudo sai sem ele.
+## arma, armadura, conjunto (visuais.gd), pele, tinta (Color), pintura, capa, oficio e personagem (o código de visual_jogador.gd). Com
+## "escudo": false, sai sem a peça da classe (o escudo do Baluarte, a harpa do Bardo); com "nas_costas": true, arma e
+## escudo vão nas costas e as mãos ficam livres.
 extends RefCounted
 
 const Modelos = preload("res://scripts/modelos.gd")
@@ -11,6 +12,8 @@ const Tripo = preload("res://scripts/tripo.gd")
 const CorpoScript = preload("res://scripts/corpo.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const Harpa = preload("res://scripts/camada_harpa.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 const ALTURA := 1.85
 
@@ -42,28 +45,36 @@ static func montar(pivo: Node3D, v: Dictionary) -> Dictionary:
 		var mi := Modelos.malha(corpo)
 		if mi != null and mi.material_override is StandardMaterial3D:
 			(mi.material_override as StandardMaterial3D).albedo_texture = Modelos._pele(String(v.get("pele", "adventurer")))
-	_arma(corpo, v)
-	var armadura := String(v.get("armadura", "nenhuma"))
-	if Game.ARMORS.has(armadura):
+	var de_gente: bool = VisualJogador.disponivel(criado) or tem_ofc
+	var arma_id := String(v.get("arma", ""))
+	var pintura := String(v.get("pintura", ""))
+	var guardada: bool = de_gente and v.get("nas_costas", false)
+	var na_mao := "maos" if guardada else arma_id
+	_arma(corpo, na_mao, pintura)
+	var armadura := Visuais.veste(String(v.get("conjunto", "")), String(v.get("armadura", "nenhuma")))
+	if Game.ARMORS.has(armadura) or Visuais.CONJUNTOS.has(armadura):
 		Equipamento.armadura(corpo, armadura)
 	Equipamento.capa(corpo, String(v.get("capa", "")))
-	if not VisualJogador.disponivel(criado) and not tem_ofc:
+	if not de_gente:
 		return {"corpo": corpo, "pose": null, "tripo": false}
-	var arma_id := String(v.get("arma", ""))
-	var pose = _de_pe(pivo, corpo, arma_id)
+	var pose = _de_pe(pivo, corpo, na_mao)
+	if guardada and pose != null:
+		Equipamento.nas_costas(pose, arma_id, pintura, false, true)
 	if v.get("escudo", true):
-		Escudo.vestir(corpo, pose, oficio, arma_id, String(v.get("pintura", "")), String(v.get("cinto", "")))
+		Escudo.vestir(corpo, pose, oficio, arma_id, pintura, String(v.get("cinto", "")), guardada)
+		if oficio == "bardo" and pose != null:
+			Harpa.nas_costas(pose, null, pintura)
 	if pose != null:
 		pose.guarda = "vitrine"
 	return {"corpo": corpo, "pose": pose, "tripo": true}
 
 
-static func _arma(corpo: Node3D, v: Dictionary) -> void:
-	if not Game.WEAPONS.has(String(v.get("arma", ""))):
+static func _arma(corpo: Node3D, id: String, pintura: String) -> void:
+	if not Game.WEAPONS.has(id):
 		return
 	var mao := Equipamento.punho(corpo)
-	Equipamento.arma(mao, String(v["arma"]))
-	Equipamento.pintar(mao, String(v.get("pintura", "")))
+	Equipamento.arma(mao, id)
+	Equipamento.pintar(mao, pintura)
 
 
 ## A pose parada do jogo (corpo.gd): de pé, ereto e olhando para a frente. Só com o clipe "idle" da Kenney

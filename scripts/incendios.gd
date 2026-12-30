@@ -8,6 +8,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const FogoNoMapa = preload("res://scripts/fogo_no_mapa.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 
 ## Focos no mato e distância (m) em que as chamas de cada um existem de verdade.
 const NO_MATO := 70
@@ -23,7 +24,7 @@ const BALDES := 4.0
 ## Vila: quantos focos começam, quantos no máximo e de quanto em quanto tempo surge outro (só de dia).
 const VILA_INICIO := 3
 const VILA_MAX := 4
-const VILA_INTERVALO := 55.0
+const VILA_INTERVALO := 82.0
 
 var main
 ## Focos do mato: {pos, raio, no (FogoNoMapa ou null)}
@@ -185,7 +186,7 @@ func _cuidar_da_vila(delta: float, f: float) -> void:
 		while vila.size() < VILA_INICIO and _novo_foco("casa"):
 			pass
 		if not vila.is_empty():
-			main.aviso_para_todos("O enxofre pegou fogo na vila! Chegue perto e aperte F para apagar.", false)
+			main.aviso_para_todos("O enxofre pegou fogo na vila! Chegue perto e aperte {interact} para apagar.", false)
 	if not main.is_night:
 		_nova_t -= delta
 		if _nova_t <= 0.0:
@@ -366,23 +367,30 @@ func interagir(_quem, n) -> void:
 ## Tira `quanto` da vida do foco. A ajuda dos moradores passa por aqui também, bem fraca.
 func jogar_agua(q: Dictionary, quanto: float, com_efeito := false) -> void:
 	q["vida"] = float(q["vida"]) - quanto
-	if com_efeito:
-		_chiar(q)
-	if float(q["vida"]) <= 0.001:
-		_chiar(q)
+	var acabou := float(q["vida"]) <= 0.001
+	if com_efeito or acabou:
+		_chiar(q, acabou)
+	if acabou:
 		_tirar(q)
 		if vila.is_empty():
 			main.aviso_para_todos("O fogo da vila foi apagado.", false)
 
 
-func _chiar(q: Dictionary) -> void:
-	var p: Vector3 = q["pos"] + Vector3(0, 1.0, 0)
-	Fx.play_em("agua", p, -4.0, 0.15)
-	Fx.burst(p, Color(0.6, 0.78, 0.88), 16, 4.0, 0.1, 0.6)
-	Fx.burst(p, Color(0.8, 0.8, 0.78, 0.5), 8, 2.0, 0.45, 1.2, 1.5)
+func _chiar(q: Dictionary, acabou: bool = false) -> void:
+	Fx.play_em("agua", q["pos"] + Vector3(0, 1.0, 0), -4.0, 0.15)
+	Agua.apaga(main, q["pos"], clampf(float(q["raio"]) * 0.8, 0.9, 2.2), acabou)
 
 
 # ---------------------------------------------------------------- coop
+
+## Convidado: a vida que o fogo pode ter tirado desta torre ou deste portão entre duas fotos lentas (0 = não está em chamas).
+## O que passar disso é golpe de monstro (main.aplicar_foto_lenta, muralha.aplicar_vida).
+func perda_por_foto(alvo: Node3D) -> float:
+	for q in vila:
+		if q["tipo"] != "casa" and Util.flat_dist(q["pos"], alvo.global_position) < 1.0:
+			return alvo.max_health * DANO_OBRA * 2.0 / Rede.FOTOS_LENTAS_POR_SEG
+	return 0.0
+
 
 func foto() -> Array:
 	return vila.map(func(q): return [q["id"], q["tipo"], q["pos"], q["giro"], q["casa"], q["raio"], snappedf(float(q["vida"]), 0.01)])
@@ -394,7 +402,7 @@ func aplicar_rede(l: Array) -> void:
 		ids[int(d[0])] = d
 	for q in vila.duplicate():
 		if not ids.has(int(q["id"])):
-			_chiar(q)
+			_chiar(q, true)
 			_tirar(q)
 	for id in ids:
 		var d: Array = ids[id]

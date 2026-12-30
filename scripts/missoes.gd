@@ -9,6 +9,7 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const QUADRO_POS := preload("res://scripts/planta_vila.gd").QUADRO_PEDIDOS
 ## Quem pede (os moradores resgatados entram na lista quando chegam à vila).
@@ -131,7 +132,7 @@ func _process(_delta: float) -> void:
 		return
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.dead and Util.flat_dist(p.global_position, atual["pos"]) < RAIO_VISITA:
-			Fx.burst(p.global_position + Vector3(0, 1.5, 0), Color(1.0, 0.75, 0.35), 22, 4.0, 0.12)
+			Festa.chegada(main, p.global_position)
 			_concluir()
 			return
 
@@ -144,10 +145,15 @@ func abrir(who) -> void:
 	elif bool(atual["feita"]):
 		txt = "Pedido de hoje cumprido! Amanhã tem outro."
 	else:
-		txt = "%s pede:\n%s\n\nRecompensa: %s. Vale até o próximo amanhecer." % [atual["quem"], fala(), Game.cost_str(recompensa())]
+		txt = "%s\nPedido de %s. Vale até o próximo amanhecer." % [fala(), atual["quem"]]
+		var ficha := {"titulo": texto(), "tipo": "Pedido de %s" % atual["quem"]}
 		if atual["tipo"] == "entregar":
 			var custo := {String(atual["alvo"]): int(atual["qtd"])}
-			ops.append(main._opt("Entregar %s" % Game.cost_str(custo), Game.can_pay(custo), entregar.bind(who), Color(1.0, 0.85, 0.6), main.icone_de(custo)))
+			var entrega := "Entregar %s" % Game.cost_str(custo)
+			ops.append(main._cartao(entrega, Game.can_pay(custo), entregar.bind(who), main.icone_de(custo), {"nome": entrega, "verbo": "Entregar", "custo": custo, "recebe": recompensa(), "ficha": ficha}))
+		else:
+			ficha["stats"] = [["Feito", int(atual["prog"]), null, false, " / %d" % int(atual["qtd"]), int(atual["qtd"])]]
+			ops.append(main._cartao(texto(), false, Callable(), "espada" if atual["tipo"] == "cacar" else "mapa", {"nome": texto(), "estado": "em andamento", "selo": "andamento", "recebe": recompensa(), "ficha": ficha}))
 	ops.append(main._opt("Fechar", true, Callable()))
 	main.menu.open("Quadro de Pedidos", txt, ops)
 
@@ -169,8 +175,16 @@ func _concluir() -> void:
 		Game.add(k, int(rec[k]))
 	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["pedido"], "pedidos")
 	Fx.play("forja")
-	Fx.burst(quadro.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.8, 0.4), 20, 3.0, 0.1)
+	_selo()
 	main.aviso_para_todos("Pedido de %s cumprido!\n+%s." % [atual["quem"], Game.cost_str(rec)], false)
+
+
+## O selo de pedido cumprido fecha em cima do quadro ou, longe dele, em cima de quem joga nesta máquina.
+func _selo() -> void:
+	var onde := quadro.global_position + Vector3(0, 2.6, 0)
+	if main.player != null and Util.flat_dist(quadro.global_position, main.player.global_position) > 14.0:
+		onde = main.player.global_position + Vector3(0, 3.3, 0)
+	Festa.missao(main, onde)
 
 
 # ---------------------------------------------------------------- rede e salvamento
@@ -187,3 +201,4 @@ func aplicar_rede(d: Dictionary) -> void:
 		main.hud.toast("Pedido no Quadro: %s" % texto())
 	elif bool(atual.get("feita", false)) and not antes_feita and not novo:
 		main.hud.toast("Pedido de %s cumprido!" % atual["quem"])
+		_selo()

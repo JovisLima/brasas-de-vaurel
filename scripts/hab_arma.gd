@@ -8,6 +8,7 @@ const FonteScript = preload("res://scripts/fonte_cura.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxHabilidades = preload("res://scripts/vfx_habilidades.gd")
 const VfxBaluarte = preload("res://scripts/vfx_baluarte.gd")
+const ArmasElementais = preload("res://scripts/armas_elementais.gd")
 
 ## Cetro de Brasa Negra (magia profana). [0] = Especial "Orbe Profano", [1] = Suprema "Eclipse Profano".
 ## acumulo/alcance/vel em s, m, m/s; raio e dano do golpe; escala e raio do visual (conceito); desintegra = s.
@@ -25,33 +26,53 @@ const CORTE_MEIA := 1.4
 ## efeito (anfitrião e convidados), no lugar dele. Arquivos CC0 em assets/sons/mg_*.ogg (créditos em CREDITOS.md).
 const SONS := {
 	# Especiais e Supremas das lendárias
-	"corte": ["mg_corte_brasa", 0.0, 1.0], "explosao": ["mg_explosao_brasa", 2.0, 1.0],
-	"escudo": ["mg_casco", -1.0, 1.0], "muralha": ["mg_muralha", 1.0, 1.0],
-	"afundar": ["mg_afundar", 0.0, 1.0], "mare_lodo": ["mg_mare_lodo", 2.0, 1.0],
-	"fio_curador": ["mg_fio_curador", -2.0, 1.0], "tear": ["mg_tear", 0.0, 1.0], "cura": ["mg_fio_curador", -3.0, 1.0],
-	"coragem": ["mg_coragem", -1.0, 1.0], "dobre": ["mg_dobre", 2.0, 1.0],
-	"chuva": ["mg_chuva", -1.0, 1.0], "fonte": ["mg_fonte", -1.0, 1.0],
+	"corte": ["mg_corte_brasa", -3.5, 1.0], "explosao": ["mg_explosao_brasa", -1.5, 1.0],
+	"escudo": ["mg_casco", -5.5, 1.0], "muralha": ["mg_muralha", 0.5, 1.0],
+	"afundar": ["mg_afundar", -1.0, 1.0], "mare_lodo": ["mg_mare_lodo", -1.0, 1.0],
+	"fio_curador": ["mg_fio_curador", -4.5, 1.0], "tear": ["mg_tear", -1.0, 1.0], "cura": ["mg_fio_curador", -3.0, 1.0],
+	"coragem": ["mg_coragem", 1.0, 1.0], "dobre": ["mg_dobre", 0.0, 1.0],
+	"chuva": ["mg_chuva", -3.0, 1.0], "fonte": ["mg_fonte", -2.5, 1.0],
 	# Cetro de Brasa Negra (magia profana)
-	"profano_acumulo": ["mg_profano_acumulo", -2.0, 1.0], "profano_orbe": ["mg_profano_orbe", -2.0, 1.0],
-	"profano_explosao": ["mg_profano_explosao", 2.0, 1.0], "profano_morte": ["mg_profano_morte", -3.0, 1.0],
+	"profano_acumulo": ["mg_profano_acumulo", -4.5, 1.0], "profano_orbe": ["mg_profano_orbe", -2.5, 1.0],
+	"profano_explosao": ["mg_profano_explosao", 1.5, 1.0], "profano_morte": ["mg_profano_morte", -3.0, 1.0],
 	"chama_profana": ["mg_chama_profana", -8.0, 1.0],
 	# passivas (comuns, raras e lendárias): mais baixas, porque saem a toda hora
 	"chama": ["mg_chama", -9.0, 1.0], "gelo": ["mg_gelo", -6.0, 1.0], "sal": ["mg_sal", -6.0, 1.0],
 	"critico": ["mg_critico", -4.0, 1.0], "fio": ["mg_fio", -7.0, 1.0], "respingo": ["mg_respingo", -5.0, 1.0],
 	"badalada": ["mg_badalada", -3.0, 1.0], "onda_sal": ["mg_onda_sal", -4.0, 1.0], "estilhacos": ["mg_sal", -3.0, 0.9],
+	# armas elementais (armas_elementais.gd)
+	"transborda": ["fogo_brota", -6.0, 0.9], "casca_pedra": ["terra_brota", -5.0, 1.2], "ceifa": ["sombra_brota", -9.0, 1.35],
+	"colheita": ["mg_fio", -4.0, 0.75], "peso_mare": ["agua_onda", -4.0, 1.05], "arrastao": ["agua_jorro", 6.0, 0.9],
+	"mare_funda": ["mg_afundar", 7.0, 0.75], "mare_quebra": ["agua_onda", 10.0, 0.8], "eco": ["el_raio", -11.0, 1.4],
+	"passo_eco": ["raio_cai", 7.0, 1.15], "passo_eco_volta": ["raio_cai", 8.0, 1.35], "coro_trovoes": ["trovao", 8.0, 1.15],
+	"vigilia": ["mg_gelo", -7.0, 1.3], "flecha_sentinela": ["gelo_brota", 9.0, 0.8], "flecha_estoura": ["gelo_brota", 11.0, 0.9],
+	"chuva_vigilia": ["gelo_brota", 5.0, 1.3],
+	# passivas das armas de classe (armas_de_classe.gd)
+	"primeira_flecha": ["mg_critico", -5.0, 1.25], "fornalha": ["mg_chama", -8.0, 0.85], "ricochete": ["el_terra", -4.0, 1.5],
+	"sal_que_cura": ["mg_sal", -5.0, 1.25], "ressonancia": ["mg_badalada", -2.0, 1.15], "estacas": ["terra_brota", -5.0, 1.3], "nota_viva": ["harpa_d", -8.0, 1.0],
 	# Baluarte (escudo de bronze)
-	"aparo": ["metal", -7.0, 1.25], "investida": ["golpe", 0.0, 0.75], "escudada": ["impacto_pesado", -2.0, 1.1],
-	"muralha_viva": ["hab_muralha_viva", 1.0, 1.0], "pancada_escudo": ["hab_muralha_viva", 2.0, 0.78],
+	"aparo": ["metal", 1.0, 1.25], "investida": ["golpe", 2.5, 0.75], "escudada": ["impacto_pesado", 3.5, 1.1],
+	"muralha_viva": ["hab_muralha_viva", -4.0, 1.0], "pancada_escudo": ["hab_muralha_viva", -4.5, 0.78],
 	# habilidades das classes
-	"onda_choque": ["hab_onda_choque", 2.0, 1.0], "pele_bigorna": ["hab_bigorna", 0.0, 1.0],
-	"funda": ["hab_funda", 0.0, 1.0], "chuva_pedras": ["hab_chuva_pedras", 2.0, 1.0],
-	"circulo_sal": ["hab_circulo_sal", 1.0, 1.0], "socorro": ["hab_socorro", 1.0, 1.0],
-	"nevoa": ["hab_nevoa", 0.0, 1.0], "salto": ["hab_nevoa", 0.0, 1.35], "pouso": ["el_terra", 1.0, 0.9],
-	"badalada_classe": ["el_sino", 2.0, 1.0], "reparo": ["hab_reparo", 1.0, 1.0],
-	"armar": ["hab_armar", 0.0, 1.0], "laco": ["hab_laco", 0.0, 1.0], "rede": ["hab_rede", 1.0, 1.0],
-	"cancao": ["hab_cancao", -1.0, 1.0], "refrao": ["hab_refrao", 1.0, 1.0], "brilho_cura": ["mg_sal", -5.0, 1.2],
-	"milagre": ["mg_fio_curador", 1.0, 1.0],
+	"onda_choque": ["hab_onda_choque", 2.0, 1.0], "pele_bigorna": ["hab_bigorna", -4.0, 1.0],
+	"funda": ["hab_funda", 0.0, 1.0], "chuva_pedras": ["hab_chuva_pedras", 1.0, 1.0],
+	"circulo_sal": ["hab_circulo_sal", -0.5, 1.0], "socorro": ["hab_socorro", -5.5, 1.0],
+	"nevoa": ["hab_nevoa", -6.5, 1.0], "salto": ["hab_nevoa", -6.0, 1.35], "pouso": ["el_terra", -3.0, 0.9],
+	"badalada_classe": ["el_sino", -3.5, 1.0], "reparo": ["hab_reparo", -5.5, 1.0],
+	"armar": ["hab_armar", -1.0, 1.0], "laco": ["hab_laco", -4.5, 1.0], "rede": ["hab_rede", -0.5, 1.0],
+	"cancao": ["hab_cancao", -5.0, 1.0], "refrao": ["hab_refrao", -6.0, 1.0],
+	"acorde_c": ["harpa_c", -4.5, 1.0], "acorde_d": ["harpa_d", -5.5, 1.0], "acorde_e": ["harpa_e", -4.0, 1.0],
+	"harmonia_ataque": ["harpa_ataque", -1.5, 1.0], "harmonia_cura": ["harpa_cura", -3.5, 1.0], "harmonia_defesa": ["harpa_defesa", 0.5, 1.0],
+	"brilho_cura": ["mg_sal", -5.0, 1.2],
+	"milagre": ["mg_fio_curador", -3.5, 1.0],
 }
+## Os que o jogador aperta para usar: soam pela distância até o personagem (Fx.play_perto), na força de um golpe pesado (as
+## Supremas) ou de um combo (as outras). As passivas ficam baixas, no lugar delas, e as das armas elementais têm a batida em
+## SonsGolpes.NO_ACERTO.
+const DE_PERTO := ["corte", "explosao", "escudo", "muralha", "afundar", "mare_lodo", "fio_curador", "tear", "coragem", "dobre", "chuva", "fonte",
+	"profano_acumulo", "profano_orbe", "profano_explosao", "aparo", "investida", "escudada", "muralha_viva", "pancada_escudo",
+	"onda_choque", "pele_bigorna", "funda", "chuva_pedras", "circulo_sal", "socorro", "nevoa", "salto", "pouso", "badalada_classe", "reparo",
+	"armar", "laco", "rede", "cancao", "refrao", "acorde_c", "acorde_d", "acorde_e", "harmonia_ataque", "harmonia_cura", "harmonia_defesa", "milagre"]
 ## Último toque de cada som (ms), para vários alvos no mesmo golpe não empilharem o mesmo som.
 static var _som_ms := {}
 
@@ -63,7 +84,7 @@ static func mira_de(arma: String, forte: bool) -> Dictionary:
 	if arma == CETRO:
 		var c: Dictionary = PROFANO[1 if forte else 0]
 		return {"forma": "faixa", "alcance": float(c["alcance"]), "meia": raio_do_orbe(c), "raio": float(c["raio"]), "cor": (Game.WEAPONS[arma]["cor"] as Color).lightened(0.2)}
-	return {}
+	return ArmasElementais.mira_de(arma, forte)
 
 
 ## Meia largura do orbe no voo: encosta em quem estiver a até isto do corpo dele.
@@ -97,17 +118,17 @@ static func usar(p, forte: bool) -> bool:
 				visual(main, ["explosao", pos, 6.0, cor, 0.0], true)
 			else:
 				var fim: Vector3 = pos + p.facing * CORTE_ALCANCE
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if Util.dist_linha(e.global_position, pos, fim) < CORTE_MEIA + float(e.hit_radius):
 						e.take_hit(dmg * 1.6, p)
-						e.burn(2.0)
+						e.burn(2.0, p)
 						visual(main, ["chama", e.global_position, 1.0, cor, 2.0], true)
 				visual(main, ["corte", pos, CORTE_ALCANCE, cor, 0.0, p.facing], true)
 		"tenaz_carapacu":
 			if forte:
 				for q in aliados(p, 8.0):
 					q.esquiva_left = 3.0
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if not e.is_colossus and Util.flat_dist(e.global_position, pos) < 10.0:
 						e.target = p
 						e.retarget_cd = 3.0
@@ -133,15 +154,15 @@ static func usar(p, forte: bool) -> bool:
 						if main.diario != null:
 							main.diario.anotar(p, "salvos", 1)
 				for q in aliados(p, 9.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.6)
+					q.receber_cura(q.max_health * 0.6)
 				visual(main, ["tear", pos, 9.0, cor, 0.0], true)
 			else:
 				for q in aliados(p, 8.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.25)
+					q.receber_cura(q.max_health * 0.25)
 				visual(main, ["fio_curador", pos, 8.0, cor, 0.0], true)
 		"badalo_arauto":
 			if forte:
-				for e in p.get_tree().get_nodes_in_group("enemies"):
+				for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 					if Util.flat_dist(e.global_position, pos) - float(e.hit_radius) < 10.0:
 						e.take_hit(dmg * 2.0, p)
 						if is_instance_valid(e):
@@ -156,12 +177,14 @@ static func usar(p, forte: bool) -> bool:
 				fonte(main, pos, 7.0, 10.0, 14.0, 0.3, p)
 			else:
 				for q in aliados(p, 9.0):
-					q.health = minf(q.max_health, q.health + q.max_health * 0.3)
+					q.receber_cura(q.max_health * 0.3)
 					q.slow_left = 0.0
 					q.confused_left = 0.0
 				visual(main, ["chuva", pos, 9.0, cor, 1.2], true)
 		CETRO:
 			_orbe_profano(p, forte, dmg, cor)
+		_:
+			ArmasElementais.usar(p, forte, dmg)
 	return true
 
 
@@ -199,11 +222,11 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 			continue
 		t = minf(dur, t + main.get_process_delta_time())
 		aqui = de.lerp(ate, t / dur)
-		for e in tree.get_nodes_in_group("enemies"):
+		for e in Util.no_andar(aqui, tree.get_nodes_in_group("enemies")):
 			if Util.flat_dist(e.global_position, aqui) < float(e.hit_radius) + raio_orbe:
 				alvo = e
 				break
-	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") else aqui.y - 1.2, aqui.z)
+	var centro: Vector3 = alvo.global_position if alvo != null else Vector3(aqui.x, main.altura(aqui) if main.has_method("altura") and not main.masmorra.dentro(aqui) else aqui.y - 1.2, aqui.z)
 	visual(main, ["profano_explosao", centro, float(c["raio_fx"]), cor, 0.0, aqui, float(c["escala"]), float(c["tremor"])], true)
 	_area_profana(main, p if is_instance_valid(p) else null, centro, float(c["raio"]), dmg * float(c["dano"]), float(c["desintegra"]), cor)
 
@@ -211,7 +234,7 @@ static func _orbe_profano(p, forte: bool, dmg: float, cor: Color) -> void:
 ## Dano da explosão profana: marca o inimigo antes do golpe para, se morrer nele, se desintegrar (anfitrião/solo)
 ## e avisa os convidados ("profano_morte") para eles trocarem o tombo pela desintegração também.
 static func _area_profana(main, p, centro: Vector3, raio: float, dano: float, desintegra: float, cor: Color) -> void:
-	for e in main.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(centro, main.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
 			continue
 		var onde: Vector3 = e.global_position
@@ -246,14 +269,14 @@ static func ponta_cetro(p) -> Vector3:
 ## Você e os aliados vivos a até `raio`.
 static func aliados(p, raio: float) -> Array:
 	var r: Array = []
-	for q in p.get_tree().get_nodes_in_group("players"):
+	for q in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("players")):
 		if not q.dead and Util.flat_dist(q.global_position, p.global_position) < raio:
 			r.append(q)
 	return r
 
 
 static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: float, lento: float, queima: float) -> void:
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, centro) - float(e.hit_radius) > raio:
 			continue
 		e.take_hit(dano, p)
@@ -264,7 +287,7 @@ static func _area_dano(p, centro: Vector3, raio: float, dano: float, atordoa: fl
 		if lento > 0.0:
 			e.lentidao(lento, 0.5)
 		if queima > 0.0:
-			e.burn(queima)
+			e.burn(queima, p)
 
 
 ## Fonte de cura no chão (passiva e Suprema da Maça). Vai para os convidados como visual.
@@ -308,6 +331,11 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			VfxBaluarte.muralha(main, _jogador_perto(main, pos), raio, cor, dur)
 		"pancada_escudo":
 			VfxBaluarte.pancada(main, pos, raio, cor)
+		# --- armas de tiro (scripts/tiro.gd) e Mago (scripts/mago.gd e vfx_mago.gd); carregados aqui, sem ciclo de preload ---
+		"tiro":
+			load("res://scripts/tiro.gd").visual(main, a)
+		"mago_vez", "mago_fileira", "mago_cadeia", "mago_conjuncao", "mago_chao", "mago_estouro", "centelha":
+			load("res://scripts/vfx_mago.gd").tocar(main, a)
 		# --- Cetro de Brasa Negra (magia profana, scripts/magia_profana.gd) ---
 		"profano_acumulo":
 			# preso em quem conjura (o jogador mais perto de `pos`), na ponta do cetro; raio = escala
@@ -334,7 +362,7 @@ static func visual(main, a: Array, difundir: bool = false) -> void:
 			MagiaProfana.explosao(main, pos, raio, esc)
 			var nos: Array = []
 			for e in main.get_tree().get_nodes_in_group("enemies"):
-				if Util.flat_dist(e.global_position, pos) < raio + 1.0:
+				if not e.is_colossus and Util.flat_dist(e.global_position, pos) < raio + 1.0:  # colosso não trava (Enemy.reagir)
 					nos.append(e.get("modelo"))
 			Fx.pausa_acerto(nos, 0.06 * esc + 0.02)
 			var eu = main.get("player")
@@ -382,7 +410,12 @@ static func som(a: Array) -> void:
 		vol -= 6.0
 	elif tipo == "profano_acumulo" and dur > 0.0:
 		tom = clampf(1.0 / dur, 0.9, 1.5)
-	Fx.play_em(String(s[0]), a[1], vol, 0.05, tom)
+	# a harpa soa sempre afinada: três acordes seguidos são uma cadência
+	var varia := 0.0 if String(s[0]).begins_with("harpa_") else 0.05
+	if tipo in DE_PERTO:
+		Fx.play_perto(String(s[0]), a[1], vol, varia, tom)
+	else:
+		Fx.play_em(String(s[0]), a[1], vol, varia, tom)
 
 
 ## O jogador mais perto de `pos` (quem conjurou), a até 2 m.

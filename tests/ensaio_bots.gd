@@ -98,10 +98,11 @@ func _iniciar() -> void:
 		main.criar_remoto(id)
 		var rp = main.remotos[id]
 		main._choose_oficio(rp, OFICIOS_BOT[i % OFICIOS_BOT.size()], false)
-		rp.weapon_id = "machado_pedra"  # a bagagem de cada um
+		rp.equipar("machado_pedra")  # a bagagem de cada um
 		rp.apply_loadout(true)
 		bots.append(_novo_bot(rp, i))
 	bots.push_front(lider)
+	_pegar_a_melhor()
 	main.begin_season()
 	await _wait(0.2)
 	if main.camera_cena and main.cenas.has_method("pular"):
@@ -294,7 +295,7 @@ func _dia(b: Dictionary, delta: float) -> void:
 			if r == null or not is_instance_valid(r) or r.hits_left <= 0 or not r.visible:
 				b["estado"] = ""
 				return
-			if _ir(b, r.global_position, float(Game.WEAPONS[p.weapon_id]["alcance"]) * 0.7 + float(r.hit_radius), delta):
+			if _ir(b, r.global_position, minf(float(Game.WEAPONS[p.weapon_id]["alcance"]), p.TIRO_COLHE) * 0.7 + float(r.hit_radius), delta):
 				_bater(b, r.global_position)
 			return
 	# decidir o que fazer agora
@@ -522,7 +523,7 @@ func _plano() -> Array:
 	l.append(["torre", main.custo_vila(Game.COSTS["torre"]), func(): _erguer_torre(), _bases_livres() > 0])
 	l.append(arma.call("martelo_pedra"))
 	l.append(["portão:2", main.custo_vila(Game.PORTOES[1]["custo"]), func(): _subir_portao(2), _portoes_abaixo(2) > 0])
-	l.append(["oficina:ivo2", main.custo_vila(Game.OFICINAS["ivo"][1]["custo"]), func(): main._melhorar_oficina(p, "ivo", false),
+	l.append(["oficina:ivo2", main.custo_vila(Game.OFICINAS["ivo"][1]["custo"]), func(): main._melhorar_oficina(p, "ivo", false); _pegar_a_melhor(),
 		int(main.oficinas["ivo"]) == 1 and main.colossos_para_oficina(Game.OFICINAS["ivo"][1]) == 0])
 	l.append(["oficina:nena2", main.custo_vila(Game.OFICINAS["nena"][1]["custo"]), func(): main._melhorar_oficina(p, "nena", false),
 		int(main.oficinas["nena"]) == 1 and main.colossos_para_oficina(Game.OFICINAS["nena"][1]) == 0])
@@ -537,7 +538,7 @@ func _plano() -> Array:
 	l.append(["oficina:nena3", main.custo_vila(Game.OFICINAS["nena"][2]["custo"]), func(): main._melhorar_oficina(p, "nena", false),
 		int(main.oficinas["nena"]) == 2 and main.colossos_para_oficina(Game.OFICINAS["nena"][2]) == 0])
 	l.append(armadura.call("couraca_brasa"))
-	l.append(["oficina:ivo3", main.custo_vila(Game.OFICINAS["ivo"][2]["custo"]), func(): main._melhorar_oficina(p, "ivo", false),
+	l.append(["oficina:ivo3", main.custo_vila(Game.OFICINAS["ivo"][2]["custo"]), func(): main._melhorar_oficina(p, "ivo", false); _pegar_a_melhor(),
 		int(main.oficinas["ivo"]) == 2 and main.colossos_para_oficina(Game.OFICINAS["ivo"][2]) == 0])
 	l.append(arma.call("lamina_sino"))
 	l.append(["vigias:3", main.custo_vila(Game.TREINO_VIGIAS[2]["custo"]), func(): _treinar_vigias(3), _vigias_abaixo(3) > 0])
@@ -547,7 +548,20 @@ func _plano() -> Array:
 
 
 func _arma_melhor(id: String) -> bool:
-	return float(Game.WEAPONS[id]["dano"]) > float(Game.WEAPONS[main.player.weapon_id]["dano"])
+	return _dano_da_secundaria(main.player) < float(Game.WEAPONS[id]["dano"])
+
+
+func _dano_da_secundaria(p) -> float:
+	return float(Game.WEAPONS.get(p.secundaria(), {}).get("dano", 0.0))
+
+
+## A arma comprada é a secundária: cada bot luta com a mais forte das duas (a da classe melhora com a forja).
+func _pegar_a_melhor() -> void:
+	const DeClasse = preload("res://scripts/armas_de_classe.gd")
+	for b in bots:
+		var p = b["p"]
+		if p.arma_b != "" and DeClasse.dano(p.arma_b) > DeClasse.dano(p.weapon_id):
+			p.equipar(p.arma_b)
 
 
 ## A próxima compra que ainda está liberada (com ou sem material).
@@ -652,11 +666,11 @@ func _anotar_compra(tipo: String, o_que: String, custo: Dictionary) -> void:
 func _armar_todos(id: String) -> void:
 	for b in bots:
 		var p = b["p"]
-		if p != main.player and float(Game.WEAPONS[id]["dano"]) > float(Game.WEAPONS[p.weapon_id]["dano"]):
+		if p != main.player and float(Game.WEAPONS[id]["dano"]) > _dano_da_secundaria(p):
 			# no coop cada um compra a sua: cobra de novo (o primeiro já foi pago em _craft)
 			if Game.pay_cost(Game.WEAPONS[id]["custo"], main.player):
-				p.weapon_id = id
-				p.apply_loadout()
+				p.equipar(id)
+	_pegar_a_melhor()
 
 
 func _vestir_todos(id: String) -> void:

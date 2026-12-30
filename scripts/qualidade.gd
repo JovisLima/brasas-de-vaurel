@@ -1,37 +1,59 @@
 ## Qualidade gráfica (Opções): Alta, Média ou Baixa, para PCs mais fracos.
-## - Alta: como o jogo foi pensado (resolução cheia, sombras em 4 faixas, brilho e sombra de contato),
-##   com antisserrilhado forte (MSAA 4x + SMAA) e os modelos sempre na malha cheia (sem trocar por versões
-##   mais simples de longe, que deixavam tudo com cara de "quadriculado"). Nas placas AMD Polaris (RX 580 e
+## - Alta (GTX 970, RX 480/580 para cima): como o jogo foi pensado, em resolução cheia, sombras em 4 faixas, brilho e
+##   sombra de contato, com antisserrilhado forte (MSAA 4x + SMAA) e os modelos sempre na malha cheia (sem trocar por
+##   versões mais simples de longe, que deixavam tudo com cara de "quadriculado"). Nas placas AMD Polaris (RX 580 e
 ##   parecidas) o MSAA fica desligado em todos os níveis: ver eh_polaris().
-## - Média: resolução 3D a 85% (com FSR), sem sombra de contato, sombras mais curtas e miudezas mais perto.
-## - Baixa: resolução 3D a 67% (com FSR), sem brilho nem sombra de contato, sem antisserrilhado,
-##   sombras só bem perto e miudezas (capim, flores) só em volta do jogador.
-## A interface (HUD e menus) fica sempre na resolução cheia.
+## - Média (GTX 960/1050, RX 470/570, 2 GB): resolução 3D menor com FSR, sem sombra de contato, sombras mais curtas,
+##   miudezas mais perto e texturas dos modelos em até 1024.
+## - Baixa (HD 7770, GTX 650 Ti, vídeo integrado, 1 GB): resolução 3D bem menor com FSR, sem brilho nem sombra de contato,
+##   sombras simples e só bem perto, miudezas só em volta do jogador e texturas dos modelos em até 512.
+## A interface (HUD e menus) fica sempre na resolução cheia, e chão e avisos de golpe na textura cheia em todo nível.
 ## Também por nível: tamanho do mapa de sombra do sol, sombra e alcance das luzes pontuais (fogueiras,
 ## tochas, brasas) e quantidade de partículas. Luzes e partículas que nascem depois (efeitos, drops)
 ## recebem o ajuste na hora em que entram na cena (classe Vigia, abaixo).
 ## Na primeira abertura do jogo o nível é escolhido pela placa de vídeo (sugerida()).
+## Nível novo: uma linha em NIVEIS, NOMES e DADOS (e em rastros.NIVEL); quem pergunta se é o mais simples usa `atual() == "baixa"`.
+
+const TexturasLeves = preload("res://scripts/texturas_leves.gd")
 
 const NIVEIS := ["alta", "media", "baixa"]
 const NOMES := {"alta": "Alta", "media": "Média", "baixa": "Baixa"}
 
-## escala 3D, distância da sombra do sol, distância das miudezas, sombra de contato, brilho, antisserrilhado
-## "aa" = antisserrilhado de tela (SMAA é mais nítido que o FXAA), "lod" = limite de troca de malha (px; 0 = sempre cheia),
+## FSR: o 3D é desenhado menor e ampliado até a tela com nitidez. "auto" segue o nível ("escala" em DADOS); as outras
+## valem em qualquer nível. São as frações dos modos de mesmo nome da AMD. É o FSR 1, que custa pouco nas placas fracas.
+const FSR := {"auto": 0.0, "desligado": 1.0, "qualidade": 0.67, "equilibrado": 0.59, "desempenho": 0.5}
+
+## "escala" = resolução 3D com o FSR no automático, "sombra" = distância da sombra do sol, "ssao" = sombra de contato,
+## "brilho", "msaa" e "aa" = antisserrilhado (SMAA é mais nítido que o FXAA, que a Godot não recomenda junto do FSR),
+## "lod" = limite de troca de malha (px; 0 = sempre cheia),
 ## "faixas" = faixas da sombra do sol nas cenas e no modo foto (4 = sombra perto mais nítida). No jogo a sombra é um
 ## mapa só, do tamanho do que a câmera vê (iluminacao.focar_sombra); "sombra" é o limite dela.
 ## "mapa_sol" = lado do mapa de sombra do sol/lua (px), "mapa_luz" = atlas das sombras das luzes pontuais,
+## "sombra_filtro" = amostras por pixel na borda das sombras,
+## "penumbra" = tamanho aparente do sol e da lua no céu, em graus (0 = sem penumbra, só o desfoque; ver iluminacao.gd),
 ## "luz_longe" = distância em que as luzes pontuais somem (0 = nunca), "luz_sombra" = luzes pontuais com sombra,
+## "fogo_sombra" = fogueira grande e Sino fazem sombra dos personagens, "lanternas" = quantas acesas ao mesmo tempo,
 ## "miudos" = distância (do meio de um bloco de 32 m) em que capim e pedrinhas somem: tem de passar do que a câmera
 ## vê (~41 m no zoom normal, ~64 m todo aberto) mais 22 m, senão eles piscam na tela de quem anda.
 ## "particulas" = fração das partículas de cada efeito.
+## "textura" = lado máximo das texturas dos modelos (0 = cheia; texturas_leves.gd, vale ao abrir o jogo),
+## "nitidez" = quanto a textura pende para o tamanho maior (0 = o cálculo da placa; mais negativo = mais nítido, até
+## cintilar; com FSR a Godot já soma a parte da escala), "aniso" = filtro da textura vista de lado.
 const DADOS := {
 	"alta": {"escala": 1.0, "sombra": 70.0, "miudos": 88.0, "ssao": true, "brilho": true, "msaa": Viewport.MSAA_4X, "aa": Viewport.SCREEN_SPACE_AA_SMAA, "lod": 0.0, "faixas": 4,
-		"mapa_sol": 8192, "mapa_luz": 4096, "luz_longe": 0.0, "luz_sombra": true, "particulas": 1.0},
-	"media": {"escala": 0.85, "sombra": 55.0, "miudos": 75.0, "ssao": false, "brilho": true, "msaa": Viewport.MSAA_2X, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "lod": 1.0, "faixas": 2,
-		"mapa_sol": 4096, "mapa_luz": 2048, "luz_longe": 55.0, "luz_sombra": true, "particulas": 0.75},
-	"baixa": {"escala": 0.67, "sombra": 40.0, "miudos": 63.0, "ssao": false, "brilho": false, "msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "lod": 2.0, "faixas": 2,
-		"mapa_sol": 2048, "mapa_luz": 1024, "luz_longe": 32.0, "luz_sombra": false, "particulas": 0.5},
+		"mapa_sol": 8192, "mapa_luz": 4096, "sombra_filtro": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, "penumbra": 0.6, "luz_longe": 0.0, "luz_sombra": true, "fogo_sombra": true,
+		"lanternas": 7, "particulas": 1.0, "textura": 0, "nitidez": -0.6, "aniso": Viewport.ANISOTROPY_16X},
+	"media": {"escala": 0.77, "sombra": 55.0, "miudos": 75.0, "ssao": false, "brilho": true, "msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_SMAA, "lod": 1.0, "faixas": 2,
+		"mapa_sol": 4096, "mapa_luz": 2048, "sombra_filtro": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "penumbra": 0.5, "luz_longe": 55.0, "luz_sombra": true, "fogo_sombra": false,
+		"lanternas": 5, "particulas": 0.75, "textura": 1024, "nitidez": -0.4, "aniso": Viewport.ANISOTROPY_8X},
+	"baixa": {"escala": 0.59, "sombra": 40.0, "miudos": 63.0, "ssao": false, "brilho": false, "msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_SMAA, "lod": 2.0, "faixas": 2,
+		"mapa_sol": 2048, "mapa_luz": 1024, "sombra_filtro": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "penumbra": 0.0, "luz_longe": 32.0, "luz_sombra": false, "fogo_sombra": false,
+		"lanternas": 3, "particulas": 0.5, "textura": 512, "nitidez": -0.2, "aniso": Viewport.ANISOTROPY_4X},
 }
+
+
+static func dados() -> Dictionary:
+	return DADOS[atual()]
 
 
 static func atual() -> String:
@@ -43,19 +65,35 @@ static func atual() -> String:
 	return q
 
 
-## Nível inicial pela placa de vídeo: vídeo integrado ou placa de entrada começa na Baixa,
-## placa dedicada antiga/média na Média, o resto na Alta. O jogador muda nas Opções quando quiser.
+## Nível inicial pela placa de vídeo. O jogador muda nas Opções quando quiser.
 static func sugerida() -> String:
-	var nome_placa := RenderingServer.get_video_adapter_name().to_lower()
 	var tipo := RenderingServer.get_video_adapter_type()
 	if tipo == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or tipo == RenderingDevice.DEVICE_TYPE_CPU:
 		return "baixa"
-	for fraca in ["intel", "uhd", "iris", "vega 3", "vega 6", "vega 8", "radeon(tm) graphics", "radeon graphics", "gt 7", "gt 10", "gtx 750", "gtx 950", "rx 550", "rx 560", "r7 ", "llvmpipe", "lavapipe", "swiftshader"]:
-		if nome_placa.contains(fraca):
-			return "baixa"
-	for media in ["gtx 960", "gtx 970", "gtx 1050", "gtx 1060", "rx 470", "rx 570", "r9 ", "mx"]:
-		if nome_placa.contains(media):
-			return "media"
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and DisplayServer.get_name() != "headless":
+		return "baixa"  # a placa não tem Vulkan nem Direct3D 12 (GTX 560 e mais antigas): a Godot abriu no modo simples
+	return nivel_da_placa(RenderingServer.get_video_adapter_name())
+
+
+## Placas dedicadas que não aguentam a Alta, pelo nome que o driver do Windows dá. Quem não está aqui começa na Alta:
+## o recomendado é GTX 970 / GTX 780 Ti / RX 480 / R9 290. A primeira linha que servir vale.
+const PLACAS := [
+	["alta", "gtx 780 ti|r9 (290|295|390|fury|nano)|arc.* [ab][57]\\d\\d"],
+	["baixa", "gt[xs]? ?[45]\\d\\d( |m|$)|\\bgt \\d|geforce \\d{3}m|gtx (6[456]0|7[45]\\d|950)|\\bmx ?\\d|quadro k?\\d{3,4}m?\\b|nvs"],
+	["media", "gtx (6[789]0|7[678]0|960|9[678]0m|1050|1650)|gtx 1060 3gb|\\brtx a?[345]00\\b"],
+	["baixa", "hd [2-7][0-8]\\d\\d|hd 8\\d\\d\\d|\\br[57] |rx (4[56]0|5[4-6]0|6[34]0)(?!\\d)|vega \\d\\b|radeon(\\(tm\\))? graphics|firepro"],
+	["media", "hd 79\\d\\d|\\br9 |rx (470|570|6300|6400)(?!\\d)|arc.* a[13]\\d\\d"],
+	["baixa", "intel(?!.*arc)|llvmpipe|lavapipe|swiftshader"],
+]
+
+
+static func nivel_da_placa(placa: String) -> String:
+	var nome_placa := placa.to_lower().replace("(tm)", "").replace("(r)", "")
+	while nome_placa.contains("  "):
+		nome_placa = nome_placa.replace("  ", " ")
+	for linha in PLACAS:
+		if RegEx.create_from_string(linha[1]).search(nome_placa) != null:
+			return linha[0]
 	return "alta"
 
 
@@ -72,6 +110,19 @@ static func evitar_msaa() -> bool:
 	return RenderingServer.get_current_rendering_driver_name() == "vulkan" and eh_polaris(RenderingServer.get_video_adapter_name())
 
 
+## Resolução 3D em uso (1 = a da tela): a do nível, ou a que o jogador escolheu na opção do FSR.
+static func escala() -> float:
+	var f := float(FSR.get(String(Game.settings.get("fsr", "auto")), 0.0))
+	return f if f > 0.0 else float(dados()["escala"])
+
+
+## Lado máximo das texturas dos modelos para quem está abrindo o jogo com as opções `opcoes` (chamado por game.gd antes
+## de o autoload Game existir, por isso não usa atual()).
+static func textura_de(opcoes: Dictionary) -> int:
+	var q := String(opcoes.get("qualidade", ""))
+	return int(DADOS[q if DADOS.has(q) else sugerida()]["textura"])
+
+
 static func nome() -> String:
 	return NOMES[atual()]
 
@@ -86,8 +137,16 @@ static func aplicar(main: Node) -> void:
 		return
 	var d: Dictionary = DADOS[atual()]
 	var vp := main.get_viewport()
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if float(d["escala"]) < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
-	vp.scaling_3d_scale = float(d["escala"])
+	var esc := escala()
+	# o FSR só existe no Forward+; no modo de compatibilidade a ampliação é a simples
+	var tem_fsr := RenderingServer.get_current_rendering_method() == "forward_plus"
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if esc < 1.0 and tem_fsr else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = esc
+	# textura de um tamanho meio passo acima: telha e tábua chegam nítidas na câmera do jogo, sem cintilar
+	vp.texture_mipmap_bias = float(d["nitidez"])
+	vp.anisotropic_filtering_level = d["aniso"]
+	RenderingServer.directional_soft_shadow_filter_set_quality(d["sombra_filtro"])
+	RenderingServer.positional_soft_shadow_filter_set_quality(d["sombra_filtro"])
 	var sem_msaa := evitar_msaa()
 	vp.msaa_3d = Viewport.MSAA_DISABLED if sem_msaa else d["msaa"]
 	# sem o MSAA, o SMAA (mais nítido) cuida das bordas em todos os níveis

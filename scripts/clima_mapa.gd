@@ -11,6 +11,7 @@ const Util = preload("res://scripts/util.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 
 ## Segundos para cada coisa chegar ao máximo e para sumir.
 const NEVE_SOBE := 45.0
@@ -24,6 +25,8 @@ const QUEIMA_DESCE := 110.0
 ## Lado da textura de marcas (queimada, leito dos lagos, onde neva menos).
 const LADO := 512
 ## O gelo só aguenta gente acima de um valor e só abre abaixo de outro (não fica piscando no limite).
+## Quanto o que boia desce quando o calor seca o lago (m).
+const FUNDO := 0.95
 const GELO_FIRME := 0.85
 const GELO_ABRE := 0.6
 
@@ -148,6 +151,9 @@ func _derivar() -> void:
 	_mandar()
 	ArteFosca.neve_nos_objetos(neve > 0.01)
 	_acertar_lagos()
+	for no in main.boiando:
+		# o que boia desce com a água até o leito (a bacia tem perto de 1 m)
+		no.position.y = no.get_meta("nivel") - FUNDO * seca
 
 
 func _mandar() -> void:
@@ -176,6 +182,7 @@ func _acertar_lagos() -> void:
 	if quer == estado_lago:
 		return
 	var voltou_agua := quer == "agua"
+	var era_gelo := estado_lago == "gelo"
 	estado_lago = quer
 	for l in _lagos:
 		var cs: CollisionShape3D = l[0]
@@ -185,11 +192,11 @@ func _acertar_lagos() -> void:
 		f.set_deferred("radius", float(l[2]) + (0.3 if quer == "gelo" else -main.LAGO_BEIRA))
 		cs.set_deferred("position", Vector3(0, -f.height * 0.5 + 0.02 if quer == "gelo" else 1.2, 0))
 	if voltou_agua:
-		_tirar_da_agua()
+		_tirar_da_agua(era_gelo)
 
 
 ## O gelo abriu (ou a água voltou): quem estava em cima vai para a margem.
-func _tirar_da_agua() -> void:
+func _tirar_da_agua(era_gelo: bool = false) -> void:
 	var quem: Array = [main.player] if main.player != null else []
 	if not Rede.cliente():
 		quem.append_array(get_tree().get_nodes_in_group("enemies"))
@@ -204,7 +211,10 @@ func _tirar_da_agua() -> void:
 			dir = dir.normalized() if dir.length() > 0.1 else Vector3.RIGHT
 			var p: Vector3 = l[1] + dir * (float(l[2]) + 1.6)
 			p.y = main.altura(p) + 0.3
-			Fx.burst(n.global_position, Color(0.75, 0.88, 0.95), 14, 3.5, 0.1)
+			if era_gelo:
+				Agua.gelo_quebra(main, n.global_position, 1.2)
+			else:
+				Agua.respingo(main, n.global_position, 1.6)
 			n.global_position = p
 
 
@@ -271,23 +281,7 @@ func _montar_vapor() -> void:
 		return
 	var fr := float(Qualidade.DADOS[Qualidade.atual()]["particulas"])
 	for i in 4:
-		var p := CPUParticles3D.new()
-		p.amount = maxi(6, int(16 * fr))
-		p.lifetime = 4.0
-		p.local_coords = false
-		p.emitting = false
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		p.emission_box_extents = Vector3(6.0, 0.1, 6.0)
-		p.direction = Vector3.UP
-		p.spread = 18.0
-		p.initial_velocity_min = 0.7
-		p.initial_velocity_max = 1.5
-		p.gravity = Vector3(0.25, 0.15, 0.1)
-		p.mesh = Fx.malha_fumaca(3.2, Color(0.88, 0.87, 0.82, 0.3))
-		p.scale_amount_curve = Fx.curva_cresce(0.45, 1.5)
-		p.color_ramp = Fx.rampa_some(0.9)
-		add_child(p)
-		_vapor.append(p)
+		_vapor.append(Agua.vapor_fixo(self, Vector3(6.0, 0.1, 6.0), 3.2, maxi(6, int(16 * fr))))
 
 
 func _vaporizar(delta: float) -> void:

@@ -21,9 +21,10 @@ const RelevoScript = preload("res://scripts/relevo.gd")
 const BossScript = preload("res://scripts/boss.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const Elementos = preload("res://scripts/elementos.gd")
-const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const OrbeVfx = preload("res://scripts/orbe_vfx.gd")
+const VfxColossos = preload("res://scripts/vfx_colossos.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const VilaArteScript = preload("res://scripts/vila_arte.gd")
 
 const ARTEFATOS := {
@@ -42,7 +43,7 @@ const ACAMPAMENTOS := {
 	"toca": {"nome": "Toca dos Rastejantes", "tropa": ["rastejante", "rastejante", "rastejante", "cuspidor"]},
 	"forte": {"nome": "Forte de Paliçada", "tropa": ["bruto", "enfumado", "enfumado", "cuspidor"]},
 	"circulo": {"nome": "Círculo de Névoa", "tropa": ["vulto", "vulto", "cuspidor", "enfumado"]},
-	"brasa": {"nome": "Fogueira dos Pavios", "tropa": ["pavio", "pavio", "pavio", "bruto", "cuspidor"]},
+	"brasa": {"nome": "Fogueira dos Pavios", "tropa": ["pavio", "portador_cinza", "pavio", "abafador", "pavio", "cuspidor"]},
 	"lodo": {"nome": "Poça do Lodo", "tropa": ["lodinho", "lodinho", "rastejante", "lodinho", "cuspidor"]},
 	"gelo": {"nome": "Abrigo da Geada", "tropa": ["cuspidor", "bruto", "enfumado", "cuspidor", "vulto"]},
 }
@@ -132,6 +133,8 @@ var ilhotas: Array = []
 var chefes := {}
 ## Passagem de cada forte, que fica livre de pedra e árvore (pedras.gd e acampamento_solido.gd): [de dentro, de fora].
 var entradas: Array = []
+## Poças dos acampamentos do lodo: [posição, raio]. O chão as pinta junto com os cantos (cantos.gd).
+var pocas: Array = []
 var _vazia := {}
 ## Último estado mostrado ("?" = nada ainda: a primeira passada tem de apagar o fogo dos pilares e os véus).
 const NUNCA := "?"
@@ -173,6 +176,8 @@ func montar() -> void:
 			var tipo: String = tipos[ci % tipos.size()]
 			var pos := _sortear(terra, rng, usados, 40.0)
 			if pos != Vector3.INF:
+				# a toca, a laje e as poças são planas: em ladeira, metade enterrava e metade pairava
+				pos = _no_plano(terra, pos, 5.0, 1.0, usados)
 				# quantos guardas: rng próprio, para não mudar o resto do sorteio do mundo
 				var rng_n := RandomNumberGenerator.new()
 				rng_n.seed = hash("%d:%s:guardas:%d" % [main.semente, id, ci])
@@ -256,32 +261,19 @@ func _perto_do_fim(terra: Dictionary, fim: Vector3, usados: Array) -> Vector3:
 	return Vector3.INF
 
 
-## Quanto o chão sobe e desce num círculo de `raio` m em volta de `p`.
-func desnivel(p: Vector3, raio: float) -> float:
-	var h: float = main.altura(p)
-	var baixo := h
-	var alto := h
-	for f in [0.5, 1.0]:
-		for k in 8:
-			h = main.altura(p + Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0)) * raio * f)
-			baixo = minf(baixo, h)
-			alto = maxf(alto, h)
-	return alto - baixo
-
-
 ## O lugar sorteado olha só a inclinação no meio: na beira de um barranco, metade do portal ficava no ar, com o
 ## destaque escorrendo pela encosta. Procura o chão plano mais perto (até 40 m), sem sortear nada, para não
 ## mudar o resto do mapa; se não houver, fica no menos torto.
 func _no_plano(terra: Dictionary, pos: Vector3, raio: float, folga: float, usados: Array) -> Vector3:
 	var melhor := pos
-	var menor := desnivel(pos, raio)
+	var menor: float = main.relevo.desnivel(pos, raio)
 	if menor <= folga:
 		return pos
 	var ocupados: Array = main.travessia.pontos_ocupados() + main.ruinas.pontos_ocupados()
 	for anel in range(1, 21):
 		for k in 16:
 			var p := pos + Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0)) * anel * 2.0
-			var t := desnivel(p, raio)
+			var t: float = main.relevo.desnivel(p, raio)
 			if t >= menor or main.altura(p) < RelevoScript.MAR_NIVEL + 2.0 or main.relevo.dist_terra(p, terra) > -10.0:
 				continue
 			if main.em_lago(p, 5.0) or main.dist_trilha(p) < 6.5 + raio * 0.5:
@@ -641,8 +633,6 @@ func acender(id: String, i: int) -> void:
 		return
 	Game.unlocks["pilar:%s:%d" % [id, i]] = true
 	Fx.play("forja")
-	var n: Node3D = terras[id]["pilares"][i]
-	Fx.burst(n.global_position + Vector3(0, 3.5, 0), Color(1.0, 0.6, 0.25), 24, 4.0, 0.15, 0.8)
 	var txt := "Um Pilar de Brasa de %s acendeu (%d de 3): o minimapa marca onde procurar uma peça %s." % [terras[id]["nome"], pilares_acesos(id), ARTEFATOS[id]["do"]]
 	if pilares_acesos(id) >= 3:
 		txt = "Os três Pilares de Brasa de %s ardem! O minimapa mostra o Portal do Guardião, a %s da vila." % [terras[id]["nome"], main.rumo(Vector3.ZERO, terras[id]["portal"].global_position)]
@@ -654,9 +644,7 @@ func pegar(id: String, i: int) -> void:
 	if peca_achada(id, i):
 		return
 	Game.unlocks["peca:%s:%d" % [id, i]] = true
-	var n: Node3D = terras[id]["pecas"][i]
 	Fx.play("bau")
-	Fx.burst(n.global_position + Vector3(0, 1.0, 0), ARTEFATOS[id]["cor"], 20, 3.5, 0.12, 0.7)
 	var achadas := 0
 	for k in 3:
 		if peca_achada(id, k):
@@ -673,9 +661,7 @@ func encaixar(id: String) -> void:
 			n += 1
 	if n == 0:
 		return
-	var portal: Node3D = terras[id]["portal"]
 	Fx.play("construir")
-	Fx.burst(portal.global_position + Vector3(0, 1.0, 2.0), ARTEFATOS[id]["cor"], 16, 3.0, 0.12, 0.6)
 	if portal_aberto(id):
 		Fx.play("sino", 0.0, 0.0)
 		Fx.shake(0.4)
@@ -703,10 +689,8 @@ func sair(who, id: String) -> void:
 func _teleportar(who, pos: Vector3) -> void:
 	if not na_arena(pos):
 		pos.y = maxf(pos.y, main.altura(pos) + 0.6)
-	who.global_position = pos
-	who.velocity = Vector3.ZERO
+	who.ir_para(pos)
 	if who.remoto:
-		who.alvo_pos = pos
 		Rede.teleportar.rpc_id(who.peer_id, pos)
 
 
@@ -733,7 +717,7 @@ func _acordar(id: String) -> void:
 	e.died.connect(_chefe_caiu.bind(id))
 	chefes[id] = e
 	_vazia[id] = 0.0
-	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
+	Festa.desperta(main, d["arena"] + Vector3(0, 0, -6.0), VfxColossos.paleta(e.kind_fx()), 5.5)
 	main.aviso_para_todos("%s acordou na Arena (%s)!" % [e.boss_name(), d["nome"]], true)
 
 
@@ -741,6 +725,7 @@ func _chefe_caiu(e, id: String) -> void:
 	if e.health > 0.0 or arena_vencida(id):
 		return
 	Game.unlocks["arena:" + id] = true
+	_sumir_chamados.call_deferred(id, true)
 	var d: Dictionary = terras[id]
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
@@ -749,22 +734,16 @@ func _chefe_caiu(e, id: String) -> void:
 	if d["chefe"] == "sentinela":
 		for k in RECOMPENSA_SINO:
 			Game.add(k, int(RECOMPENSA_SINO[k]))
-		main.bell.max_health *= 1.25
+		main.bell.max_health = main.bell.vida_maxima()
 		main.bell.health = main.bell.max_health
 		txt += "\nA %s volta ao Sino-Brasa: o sino fica 25%% mais resistente. +%s." % [ARTEFATOS[id]["nome"], Game.cost_str(RECOMPENSA_SINO)]
 	else:
 		Game.add("brasa", 15)
-		var arma_id: String = main.arma_do_chefe(String(d["chefe"]))
-		if arma_id != "":
-			Game.unlocks["arma:" + arma_id] = true
-			if main.oficinas["ivo"] >= 3:
-				var a = ArmaCaidaScript.new()
-				a.arma = arma_id
-				main.add_child(a)
-				a.global_position = d["arena"] + Vector3(0, 0.2, 0)
-				txt += "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
-			else:
-				txt += "\nDeixou a relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+	var arma_id: String = main.arma_do_chefe(String(d["chefe"]))
+	if arma_id != "":
+		Game.unlocks["arma:" + arma_id] = true
+		txt += "\n" + main.entregar_do_chefe(arma_id, e.global_position)
+	if d["chefe"] != "sentinela":
 		var mat: String = main._material_do_chefe(String(d["chefe"]))
 		if mat != "":
 			txt += "\n" + mat.strip_edges()
@@ -793,6 +772,17 @@ func _process(delta: float) -> void:
 		if _vazia[id] > ESQUECE:
 			chefes.erase(id)
 			e.queue_free()
+			_sumir_chamados(id, false)
+
+
+## Os Enfumados e Lodinhos que o chefe da Arena chamou não ficam lá depois dele (nem sobem para a vila).
+func _sumir_chamados(id: String, morrem: bool) -> void:
+	for n in main.get_tree().get_nodes_in_group("enemies"):
+		if String(n.get_meta("da_arena", "")) != id or n.health <= 0.0:
+			continue
+		if morrem:
+			Festa.levado(main, n.global_position, clampf(float(n.hit_radius) * 1.4, 0.7, 1.6))
+		n.queue_free()
 
 
 ## Mostra o que mudou (pilar aceso, peça pega, encaixes, portal aberto). Lê só Game.unlocks,
@@ -807,22 +797,40 @@ func _atualizar() -> void:
 		return
 	var primeira := _estado == NUNCA  # o jogo acabou de montar: o que já estava aberto aparece aberto, sem festa
 	_estado = e
+	var festa := not primeira
 	for id in terras:
 		var d: Dictionary = terras[id]
 		for n in d["pilares"]:
 			var aceso := pilar_aceso(id, int(n.get_meta("i")))
+			if aceso and not n.get_node("Fogo").visible and festa and _de_perto(n):
+				Festa.pilar(main, n.global_position)
 			n.get_node("Fogo").visible = aceso
 			n.get_node("Luz").visible = aceso
 		for n in d["pecas"]:
-			n.visible = not peca_achada(id, int(n.get_meta("i")))
+			var pega := peca_achada(id, int(n.get_meta("i")))
+			if pega and n.visible and festa and _de_perto(n):
+				Festa.artefato(main, n.global_position, ARTEFATOS[id]["cor"], id)
+			n.visible = not pega
 		for i in d["encaixes"].size():
-			d["encaixes"][i].get_node("Peca").visible = encaixada(id, i)
+			var no_vao: Node3D = d["encaixes"][i].get_node("Peca")
+			if encaixada(id, i) and not no_vao.visible and festa and _de_perto(no_vao):
+				var frente: Vector3 = d["portal"].global_basis.z
+				Festa.encaixe(main, no_vao.global_position + frente * 2.6 - Vector3(0, 0.2, 0), no_vao.global_position, ARTEFATOS[id]["cor"])
+			no_vao.visible = encaixada(id, i)
 		if d.has("portal"):
 			var aberto := portal_aberto(id) and not arena_vencida(id)
 			d["portal"].get_node("Veu").abrir(aberto, not primeira)
 	for il in ilhotas:
 		if il["no"] != null:
-			il["no"].get_node("Luz").visible = not Game.unlocks.has("segredo:" + String(il["id"]))
+			var mudo: bool = Game.unlocks.has("segredo:" + String(il["id"]))
+			if mudo and il["no"].get_node("Luz").visible and festa and _de_perto(il["no"]):
+				Festa.badalada(main, il["no"].global_position, Color(1.0, 0.78, 0.4), 4.5, 1.6)
+			il["no"].get_node("Luz").visible = not mudo
+
+
+## Festa só para quem está por perto: ao continuar um jogo salvo, muita coisa muda de uma vez longe daqui.
+func _de_perto(n: Node3D) -> bool:
+	return main.player != null and Util.flat_dist(n.global_position, main.player.global_position) < 45.0
 
 
 # ---------------------------------------------------------------- minimapa
@@ -835,12 +843,12 @@ func desenhar(mm) -> void:
 			continue
 		match String(il["tipo"]):
 			"bau":
-				mm.icone("bau", il["centro"])
+				mm.icone("bau", il["centro"], false, false, Color.WHITE, 1.0, {"tipo": "achado", "rotulo": tr(String(il["nome"]))})
 			"ninho":
-				mm.icone("ninho", il["centro"])
+				mm.icone("ninho", il["centro"], false, false, Color.WHITE, 1.0, {"rotulo": tr(String(il["nome"]))})
 			"segredo":
 				var usado := Game.unlocks.has("segredo:" + String(il["id"]))
-				mm.icone("segredo", il["centro"], false, false, Color(0.7, 0.7, 0.7, 0.6) if usado else Color.WHITE)
+				mm.icone("segredo", il["centro"], false, false, Color(0.7, 0.7, 0.7, 0.6) if usado else Color.WHITE, 1.0, {"rotulo": tr(String(il["nome"]))})
 	for id in terras:
 		var d: Dictionary = terras[id]
 		var cor: Color = ARTEFATOS[id]["cor"]
@@ -861,7 +869,7 @@ func desenhar(mm) -> void:
 			mm.icone("portal", d["portal"].global_position, ab, ab, Color.WHITE if ab else Color(0.72, 0.7, 0.7))
 		for c in d["acampamentos"]:
 			if mm.visto(c["pos"]):
-				mm.icone("acampamento", c["pos"], false, false, Color.WHITE, {"pequeno": 0.75, "medio": 0.9, "grande": 1.1}[c["tamanho"]])
+				mm.icone("acampamento", c["pos"], false, false, Color.WHITE, {"pequeno": 0.75, "medio": 0.9, "grande": 1.1}[c["tamanho"]], {"rotulo": tr(String(ACAMPAMENTOS[c.get("tipo", "saqueadores")]["nome"]))})
 
 
 # ---------------------------------------------------------------- acampamentos
@@ -880,9 +888,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 			var a := rng.randf() * TAU
 			var pos: Vector3 = il["centro"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, 8.0)
 			pos.y = main.altura(pos) + 0.3
-			var e = main._make_enemy(GUARDAS_NINHO[j], pos)
-			e.is_guard = true
-			e.home = pos
+			var e = main.novo_guarda(GUARDAS_NINHO[j], pos)
 			main.guards.append({"area": chave_n, "tipo": GUARDAS_NINHO[j], "no": e})
 	var feitas := 0
 	for id in terras:
@@ -902,9 +908,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 				var a := rng.randf() * TAU
 				var pos: Vector3 = f["pos"] + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, 5.0)
 				pos.y = main.altura(pos) + 0.3
-				var e = main._make_enemy(String(f["tipo"]), pos)
-				e.is_guard = true
-				e.home = pos
+				var e = main.novo_guarda(String(f["tipo"]), pos)
 				e.set_meta("origem", f["pos"])
 				main.guards.append({"area": chave_f, "tipo": f["tipo"], "no": e})
 		for bi in d["bandos"].size():
@@ -920,9 +924,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 				var a := TAU * j / float(b["n"]) + rng.randf_range(-0.4, 0.4)
 				var pos: Vector3 = b["pos"] + Vector3(cos(a), 0, sin(a)) * (rng.randf_range(1.8, 3.5) if int(b["n"]) > 1 else 0.0)
 				pos.y = main.altura(pos) + 0.3
-				var e = main._make_enemy(String(b["tipo"]), pos)
-				e.is_guard = true
-				e.home = pos
+				var e = main.novo_guarda(String(b["tipo"]), pos)
 				e.ronda = Vector3(b["pos"].x, main.altura(b["pos"]), b["pos"].z)
 				main.guards.append({"area": chave_b, "tipo": b["tipo"], "no": e})
 		for ci in d["acampamentos"].size():
@@ -949,9 +951,7 @@ func povoar_acampamentos(rng: RandomNumberGenerator) -> void:
 					r *= 0.6
 					pos = c["pos"] + Vector3(cos(a), 0, sin(a)) * r
 				pos.y = main.altura(pos) + 0.3
-				var e = main._make_enemy(lista[j], pos)
-				e.is_guard = true
-				e.home = pos
+				var e = main.novo_guarda(lista[j], pos)
 				main.guards.append({"area": chave, "tipo": lista[j], "no": e})
 
 
@@ -985,7 +985,7 @@ func _montar_ilhotas() -> void:
 				raiz.global_position = Vector3(c.x, main.altura(c), c.z)
 				raiz.rotation.y = rng.randf() * TAU
 				# destroços do Tripo: casco partido, tábuas e caixas
-				Tripo.peca(raiz, "ilh_destrocos", 2.6, Vector3(-3.0, 0, -1.5), 0.7)
+				Tripo.peca(raiz, "ilh_destrocos", 2.6, Vector3(-3.0, 0, -1.5), 0.7, 5000)
 				_bau_da_ilhota(c + Vector3(1.5, 0, 0), LOOT_NAUFRAGO)
 			"ninho":
 				var raiz := Node3D.new()
@@ -1022,7 +1022,7 @@ func _montar_ilhotas() -> void:
 
 func _bau_da_ilhota(pos: Vector3, loot: Dictionary) -> void:
 	var chest = main.ChestScript.new()
-	chest.loot = loot
+	chest.loot = main.Perigo.achados(loot, main.Perigo.grau(main.Perigo.bioma_em(main, pos)))
 	main.add_child(chest)
 	chest.set_meta("relevo", true)
 	chest.global_position = Vector3(pos.x, main.altura(pos), pos.z)
@@ -1065,7 +1065,7 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 	match tipo:
 		"toca":
 			# buraco no chão entre pedras grandes, ossos espalhados, sem fogo
-			Util.buraco(raiz, 3.0, Color(0.1, 0.08, 0.06), Vector3(0, 0.04, 0))
+			Util.moldar(Util.buraco(raiz, 3.0, Color(0.1, 0.08, 0.06)), main.relevo.altura_malha, 0.04)
 			for i in 4 + n_tam * 2:
 				var a := TAU * i / float(4 + n_tam * 2) + rng.randf_range(-0.2, 0.2)
 				Tripo.objeto(raiz, "rec_rocha_a" if i % 2 == 0 else "rec_rocha_b", Vector3(0, rng.randf_range(1.2, 2.6), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(4.0, 6.5)
@@ -1083,14 +1083,14 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			# portão de paliçada aberto e torres de vigia dos dois lados, por dentro
 			Tripo.objeto(raiz, "acp_forte_portao", Vector3(raio * 1.05, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
 			for lado in [-1.0, 1.0]:
-				Tripo.peca(raiz, "acp_torre", 5.0 + n_tam * 0.5, Vector3(cos(0.95 * lado), 0, sin(0.95 * lado)) * (raio - 1.6), -PI / 2.0, 3000)
+				Tripo.peca(raiz, "acp_torre", 5.0 + n_tam * 0.5, Vector3(cos(0.95 * lado), 0, sin(0.95 * lado)) * (raio - 1.6), -PI / 2.0, 5000)
 			_fogueira(raiz, Color(1.0, 0.5, 0.15))
 			Tripo.peca(raiz, "acp_estandarte", 3.2, Vector3(0, 0, -3.0), 0.0)
 			# o totem da terra guarda a entrada
-			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0)
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 1.0, 0, 2.2), -PI / 2.0, 0)
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 1.0
-				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0)
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4, Vector3(cos(a), 0, sin(a)) * (raio - 3.5), -a - PI / 2.0, 0)
 			_saque(raiz, rng, n_tam, raio - 3.0)
 		"circulo":
 			# pedras em pé em roda (as de cada terra), fogo roxo de névoa no meio
@@ -1104,32 +1104,33 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 					Tripo.tom(em_pe, 1.0, Color(2.0, 1.9, 1.9))  # o obelisco negro sumia no chão escuro
 			# laje redonda de pedras (kit do Meshy) e o fogo de névoa pintado em cima
 			Tripo.objeto(raiz, "kit_disco_pedra", Vector3(3.6, 0, 3.6), rng.randf() * TAU)
-			Fx.fogo(raiz, Vector3(0, 0.3, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))
+			Fx.fogo(raiz, Vector3(0, 0.5, 0), 1.5, false, 6.0, Color(0.6, 0.45, 1.0))
 			_luz(raiz, Color(0.65, 0.5, 1.0), 2.0, 11.0)
 			_estacas(raiz, rng, 2 + n_tam, 9.0, 11.0)
 		"brasa":
-			# árvores queimadas e buracos de brasa acesa
+			# árvores queimadas e fogueiras em roda de pedras, a do meio maior (eram discos lisos acesos, que de longe
+			# viravam pratos brancos)
 			for i in 3 + n_tam:
 				var a := rng.randf() * TAU
 				Tripo.objeto(raiz, "nat_arvore_queimada", Vector3(0, rng.randf_range(4.0, 6.5), 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(6.0, 10.0)
 			for i in 1 + n_tam:
 				var a := TAU * i / float(1 + n_tam) + 0.4
-				var p := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 3.5)
-				Util.mesh(raiz, Util.cyl(1.0, 1.2, 0.2, 10), Color(0.15, 0.08, 0.05), p + Vector3(0, 0.05, 0))
-				var b := Util.mesh(raiz, Util.cyl(0.8, 0.9, 0.12, 10), Color(1.0, 0.42, 0.1), p + Vector3(0, 0.14, 0), 2.5)
-				b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var largo := 2.6 if i == 0 else 1.7
+				# pedras e chama num nó só: cada filho da raiz pousa no relevo do lugar dele
+				var fogueira := Node3D.new()
+				raiz.add_child(fogueira)
+				fogueira.position = Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else 3.5)
+				Tripo.objeto(fogueira, "cz_fogueira", Vector3(largo, 0, 0), a * 2.0)
+				Fx.fogo(fogueira, Vector3(0, largo * 0.12, 0), largo * 0.58, false, 6.0, Color(1.0, 0.5, 0.15))
 			_luz(raiz, Color(1.0, 0.45, 0.15), 2.2, 12.0)
 		"lodo":
-			# poça de lodo verde com troncos podres e cogumelos
-			# poças pequenas de lodo, de tamanhos diferentes, no lugar de uma placa só
+			# poças de lodo de tamanhos diferentes, com troncos podres e cogumelos. Quem pinta as poças é o próprio chão
+			# (cantos.gd), como no resto do Charco: eram discos lisos por cima da terra
 			for i in 2 + n_tam:
 				var a := TAU * i / float(2 + n_tam) + rng.randf_range(-0.4, 0.4)
 				var r := rng.randf_range(1.2, 2.2)
-				var pp := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else rng.randf_range(2.5, 4.5))
-				var poca := Util.mesh(raiz, Util.cyl(r, r + 0.3, 0.1, 14), Color(0.17, 0.22, 0.08), pp + Vector3(0, 0.03, 0))
-				poca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var brilho := Util.mesh(raiz, Util.cyl(r * 0.6, r * 0.6, 0.02, 12), Color(0.45, 0.7, 0.2), pp + Vector3(0.2, 0.09, 0.1), 0.5)
-				brilho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var pp := Vector3(cos(a), 0, sin(a)) * (0.0 if i == 0 else rng.randf_range(2.5, 4.5) * float(ABRE[tam]))
+				pocas.append([raiz.to_global(pp), r])
 			for i in 3 + n_tam:
 				var a := rng.randf() * TAU
 				Tripo.objeto(raiz, "nat_tronco", Vector3(0, 0.9, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * rng.randf_range(5.5, 8.0)
@@ -1152,9 +1153,10 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			_luz(raiz, Color(1.0, 0.6, 0.3), 1.6, 9.0)
 			Tripo.objeto(raiz, "ag_barraca", Vector3(3.6, 0, 0), PI * 0.5).position += Vector3(-3.6, 0, -2.4)
 			Tripo.objeto(raiz, "ag_caixotes", Vector3(2.0, 0, 0), PI * 0.3).position += Vector3(-2.8, 0, 3.0)
+			# os sacos de dormir enrolados ficam junto da barraca (o arquivo se chama "muro de gelo", mas é a trouxa do kit)
+			Tripo.objeto(raiz, "ag_muro_gelo", Vector3(1.0, 0, 0), PI * 0.42).position += Vector3(-3.1, 0, 0.35)
 			for i in 1 + n_tam:
-				var a := PI * 0.75 + i * 0.6
-				Tripo.objeto(raiz, "ag_muro_gelo", Vector3(3.2, 0, 0), -a + PI / 2.0).position += Vector3(cos(a), 0, sin(a)) * 10.0
+				_muro_de_gelo(raiz, PI * 0.75 + i * 0.6, 10.0, i)
 			# a luz azulada das runas no gelo
 			_luz(raiz, Color(0.5, 0.8, 1.0), 1.0, 12.0)
 			for i in 2 + n_tam:
@@ -1179,8 +1181,8 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 			for i in n_tam:
 				var a := TAU * i / float(n_tam) + 0.6
 				var tp := Vector3(cos(a), 0, sin(a)) * 6.0
-				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0)
-			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI)
+				Tripo.peca(raiz, "acp_tenda_" + id, 2.4 if i % 2 == 0 else 2.0, tp, -a - PI / 2.0, 0)  # 0: malha cheia, a leve perde a entrada
+			Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(0, 0, 3.4), PI, 0)
 			_saque(raiz, rng, n_tam, 4.0)
 			_estacas(raiz, rng, 2 + n_tam * 2, 8.0, 10.0)
 			if tam == "grande":
@@ -1199,6 +1201,25 @@ func _montar_acampamento(id: String, pos: Vector3, tam: String, rng: RandomNumbe
 		if c is Node3D and (c as Node3D).position.length() > 1.5:
 			var g: Vector3 = (c as Node3D).global_position
 			(c as Node3D).position.y += main.altura(g) - raiz.global_position.y
+			if String(c.name).begins_with("Pele"):
+				main.relevo.deitar(c)
+
+
+## Trecho de muro do santuário da Geleira, na direção `a` do meio: três blocos de gelo com neve em cima, juntos e em
+## alturas diferentes. Um nó só, para os blocos não se separarem quando o acampamento abre (ABRE); enterrado um pouco
+## porque o chão ali não é plano.
+func _muro_de_gelo(raiz: Node3D, a: float, dist: float, i: int) -> void:
+	var no := Node3D.new()
+	no.name = "MuroDeGelo%d" % i
+	raiz.add_child(no)
+	no.position = Vector3(cos(a) * dist, -0.25, sin(a) * dist)
+	no.rotation.y = -a + PI / 2.0
+	for k in 3:
+		# altura e lado virado para fora trocam de bloco para bloco e de muro para muro
+		var alto: float = [1.55, 2.0, 1.4][(k + i) % 3]
+		var torto: float = [0.09, -0.05, 0.07][k]
+		var b := Tripo.objeto(no, "rec_bloco_gelo", Vector3(1.22, alto, 1.15), PI / 2.0 * (k + i * 2) + torto, 1500)
+		b.position += Vector3((k - 1) * 1.1, 0, torto)
 
 
 ## Acampamento do Campo de Cinzas (kit acampss.fbx): cerca de estacas com espinhos em roda (no forte, com
@@ -1230,7 +1251,7 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 	if forte:
 		Tripo.objeto(raiz, "cz_portao", Vector3(4.6 * k, 0, 0), PI / 2.0, 4000).position += Vector3(raio, 0, 0)
 		for lado in [-1.0, 1.0]:
-			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6 * k, 0), -0.0, 3000).position += Vector3(cos(0.42 * lado), 0, sin(0.42 * lado)) * (raio + 0.8)
+			Tripo.objeto(raiz, "cz_muro_ossos", Vector3(0, 2.6 * k, 0), -0.0, 4500).position += Vector3(cos(0.42 * lado), 0, sin(0.42 * lado)) * (raio + 0.8)
 	# obeliscos e pilares de braseiro marcando a roda
 	var n_marcos := 4 + n_tam * 2
 	for i in n_marcos:
@@ -1241,8 +1262,14 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 		if i % 2 == 0:
 			Tripo.objeto(raiz, "cz_obelisco", Vector3(0, rng.randf_range(5.5, 7.5) * k, 0), -a - PI / 2.0, 3000).position += p
 		else:
-			Tripo.objeto(raiz, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), -a - PI / 2.0, 3000).position += p
-			Fx.fogo(raiz, p + Vector3(0, 3.0 * k, 0) - p.normalized() * 0.6, 0.8, false, 4.0, Color(1.0, 0.5, 0.15))
+			# pilar e fogo num nó só: cada filho da raiz pousa no relevo do lugar dele, e a chama saía da bacia na encosta
+			var pilar := Node3D.new()
+			raiz.add_child(pilar)
+			pilar.position = p
+			pilar.rotation.y = -a - PI / 2.0
+			Tripo.objeto(pilar, "cz_pilar_braseiro", Vector3(0, 4.6 * k, 0), 0.0, 3100)
+			# a bacia fica na frente do pilar, virada para o meio (medida na malha)
+			Fx.fogo(pilar, Vector3(0.04, 0.549, 0.155) * 4.6 * k + Vector3(0, 0.07, 0), 0.75, false, 4.0, Color(1.0, 0.5, 0.15))
 	for i in 1 + n_tam / 2:
 		var a := rng.randf() * TAU
 		Tripo.objeto(raiz, "cz_pedra_correntes", Vector3(0, 2.8 * k, 0), rng.randf() * TAU).position += Vector3(cos(a), 0, sin(a)) * (raio - 4.5)
@@ -1252,7 +1279,11 @@ func _acamp_cinzas(raiz: Node3D, rng: RandomNumberGenerator, n_tam: int, forte: 
 	_luz(raiz, Color(1.0, 0.55, 0.25), 1.8, 12.0)
 	for i in 1 + n_tam / 2:
 		var a := rng.randf() * TAU
-		Tripo.objeto(raiz, "cz_tapete", Vector3(2.8 * k, 0, 0), rng.randf() * TAU).position += Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(3.0, 4.5)
+		var pele := Node3D.new()
+		pele.name = "Pele%d" % i
+		raiz.add_child(pele)
+		Tripo.objeto(pele, "cz_tapete", Vector3(2.8 * k, 0, 0), rng.randf() * TAU)
+		pele.position = Vector3(cos(a), 0.02, sin(a)) * rng.randf_range(3.0, 4.5)
 	var n_tendas := 2 + n_tam
 	for i in n_tendas:
 		var a := TAU * (i + 0.5) / float(n_tendas) + 0.2
@@ -1322,12 +1353,12 @@ func _pilar(id: String, i: int, pos: Vector3) -> Ponto:
 	n.set_meta("i", i)
 	n.hit_radius = 2.0
 	# pilar do Tripo com o braseiro no alto (o fogo acende por cima dele)
-	Tripo.peca(n, "are_pilar_brasa", 3.4, Vector3.ZERO, float(i))
+	Tripo.peca(n, "are_pilar_brasa", 3.138, Vector3.ZERO, float(i))
 	var fogo := Node3D.new()
 	fogo.name = "Fogo"
 	n.add_child(fogo)
 	# chama pintada e animada no braseiro (antes eram três cones lisos)
-	Fx.fogo(fogo, Vector3(0, 3.45, 0), 1.0)
+	Fx.fogo(fogo, Vector3(0.116, 2.98, 0).rotated(Vector3.UP, float(i)), 1.1)
 	var luz := OmniLight3D.new()
 	luz.name = "Luz"
 	luz.light_color = Color(1.0, 0.55, 0.25)
@@ -1407,15 +1438,18 @@ func _montar_arena(id: String, d: Dictionary) -> void:
 		var pos := Vector3(cos(a), 0, sin(a)) * (ARENA_RAIO + 0.8) - Vector3(0, 0.1, 0)
 		if i == 4:
 			continue  # a saída, ao sul
-		Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)
-		if i % 4 == 2:
+		if i % 4 != 2:
+			Tripo.peca(chao, "are_coluna" if i % 2 == 0 else "ru_pilar", 4.2 if i % 2 == 0 else 2.6, pos, -a + PI / 2.0)
+		else:
+			# pilar com bacia: a tocha precisa de onde arder (boiava ao lado da coluna do sino)
+			Tripo.peca(chao, "are_pilar_brasa", 3.9, pos, -a + PI / 2.0)
 			var luz := OmniLight3D.new()
 			luz.light_color = cor
 			luz.light_energy = 2.0
 			luz.omni_range = 14.0
 			luz.position = pos * 0.9 + Vector3(0, 4.0, 0)
 			chao.add_child(luz)
-			Fx.fogo(chao, pos * 0.95 + Vector3(0, 3.3, 0), 1.0, false, 6.0, cor)
+			Fx.fogo(chao, pos + Vector3(0.14, 3.7, 0).rotated(Vector3.UP, -a + PI / 2.0), 1.3, false, 6.0, cor)
 	for i in 28:
 		var a := TAU * i / 28.0
 		var parede := BoxShape3D.new()

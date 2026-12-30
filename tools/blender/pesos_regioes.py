@@ -7,9 +7,12 @@ import heapq
 import math
 import bmesh
 import numpy as np
-from mathutils import Quaternion, Vector
+from mathutils import Quaternion, Vector, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
+
+
+DENSIDADE_MIOLO = 0.5  # quanto de textura cabe em cada unidade do modelo, nas tampas pintadas (miolo, em descolar)
 
 
 def _soldados(malha, perto=2.5e-5):
@@ -168,11 +171,69 @@ def _face_mais_escura(faces, uv, luz):
     return min(grandes, key=claro)
 
 
-def descolar(malha, dono, soltar, folga=3e-4, escura=None):
+def _entre_aneis(m, n):
+    """Triângulos entre um anel de m pontos (o de fora) e um de n (o de dentro): (de fora?, i, j), em que i e j são os
+    cantos de onde o triângulo sai em cada anel."""
+    r, i, j = [], 0, 0
+    while i < m or j < n:
+        fora = j >= n or (i < m and (i + 1) / m <= (j + 1) / n)
+        r.append((fora, i, j))
+        i, j = i + fora, j + (not fora)
+    return r
+
+
+def _carne(bm, p, centro, normal, largo, fundo, grao=0.0075):
+    """Tampa de carne: uma película repuxada entre os pontos p do corte, afundada e encaroçada, para o corte parecer o
+    miolo da junta e não um papel dobrado. Devolve [(face, qual ponto de p fica mais perto)]."""
+    beira = sum((a - b).length for a, b in zip(p, p[1:] + p[:1]))
+    voltas = max(2, min(16, round(largo / grao)))
+    conta = [len(p)] + [max(6, min(len(p), round(beira * 0.8 * (1 - j / voltas) / grao))) for j in range(1, voltas)]
+    aneis, pontos = [], []
+    for j, m in enumerate(conta):
+        aneis.append(list(range(len(pontos), len(pontos) + m)))
+        for t in range(m):
+            x = t / m * len(p)
+            q = p[int(x)].lerp(p[(int(x) + 1) % len(p)], x - int(x))
+            pontos.append(q.lerp(centro, j / voltas))
+    pontos.append(centro.copy())
+    tri = []  # três pontos e a fração da volta em que está
+    for (fora, dentro), (m, n) in zip(zip(aneis, aneis[1:]), zip(conta, conta[1:])):
+        for de_fora, i, j in _entre_aneis(m, n):
+            if de_fora:
+                tri.append((fora[i], fora[(i + 1) % m], dentro[j % n], (i + 0.5) / m))
+            else:
+                tri.append((fora[i % m], dentro[(j + 1) % n], dentro[j], (j + 0.5) / n))
+    tri += [(aneis[-1][i], aneis[-1][(i + 1) % conta[-1]], len(pontos) - 1, (i + 0.5) / conta[-1]) for i in range(conta[-1])]
+    viz = [set() for _ in pontos]
+    for a, b, c, _ in tri:
+        viz[a] |= {b, c}; viz[b] |= {a, c}; viz[c] |= {a, b}
+    # repuxa: cada ponto de dentro fica na média dos vizinhos, e as pontas da beira somem poucos anéis para dentro
+    n0, n = len(p), len(pontos) - len(p)
+    A, B = np.eye(n), np.zeros((n, 3))
+    for i in range(n):
+        for k in viz[n0 + i]:
+            if k < n0:
+                B[i] += np.array(pontos[k]) / len(viz[n0 + i])
+            else:
+                A[i, k - n0] -= 1 / len(viz[n0 + i])
+    for i, q in enumerate(np.linalg.solve(A, B)):
+        pontos[n0 + i] = Vector(q)
+    vs = [bm.verts.new(q) for q in pontos]
+    for i in range(n0, len(pontos)):
+        q = pontos[i]
+        d = min(1.0, min((q - b).length for b in p) / 0.025)
+        d = d * d * (3 - 2 * d)
+        nervo = 1 - abs(noise.noise(q * 34)) * 2.2 + noise.noise(q * 95) * 0.35
+        vs[i].co = q + normal * d * (nervo * 0.007 - fundo)
+    return [(bm.faces.new((vs[a], vs[b], vs[c])), int(f * len(p)) % len(p)) for a, b, c, f in tri]
+
+
+def descolar(malha, dono, soltar, folga=3e-4, escura=None, miolo=None):
     """Descola as peças em que soltar(a, b, meio da aresta) diz que sim e tampa os buracos dos dois lados. Onde o corte
     acaba no meio da malha (dali em diante as peças seguem presas), cada lábio é tampado até a mesma reta entre as pontas
     do corte, e o vão não abre quando um deles se mexe. escura(centro, peças) -> True: esta tampa é um oco, bem escura.
-    Devolve a peça de cada face."""
+    miolo(centro, peças) -> (u0, v0, u1, v1) ou None: a tampa usa este pedaço da textura, pintado para isso, e não uma cópia
+    da casca. Devolve a peça de cada face."""
     de, pts = _soldados(malha)
     faces = [[de[i] for i in p.vertices] for p in malha.data.polygons]
     meio = [p.center.copy() for p in malha.data.polygons]
@@ -281,6 +342,25 @@ def descolar(malha, dono, soltar, folga=3e-4, escura=None):
             pinta = _retalho(oco if oco and escura(centro, {nomes[q] for q in quais}) else max(perto or [molde], key=lambda f: _area_uv(f, uv)), uv)
         normal = ex.cross(ey)
         pano = None
+        faixa = miolo(centro, {dono[k] for _, k in boca}) if uv and miolo else None
+        if faixa:  # a faixa vai e volta na altura (espelhada, sem emenda), com a tampa cortada em cada dobra
+            u0, v0, u1, v1 = faixa
+            novas = _carne(bm, p, centro, normal, largo, largo * 0.16)
+            for f, t in novas:
+                f[camada], f.material_index, f.smooth = nomes.index(dono[boca[t][1]]), molde.material_index, True
+            tira = (v1 - v0) / DENSIDADE_MIOLO
+            geo = {x for f, _ in novas for x in (f, *f.edges, *f.verts)}
+            for d in range(math.floor(-largo * 1.5 / tira), math.ceil(largo * 1.5 / tira) + 1):
+                geo |= set(bmesh.ops.bisect_plane(bm, geom=[x for x in geo if x.is_valid], plane_co=centro + ey * d * tira, plane_no=ey)["geom"])
+            de_u = u0 + (u1 - u0 - 2 * largo * DENSIDADE_MIOLO) * ((centro.x * 7.3 + centro.y * 3.1 + centro.z * 5.7) % 1.0) + largo * DENSIDADE_MIOLO
+            for f in {x for x in geo if x.is_valid and isinstance(x, bmesh.types.BMFace)}:
+                dobra = math.floor((f.calc_center_median() - centro).dot(ey) / tira)
+                for l in f.loops:
+                    d = l.vert.co - centro
+                    v = min(1.0, max(0.0, d.dot(ey) / tira - dobra))
+                    l[uv].uv = Vector((de_u + d.dot(ex) * DENSIDADE_MIOLO, v0 + (v1 - v0) * (1 - v if dobra % 2 else v)))
+                tampas += 1
+            continue
         if uv and largo > 0.006 and not (oco and escura(centro, {nomes[q] for q in quais})):
             peca = nomes.index(dono[boca[0][1]])
             if peca not in panos:
@@ -327,12 +407,15 @@ def descolar(malha, dono, soltar, folga=3e-4, escura=None):
     return r
 
 
-def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, escura=None):
+def pesar_por_peca(malha, sementes, ossos, vinco=14.0, alisa=2, soltar=None, escura=None, acerta=None, miolo=None):
     """ossos: {peça: regra}. A regra é uma lista de ossos permitidos (o peso automático, só com eles) ou uma função
-    (ponto) -> {osso: peso}. alisa: voltas de alisamento, só perto das emendas entre peças."""
+    (ponto) -> {osso: peso}. alisa: voltas de alisamento, só perto das emendas entre peças.
+    acerta(malha, dono) -> dono: conserta a separação antes de descolar e pesar."""
     dono = separar_regioes(malha, sementes, vinco)
+    if acerta:
+        dono = acerta(malha, dono)
     if soltar:
-        dono = descolar(malha, dono, soltar, escura=escura)
+        dono = descolar(malha, dono, soltar, escura=escura, miolo=miolo)
     de, pts = _soldados(malha)
     votos = [{} for _ in pts]
     for p, nome in zip(malha.data.polygons, dono):
@@ -566,3 +649,36 @@ def fechar_furos(malha, ate=10):
     bm.free()
     malha.data.update()
     print("FUROS fechados %d (%d faces)" % (len(furos), feitas))
+
+
+# ---------------------------------------------------------------- corpos que saem prontos da oficina (chefes/corpo_*.py)
+
+def pontos_da_malha(m):
+    co = np.empty(len(m.data.vertices) * 3, np.float32)
+    m.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3).astype(float)
+
+
+def marca_das_pecas(m, quantas):
+    """(número da peça, valor) de cada ponto, da segunda UV."""
+    n = len(m.data.loops)
+    uv, de = np.empty(n * 2, np.float32), np.empty(n, np.int32)
+    m.data.uv_layers[1].data.foreach_get("uv", uv)
+    m.data.loops.foreach_get("vertex_index", de)
+    uv = uv.reshape(-1, 2)
+    peca, valor = np.zeros(len(m.data.vertices), int), np.zeros(len(m.data.vertices))
+    peca[de], valor[de] = np.clip((uv[:, 0] * 64).astype(int), 0, quantas - 1), np.clip(uv[:, 1], 0, 1)
+    return peca, valor
+
+
+def por_pesos(m, ossos, W):
+    """Grava os pesos W (pontos x ossos), no máximo quatro ossos por ponto."""
+    corte = np.sort(W, 1)[:, -4][:, None]
+    W = np.where(W >= np.maximum(corte, 1e-3), W, 0)
+    W /= W.sum(1, keepdims=True)
+    m.vertex_groups.clear()
+    for i, o in enumerate(ossos):
+        vg = m.vertex_groups.new(name=o)
+        for j in np.nonzero(W[:, i])[0]:
+            vg.add([int(j)], float(W[j, i]), 'REPLACE')
+    return {o: int((W.argmax(1) == i).sum()) for i, o in enumerate(ossos)}

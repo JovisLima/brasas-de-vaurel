@@ -3,12 +3,14 @@
 # Grava em assets/efeitos/:
 #   vfx_ruidos.png   512²    R riscos finos em pé · G riscos largos · B nuvem · A veios (tudo repete e é "equalizado":
 #                            cortar em 0,3 apaga exatamente 30% da área, então a erosão anda por igual)
+#   vfx_ruidos_rocha.png     a mesma, com rachaduras de pedra no lugar dos veios curvos (só ela: ... texturas_vfx.py rocha)
 #   vfx_petalas.png  1024x8  perfis da borda em pontas: R chama · G lasca larga · B estilhaço fino · A ondas
 #   vfx_fenda.png    1024x256 rachadura reta (repete na horizontal): R = 1/(1+d/largura) · G calor em volta · B sorteio por ramo
 #   vfx_cratera.png  1024²   rachadura redonda: os mesmos canais
 #   malhas/lajes.json        os pedaços do chão da cratera (tools/malhas_vfx.gd faz a malha com eles)
 import json
 import os
+import sys
 
 import numpy as np
 from PIL import Image
@@ -50,6 +52,51 @@ def ruidos(n=512):
     veios = -np.minimum(np.abs(v1), np.abs(v2) * 1.25 + 0.05)
     im = np.stack([igualar(x) for x in (riscos, largos, nuvem, veios)], -1)
     Image.fromarray((im * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(SAIDA, "vfx_ruidos.png"))
+
+
+def ruidos_rocha(n=512):
+    """A vfx_ruidos com outros veios: rachaduras de pedra (placas quebradas, em zigue-zague, com ramos finos), e não fios
+    curvos. É a pele elemental dos colossos de corpo novo (scripts/pele_elemental.gd)."""
+    r = np.random.default_rng(7)
+    X, Y = np.meshgrid(np.arange(n) / n, np.arange(n) / n)
+
+    def dente(k):  # serra que repete em 1: entorta a fenda em quinas
+        return np.abs((X * k[0] + Y * k[1] + k[2]) % 1.0 - 0.5) * 2 - 0.5
+
+    def placas(qtd, torto, some, larga):
+        """Quanto cada ponto está perto da beira de uma placa (1 = no meio da rachadura)."""
+        px = X + torto * (sum(6 * dente(k) for k in ((3, 5, .1), (7, -4, .6), (13, 9, .3))) + 1.6 * normal(borrar(r.standard_normal((n, n)), 4, 4)))
+        py = Y + torto * (sum(6 * dente(k) for k in ((4, -3, .4), (5, 8, .2), (11, -14, .9))) + 1.6 * normal(borrar(r.standard_normal((n, n)), 4, 4)))
+        c = r.random((qtd, 2))
+        d1 = np.full((n, n), 9.0); i1 = np.zeros((n, n), int)
+        for i, (cx, cy) in enumerate(c):
+            d = np.hypot((px - cx + 0.5) % 1.0 - 0.5, (py - cy + 0.5) % 1.0 - 0.5)
+            i1 = np.where(d < d1, i, i1); d1 = np.minimum(d, d1)
+        fica = r.random((qtd, qtd)) > some   # parte das beiras não racha: a fenda morre no meio da placa
+        fica &= fica.T
+        grossa = r.uniform(0.35, 1.0, (qtd, qtd)); grossa = np.maximum(grossa, grossa.T)
+        m1 = np.full((n, n), 99.0); m2 = m1.copy()  # as duas beiras mais perto, em larguras de fenda
+        meu = c[i1]
+        vx, vy = (px - meu[..., 0] + 0.5) % 1.0 - 0.5, (py - meu[..., 1] + 0.5) % 1.0 - 0.5
+        for i, (cx, cy) in enumerate(c):
+            ax, ay = (cx - meu[..., 0] + 0.5) % 1.0 - 0.5, (cy - meu[..., 1] + 0.5) % 1.0 - 0.5
+            comp = np.hypot(ax, ay) + 1e-9
+            d = comp / 2 - (vx * ax + vy * ay) / comp
+            d = np.where((i1 != i) & fica[i1, i], d / (larga * grossa[i1, i]), 99.0)
+            m2 = np.where(d < m1, m1, np.minimum(m2, d)); m1 = np.minimum(m1, d)
+        # onde três fendas se encontram elas afinam: senão o nó vira uma mancha acesa
+        return np.exp(-m1 * (1.0 + 1.6 * np.exp(-0.8 * (m2 - m1))))
+    grande = placas(34, 0.0030, 0.22, 0.016)
+    miudo = placas(230, 0.0016, 0.45, 0.0045)
+    forca = 0.35 + 0.65 * igualar(borrar(r.standard_normal((n, n)), 22, 22))
+    veios = np.maximum(grande * (0.55 + 0.45 * forca), miudo * 0.8 * forca) + 0.02 * igualar(borrar(r.standard_normal((n, n)), 5, 5))
+    im = np.asarray(Image.open(os.path.join(SAIDA, "vfx_ruidos.png"))).copy()
+    # onde a dobra juntou fendas demais sobra uma poça acesa: ela apaga, e ficam só as linhas
+    poca = borrar((igualar(veios) > 0.9).astype(float), 5, 5)
+    veios = veios * (1.0 - 0.6 * np.clip((poca - 0.5) / 0.2, 0, 1))
+    # a potência afina a fenda: os shaders acendem de 0,84 para cima, e nesta pintura nítida a linha grossa parece tinta
+    im[:, :, 3] = (igualar(borrar(veios, 0.6, 0.6)) ** 1.6 * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(im, "RGBA").save(os.path.join(SAIDA, "vfx_ruidos_rocha.png"))
 
 
 def perfil(n, qtd, alt, larg, ponta, torto=0.0):
@@ -225,8 +272,12 @@ def lajes_e_cratera():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rocha"]:
+        ruidos_rocha()
+        sys.exit()
     os.makedirs(os.path.join(SAIDA, "malhas"), exist_ok=True)
     ruidos()
+    ruidos_rocha()
     petalas()
     fenda()
     lajes_e_cratera()

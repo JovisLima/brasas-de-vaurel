@@ -26,6 +26,9 @@ var estado_do_jogo: Callable = Callable()
 ## Mostra um aviso curto na tela (main.gd preenche com o toast da HUD).
 var avisar: Callable = Callable()
 
+## Envio de erros pela internet (scripts/envio_erros.gd): desligado até o jogador marcar.
+var envio: Node
+
 var _logger: Escuta
 var _arquivo := ""
 var _aviso_dado := false
@@ -89,6 +92,10 @@ func _ready() -> void:
 	_logger = Escuta.new()
 	OS.add_logger(_logger)
 	_montar_fps()
+	envio = preload("res://scripts/envio_erros.gd").new()
+	envio.name = "EnvioErros"
+	envio.situacao = _situacao
+	add_child.call_deferred(envio)  # depois do Save, que guarda o nome do personagem
 
 
 func _exit_tree() -> void:
@@ -233,6 +240,14 @@ func _gravar(caminho: String, titulo: String) -> void:
 	var f := FileAccess.open(caminho, FileAccess.WRITE)
 	if f != null:
 		f.store_string("\n".join(t) + "\n")
+
+
+## O que vai de contexto no envio pela internet.
+func _situacao() -> Dictionary:
+	var estado := "(fora da partida)"
+	if estado_do_jogo.is_valid():
+		estado = String(estado_do_jogo.call())
+	return {"estado": estado, "qualidade": preload("res://scripts/qualidade.gd").nome(), "fps": Engine.get_frames_per_second()}
 
 
 func _maquina() -> PackedStringArray:

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const BracoEscudo = preload("res://scripts/braco_escudo.gd")
 
@@ -22,6 +23,9 @@ const MEIO := 0.62
 const COSTAS := Vector3(0.06, -0.1, -0.27)
 const COSTAS_GIRO := 0.35
 const COSTAS_INCLINA := -0.16
+## Com uma arma no ombro direito, ele vai por cima dela, a esta distância do cabo, e mais alto: de frente, a beira dele
+## aparece num ombro e o cabo da espada no outro. Com a arma no esquerdo, o espelho disto.
+const SOBRE_A_ARMA := Vector3(0.12, -0.05, -0.1)
 
 
 ## A classe carrega escudo? (no braço ou nas costas)
@@ -29,9 +33,9 @@ static func usa(oficio: String) -> bool:
 	return oficio == CLASSE and ResourceLoader.exists(Tripo.RAIZ + "tripo/" + MODELO + ".glb")
 
 
-## O escudo está no braço, pronto para aparar? Com arma de duas mãos ele fica nas costas.
+## O escudo está no braço, pronto para aparar? Com arma de duas mãos, ou com alguma coisa na mão esquerda, ele fica nas costas.
 static func no_braco(oficio: String, arma: String) -> bool:
-	return oficio == CLASSE and not String(Corpo.TIPO_ARMA.get(arma, "machado")) in Corpo.DUAS_MAOS
+	return oficio == CLASSE and not String(Corpo.TIPO_ARMA.get(arma, "machado")) in Corpo.DUAS_MAOS + Corpo.NAS_DUAS
 
 
 ## O escudo de quem leva estas armas (a da mão e a do cinto: trocar de uma para a outra não troca o escudo).
@@ -43,15 +47,15 @@ static func modelo_com(armas: Array) -> String:
 
 
 ## Veste (ou tira) o escudo de `modelo`. `corpo` é o Corpo dele (null: o escudo vai nas costas) e `cinto`, a segunda
-## arma. Devolve o nó do escudo ou null.
-static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "") -> Node3D:
+## arma. `guardado`: nas costas com qualquer arma, como no lobby. Devolve o nó do escudo ou null.
+static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura: String = "", cinto: String = "", guardado: bool = false) -> Node3D:
 	tirar(modelo)
-	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma)
+	var braco: bool = corpo != null and usa(oficio) and no_braco(oficio, arma) and not guardado
 	if corpo != null:
 		_mao(corpo, braco)
 	if not usa(oficio):
 		return null
-	var osso := Equipamento.anexo(modelo, "LeftForeArm" if braco else "UpperChest")
+	var osso := Equipamento.anexo(modelo, "LeftForeArm" if braco else "UpperChest") if braco or corpo == null else Costas.de(corpo)
 	if osso == null:
 		return null
 	var no := Node3D.new()
@@ -62,9 +66,17 @@ static func vestir(modelo: Node3D, corpo, oficio: String, arma: String, pintura:
 	if braco:
 		no.transform = _encaixe(corpo)
 	else:
-		no.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS)
+		no.set_meta("nas_costas", true)
+		assentar(no, corpo)
 	Equipamento.pintar(no, pintura)
 	return no
+
+
+## Nas costas, por cima das armas que estiverem ali agora.
+static func assentar(no: Node3D, corpo) -> void:
+	if is_instance_valid(no) and no.has_meta("nas_costas"):
+		no.transform = Equipamento.sobre_a_arma(corpo, SOBRE_A_ARMA, COSTAS_GIRO,
+				Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, COSTAS_INCLINA) * Basis(Vector3.BACK, COSTAS_GIRO), COSTAS))
 
 
 static func tirar(modelo: Node3D) -> void:

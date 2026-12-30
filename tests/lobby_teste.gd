@@ -8,6 +8,8 @@ extends Node
 const VJ = preload("res://scripts/visual_jogador.gd")
 const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
+const PreparoMapa = preload("res://scripts/preparo_mapa.gd")
+const PosturaLobby = preload("res://scripts/postura_lobby.gd")
 
 var falhas: PackedStringArray = []
 var pasta := ""
@@ -79,6 +81,7 @@ func _rodar() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 	check(await ate(no_lobby, 60.0), "o jogo abre no lobby")
 	await _conta_nova()
+	_posturas()
 	await _so_teclado()
 	await _so_mouse()
 	if OS.get_environment("PARTE") != "lobby":
@@ -131,6 +134,10 @@ func _conta_nova() -> void:
 	Game.settings["tudo_liberado"] = false
 	ac.atualizar()
 	check(not ac._aviso.visible and ac._escolher.disabled, "sem ele, os objetivos voltam a valer")
+	ac.focar("baluarte")
+	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada", "Escudo"]), "Baluarte no palco: a espada e o escudo vão nas costas, com as mãos livres")
+	ac.focar("bardo")
+	check(_nas_costas(cena.palco.bonecos[1], ["Harpa"]), "Bardo no palco: a harpa também")
 	ac.focar("batedor")
 	ac._confirmar()
 	check(Save.account["oficio"] == "batedor" and cena.meu_cartao()["oficio"] == "batedor", "escolher a classe")
@@ -140,9 +147,31 @@ func _conta_nova() -> void:
 	cena.trocar_item("lenha")
 	cena.trocar_item("pedras")
 	cena.trocar_item("machado")
-	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "machado_pedra", "a bagagem respeita o limite e o personagem já aparece com o machado")
+	check(cena.itens == ["pedras", "machado"] and cena.palco.bonecos[1].weapon_id == "funda_batedor", "a bagagem respeita o limite, e o machado dela não tira a arma da classe")
+	check(_nas_costas(cena.palco.bonecos[1], ["ArmaGuardada"]), "a funda também vai guardada")
 	cena.escolher_dificuldade("brasa_fraca")
 	await foto("4_lobby")
+
+
+## Ninguém espera igual ao vizinho, nem numa sala com seis da mesma classe.
+func _posturas() -> void:
+	var em_uso := []
+	for i in 6:
+		em_uso.append(PosturaLobby.livre_para("mago", em_uso))
+	check(em_uso.all(func(q): return em_uso.count(q) == 1), "seis magos na sala, seis posturas")
+	for id in Game.OFICIOS:
+		check(PosturaLobby.POSTURAS.has(PosturaLobby.DA_CLASSE.get(id, "")), "postura da classe " + id)
+	var eu = Rede.main.palco.bonecos[Rede.main.palco.eu]
+	check(eu.postura != null and eu.postura.qual == PosturaLobby.DA_CLASSE.get(eu.oficio, "solta"), "o personagem do palco espera do jeito da classe dele")
+
+
+## O personagem do palco leva nas costas `pecas`, e só elas, com as duas mãos vazias e abertas?
+func _nas_costas(boneco, pecas: Array) -> bool:
+	var sk: Skeleton3D = boneco.pose._sk
+	var costas := sk.get_node("Costas")
+	var achadas := ["ArmaGuardada", "Escudo", "Harpa"].filter(func(p): return costas.find_child(p, true, false) != null)
+	var maos := sk.get_node("MaoFechada")
+	return achadas == pecas and boneco.pose.punho.get_child_count() == 0 and not maos.direita and not maos.esquerda
 
 
 ## O que ainda apareceria com um ícone provisório na árvore, no emblema da classe ou nos espaços de habilidade.
@@ -315,12 +344,21 @@ func _comecou(o_que: String) -> bool:
 	return ok
 
 
+## O lobby adianta o mapa que o JOGAR vai montar (preparo_mapa.gd). Devolve a semente dele.
+func _preparando(semente: int, oque: String) -> int:
+	await ate(func(): return PreparoMapa.atual() != null and PreparoMapa.atual().semente == semente, 10.0)
+	check(PreparoMapa.atual() != null and PreparoMapa.atual().semente == semente, "o lobby já prepara o mapa: " + oque)
+	return semente
+
+
 func _primeira_partida() -> void:
+	var preparado := await _preparando(Rede.main.semente_nova, "temporada nova")
 	await _clicar(Rede.main.tela.paginas["lobby"]._jogar)
 	if not await _comecou("temporada nova"):
 		return
 	var m = Rede.main
 	var semente: int = m.semente
+	check(semente == preparado and PreparoMapa.atual() == null, "o mapa montado é o que o lobby preparou, e o preparo some")
 	check(m.cenas.visible, "a câmera vai para o sino na badalada")
 	await espera(1.6)
 	await foto("5_badalada")
@@ -329,7 +367,7 @@ func _primeira_partida() -> void:
 	check(m.day == 1 and m.state == "playing" and m.hud.visible, "Dia 1 com a tela do jogo")
 	check(m.dificuldade == "brasa_fraca", "a dificuldade escolhida vale")
 	check(m.player.oficio == "batedor" and m.player.nivel == 1 and m.player.arvore.is_empty(), "classe escolhida no nível 1, com a árvore vazia")
-	check(m.player.weapon_id == "machado_pedra" and Game.total("pedra") >= 10, "a bagagem veio junto")
+	check(m.player.weapon_id == "funda_batedor" and m.player.arma_b == "machado_pedra" and Game.total("pedra") >= 10, "a bagagem veio junto: a arma da classe na mão e o machado na secundária")
 	check(m.player.personagem.begins_with("f;cabelo_08;ruivo"), "é o personagem criado")
 	check(not m.menu.is_open or m.menu.title_label.text == "Pipa Faísca", "nenhum menu antigo por cima (%s)" % m.menu.title_label.text)
 	m.menu.close()
@@ -351,6 +389,8 @@ func _continuar() -> void:
 	check(cena.tipo == "continuar" and cena.entrada() == {"oficio": "batedor", "nivel": 4, "volta": true}, "Continuar já vem escolhido, com a classe e o nível salvos (%s)" % cena.entrada())
 	check(cena.palco.cenario == "noite", "o cenário acompanha a partida escolhida")
 	await foto("7_continuar")
+	await _preparando(cena.semente_nova if _troca(cena, "nova") else 0, "trocou para temporada nova")
+	await _preparando(int(get_meta("semente")) if _troca(cena, "continuar") else 0, "voltou para continuar a salva")
 	cena.jogar()
 	if not await _comecou("continuar"):
 		return
@@ -361,6 +401,11 @@ func _continuar() -> void:
 	m.menu.close()
 	Rede.voltar_ao_lobby()
 	check(await ate(no_lobby, 60.0), "voltar ao lobby de novo")
+
+
+func _troca(cena, tipo: String) -> bool:
+	cena.escolher_tipo(tipo)
+	return cena.tipo == tipo
 
 
 func _outra_classe() -> void:
@@ -382,7 +427,7 @@ func _outra_classe() -> void:
 		return
 	var m = Rede.main
 	check(m.player.oficio == "baluarte" and m.player.nivel == 1 and m.day == 1, "Baluarte no nível 1, no Dia 1")
-	check(m.player.weapon_id in ["espada_vigia", "machado_pedra"] and m.player.visual.find_child("Escudo", true, false) != null, "com o escudo no braço (%s)" % m.player.weapon_id)
+	check(m.player.weapon_id == "espada_vigia" and m.player.arma_b == "machado_pedra" and m.player.visual.find_child("Escudo", true, false) != null, "com o escudo no braço (%s)" % m.player.weapon_id)
 	check(not Save.has_season(), "a temporada antiga foi apagada")
 	await ate(func(): return not m.cenas.visible, 20.0)
 	await espera(0.5)

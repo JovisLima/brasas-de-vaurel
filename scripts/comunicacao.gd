@@ -5,6 +5,7 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const EMOTES := [
 	{"texto": "Aqui!", "cor": Color(1.0, 0.9, 0.45)},
@@ -13,8 +14,8 @@ const EMOTES := [
 	{"texto": "Valeu!", "cor": Color(0.6, 0.85, 1.0)},
 ]
 const PINGS := {
-	"aqui": {"texto": "Venham aqui!", "cor": Color(1.0, 0.85, 0.3)},
-	"perigo": {"texto": "Perigo!", "cor": Color(1.0, 0.3, 0.2)},
+	"aqui": {"texto": "Venham aqui!", "cor": Color(1.0, 0.85, 0.3), "luz": Color(1.0, 0.66, 0.24)},
+	"perigo": {"texto": "Perigo!", "cor": Color(1.0, 0.3, 0.2), "luz": Color(1.0, 0.27, 0.16)},
 }
 const TEMPO_BALAO := 2.5
 const TEMPO_PING := 7.0
@@ -40,13 +41,14 @@ func _process(delta: float) -> void:
 			if is_instance_valid(pg["no"]):
 				pg["no"].queue_free()
 			pings.erase(pg)
-	var livre: bool = main.hud.visible and not main.menu.is_open and main.player != null and not main.player.dead
+	var livre: bool = main.hud.visible and not main.menu.is_open and not main.inventario.aberto and main.player != null and not main.player.dead
 	if not livre:
 		return
 	for i in EMOTES.size():
 		if Input.is_action_just_pressed("emote_%d" % (i + 1)):
 			pedir_emote(i)
-	if Input.is_action_just_pressed("ping"):
+	# o botão do meio do Bardo é o acorde C: a marca dele fica na outra tecla (N)
+	if Input.is_action_just_pressed("ping") and not (main.player.bardo.eh() and Input.is_action_just_pressed("acorde")):
 		pedir_ping(ponto_do_cursor())
 
 
@@ -114,10 +116,20 @@ func aplicar(tipo: String, peer: int, args: Array) -> void:
 				_balao(p, int(args[0]))
 		"ping":
 			_marcar(args[0], String(args[1]), peer)
+		"barca":
+			main.travessia.sinal(args)
 		"bestiario":
 			main.bestiario.registrar(String(args[0]))
 		"mascote":
 			main.mascotes.ganhar(String(args[0]))
+		"vitoria_pet":
+			main.mascotes.vitoria(String(args[0]), bool(args[1]), bool(args[2]))
+		"montaria":
+			main.montarias.ganhar(String(args[0]))
+		"pet_leva":
+			main.pets.receber_leva(args)
+		"montaria_ativa":
+			main.montarias.ativar(String(args[0]))
 		"fx_arma":
 			main.PlayerScript.HabArma.visual(main, Array(args[0]))
 		"diario":
@@ -166,16 +178,9 @@ func _marcar(pos: Vector3, tipo: String, peer: int) -> void:
 	if not main.masmorra.dentro(pos):
 		pos.y = main.altura(pos)
 	n.global_position = pos
-	var facho := Util.mesh(n, Util.cyl(0.12, 0.25, 4.0, 10), cor, Vector3(0, 2.0, 0), 2.0)
-	var fm := facho.material_override as StandardMaterial3D
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.albedo_color.a = 0.45
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var anel := Util.mesh(n, Util.cyl(1.2, 1.2, 0.05, 24), cor, Vector3(0, 0.05, 0), 1.5)
-	var tw := anel.create_tween().set_loops()
-	tw.tween_property(anel, "scale", Vector3(1.6, 1, 1.6), 0.6).from(Vector3(0.6, 1, 0.6))
+	Festa.marca(n, info["luz"], tipo == "perigo", TEMPO_PING)
 	var quem := "Você" if peer == Rede.meu_id() else ("Anfitrião" if peer == 1 else "Aliado")
-	var l := Util.sign_label(n, "%s: %s" % [quem, info["texto"]], Vector3(0, 4.6, 0))
+	var l := Util.sign_label(n, "%s: %s" % [quem, info["texto"]], Vector3(0, 3.6, 0))
 	l.remove_from_group("placas")
 	l.modulate = cor
 	l.no_depth_test = true

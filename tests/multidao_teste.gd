@@ -1,7 +1,8 @@
 ## Mede se alguém da vila atravessa construção ou passa por dentro de outra pessoa: um dia inteiro de rotina, uma
 ## invasão (vendedores e vigias lutando) e um dia de chuva (todos correm para casa, as chamas se apagam, os vigias
-## ficam molhados e depois reacendem tudo com flechas de fogo). As formas sólidas são medidas aqui, das colisões do
-## jogo, sem usar as contas de quem anda. Uso (relógio fixo; PARTE=dia,invasao,chuva escolhe o que rodar):
+## ficam molhados e depois reacendem tudo com flechas de fogo), e os vigias saindo e voltando pelos portões abertos. As
+## formas sólidas são medidas aqui, das colisões do jogo, sem usar as contas de quem anda.
+## Uso (relógio fixo; PARTE=dia,invasao,fogo,chuva,portao escolhe o que rodar):
 ##   godot --headless --fixed-fps 30 --path . res://tests/multidao_teste.tscn
 extends Node
 
@@ -14,7 +15,7 @@ const ENTROU := 0.05
 
 var main
 var falhas := 0
-var formas: Array = []  # [centro, meio, giro, redonda, nome]
+var formas: Array = []  # [centro, meio, giro, redonda, nome, colisão (null = só se vê)]
 
 
 func _ready() -> void:
@@ -56,8 +57,12 @@ func _run() -> void:
 		await _um_dia()
 	if parte == "" or "invasao" in parte:
 		await _invasao()
+	if parte == "" or "fogo" in parte:
+		await _fogo()
 	if parte == "" or "chuva" in parte:
 		await _chuva()
+	if parte == "" or "portao" in parte:
+		await _portao()
 	print("MULTIDAO OK" if falhas == 0 else "MULTIDAO FALHOU: %d" % falhas)
 	get_tree().quit(0 if falhas == 0 else 1)
 
@@ -75,18 +80,18 @@ func _medir_formas() -> void:
 		var s := c.shape
 		var nome := String(co.get("kind")) if co.get("kind") != null else String(co.name)
 		if s is BoxShape3D:
-			formas.append([Vector2(p.x, p.z), Vector2(s.size.x, s.size.z) * 0.5, c.global_rotation.y, false, nome])
+			formas.append([Vector2(p.x, p.z), Vector2(s.size.x, s.size.z) * 0.5, c.global_rotation.y, false, nome, c])
 		elif s is CylinderShape3D or s is CapsuleShape3D:
-			formas.append([Vector2(p.x, p.z), Vector2(s.radius, 0), 0.0, true, nome])
+			formas.append([Vector2(p.x, p.z), Vector2(s.radius, 0), 0.0, true, nome, c])
 	# o que se vê e não tem colisão: o curtume da Nena, a banca da Fia e o banco do Tito
 	for par in [[main.nena, "vil_curtume", Vector2(1.3, 1.1)], [main.resgates.nos.get("fia"), "vil_banca", Vector2(1.0, 0.8)]]:
 		if par[0] == null:
 			continue
 		for f in par[0].visual.get_children():
 			if f is Node3D and String(f.name).begins_with(par[1]):
-				formas.append([Vector2(f.global_position.x, f.global_position.z), par[2], f.global_rotation.y, false, par[1]])
+				formas.append([Vector2(f.global_position.x, f.global_position.z), par[2], f.global_rotation.y, false, par[1], null])
 	# na base do sino dá para subir (rampa); o que ninguém atravessa é o próprio sino
-	formas.append([Vector2.ZERO, Vector2(1.7, 0), 0.0, true, "sino"])
+	formas.append([Vector2.ZERO, Vector2(1.7, 0), 0.0, true, "sino", null])
 
 
 ## Distância (m) de um ponto até a construção; negativa = dentro.
@@ -113,6 +118,21 @@ func _pessoas() -> Array:
 	return l
 
 
+## Andando de costas: o corpo virado mais de 110 graus para longe de onde vai, por mais de 0,4 s (menos que isso é a
+## meia-volta de quem estava olhando para outro lado).
+func _de_costas(conta: Dictionary, quem: Array, anda: Vector2) -> void:
+	var no: Node3D = quem[1]
+	var giro: float = no.visual.rotation.y if no.is_in_group("vigias") else no.rotation.y
+	var frente := Vector2(-sin(giro), -cos(giro))
+	var dt := get_process_delta_time()
+	if anda.length() / maxf(dt, 0.001) < 0.8 or frente.dot(anda.normalized()) > -0.34:
+		conta["virado"][quem[0]] = 0.0
+		return
+	conta["virado"][quem[0]] = float(conta["virado"].get(quem[0], 0.0)) + dt
+	if conta["virado"][quem[0]] > 0.4:
+		conta["costas"][quem[0]] = int(conta["costas"].get(quem[0], 0)) + 1
+
+
 ## Um quadro: soma quem está dentro de quem e de quê. Devolve quantas pessoas apareceram.
 func _olhar(conta: Dictionary) -> int:
 	var l := _pessoas()
@@ -128,11 +148,16 @@ func _olhar(conta: Dictionary) -> int:
 				conta["perto"] = minf(conta["perto"], d)
 		if conta.has("antes") and conta["antes"].has(l[i][0]):
 			conta["salto"] = maxf(conta["salto"], ps[i].distance_to(conta["antes"][l[i][0]]))
+		if conta["onde"].has(l[i][0]) and ps[i].distance_to(conta["onde"][l[i][0]]) < 1.0:
+			_de_costas(conta, l[i], ps[i] - conta["onde"][l[i][0]])
+		conta["onde"][l[i][0]] = ps[i]
 		var piso := 0.95 * clampf((4.5 - ps[i].length()) / 1.5, 0.0, 1.0)
 		if (l[i][1] as Node3D).global_position.y < piso - 0.3:
 			var k := "%s enterrado na base do sino" % l[i][0]
 			conta["casa"][k] = int(conta["casa"].get(k, 0)) + 1
 		for f in formas:
+			if is_instance_valid(f[5]) and f[5].disabled:
+				continue  # o portão se abriu ou desabou: já não está ali
 			var df := _dist(f, ps[i])
 			if df < -ENTROU:
 				var k := "%s em %s" % [l[i][0], f[4]]
@@ -144,8 +169,21 @@ func _olhar(conta: Dictionary) -> int:
 	return l.size()
 
 
+## Manhã sem ninguém atacando e com os portões de pé. O fim do dia já solta a primeira leva da noite: sem isto ela
+## derrubava os portões e prendia os vigias na luta durante a parte seguinte.
+func _em_paz(hora: float) -> void:
+	main.is_night = false
+	main.levas.clear()
+	main.spawn_queue = 0
+	for e in main.atacantes():
+		e._remove()
+	for p in get_tree().get_nodes_in_group("portoes"):
+		p.reerguer()
+	main.phase_left = main.duracao_dia() * (1.0 - hora)
+
+
 func _nova() -> Dictionary:
-	return {"gente": {}, "casa": {}, "perto": INF, "fundo": 0.0, "quadros": 0, "salto": 0.0}
+	return {"gente": {}, "casa": {}, "perto": INF, "fundo": 0.0, "quadros": 0, "salto": 0.0, "onde": {}, "virado": {}, "costas": {}}
 
 
 func _soma(d: Dictionary) -> int:
@@ -158,6 +196,7 @@ func _soma(d: Dictionary) -> int:
 func _relata(titulo: String, c: Dictionary) -> void:
 	print("%s: %d quadros; dentro de outra pessoa %d vezes (mais perto %.2f m), dentro de construção %d vezes (até %.2f m)" % [
 		titulo, c["quadros"], _soma(c["gente"]), c["perto"], _soma(c["casa"]), -c["fundo"]])
+	check(_soma(c["costas"]) == 0, "ninguém anda de costas: %s (%s)" % [titulo, c["costas"]])
 	for grupo in ["gente", "casa"]:
 		var ks: Array = c[grupo].keys()
 		ks.sort_custom(func(a, b): return c[grupo][a] > c[grupo][b])
@@ -183,8 +222,7 @@ func _um_dia() -> void:
 
 
 func _invasao() -> void:
-	main.is_night = false
-	main.phase_left = main.duracao_dia() * 0.55
+	_em_paz(0.45)
 	await quadros(20)
 	var c := _nova()
 	# monstros nos quatro lados, do lado de dentro: os vendedores cruzam a vila atrás deles
@@ -211,6 +249,24 @@ func _invasao() -> void:
 	check(_soma(c["casa"]) == 0, "ninguém atravessa construção na invasão")
 
 
+# ---------------------------------------------------------------- queimada
+
+## Uma casa pega fogo: os moradores correm ao poço, enchem o balde, jogam a água e voltam.
+func _fogo() -> void:
+	_em_paz(0.3)
+	await quadros(20)
+	var c := _nova()
+	main.tempo.definir("chuva_cinzas")
+	main.clima.pular()
+	var baldes: int = main.brigada.jogados
+	await _ate(func(): return false, 40.0, c)
+	check(main.brigada.jogados - baldes >= 5, "os moradores jogam baldes no fogo (%d)" % (main.brigada.jogados - baldes))
+	main.tempo.definir("")
+	main.clima.pular()
+	await _ate(func(): return main.moradores.gente.all(func(g): return not g.has("brigada")), 20.0, c)
+	_relata("Queimada", c)
+
+
 # ---------------------------------------------------------------- chuva
 
 ## Roda até `pronto` valer (ou `limite` segundos), olhando os encontrões. Devolve quantos segundos levou.
@@ -230,8 +286,7 @@ func _todos_em_casa() -> bool:
 
 func _chuva() -> void:
 	main.day = 3
-	main.is_night = false
-	main.phase_left = main.duracao_dia() * 0.7
+	_em_paz(0.3)
 	Game.add("madeira", 400)
 	Game.add("pedra", 400)
 	Game.add("brasa", 100)
@@ -295,3 +350,43 @@ func _chuva() -> void:
 	_relata("Depois da chuva", c)
 	check(_soma(c["gente"]) == 0, "ninguém passa por dentro de ninguém depois da chuva")
 	check(_soma(c["casa"]) == 0, "ninguém atravessa construção depois da chuva")
+
+
+# ---------------------------------------------------------------- portões
+
+## Um monstro do lado de fora de cada portão aberto: os vigias saem, lutam e voltam pelo meio do vão.
+func _portao() -> void:
+	_em_paz(0.3)
+	var lados: Array = []
+	var fora: Array = []
+	for p in get_tree().get_nodes_in_group("portoes"):
+		p.definir_aberto(true)
+		lados.append_array(formas.filter(func(f): return f[5] in p._lados))
+		var e = main._make_enemy("enfumado", p.dir * (main.MURO_RAIO + 4.0) + p.dir.cross(Vector3.UP) * 3.0 + Vector3(0, 0.4, 0))
+		e.max_health = 9000.0
+		e.health = 9000.0
+		e.set_physics_process(false)  # parado ali: solto, ele entraria e o vigia não precisaria sair
+		fora.append(e)
+	var vigias := get_tree().get_nodes_in_group("vigias")
+	var saiu := {}
+	var perto := [INF]
+	var c := _nova()
+	var olha := func() -> void:
+		for v in vigias:
+			var q := Vector2(v.global_position.x, v.global_position.z)
+			if q.length() > main.MURO_RAIO + 1.0:
+				saiu[v] = true
+			for f in lados:
+				perto[0] = minf(perto[0], _dist(f, q))
+	await _ate(func():
+		olha.call()
+		return saiu.size() == vigias.size(), 20.0, c)
+	for e in fora:
+		if is_instance_valid(e):
+			e._remove()
+	await _ate(func():
+		olha.call()
+		return vigias.all(func(v): return Util.flat_dist(v.global_position, v.post) < 0.9), 20.0, c)
+	check(saiu.size() == vigias.size() and vigias.all(func(v): return Util.flat_dist(v.global_position, v.post) < 0.9), "os vigias saem pelo portão aberto e voltam ao posto (%d de %d)" % [saiu.size(), vigias.size()])
+	check(perto[0] > 0.7, "eles passam pelo meio do vão, sem raspar no batente (o centro do corpo a %.2f m dele)" % perto[0])
+	check(_soma(c["gente"]) == 0 and _soma(c["casa"]) == 0, "ninguém atravessa ninguém nem construção nos portões")

@@ -47,9 +47,9 @@ func _medir(main, s: String) -> int:
 		var d: Dictionary = ex.terras[id]
 		var tortos := []
 		if d.has("portal"):
-			tortos.append(["portal", ex.desnivel(d["portal"].global_position, ex.PORTAL_RAIO), 2.5])
+			tortos.append(["portal", main.relevo.desnivel(d["portal"].global_position, ex.PORTAL_RAIO), 2.5])
 		for n in d["pilares"]:
-			tortos.append(["pilar", ex.desnivel(n.global_position, 2.2), 1.5])
+			tortos.append(["pilar", main.relevo.desnivel(n.global_position, 2.2), 1.5])
 		for t in tortos:
 			if t[1] > t[2]:
 				ruins += 1

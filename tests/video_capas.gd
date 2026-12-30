@@ -1,8 +1,8 @@
 ## Vídeo das capas em movimento: parado, corre, vira, para de repente, dispara, pula, rola e golpeia.
 ## godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie <saida>.avi res://tests/video_capas.tscn -- [opções]
 ## opções (chave=valor): fotos=<pasta> cada=0.2 | vista=costas|lado|jogo|frente|perto|volta|caido|fila|fila_frente | de=<s> ate=<s> |
-##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | classe=baluarte (escudo no braço ou nas costas) | cabelo=cabelo_03 |
-##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
+##   capas=capa_vinho,capa_sal | sexos=m,f,guarda (o Guarda do Sino) | armaduras=nenhuma,couraca_pedra | arma=machado_madeira | cinto=espada_vigia (a segunda arma, nas costas) | classe=baluarte (escudo no braço ou nas costas) | cabelo=cabelo_03 |
+##   roteiro=2 (anda, golpe carregado, giro, cai, levanta, escala) | zoom=1.6 | parede=1 (tampa meio corpo) | qualidade=baixa | longe=1 (o pano como no fundo da tela, Vista.longe) | aj.inercia=0.4 (qualquer número de CapaViva.jeito) | pano.arrasto=0.2 (de PanoVivo.jeito; armaduras=mitico veste o traje) | capsulas=1 (mostra as cápsulas do corpo no lugar do pano; 2 = junto com o pano)
 ## Com "fotos" no lugar do vídeo, salva um quadro a cada `cada` segundos.
 extends Node3D
 
@@ -11,9 +11,13 @@ const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
 const Util = preload("res://scripts/util.gd")
 const CapaViva = preload("res://scripts/capa_viva.gd")
+const Visuais = preload("res://scripts/visuais.gd")
+const PanoVivo = preload("res://scripts/pano_vivo.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Escudo = preload("res://scripts/escudo.gd")
+const Costas = preload("res://scripts/costas.gd")
+const Vista = preload("res://scripts/vista.gd")
 
 ## Roteiro: [segundos, velocidade (m/s), giro (rad/s), acontecimento]
 const ROTEIRO := [
@@ -49,7 +53,7 @@ const ACEL := 55.0
 const FREIO := 70.0
 
 var op := {"fotos": "", "cada": "0.2", "vista": "costas", "de": "0", "ate": "99", "capas": "capa_vinho,capa_sal", "sexos": "m,f",
-	"armaduras": "nenhuma", "arma": "machado_madeira", "classe": "", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0", "qualidade": "alta"}
+	"armaduras": "nenhuma", "arma": "machado_madeira", "cinto": "", "classe": "", "cabelo": "cabelo_03,cabelo_08", "sombra": "1", "capsulas": "0", "zoom": "1", "roteiro": "1", "parede": "0", "longe": "0", "qualidade": "alta"}
 var cam := Camera3D.new()
 var atores: Array = []  # [raiz, visual, corpo]
 var t := 0.0
@@ -71,6 +75,8 @@ func _ready() -> void:
 		var p := a.split("=")
 		if p.size() == 2 and p[0].begins_with("aj."):
 			CapaViva.jeito[p[0].trim_prefix("aj.")] = float(p[1])  # experimentar outro jeito de tecido
+		elif p.size() == 2 and p[0].begins_with("pano."):
+			PanoVivo.jeito[p[0].trim_prefix("pano.")] = float(p[1])
 		elif p.size() == 2:
 			op[p[0]] = p[1]
 	seed(7)
@@ -100,11 +106,19 @@ func _ready() -> void:
 		if arma != "maos":
 			Equipamento.arma(punho, arma)
 			c.set_arma(arma)
-		Escudo.vestir(m, c, op["classe"], arma)
+		Equipamento.nas_costas(c, op["cinto"])
+		var escudo := Escudo.vestir(m, c, op["classe"], arma, "", op["cinto"])
+		if c.harpa != null:
+			c.harpa.vestir(op["classe"] == "bardo")
 		var arm := armaduras[i % armaduras.size()]
-		if Game.ARMORS.has(arm):
+		if Game.ARMORS.has(arm) or Visuais.eh(arm):
 			Equipamento.armadura(m, arm)
 		Equipamento.capa(m, capas[i % capas.size()])
+		# como no jogo (player._reassentar): o que vai nas costas encosta na roupa de agora
+		Costas.de(c).reassentar()
+		Escudo.assentar(escudo, c)
+		if c.harpa != null:
+			c.harpa.assentar()
 		Util.realcar.call_deferred(m, Color(0, 0, 0, 0), 0.0, Color(1, 0.6, 0.25, 0.42))
 		atores.append([raiz, visual, c, (i - (n - 1) * 0.5) * 1.7, m])
 	cam.fov = 40.0 / float(op["zoom"])
@@ -168,8 +182,9 @@ func _passo(delta: float) -> void:
 			"cai":
 				for a in atores:
 					if a[2] != null:
-						a[2].morto = true
-					Modelos.tocar(a[4], "death", 0.05)
+						a[2].morrer()
+					else:
+						Modelos.tocar(a[4], "death", 0.05)
 			"levanta":
 				for a in atores:
 					if a[2] != null:
@@ -249,6 +264,8 @@ func _por_no_lugar() -> void:
 		_:
 			cam.position = lugar + Vector3(2.0, 2.1, 5.0)
 	cam.look_at(alvo)
+	if op["longe"] == "1":
+		Vista.foco = cam.position.distance_to(lugar) - Vista.LONGE_ATE - 4.0
 	if parede != null:
 		parede.position = alvo.lerp(cam.position, 0.4) + cam.basis.x * 0.25
 		parede.rotation.y = cam.rotation.y

@@ -5,6 +5,7 @@ config_version=5
 [application]
 
 config/name="Vaurel: The Last Bell"
+config/version="0.8.0"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Brasas de Vaurel"
 config/custom_user_dir_name.linuxbsd="godot/app_userdata/Brasas de Vaurel"
@@ -25,6 +26,10 @@ Save="*res://scripts/save.gd"
 Rede="*res://scripts/rede.gd"
 Musica="*res://scripts/musica.gd"
 
+[debug]
+
+settings/gdscript/always_track_call_stacks=true
+
 [display]
 
 window/size/viewport_width=1600
@@ -40,6 +45,11 @@ textures/default_filters/anisotropic_filtering_level=4
 lights_and_shadows/directional_shadow/size=8192
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
+
+[sentry]
+
+options/auto_init=false
+schema_version=5
 
 [shader_globals]
 

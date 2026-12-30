@@ -1,11 +1,11 @@
-## A corrente do Arauto de Ferrugem. O sino da maça é uma peça solta do .glb (osso "sino"): no volteio, no dobre, na funda e
-## no rugido o clipe o tira do cabo (osso "maca"), e estes são os elos que aparecem entre os dois. Encaixado, nada é
+## A corrente do Arauto de Ferrugem. O sino da maça é uma peça solta do .glb (osso "sino"): no volteio e no dobre
+## o clipe o tira do cabo (osso "maca"), e estes são os elos que aparecem entre os dois. Encaixado, nada é
 ## desenhado. SÓ VISUAL: lê os ossos em cada máquina, então o convidado vê igual sem mensagem nenhuma pela rede.
 extends MultiMeshInstance3D
 
 const ELOS := 30
 const PASSO := 0.34      # m entre o começo de um elo e o do próximo
-const CABO := 0.0991     # do punho ao gargalo, na escala do arquivo (tools/blender/golpes_arauto.py)
+const CABO := 0.168      # da mão ao gargalo, na escala do arquivo (MACA_GARGALO em tools/blender/chefes/juntas_arauto.py)
 
 static var _elo: Mesh = null
 static var _ferro: Material = null
@@ -41,7 +41,7 @@ func _ready() -> void:
 		t.ring_segments = 5
 		_elo = t
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.2, 0.135, 0.1)
+		m.albedo_color = Color(0.18, 0.16, 0.125)
 		m.roughness = 0.92
 		m.metallic = 0.25
 		m.metallic_specular = 0.25

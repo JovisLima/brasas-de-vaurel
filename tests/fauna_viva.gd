@@ -58,6 +58,8 @@ func _run() -> void:
 	main.is_night = false
 	for nome in f.ESPECIES:
 		ver(f._desenho.has(nome), "modelo carregado: %s" % nome)
+		if f.ESPECIES[nome].has("voa"):
+			ver(f.ESPECIES[nome]["voa"][0] == nome + "_voando", "%s foge voando com o próprio corpo" % nome)
 	var vistos := {}
 	var custo := 0.0
 	var medidas := 0
@@ -108,6 +110,45 @@ func _run() -> void:
 		ver(volta == 4, "%s se acalma depois (%d de 4)" % [tipo, volta])
 		var molhado: int = g["aves"].filter(func(b): return main.em_lago(b["pos"]) or main.altura(b["pos"]) < main.relevo.MAR_NIVEL).size()
 		ver(molhado == 0, "%s não entra na água" % tipo)
+	# caça: o golpe derruba, o grupo foge, dá pouco XP e ninguém levanta
+	for tipo in ["lebre", "capivara", "azulao"]:
+		var onde := Vector3.INF
+		for k in 400:
+			var q: Vector3 = main.regioes[0]["centro"] + Vector3(randf_range(-60, 60), 0, randf_range(-60, 60))
+			if f._chao_bom(q, 3.0):
+				onde = q
+				break
+		por(onde)
+		main.player.global_position = Vector3(onde.x + 30.0, main.altura(onde) + 0.3, onde.z)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var g: Dictionary = f._grupo(tipo, onde, 3, rng)
+		f.grupos.clear()
+		f.grupos[Vector2i(998, 998)] = g
+		var b: Dictionary = g["aves"][0]
+		var golpes := 0
+		var xp0: int = main.ProgressaoScript.xp_de(main.player.oficio)
+		while b["estado"] != "morto" and golpes < 5:
+			# em cima dele, de frente: o caminho inteiro do golpe do jogador
+			var alvo: Vector3 = b["pos"]
+			main.player.global_position = Vector3(alvo.x + 0.8, main.altura(alvo) + 0.3, alvo.z)
+			main.player.facing = Vector3.LEFT
+			main.player._attack()
+			golpes += 1
+			f._t += 0.5
+		var xp: int = main.ProgressaoScript.xp_de(main.player.oficio) - xp0
+		ver(b["estado"] == "morto" and golpes == (2 if tipo == "capivara" else 1), "%s cai com %d golpe(s)" % [tipo, golpes])
+		ver(xp >= 1 and xp <= 9, "%s dá pouco XP (%d)" % [tipo, xp])
+		ver(g["aves"].all(func(o): return o["estado"] in ["morto", "foge", "voa", "toca"]), "o resto do grupo de %s foge" % tipo)
+		passar(8.0)
+		ver(b["estado"] == "morto" and float(b["some"]) >= 1.0, "%s some depois de caído" % tipo)
+	# a flecha alcança de longe
+	var g_t: Dictionary = f._grupo("lebre", main.regioes[0]["centro"], 1, RandomNumberGenerator.new())
+	f.grupos.clear()
+	f.grupos[Vector2i(998, 998)] = g_t
+	var pos_t: Vector3 = g_t["aves"][0]["pos"]
+	f.atingir(func(q: Vector3, r: float) -> bool: return Util.dist_linha(q, pos_t - Vector3(9, 0, 0), pos_t + Vector3(1, 0, 0)) < 0.3 + r, pos_t - Vector3(9, 0, 0), true)
+	ver(g_t["aves"][0]["estado"] == "morto", "o tiro derruba quem está na linha dele")
 	# lagos
 	ver(f.lagos.size() >= 2, "%d lagos com patos" % f.lagos.size())
 	for l in f.lagos:

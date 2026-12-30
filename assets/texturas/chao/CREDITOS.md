@@ -13,3 +13,5 @@ Tratadas para repetir sem emenda (borda escura cortada e mistura com cópia desl
 | cinzas.jpg | Campo de Cinzas |
 | gelo.jpg | Geleira |
 | charco.jpg | Charco (também usada nas trilhas) |
+
+`calcamento_pedras.png` é o mapa das pedras de `calcamento_pedra.jpg` (feito por `tools/calcamento_pedras.py`): diz a que pedra pertence cada ponto, para a beira das ruas da vila soltar pedras inteiras.

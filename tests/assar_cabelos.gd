@@ -1,6 +1,6 @@
-## Assa os cabelos e as barbas na pele dos corpos do personagem criado (ver visual_jogador._na_pele): uma malha
-## por corpo e peça em assets/modelos/tripo/pele/. Rodar de novo quando mudar um corpo, um cabelo, uma barba ou
-## o encaixe deles. PECAS=cabelo_03,barba_01 assa só essas.
+## Assa os cabelos na pele dos corpos do personagem criado (ver visual_jogador._na_pele): uma malha por corpo e
+## cabelo em assets/modelos/tripo/pele/. Rodar de novo quando mudar um corpo, um cabelo ou o encaixe dele, e depois
+## tests/assar_adornos.tscn com PARTES=volume. PECAS=cabelo_03 assa só esse. Barbas: tools/gerar_adornos.py.
 ## godot --headless --path . res://tests/assar_cabelos.tscn
 extends Node
 
@@ -12,7 +12,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ArmaduraPele.PASTA))
 	var so := OS.get_environment("PECAS").split(",", false)
 	var pecas := []
-	for id in VJ.CABELOS.keys() + VJ.BARBAS.keys():
+	for id in VJ.CABELOS:
 		if String(id) != "" and (so.is_empty() or id in so):
 			pecas.append(String(id))
 	for sexo in VJ.SEXOS:
@@ -24,9 +24,8 @@ func _ready() -> void:
 			ArmaduraPele._pecas.erase(corpo + "|" + id)
 			var p := Node3D.new()
 			add_child(p)
-			var barba: bool = id.begins_with("barba")
 			var t := Time.get_ticks_msec()
-			VJ.montar(p, VJ.normalizar({"sexo": sexo, "cabelo": "" if barba else id, "barba": id if barba else ""}), 1.85)
+			VJ.montar(p, VJ.normalizar({"sexo": sexo, "cabelo": id}), 1.85)
 			var malha: ArrayMesh = ArmaduraPele._pecas.get(corpo + "|" + id, null)
 			if malha != null:
 				ResourceSaver.save(malha, arq, ResourceSaver.FLAG_COMPRESS)

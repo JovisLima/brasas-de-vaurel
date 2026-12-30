@@ -44,7 +44,7 @@ void vertex() {
 void fragment() {
 	vec3 px = dFdx(VERTEX);
 	vec3 py = dFdy(VERTEX);
-	vec3 nv = normalize(cross(px, py));
+	vec3 nv = faceta(px, py, VIEW);
 	nv = dot(nv, VIEW) < 0.0 ? -nv : nv;
 	if (facetas) {
 		NORMAL = nv;
@@ -52,7 +52,7 @@ void fragment() {
 	// quem olha, no espaço da peça em repouso: o plano do triângulo é o mesmo nos dois espaços
 	vec3 rx = dFdx(v_p);
 	vec3 ry = dFdy(v_p);
-	vec3 np = normalize(cross(rx, ry));
+	vec3 np = faceta(rx, ry, vec3(0.0, 1.0, 0.0));
 	float a = dot(px, px);
 	float b = dot(px, py);
 	float c = dot(py, py);
@@ -71,10 +71,18 @@ void fragment() {
 	float calor = clamp(calor_base * (0.8 + 0.25 * sin(TIME * 1.4 + v_q.a * 20.0)) + est.y * 0.45 + preparo * 0.7, 0.0, 1.4);
 	pintar(v_p, np, olho, vec4(v_q.r, v_q.g, 0.25 + 0.75 * v_q.b, v_q.a), calor, TIME, alb, emi, rug, esp, metal);
 	if (musgo > 0.0) {
-		float cima = (INV_VIEW_MATRIX * vec4(nv, 0.0)).y;
-		float g = texture(ruidos, uv_face(v_p, np) * 0.5).b;
-		float m = smoothstep(0.35, 0.75, cima + (g - 0.5) * 1.1) * musgo;
-		alb = mix(alb, cor_musgo * (0.55 + 1.0 * g), m);
+		vec2 uvp = uv_face(v_p, np);
+		float g = texture(ruidos, uvp * 0.5).b;
+		float pega = (INV_VIEW_MATRIX * vec4(nv, 0.0)).y + (g - 0.5) * 1.1;
+		float tufo = 0.55 + g;
+		if (nitido > 0.0) {
+			// rocha de perto: trincas escuras, grão e musgo em tufos por cima
+			float fino = texture(ruidos, uvp * 1.7 + 0.21).b;
+			alb *= (0.62 + 0.76 * fino) * mix(1.0, 0.4, smoothstep(0.66, 0.92, texture(ruidos, uvp * 0.3 + v_q.a).a));
+			pega += (fino - 0.5) * 0.6;
+			tufo = 0.3 + 1.3 * fino;
+		}
+		alb = mix(alb, cor_musgo * tufo, smoothstep(0.35, 0.75, pega) * musgo);
 	}
 	emi += cor_ponta * ponta * smoothstep(0.55, 1.0, v_q.b) * (0.6 + 0.4 * sin(TIME * 2.0 + v_q.a * 30.0));
 	float beira = pow(1.0 - reto, 1.6);

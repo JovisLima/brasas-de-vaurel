@@ -170,7 +170,7 @@ func _erguer(b: String, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var frente := corpo.global_transform.basis.z
 	var pb := p + frente * (raio + 0.5)
 	var chest = ChestScript.new()
-	chest.loot = d["loot"]
+	chest.loot = main.Perigo.achados(d["loot"], main.Perigo.grau(b))
 	main.add_child(chest)
 	chest.set_meta("relevo", true)
 	chest.global_position = Vector3(pb.x, main.altura(pb), pb.z)
@@ -206,6 +206,13 @@ func pontos_ocupados() -> Array:
 	return r
 
 
+## Partida retomada: o que já estava descoberto no minimapa não é achado de novo.
+func retomar() -> void:
+	for b in marcos:
+		if main.hud.minimapa.visto(marcos[b]["pos"]):
+			marcos[b]["achado"] = true
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if _t < 0.5:
@@ -220,8 +227,8 @@ func _process(delta: float) -> void:
 			main.hud.toast("Você encontrou: %s" % MARCOS[b]["nome"])
 
 
-## No minimapa, a montanha com bandeira nos marcos já encontrados.
+## No minimapa, os marcos já encontrados, cada um com o seu desenho.
 func desenhar(mm) -> void:
 	for b in marcos:
 		if marcos[b]["achado"]:
-			mm.icone("marco", marcos[b]["pos"])
+			mm.icone("marco", marcos[b]["pos"], false, false, Color.WHITE, 1.15, {"desenho": "marco_" + String(b), "rotulo": tr(String(MARCOS[b]["nome"]))})

@@ -10,6 +10,8 @@ uniform vec3 vento = vec3(12.0, 0.0, 9.0);
 uniform vec3 cor : source_color = vec3(0.76, 0.6, 0.4);
 // 0 a 1: o vendaval chega e vai embora aos poucos
 uniform float forca = 1.0;
+// quanto a poeira escorre por dentro da folha (a bruma da neblina quase não anda)
+uniform float corre = 1.0;
 varying float claro;
 varying vec2 fase;
 
@@ -31,7 +33,7 @@ void vertex() {
 	float comprido = mix(16.0, 28.0, s2.y);
 	p += eixo * VERTEX.y * comprido + lado * VERTEX.x * mix(4.5, 8.5, s2.z);
 	// a folha ondula de leve ao longo do vento
-	p.y += sin(VERTEX.y * 5.0 + TIME * 2.3 + s.x * 40.0) * 0.25;
+	p.y += sin(VERTEX.y * 5.0 + TIME * 2.3 * corre + s.x * 40.0) * 0.25;
 	fase = s.xz * 7.0;
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
@@ -40,11 +42,11 @@ void vertex() {
 void fragment() {
 	// a nuvem entorta os riscos (retos, pareciam arranhões no chão) e tudo corre mais depressa que a folha: a poeira
 	// escorre por dentro dela
-	float torce = texture(ruidos, vec2(UV.x * 0.4, UV.y * 0.7 + TIME * 0.07) + fase).b;
+	float torce = texture(ruidos, vec2(UV.x * 0.4, UV.y * 0.7 + TIME * 0.07 * corre) + fase).b;
 	vec2 uv = vec2(UV.x + (torce - 0.5) * 0.4, UV.y);
-	float tufo = texture(ruidos, vec2(uv.x * 0.75, uv.y * 0.5 + TIME * 0.14) + fase.yx).b;
-	float largos = texture(ruidos, vec2(uv.x * 0.4 + fase.x, uv.y * 0.3 + TIME * 0.16 + fase.y)).g;
-	float finos = texture(ruidos, vec2(uv.x * 0.5 + fase.y, uv.y * 0.4 + TIME * 0.27 + fase.x)).r;
+	float tufo = texture(ruidos, vec2(uv.x * 0.75, uv.y * 0.5 + TIME * 0.14 * corre) + fase.yx).b;
+	float largos = texture(ruidos, vec2(uv.x * 0.4 + fase.x, uv.y * 0.3 + TIME * 0.16 * corre + fase.y)).g;
+	float finos = texture(ruidos, vec2(uv.x * 0.5 + fase.y, uv.y * 0.4 + TIME * 0.27 * corre + fase.x)).r;
 	float borda = smoothstep(0.0, 0.4, UV.x) * smoothstep(1.0, 0.6, UV.x) * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.5, UV.y);
 	float cheio = tufo * 0.42 + largos * 0.36 + finos * 0.22;
 	ALBEDO = cor * mix(0.86, 1.12, tufo);

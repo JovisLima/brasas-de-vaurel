@@ -99,6 +99,8 @@ func _run() -> void:
 	main.day = 2
 	main.caravana.dia_iniciado = -1
 	main.caravana.iniciar()
+	main.caravana.tempo_mar = 100.0  # a barca já encostando
+	await espera(12.0)
 	await ir(main.tobias.global_position + Vector3(3, 0, 3), 2.0)
 	await foto("pr25_caravana_escolta")
 	main.caravana.parar()

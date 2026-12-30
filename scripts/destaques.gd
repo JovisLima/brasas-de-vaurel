@@ -9,6 +9,8 @@ extends Node
 const Util = preload("res://scripts/util.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const M = preload("res://scripts/vfx_malhas.gd")
+const PortalVfx = preload("res://scripts/portal_vfx.gd")
 const CHAO = preload("res://scripts/destaque_chao.gdshader")
 const FACHO = preload("res://scripts/destaque_facho.gdshader")
 
@@ -191,10 +193,22 @@ func _criar(it: Dictionary) -> void:
 	cil.cap_top = false
 	cil.cap_bottom = false
 	_malha(no, "Facho", cil, _material("facho", cor)).position.y = float(it["alto"]) * 0.5
-	var p := C.emissor(no, "brasa", true, 0.3, 9, 2.6)
+	# as fagulhas de quatro pontas dos portais e das orbes, subindo devagar em volta
+	var p := CPUParticles3D.new()
 	p.name = "Fagulhas"
-	p.one_shot = false
-	p.explosiveness = 0.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.5, 1.3)
+	p.mesh = q
+	p.material_override = PortalVfx.material_fagulha()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = C.n(9)
+	p.lifetime = 2.6
+	p.lifetime_randomness = 0.4
+	p.particle_flag_align_y = true
+	p.direction = Vector3.UP
+	p.scale_amount_min = 0.3
+	p.scale_amount_max = 0.6
+	p.scale_amount_curve = C.curva(1.0, 0.0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
 	p.emission_ring_radius = raio
@@ -204,9 +218,10 @@ func _criar(it: Dictionary) -> void:
 	p.gravity = Vector3.ZERO
 	p.initial_velocity_min = 0.7
 	p.initial_velocity_max = 1.3
-	p.color = cor.lightened(0.2)
-	p.color_ramp = C.rampa(0.9, true)
+	p.color = PortalVfx.clara(PortalVfx.viva(cor))
+	p.color_ramp = C.rampa(0.95, true)
 	p.position.y = 0.3
+	no.add_child(p)
 
 
 func _malha(pai: Node3D, nome: String, m: Mesh, material: Material) -> MeshInstance3D:
@@ -239,9 +254,10 @@ static func _material(tipo: String, cor: Color) -> ShaderMaterial:
 		match tipo:
 			"chao":
 				m.shader = CHAO
-				m.set_shader_parameter("desenho", Efeitos.tex("sino_borda"))
+				m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
 			"facho":
 				m.shader = FACHO
+				m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
 			"contorno":
 				m.shader = Util.CONTORNO
 				m.set_shader_parameter("espessura", CONTORNO)

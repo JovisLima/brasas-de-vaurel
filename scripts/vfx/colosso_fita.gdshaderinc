@@ -15,10 +15,15 @@ uniform vec3 est = vec3(0.0);   // y = fúria
 uniform float preparo = 0.0;
 uniform float forca = 1.0;      // 0 = apagada (morte)
 uniform float relogio = 0.0;    // 1 = cada fita nasce e some pelo COLOR
+uniform float presa = 0.0;      // 1 = mora no corpo dele: vista de perto e por muito tempo, pede água que deixa ver através e pé que não acaba em corte
 
 varying vec2 v_uv;
 varying vec4 v_s;
 varying float v_liga;
+
+vec3 sorteio(float n) {
+	return vec3(acaso(n), acaso(n * 1.7 + 11.0), acaso(n * 2.3 + 29.0)) - 0.5;
+}
 
 vec3 linha(int m, vec3 p, vec3 n, float v, float s, float L, float pe) {
 	float q = TIME;
@@ -39,9 +44,14 @@ vec3 linha(int m, vec3 p, vec3 n, float v, float s, float L, float pe) {
 		return c;
 	}
 	if (m == 3) {
-		float i = floor(v * 12.0 + 0.5);
+		float i = floor(v * (12.0 + 12.0 * presa) + 0.5);
 		float k = floor(q * 13.0 + s * 9.0) * 3.7 + s * 57.0;
-		vec3 zig = vec3(acaso(i + k), acaso(i * 1.7 + k + 11.0), acaso(i * 2.3 + k + 29.0)) - 0.5;
+		vec3 zig = sorteio(i + k);
+		if (presa > 0.5) {
+			// de perto: quinas grandes, e em cima delas o tremido miúdo; só com um dos dois parece arame dobrado
+			float b = floor(i / 5.0);
+			zig = mix(sorteio(b + k), sorteio(b + 1.0 + k), i / 5.0 - b) * 1.15 + sorteio(i * 3.1 + k + 41.0) * 0.34;
+		}
 		return p + zig * L * sin(clamp(v, 0.0, 1.0) * 3.14159);
 	}
 	if (m == 4) {
@@ -79,15 +89,15 @@ void vertex() {
 	}
 	if (m == 0) {
 		L *= 0.85 + 0.22 * sin(TIME * 3.1 + s * 40.0) + quente;
-		w *= 0.8 + 0.45 * v;
+		w *= (0.8 + 0.45 * v) * mix(1.0, mix(0.3, 1.0, smoothstep(0.0, 0.3, v)), presa);
 	} else if (m == 1) {
-		w *= mix(0.6, 1.25, v);
+		w *= mix(0.6, 1.25, v) * (1.0 + 0.5 * presa * smoothstep(0.8, 1.0, v));
 	} else if (m == 2) {
 		w *= 0.6 + 0.8 * v;
 	} else if (m == 3) {
 		// cada arco acende por um instante e some; na fúria acendem mais
 		v_liga *= step(0.52 - quente * 0.5, acaso(floor(TIME * 6.5 + s * 7.0) + s * 91.0)) * (0.55 + 0.45 * acaso(floor(TIME * 30.0) + s * 13.0));
-		w *= v_liga > 0.0 ? 1.0 : 0.0;
+		w *= v_liga > 0.0 ? mix(1.0, (0.4 + 0.6 * sin(clamp(v, 0.0, 1.0) * 3.14159)) * (0.75 + 0.5 * acaso(floor(v * 24.0 + 0.5) + s * 31.0)), presa) : 0.0;
 	} else if (m == 4) {
 		L *= 1.0 + quente * 0.6;
 		w *= 0.3 + 1.1 * v;

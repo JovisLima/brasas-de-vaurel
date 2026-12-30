@@ -7,13 +7,15 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 const GALHOS := 26
 const PEDRINHAS := 20
-const VOLTA := 150.0
+const VOLTA := 245.0
 ## [raio mínimo, raio máximo] onde nascem: um pouco dentro da vila, a maior parte logo fora da muralha.
 const DENTRO := Vector2(10.8, 17.5)
-const FORA := Vector2(23.0, 52.0)
+## A chapada da vila acaba perto dos 39 m e cai 14 m: nada nasce na encosta nem lá embaixo.
+const FORA := Vector2(23.0, 37.0)
 const NO_DENTRO := 0.3
 const TIPOS := {
 	"galho": {"nome": "galho", "recurso": "madeira", "cor": Color(0.55, 0.38, 0.2)},
@@ -46,6 +48,8 @@ func montar() -> void:
 			var d := rng.randf_range(faixa.x, faixa.y)
 			var pos := Vector3(cos(a) * d, 0, sin(a) * d)
 			if main.em_lago(pos, 1.0) or main.dist_trilha(pos) < 1.6 or not main._livre(pos, 1.4):
+				continue
+			if main.altura(pos) < -0.5 or main.relevo.inclinacao(pos) > 0.1 or absf(d - main.MURO_RAIO) < 1.2:
 				continue
 			if dentro and main.vila_arte != null and main.vila_arte.na_rua(pos, 1.6):
 				continue
@@ -85,7 +89,8 @@ func _criar(tipo: String, pos: Vector3, giro: float) -> void:
 			var folha := Util.mesh(g, Util.sphere(0.07), Color(0.5, 0.68, 0.28), Vector3(0.45 + 0.05 * k, 0.08, 0.22 + 0.06 * k))
 			folha.scale = Vector3(1.0, 0.35, 0.65)
 	else:
-		Tripo.objeto(n, "nat_pedrinha", Vector3(0.55, 0, 0), giro, 600)
+		# cinza claro: na cor da textura (basalto) a pedrinha sumia no gramado, de longe
+		Tripo.tom(Tripo.objeto(n, "nat_pedrinha", Vector3(0.55, 0, 0), giro, 600), 1.0, Color(1.55, 1.55, 1.55))
 	itens.append({"no": n, "tipo": tipo, "volta": 0.0})
 
 
@@ -134,7 +139,7 @@ func interagir(who, n) -> void:
 	it["volta"] = VOLTA
 	Game.coletar(who, String(t["recurso"]), 1)
 	Fx.play_em(String(t["recurso"]), pos, -4.0)
-	Fx.burst(pos + Vector3(0, 0.3, 0), t["cor"], 5, 2.5, 0.08, 0.4)
+	VfxColeta.apanha(main, pos, it["tipo"], String(t["recurso"]), who)
 	Fx.float_text(pos, "+1 %s" % t["recurso"], Color(0.9, 0.95, 0.8))
 	if main.diario != null:
 		main.diario.anotar(who, "coleta", 1)

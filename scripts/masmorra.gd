@@ -10,12 +10,14 @@ const Tripo = preload("res://scripts/tripo.gd")
 const ArmaCaidaScript = preload("res://scripts/arma_caida.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const PortalVfx = preload("res://scripts/portal_vfx.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const ProfundasScript = preload("res://scripts/fendas_profundas.gd")
 
 ## A caverna fica bem abaixo do mar de névoa, entre a vila e as regiões do norte (ninguém chega andando).
 const CENTRO := Vector3(0, -150, -70)
 const RAIO := 16.0
 ## Segundos que a Fenda fica aberta.
-const TEMPO := 170.0
+const TEMPO := 255.0
 ## Chance de abrir uma Fenda a cada amanhecer (a partir do dia 2).
 const CHANCE := 0.55
 const SERVOS := ["enfumado", "enfumado", "cuspidor", "rastejante"]
@@ -39,10 +41,16 @@ var saida: Node3D
 var bau: Node3D
 var inimigos: Array = []
 var _avisou := false
+## Os andares embaixo da caverna (DLC): null com a chave desligada, e aí nada deles existe no jogo.
+var profundas = null
 
 
 func _ready() -> void:
 	_montar_caverna()
+	if ProfundasScript.ligada():
+		profundas = ProfundasScript.new()
+		profundas.main = main
+		add_child(profundas)
 	entrada = _portal("Fenda na Névoa  (F)", "entrada")
 	entrada.visible = false
 	saida = _portal("Saída da Fenda  (F)", "saida")
@@ -68,9 +76,22 @@ func aberta() -> bool:
 
 ## Está dentro da caverna ou de uma Arena das terras? (ali a névoa não sufoca e não há relevo)
 func dentro(pos: Vector3) -> bool:
-	if pos.y >= CENTRO.y + 50.0:
-		return false
-	return Util.flat_dist(pos, CENTRO) < RAIO + 12.0 or (main != null and main.exploracao != null and main.exploracao.na_arena(pos))
+	return na_fenda(pos) or no_fundo(pos) or (pos.y < CENTRO.y + 50.0 and main != null and main.exploracao != null and main.exploracao.na_arena(pos))
+
+
+## Está nas Fendas Profundas?
+func no_fundo(pos: Vector3) -> bool:
+	return profundas != null and profundas.dentro(pos)
+
+
+## O tempo da superfície: metade enquanto o grupo inteiro está nas Fendas Profundas.
+func ritmo() -> float:
+	return profundas.ritmo() if profundas != null else 1.0
+
+
+## Só a caverna da Fenda, sem as Arenas das terras.
+func na_fenda(pos: Vector3) -> bool:
+	return pos.y < CENTRO.y + 50.0 and Util.flat_dist(pos, CENTRO) < RAIO + 12.0
 
 
 ## Estações que o F alcança (entrada, saída e baú).
@@ -81,11 +102,21 @@ func estacoes() -> Array:
 		l.append(saida)
 	if bau.visible:
 		l.append(bau)
+	if profundas != null:
+		l.append_array(profundas.estacoes())
 	return l
 
 
 func eh_estacao(n) -> bool:
-	return n == entrada or n == saida or n == bau
+	return n == entrada or n == saida or n == bau or (profundas != null and profundas.eh_estacao(n))
+
+
+const PROMPTS := {"entrada": "F: descer na Fenda na Névoa", "saida": "F: sair da Fenda", "bau": "F: abrir o baú raro"}
+
+
+func texto_prompt(n) -> String:
+	var t := String(n.get_meta("tipo"))
+	return PROMPTS[t] if PROMPTS.has(t) else profundas.texto_prompt(n)
 
 
 # ---------------------------------------------------------------- montagem
@@ -165,6 +196,8 @@ func _montar_caverna() -> void:
 
 ## Ao amanhecer: talvez abra uma Fenda hoje.
 func sortear() -> void:
+	if profundas != null and profundas.em_uso():
+		return  # há gente lá embaixo: a Fenda fica como está até eles voltarem
 	if aberta():
 		fechar()
 	# a primeira Fenda nunca passa do dia 3 (o Sino precisa da cinza-viva)
@@ -198,6 +231,12 @@ func abrir() -> void:
 	for c in main.get_tree().get_nodes_in_group("enemies"):
 		if dentro(c.global_position):
 			c.queue_free()
+	var chefe := _povoar()
+	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, %s guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), CHEFES[chefe], int(TEMPO)], true)
+
+
+## Os servos e o chefe da caverna. Devolve qual é o chefe.
+func _povoar() -> String:
 	inimigos = []
 	# servos do bioma da terra onde a Fenda abriu (EnemyScript.LOCAIS_DA_TERRA)
 	var terra := String(main.relevo.terra_de(entrada_pos).get("id", "")) if main.relevo != null else ""
@@ -206,9 +245,25 @@ func abrir() -> void:
 		var a := TAU * i / servos.size()
 		inimigos.append(_guarda(servos[i], CENTRO + Vector3(cos(a), 0, sin(a) * 0.6 - 0.3) * 7.0))
 	var chefe := chefe_da_terra(entrada_pos)
-	var g = _guarda(chefe, CENTRO + Vector3(0, 0, -RAIO + 6.0))
-	inimigos.append(g)
-	main.aviso_para_todos("Uma Fenda na Névoa se abriu em %s, a %s!\nLá dentro, %s guarda um baú raro. Ela fecha em %d s." % [regiao, main.rumo(Vector3.ZERO, entrada_pos), CHEFES[chefe], int(TEMPO)], true)
+	inimigos.append(_guarda(chefe, CENTRO + Vector3(0, 0, -RAIO + 6.0)))
+	return chefe
+
+
+## Para o salvamento: "Continuar" traz de volta a Fenda de hoje (com os guardas inteiros) ou o baú que faltava abrir.
+func para_salvar() -> Dictionary:
+	return {"foto": foto().slice(0, 5), "abertas": vezes_aberta, "vencidas": vezes_vencida}
+
+
+func restaurar(d: Dictionary) -> void:
+	vezes_aberta = int(d.get("abertas", 0))
+	vezes_vencida = int(d.get("vencidas", 0))
+	var f: Array = d.get("foto", [])
+	if main.is_night or f.size() < 5 or String(f[0]) == "fechada":
+		return
+	aplicar_rede(f)
+	_avisou = false
+	if estado == "aberta":
+		_povoar()
 
 
 ## Chefe da Fenda pela terra onde ela abriu (o Guardião na Terra do Sino e onde não houver terra).
@@ -225,8 +280,7 @@ func chefe_da_terra(pos: Vector3) -> String:
 
 
 func _guarda(kind: String, pos: Vector3):
-	var e = main._make_enemy(kind, pos + Vector3(0, 0.3, 0))
-	e.is_guard = true
+	var e = main.novo_guarda(kind, pos + Vector3(0, 0.3, 0))
 	e.home = pos
 	return e
 
@@ -235,16 +289,19 @@ func fechar() -> void:
 	if not aberta():
 		return
 	for p in main.get_tree().get_nodes_in_group("players"):
-		if dentro(p.global_position):
+		if na_fenda(p.global_position):
 			sair(p)
 	for e in inimigos:
 		if is_instance_valid(e):
 			e.queue_free()
 	inimigos = []
-	for d in main.get_tree().get_nodes_in_group("armas_caidas"):
-		if dentro(d.global_position):
-			d.queue_free()
+	for grupo in ["armas_caidas", "structures", "traps"]:
+		for d in main.get_tree().get_nodes_in_group(grupo):
+			if na_fenda(d.global_position):
+				d.queue_free()
 	estado = "fechada"
+	if profundas != null:
+		profundas.fechar_porta()
 	_aplicar_visual()
 	main.aviso_para_todos("A Fenda na Névoa se fechou.", false)
 
@@ -262,10 +319,8 @@ func sair(who) -> void:
 
 
 func _teleportar(who, pos: Vector3) -> void:
-	who.global_position = pos
-	who.velocity = Vector3.ZERO
+	who.ir_para(pos)
 	if who.remoto:
-		who.alvo_pos = pos
 		Rede.teleportar.rpc_id(who.peer_id, pos)
 
 
@@ -274,10 +329,11 @@ func abrir_bau(who) -> void:
 		return
 	bau_aberto = true
 	bau.visible = false
-	for k in RECOMPENSA:
-		Game.add(k, int(RECOMPENSA[k]))
+	var premio: Dictionary = main.Perigo.achados(RECOMPENSA, main.Perigo.grau(main.Perigo.bioma_em(main, entrada_pos)))
+	for k in premio:
+		Game.add(k, premio[k])
 	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["fenda"], "fendas")
-	var txt := "Baú raro: +%s." % Game.cost_str(RECOMPENSA)
+	var txt := "Baú raro: +%s." % Game.cost_str(premio)
 	var arma := _arma_rara()
 	if arma != "":
 		Game.unlocks["arma:" + arma] = true
@@ -285,10 +341,15 @@ func abrir_bau(who) -> void:
 		d.arma = arma
 		main.add_child(d)
 		d.global_position = bau.global_position + Vector3(0, 0, 2.0)
-		txt += "\nE uma arma: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
+		txt += "\nE uma arma: %s! Pegue com {interact} (ou depois com o Ivo)." % Game.WEAPONS[arma]["nome"]
 	Fx.play("bau")
-	Fx.burst(bau.global_position + Vector3(0, 1.0, 0), Color(0.8, 0.6, 1.0), 24, 4.0, 0.12, 0.7)
+	_festa_do_bau(who)
 	main.aviso_para_todos(txt, false)
+
+
+## O baú raro abre em luz roxa e as orbes do prêmio vão para quem o abriu.
+func _festa_do_bau(quem = null) -> void:
+	Festa.bau(main, bau.global_position, {"cor": Color(0.74, 0.52, 1.0), "tipos": RECOMPENSA.keys(), "quem": quem, "alto": 0.75})
 
 
 ## Uma arma rara ou lendária (das que o Ivo forja) que o grupo ainda não tem.
@@ -322,12 +383,15 @@ func interagir(who, n) -> void:
 			])
 		"bau":
 			abrir_bau(who)
+		_:
+			if profundas != null:
+				profundas.interagir(who, n)
 
 
 func _process(delta: float) -> void:
 	if main == null or Rede.cliente() or not aberta():
 		return
-	if main.state != "playing":
+	if main.state != "playing" or (profundas != null and profundas.em_uso()):
 		return
 	resta -= delta
 	if estado == "aberta":
@@ -341,6 +405,8 @@ func _process(delta: float) -> void:
 			_aplicar_visual()
 			Fx.play("sino", 0.0, 0.0)
 			main.aviso_para_todos("O Guardião da Fenda caiu! O baú raro está aberto para quem chegar.", true)
+			if profundas != null:
+				profundas.abrir_porta()
 	if resta <= 20.0 and not _avisou:
 		_avisou = true
 		main.aviso_para_todos("A Fenda na Névoa fecha em 20 s!", false)
@@ -371,7 +437,7 @@ func _mexer_boca(sobe: bool) -> void:
 	if sobe:
 		boca.position.y = y - 1.4
 	Fx.play_em("pedra", entrada.global_position, -2.0, 0.05, 0.6)
-	Fx.smoke(entrada.global_position + Vector3(0, 0.4, 0), 1.6)
+	Festa.fenda(main, entrada.global_position, sobe)
 	var tw := boca.create_tween()
 	tw.tween_property(boca, "position:y", y if sobe else y - 1.6, 0.8 if sobe else 0.7).set_trans(Tween.TRANS_BACK if sobe else Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if sobe else Tween.EASE_IN)
 	if not sobe:
@@ -381,7 +447,10 @@ func _mexer_boca(sobe: bool) -> void:
 # ---------------------------------------------------------------- rede
 
 func foto() -> Array:
-	return [estado, entrada_pos, resta, bau_aberto, regiao]
+	var f := [estado, entrada_pos, resta, bau_aberto, regiao]
+	if profundas != null:
+		f.append(profundas.foto())
+	return f
 
 
 func aplicar_rede(d: Array) -> void:
@@ -391,7 +460,11 @@ func aplicar_rede(d: Array) -> void:
 	estado = String(d[0])
 	entrada_pos = d[1]
 	resta = float(d[2])
+	if bool(d[3]) and not bau_aberto and bau.visible:
+		_festa_do_bau()
 	bau_aberto = bool(d[3])
 	regiao = String(d[4])
 	if mudou:
 		_aplicar_visual()
+	if profundas != null and d.size() > 5:
+		profundas.aplicar_rede(d[5])

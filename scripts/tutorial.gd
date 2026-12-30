@@ -4,7 +4,7 @@
 ## Roda só para o jogador desta tela. Na primeira temporada a Pipa se oferece sozinha; depois dá para
 ## repetir falando com ela. Controle novo: uma linha em PASSOS, o texto em _texto e a checagem em _feito.
 ## A troca de arma tem a sua vez à parte: a dica aparece uma vez por conta, quando a primeira segunda arma
-## vai para o cinto (no Dia 1 quase todas as classes só têm uma).
+## chega (no Dia 1 todos só têm a da classe).
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -21,6 +21,7 @@ const PASSOS := [
 const ESPERA := 150.0
 ## A dica da troca de arma sai da tela depois deste tempo e volta na próxima partida, se ninguém trocou.
 const DICA_TROCA := 40.0
+const DICA_BARDO := 60.0
 
 var main
 ## Passo atual (-1 = aula parada).
@@ -30,6 +31,8 @@ var _ha := 0.0
 ## Segundos que faltam da dica da troca de arma (0 = fora da tela) e se ela já apareceu nesta partida.
 var _troca := 0.0
 var _troca_vista := false
+var _bardo := 0.0
+var _bardo_visto := false
 var _arma_antes := ""
 
 
@@ -102,9 +105,9 @@ func alvo() -> Node3D:
 	return null
 
 
-## O que este jogador tem na mochila (no coop, o que os outros pegam não conta).
+## O que este jogador leva, na mochila e na montaria (no coop, o que os outros pegam não conta).
 func _material() -> int:
-	var m: Dictionary = Game.mochila(null)
+	var m: Dictionary = Game.carregado(null)
 	return int(m.get("madeira", 0)) + int(m.get("pedra", 0))
 
 
@@ -120,7 +123,8 @@ func _feito(id: String) -> bool:
 			_base_material = mini(_base_material, tem)  # gastou no meio do passo
 			return tem > _base_material
 		"pesado":
-			return not main.menu.is_open and Input.is_action_pressed("ataque_pesado")
+			# no controle não há botão só dele: é segurar o A, e o jogador começa a preparar o golpe
+			return not main.menu.is_open and (Input.is_action_pressed("ataque_pesado") or main.player.carga >= 0.0)
 		"rolar":
 			return main.player.dash_left > 0.0
 	return not main.menu.is_open and Input.is_action_pressed("skill")
@@ -148,24 +152,52 @@ func _dica_da_troca(delta: float) -> void:
 			Save.account["aula_troca"] = true
 			Save.save_account()
 			Fx.play("bau")
-			main.hud.toast("Pipa: Isso! Cada arma guarda a própria recarga enquanto está no cinto.", 4.5)
+			main.hud.toast("Pipa: Isso! Cada arma guarda a própria recarga enquanto está guardada.", 4.5)
 		if trocou or _troca <= 0.0 or p.arma_b == "":
 			_troca = 0.0
 			main.hud.set_objetivo("")
 		else:
 			_arma_antes = p.weapon_id
-			main.hud.set_objetivo("Aperte %s para trocar a arma da mão pela do cinto (%s)." % [Game.tecla("trocar_arma"), Game.WEAPONS[p.arma_b]["nome"]], "Troque de arma")
+			main.hud.set_objetivo("Aperte %s para trocar a arma da mão pela outra (%s)." % [Game.tecla("trocar_arma"), Game.WEAPONS[p.arma_b]["nome"]], "Troque de arma")
 	elif not _troca_vista and p.arma_b != "" and not main.menu.is_open and not main.cenas.ativo and not bool(Save.account.get("aula_troca", false)):
 		_troca_vista = true
 		_troca = DICA_TROCA
 		_arma_antes = p.weapon_id
 
 
+## Primeira vez de Bardo: ensina a fechar uma Harmonia. Some quando ele fecha a primeira ou cansa de esperar.
+func _dica_do_bardo(delta: float) -> void:
+	var p = main.player
+	if p == null or main.state != "playing" or main.preparo or _troca > 0.0:
+		return
+	if _bardo > 0.0:
+		_bardo -= delta
+		var fechou: bool = p.bardo.fechou_n > 0
+		if fechou:
+			Save.account["aula_bardo"] = true
+			Save.save_account()
+			Fx.play("bau")
+			main.hud.toast("Pipa: Que bonito! As outras duas estão em cima das suas habilidades: C C D cura e C D E defende.", 6.0)
+		if fechou or _bardo <= 0.0 or not p.bardo.eh():
+			_bardo = 0.0
+			main.hud.set_objetivo("")
+		else:
+			main.hud.set_objetivo("Toque os acordes C, C e E (%s, %s, %s): o grupo inteiro bate mais forte." % [Game.tecla("acorde"), Game.tecla("acorde"), Game.tecla("skill")], "Feche uma Harmonia")
+	elif not _bardo_visto and p.bardo.eh() and not main.menu.is_open and not main.cenas.ativo and not bool(Save.account.get("aula_bardo", false)):
+		_bardo_visto = true
+		_bardo = DICA_BARDO
+
+
 func _process(delta: float) -> void:
 	if main == null:
 		return
 	if not ativo():
+		if main.state != "playing" and (_troca > 0.0 or _bardo > 0.0):
+			_troca = 0.0
+			_bardo = 0.0
+			main.hud.set_objetivo("")  # a temporada acabou no meio da dica: o cartão volta a ser o do fim
 		_dica_da_troca(delta)
+		_dica_do_bardo(delta)
 		return
 	if main.state != "playing" or main.is_night:
 		concluir()

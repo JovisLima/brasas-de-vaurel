@@ -2,18 +2,24 @@
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
+const Vista = preload("res://scripts/vista.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const Combos = preload("res://scripts/combos.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const TutorialScript = preload("res://scripts/tutorial.gd")
 const VotacaoScript = preload("res://scripts/votacao.gd")
 const CaravanaScript = preload("res://scripts/caravana.gd")
 const MontariasScript = preload("res://scripts/montarias.gd")
 const MasmorraScript = preload("res://scripts/masmorra.gd")
 const TempoScript = preload("res://scripts/tempo.gd")
+const CeuScript = preload("res://scripts/ceu.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 const ClimaMapaScript = preload("res://scripts/clima_mapa.gd")
 const EfeitosAtivos = preload("res://scripts/efeitos_ativos.gd")
+const MelhoriasProntas = preload("res://scripts/melhorias_prontas.gd")
+const EspiadaScript = preload("res://scripts/espiada.gd")
+const EventosAtivos = preload("res://scripts/eventos_ativos.gd")
 const IncendiosScript = preload("res://scripts/incendios.gd")
 const BrigadaScript = preload("res://scripts/brigada.gd")
 const PlantaVila = preload("res://scripts/planta_vila.gd")
@@ -26,7 +32,10 @@ const ColetaChaoScript = preload("res://scripts/coleta_chao.gd")
 const LobbyScript = preload("res://scripts/lobby.gd")
 const MascotesScript = preload("res://scripts/mascotes.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const QuedaSinoScript = preload("res://scripts/queda_sino.gd")
 const PaisagemSonoraScript = preload("res://scripts/paisagem_sonora.gd")
+const PistasScript = preload("res://scripts/pistas.gd")
+const OrdemScript = preload("res://scripts/ordem.gd")
 const RastrosScript = preload("res://scripts/rastros.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const DropsScript = preload("res://scripts/drops.gd")
@@ -68,6 +77,7 @@ const PedrasScript = preload("res://scripts/pedras.gd")
 const DestaquesScript = preload("res://scripts/destaques.gd")
 const PortaisScript = preload("res://scripts/portais.gd")
 const AvisosObrasScript = preload("res://scripts/avisos_obras.gd")
+const MunicaoScript = preload("res://scripts/municao.gd")
 const AcampSolidoScript = preload("res://scripts/acampamento_solido.gd")
 ## Colisão das pedras e caminhos livres (contagens para os testes).
 var pedras
@@ -79,6 +89,7 @@ const AmbienteScript = preload("res://scripts/ambiente.gd")
 const MoradoresScript = preload("res://scripts/moradores.gd")
 const MultidaoScript = preload("res://scripts/multidao.gd")
 const AbrigoScript = preload("res://scripts/abrigo.gd")
+const PatrulhaScript = preload("res://scripts/patrulha.gd")
 const FogosVilaScript = preload("res://scripts/fogos_vila.gd")
 const VilaVivaScript = preload("res://scripts/vila_viva.gd")
 const NaturezaVivaScript = preload("res://scripts/natureza_viva.gd")
@@ -86,6 +97,7 @@ const EncontrosScript = preload("res://scripts/encontros.gd")
 const BichosVilaScript = preload("res://scripts/bichos_vila.gd")
 const FaunaVivaScript = preload("res://scripts/fauna_viva.gd")
 const VisualJogadorScript = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 const CenasScript = preload("res://scripts/cenas.gd")
 const ModoFotoScript = preload("res://scripts/modo_foto.gd")
 const Visual = preload("res://scripts/visual.gd")
@@ -95,18 +107,27 @@ const AlcanceScript = preload("res://scripts/alcance_camera.gd")
 const ColetaScript = preload("res://scripts/coleta_cenario.gd")
 const GuiadaScript = preload("res://scripts/temporada_guiada.gd")
 const MarcaGuiaScript = preload("res://scripts/marca_guia.gd")
+const PetsScript = preload("res://scripts/pets.gd")
 const VidaMapaScript = preload("res://scripts/vida_mapa.gd")
 const ParticulasFixasScript = preload("res://scripts/particulas_fixas.gd")
 const LuzesMataScript = preload("res://scripts/luzes_mata.gd")
+const LanternasScript = preload("res://scripts/lanternas.gd")
+const InimigoTripoScript = preload("res://scripts/inimigo_tripo.gd")
 const TravessiaScript = preload("res://scripts/travessia.gd")
 const ExploracaoScript = preload("res://scripts/exploracao.gd")
 const MarcosScript = preload("res://scripts/marcos.gd")
 const CantosScript = preload("res://scripts/cantos.gd")
 const TesteDevScript = preload("res://scripts/teste_dev.gd")
 const ImpactosScript = preload("res://scripts/impactos.gd")
+const Perigo = preload("res://scripts/perigo.gd")
+const GolpesTerraScript = preload("res://scripts/golpes_terra.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const InventarioScript = preload("res://scripts/inventario.gd")
 const CarregandoScript = preload("res://scripts/carregando.gd")
+const PreparoMapa = preload("res://scripts/preparo_mapa.gd")
+const AqueceVfx = preload("res://scripts/vfx_mundo/aquece.gd")
 const MovimentoScript = preload("res://scripts/movimento.gd")
 
 ## Muralha em volta da vila: raio, e meia largura dos portões onde saem as trilhas.
@@ -128,9 +149,13 @@ const NEVOA_INICIO := 625.0
 const NEVOA_PASSO := 17.0
 const NEVOA_MIN := 135.0
 const NEVOA_DANO := 6.0
-## Dia de 4 min e noite de 1 min 30 s: com as lutas dos colossos, a temporada de 20 noites dura cerca de 2 h.
-const DAY_LENGTH := 240.0
-const NIGHT_LENGTH := 90.0
+## Dia de 6 min, para dar tempo de explorar, e noite de 3 min com quatro levas (escolha do usuário em 29/12/2026; eram 4 min
+## e 1 min 30 s): a temporada de 20 noites dura cerca de 3 h. O que rende ou volta sozinho foi esticado junto, para a vila
+## ganhar por dia o mesmo de antes. Mudou aqui? Rever Game.PRODUTORAS e PRODUTORAS_NIVEL, resource_node.REGROW_TIME,
+## coleta_chao.VOLTA, coleta_cenario.VOLTA, fauna_viva.RENASCE, montarias.RENASCE (tudo pelo ciclo de dia e noite),
+## drops.TEMPO_INTERVALO, incendios.VILA_INTERVALO, masmorra.TEMPO (pelo dia), pesca.RECEITAS e pistas.HORA (pela noite).
+const DAY_LENGTH := 360.0
+const NIGHT_LENGTH := 180.0
 const FINAL_NIGHT := 20
 ## Em que noite cada colosso sobe da névoa (o roteiro fala em dias 4 a 6, 8 a 10, 12 a 14, 16 a 18 e a noite final).
 const BOSS_NIGHTS := {4: "carapacu", 8: "tecelao", 10: "eco", 12: "mae_lodo", 16: "arauto", 20: "silencio"}
@@ -146,7 +171,7 @@ const SEM_FIM_DANO := 0.06
 const BOSS_REWARDS := {
 	"carapacu": ["carapaca", "Receita nova com a Nena: Armadura de Carapaça."],
 	"mae_lodo": ["resina", "Resina de fundição: as torres-brasa causam +50% de dano."],
-	"tecelao": ["gancho", "Gancho de escalada: o rolamento (Shift) vai mais longe e recarrega mais rápido."],
+	"tecelao": ["gancho", "Gancho de escalada: o rolamento ({dash}) vai mais longe e recarrega mais rápido."],
 	"arauto": ["", "O último fragmento! O Sino-Brasa foi reforjado."],
 	"eco": ["pedra_eco", "Pedra-Eco: os portões e a muralha levam 30% menos dano."],
 }
@@ -193,6 +218,8 @@ const CLIMA_DANO_FUNDO := 14.0
 const FORCA_POR_NOITE := 0.05
 ## Material que cada colosso deixa para os trajes (por jogador na partida).
 const MATERIAL_DO_CHEFE := {"carapacu": "escama", "tecelao": "fio"}
+## Dá para forjar o traje (2) e domar a montaria (4) no mesmo colosso.
+const MATERIAL_POR_JOGADOR := 6
 ## Os colossos de um elemento sobem sempre do ninho do seu bioma (Geleira e Campo de Cinzas).
 const NINHO_DO_CHEFE := {"carapacu": 2, "tecelao": 1, "eco": 0}
 
@@ -232,7 +259,13 @@ const BIOMAS := {
 ## Composição das ondas: [tipo, noite em que começa a aparecer, peso].
 ## A noite vem em levas: [fração da noite já passada quando chega, fração dos inimigos]. A última traz
 ## o Bruto Brasa-Negra (a partir da noite ELITE_DESDE, nas noites sem colosso).
-const LEVAS := [[0.0, 0.45], [0.33, 0.35], [0.62, 0.2]]
+const LEVAS := [[0.0, 0.35], [0.25, 0.27], [0.5, 0.22], [0.72, 0.16]]
+## A leva a mais da noite de 3 min: 30% mais Enfumados nas noites comuns, e cada leva fica do tamanho das de antes. Nas noites
+## de colosso o total não muda: quem manda na duração delas é ele, e a vila já fica sozinha enquanto alguém vai enfrentá-lo.
+const LEVA_A_MAIS := 1.3
+## Quem junta muitas torres chama a Ordem: da noite 6 em diante (sem colosso), cada leva traz um Pavio para cada tantas de pé,
+## no lugar de Enfumados comuns. As torres não enxergam o Pavio, então a noite não acaba só com elas (usuário, 29/12/2026).
+const TORRES_POR_PAVIO := 2
 const ELITE_DESDE := 3
 const WAVE_MIX := [["enfumado", 1, 5], ["rastejante", 1, 2], ["cuspidor", 2, 2], ["bruto", 3, 1], ["pavio", 6, 1], ["vulto", 5, 2], ["asa", 7, 2]]
 ## Câmera de jogo: mais perto do que antes (era 0, 20, 15) para o personagem ler bem; a roda do mouse aproxima/afasta.
@@ -261,6 +294,9 @@ var _queda_ate := 0
 ## Levas que ainda vão chegar nesta noite: [segundos restantes da noite quando chega, inimigos, traz o elite].
 var levas: Array = []
 var leva_atual := 0
+## A rampa de cada Enfumado que falta sair (rampas_da_leva).
+var _fila_rampas: Array = []
+var _pavios_na_fila := 0
 var saved_lights := []
 var ilda
 var tobias
@@ -304,6 +340,10 @@ var mascotes
 var diario
 ## Sino do anoitecer e música que sobe com o colosso (ver paisagem_sonora.gd).
 var paisagem_sonora
+## A Ordem do Pavio Apagado: quem vem com as levas, o duelo da Irmã Calada e a escolha do fim (ver ordem.gd).
+var ordem
+## O sino do fundo da névoa, a conversa do barqueiro e o pedaço de bronze do Tobias (ver pistas.gd).
+var pistas
 ## Pegadas e marcas no chão (ver rastros.gd).
 var rastros
 ## Nível do personagem, XP e árvore de habilidades (ver progressao.gd).
@@ -316,6 +356,8 @@ var coleta
 var coleta_chao
 ## Primeira temporada guiada (etapas no objetivo da vez): scripts/temporada_guiada.gd
 var guiada
+## O que os pets (mascotes e companheiros) fazem pelo dono, e a ordem Buscar: scripts/pets.gd
+var pets
 ## Seta que aponta o alvo do tutorial e da temporada guiada: scripts/marca_guia.gd
 var marca_guia
 ## Durante o _decorate: ids da coleta alinhados com os transforms de cada MultiMesh.
@@ -343,6 +385,8 @@ var ambiente
 var moradores
 ## Ninguém da vila atravessa construção nem passa por dentro de outra pessoa (multidao.gd).
 var multidao
+## Portões que abrem de manhã e fecham à noite, e a ronda dos vigias do lado de fora (patrulha.gd).
+var patrulha
 ## Mundo mais vivo: festa/medo/conserto na vila, arbustos e água que reagem, encontros no caminho e bichos pequenos.
 var vila_viva
 var natureza
@@ -364,6 +408,10 @@ var camera_cena := false:
 		if v:
 			_abrir_vista()
 var cenas
+## A quebra do Sino-Brasa no fim da temporada perdida (queda_sino.gd).
+var queda
+## O que só esta cena sabe do fim (pontos do Desafio, recorde do Sem Fim), para o resumo que abre no lobby.
+var linha_do_fim := ""
 ## Modo foto com a câmera livre.
 var camera_foto := false:
 	set(v):
@@ -375,6 +423,8 @@ var modo_foto
 var teste_dev
 ## Pedregulhos do Eco-de-Pedra e a Chuva de Brasas (impactos.gd).
 var impactos
+## Golpe próprio de cada terra, dos veteranos e dos grandes (golpes_terra.gd).
+var golpes_terra
 ## Cenário da vila no estilo da arte (praça, casas, torres da muralha, estrada do portão principal).
 var vila_arte
 var bestiario
@@ -394,6 +444,8 @@ var ilda_heard := -1
 var contract_done := false
 var blessing_day := -1
 var camera: Camera3D
+## A ida da câmera até o que pode melhorar (espiada.gd).
+var espiada
 var sun: DirectionalLight3D
 ## A lua (luz direcional do lado oposto ao sol, só de noite). Ver scripts/iluminacao.gd.
 var lua: DirectionalLight3D
@@ -441,8 +493,9 @@ const SILENCIO_COOP_SEM_FIM := 0.25
 ## Sozinho o Silêncio chegava à vila com ~900 de vida e derrubava o Sino (cada golpe tira 20%): na Chama Firme
 ## o bot perdeu a noite 20 em 2 de 3 sementes depois dos golpes novos (PR 158). 2.600 -> ~1.900.
 const SILENCIO_SOLO := 0.73
-## Com o triplo de Enfumados a brasa triplicou: os comuns deixam metade (sorteada), elites e colossos não mudam.
-const BRASA_COMUNS := 0.5
+## Com o triplo de Enfumados a brasa triplicou: os comuns deixam só uma parte (sorteada), elites e colossos não mudam.
+## Era metade; com a leva a mais (LEVA_A_MAIS) caiu para 0,4 e a noite rende a mesma brasa de antes.
+const BRASA_COMUNS := 0.4
 ## Força dos Enfumados por noite depois da noite 10. Foi 0,08 no 1º ajuste; com a corrida mais lenta
 ## (PR 131) o solo da Noite sem Fim perdia nas noites 10–13, então voltou a 0,05.
 const FORCA_DEPOIS_10 := 0.05
@@ -460,9 +513,9 @@ var lagos: Array = []
 var corpos_lagos: Array = []
 ## Relevo do chão (morros, penhascos, rampas). Ver relevo.gd.
 var relevo
-## Movimento no mapa (vulcão, cachoeira, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
+## Movimento no mapa (vulcão, folhas, vaga-lumes, pássaros). Ver vida_mapa.gd.
 var vida_mapa
-## Balsas e Pedras-Portal para as ilhas do outro lado do mar. Ver travessia.gd.
+## Barcas e Pedras-Portal para as ilhas do outro lado do mar. Ver travessia.gd.
 var travessia
 ## Pilares de Brasa, peças do artefato, Portais do Guardião, Arenas e acampamentos de cada terra.
 var exploracao
@@ -471,6 +524,8 @@ var destaques
 var portais
 ## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
 var avisos_obras
+## Munição das torres-brasa: receitas do Ivo e tela da torre (municao.gd).
+var municao
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
 var marcos
 ## Conjuntos de cenário com chão próprio: poças com junco, lava, gelo à mostra (ver cantos.gd).
@@ -508,6 +563,8 @@ var pronto_na_rede := false
 var remotos := {}
 ## Só no convidado: cópias do que o anfitrião simula, pelo id que ele mandou.
 var inimigos_rede := {}
+## Rugidos que chegaram antes da primeira foto do chefe (impactos.gd): {id: quando, em ms}.
+var rugidos_rede := {}
 ## Quem morreu há pouco (id -> até quando, em ms). Vai na foto: a última vida que o convidado viu quase nunca é zero, e sem
 ## isso o inimigo só sumia da tela dele, sem cair.
 var _mortos := {}
@@ -525,6 +582,9 @@ var boss_texto := ""
 var boss_info := {}
 var _foto_anterior := {}
 var ultima_foto_lenta := {}
+## Convidado: a próxima foto lenta traz de uma vez a vila que já estava de pé (acabou de entrar, ou o sino tocou depois de o
+## anfitrião retomar um salvamento). Até lá nada do que aparece é obra nova (Obra.em_jogo).
+var esperando_vila := false
 
 
 func _ready() -> void:
@@ -560,12 +620,8 @@ func _ready() -> void:
 	bell = BellScript.new()
 	add_child(bell)
 	bell.destroyed.connect(_on_bell_destroyed)
-	if Save.mod_active("sino_fragil") and not desafio.ativo:
-		bell.max_health *= 0.5
-		bell.health = bell.max_health
-	if desafio.tem("sino_trincado"):
-		bell.max_health *= 0.5
-		bell.health = bell.max_health
+	bell.max_health = bell.vida_maxima()
+	bell.health = bell.max_health
 
 	forge = StationScript.new()
 	forge.kind = "forja"
@@ -592,12 +648,12 @@ func _ready() -> void:
 	ivo.kind = "ivo"
 	add_child(ivo)
 	ivo.global_position = PlantaVila.IVO
-	ivo.rotation.y = -2.2
+	ivo.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.IVO)
 	nena = NpcScript.new()
 	nena.kind = "nena"
 	add_child(nena)
 	nena.global_position = PlantaVila.NENA
-	nena.rotation.y = -0.2  # de frente para o sino, com o curtume atrás
+	nena.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.NENA)  # com o curtume atrás (npc.gd)
 	set_oficina("ivo", 1)
 	set_oficina("nena", 1)
 	_carregou(0.345)
@@ -606,7 +662,7 @@ func _ready() -> void:
 	ilda.kind = "ilda"
 	add_child(ilda)
 	ilda.global_position = PlantaVila.ILDA
-	ilda.rotation.y = 1.26
+	ilda.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.ILDA)
 	voz = NpcScript.new()
 	voz.kind = "voz"
 	add_child(voz)
@@ -623,7 +679,7 @@ func _ready() -> void:
 	pipa.kind = "pipa"
 	add_child(pipa)
 	pipa.global_position = PlantaVila.PIPA
-	pipa.rotation.y = 0.4
+	pipa.rotation.y = PlantaVila.giro_de_quem_atende(PlantaVila.PIPA)
 	quadro = NpcScript.new()
 	quadro.kind = "quadro"
 	add_child(quadro)
@@ -656,8 +712,6 @@ func _ready() -> void:
 	pira = PiraScript.new()
 	pira.main = self
 	add_child(pira)
-	travessia = TravessiaScript.new()
-	travessia.main = self
 	add_child(travessia)
 	travessia.montar()
 	_carregou(0.37, "", 0.45)
@@ -683,6 +737,12 @@ func _ready() -> void:
 	paisagem_sonora = PaisagemSonoraScript.new()
 	paisagem_sonora.main = self
 	add_child(paisagem_sonora)
+	pistas = PistasScript.new()
+	pistas.main = self
+	add_child(pistas)
+	ordem = OrdemScript.new()
+	ordem.main = self
+	add_child(ordem)
 	rastros = RastrosScript.new()
 	rastros.main = self
 	add_child(rastros)
@@ -695,6 +755,9 @@ func _ready() -> void:
 	guiada = GuiadaScript.new()
 	guiada.main = self
 	add_child(guiada)
+	pets = PetsScript.new()
+	pets.main = self
+	add_child(pets)
 	marca_guia = MarcaGuiaScript.new()
 	marca_guia.main = self
 	add_child(marca_guia)
@@ -763,6 +826,10 @@ func _ready() -> void:
 	portais.main = self
 	add_child(portais)
 	portais.abrir_vista()
+	municao = MunicaoScript.new()
+	municao.name = "Municao"
+	municao.main = self
+	add_child(municao)
 	avisos_obras = AvisosObrasScript.new()
 	avisos_obras.name = "AvisosObras"
 	avisos_obras.main = self
@@ -788,6 +855,10 @@ func _ready() -> void:
 	luzes_mata.main = self
 	add_child(luzes_mata)
 	luzes_mata.montar()
+	var lanternas := LanternasScript.new()
+	lanternas.main = self
+	add_child(lanternas)
+	lanternas.montar()
 	clima = ClimaMapaScript.new()
 	clima.main = self
 	add_child(clima)
@@ -812,6 +883,10 @@ func _ready() -> void:
 	encontros.main = self
 	add_child(encontros)
 	encontros.montar()
+	patrulha = PatrulhaScript.new()
+	patrulha.main = self
+	add_child(patrulha)
+	patrulha.montar()
 	fogos = FogosVilaScript.new()
 	fogos.main = self
 	add_child(fogos)
@@ -866,6 +941,9 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+	espiada = EspiadaScript.new()
+	espiada.main = self
+	add_child(espiada)
 	doma = DomaScript.new()
 	doma.main = self
 	add_child(doma)
@@ -880,12 +958,18 @@ func _ready() -> void:
 	cenas = CenasScript.new()
 	cenas.main = self
 	add_child(cenas)
+	queda = QuedaSinoScript.new()
+	queda.main = self
+	add_child(queda)
 	modo_foto = ModoFotoScript.new()
 	modo_foto.main = self
 	add_child(modo_foto)
 	impactos = ImpactosScript.new()
 	impactos.main = self
 	add_child(impactos)
+	golpes_terra = GolpesTerraScript.new()
+	golpes_terra.main = self
+	add_child(golpes_terra)
 	teste_dev = TesteDevScript.new()
 	teste_dev.main = self
 	add_child(teste_dev)
@@ -899,11 +983,14 @@ func _ready() -> void:
 		Rede.chamar_todos(semente, ProgressaoScript.partida_id)
 	if not Game.partida.is_empty():
 		_enter_preparo()  # o sino toca quando a sala inteira estiver no mundo (ver _esperar_sala)
-	_carregou(0.96)
+	_carregou(0.96, "", 0.97)
+	if carregando != null:
+		AqueceVfx.tudo(carregando, player.global_position, _andou)
 	var movimento := MovimentoScript.new()
 	movimento.name = "MovimentoMenus"
 	add_child(movimento)
 	movimento.ligar()
+	PreparoMapa.soltar()
 	montando = false
 
 
@@ -933,14 +1020,23 @@ func _semente_da_partida() -> int:
 ## Avança a tela de carregamento, quando há uma. As frações vieram de medir a montagem. `ate` é onde termina a etapa que
 ## começa aqui: o que demora dentro dela diz quanto já fez com _andou(), para a barra nunca ficar parada.
 var _etapa := Vector2.ZERO
+## Para medir (tests/montagem.tscn): com uma lista aqui, cada etapa anota [fração, ms, texto].
+static var medidas = null
 func _carregou(fracao: float, texto: String = "", ate: float = 0.0) -> void:
+	if medidas != null:
+		medidas.append([fracao, Time.get_ticks_msec(), texto])
 	_etapa = Vector2(fracao, maxf(ate, fracao))
+	PreparoMapa.seguir()
 	if carregando != null:
 		carregando.passo(fracao, texto)
 
 
 ## Quanto da etapa atual já foi (0 a 1).
 func _andou(parte: float) -> void:
+	if ensaiando:
+		andamento = lerpf(_etapa.x, _etapa.y, parte)
+		return
+	PreparoMapa.seguir()
 	if carregando != null:
 		carregando.passo(lerpf(_etapa.x, _etapa.y, parte))
 
@@ -951,11 +1047,10 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = DAY_SKY
-	# céu pintado (scripts/ceu.gdshader): degradê, nuvens em pincelada e estrelas; cores pela hora do dia
-	ceu_mat = ShaderMaterial.new()
-	ceu_mat.shader = load("res://scripts/ceu.gdshader")
+	# céu pintado (scripts/ceu.gd): um para cada clima, com as cores da hora do dia
+	ceu_pintado = CeuScript.new(ShaderMaterial.new())
 	var ceu_sky := Sky.new()
-	ceu_sky.sky_material = ceu_mat
+	ceu_sky.sky_material = ceu_pintado.mat
 	ceu_sky.radiance_size = Sky.RADIANCE_SIZE_32
 	env.sky = ceu_sky
 	env.background_mode = Environment.BG_SKY
@@ -1174,7 +1269,7 @@ const CHAO_LADRILHO := 24
 ## Chão contínuo com relevo: colisor de altura (HeightMapShape3D) e uma malha em grade pintada pelo
 ## bioma de cada ponto, com rocha nas encostas íngremes. Na beira, um paredão desce até a névoa.
 var corpo_chao: StaticBody3D  # o colisor do relevo, que passo_relevo.gd tira da conta no chão manso
-func _montar_chao() -> void:
+func _montar_chao(conta: Dictionary) -> void:
 	var chao := StaticBody3D.new()
 	corpo_chao = chao
 	chao.name = "Chao"
@@ -1182,37 +1277,27 @@ func _montar_chao() -> void:
 	chao.set_meta("escalavel", true)  # encosta íngreme demais para andar: sobe escalando (player._escalar)
 	add_child(chao)
 	var passo: float = relevo.PASSO
-	var n: int = relevo.n
 	var lado: int = relevo.lado
 	# colisão: a grade do relevo, numa escala uniforme do tamanho do passo
 	var hm := HeightMapShape3D.new()
 	hm.map_width = lado
 	hm.map_depth = lado
-	var dados := PackedFloat32Array()
-	dados.resize(lado * lado)
-	for i in lado * lado:
-		dados[i] = relevo.alturas[i] / passo
-	hm.map_data = dados
+	hm.map_data = conta["alturas"]
 	var cs := CollisionShape3D.new()
 	cs.shape = hm
 	cs.scale = Vector3.ONE * passo
 	chao.add_child(cs)
-	var ruido := FastNoiseLite.new()
-	ruido.seed = semente
-	ruido.frequency = 0.03
 	# a malha vai em ladrilhos: a placa de vídeo só desenha os que a câmera e a sombra alcançam. Numa peça só, os
 	# ~600 mil triângulos do mapa inteiro entravam em cada passada de todo quadro (cor, profundidade e sombra)
 	var mat_chao := ChaoScript.material()
-	for bz in range(0, lado - 1, CHAO_LADRILHO):
-		_andou(float(bz) / lado)
-		for bx in range(0, lado - 1, CHAO_LADRILHO):
-			var malha_chao := _ladrilho_do_chao(bx, bz, ruido)
-			if malha_chao == null:
-				continue
-			var mi := MeshInstance3D.new()
-			mi.mesh = malha_chao
-			mi.material_override = mat_chao
-			chao.add_child(mi)
+	var formato := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+	for ladrilho in conta["ladrilhos"]:
+		var malha_chao := ArrayMesh.new()
+		malha_chao.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ladrilho, [], {}, formato)
+		var mi := MeshInstance3D.new()
+		mi.mesh = malha_chao
+		mi.material_override = mat_chao
+		chao.add_child(mi)
 	# paredão da beira: da altura do chão até sumir no mar de névoa
 	var pa := SurfaceTool.new()
 	pa.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1240,9 +1325,57 @@ func _montar_chao() -> void:
 	chao.add_child(parede)
 
 
+## O que _montar_chao precisa: {"alturas" da colisão, "ladrilhos": as malhas, ainda em listas}. Ver planejar().
+func _conta_do_chao() -> Dictionary:
+	var lado: int = relevo.lado
+	var dados := PackedFloat32Array()
+	dados.resize(lado * lado)
+	for i in lado * lado:
+		dados[i] = relevo.alturas[i] / relevo.PASSO
+	var ruido := FastNoiseLite.new()
+	ruido.seed = semente
+	ruido.frequency = 0.03
+	var barrancos := _barrancos()
+	var ladrilhos: Array = []
+	for bz in range(0, lado - 1, CHAO_LADRILHO):
+		if desistir:
+			return {}
+		_andou(float(bz) / lado)
+		for bx in range(0, lado - 1, CHAO_LADRILHO):
+			var l := _ladrilho_do_chao(bx, bz, ruido, barrancos)
+			if not l.is_empty():
+				ladrilhos.append(l)
+	return {"alturas": dados, "ladrilhos": ladrilhos}
+
+
+## Quanto cada ponto da grade encosta num barranco: a subida (ao quadrado) do mais íngreme dos seis triângulos em volta
+## dele. O triângulo íngreme vira rocha inteiro e ela some nos vizinhos; medida em cada triângulo, no shader, a rocha
+## aparecia em facetas cinza de borda reta no meio da neve.
+func _barrancos() -> PackedFloat32Array:
+	var lado: int = relevo.lado
+	var alt: PackedFloat32Array = relevo.alturas
+	var r := PackedFloat32Array()
+	r.resize(lado * lado)
+	for iz in lado - 1:
+		for a in range(iz * lado, iz * lado + lado - 1):
+			var c := a + lado
+			var ab := alt[a + 1] - alt[a]
+			var ac := alt[c] - alt[a]
+			var cd := alt[c + 1] - alt[c]
+			var bd := alt[c + 1] - alt[a + 1]
+			var s1 := ab * ab + ac * ac
+			var s2 := cd * cd + bd * bd
+			var s := maxf(s1, s2)
+			r[a] = maxf(r[a], s1)
+			r[a + 1] = maxf(r[a + 1], s)
+			r[c] = maxf(r[c], s)
+			r[c + 1] = maxf(r[c + 1], s2)
+	return r
+
+
 ## Um ladrilho da malha do chão (CHAO_LADRILHO × CHAO_LADRILHO quadrados da grade a partir de bx, bz), pintado pelo
-## bioma de cada ponto. Devolve null quando o ladrilho inteiro cai fora do mapa.
-func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
+## bioma de cada ponto. Devolve as listas da malha, ou [] quando o ladrilho inteiro cai fora do mapa.
+func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite, barrancos: PackedFloat32Array) -> Array:
 	var passo: float = relevo.PASSO
 	var n: int = relevo.n
 	var lado: int = relevo.lado
@@ -1273,7 +1406,7 @@ func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
 			for k in [a, b, c2, b, d, c2]:
 				st.add_index(k)
 	if not tem:
-		return null
+		return []
 	var alt: PackedFloat32Array = relevo.alturas
 	for iz in range(bz, fim_z + 1):
 		for ix in range(bx, fim_x + 1):
@@ -1301,8 +1434,9 @@ func _ladrilho_do_chao(bx: int, bz: int, ruido: FastNoiseLite) -> ArrayMesh:
 				seca = -praia
 			var encosta := smoothstep(0.22, 0.5, 1.0 - nrm.y)
 			st.set_custom(1, Color(brilho, seca, encosta, _peso_trilha(p)))
+			st.set_uv(Vector2(smoothstep(0.3, 0.5, 1.0 - 1.0 / sqrt(1.0 + barrancos[i] / (passo * passo))), 0.0))
 			st.add_vertex(p)
-	return st.commit()
+	return st.commit_to_arrays()
 
 
 ## Quanto um ponto do chão é trilha de terra batida (1 no meio, 0 fora). As estradas da vila são
@@ -1337,8 +1471,8 @@ func _peso_trilha(p: Vector3) -> float:
 ## Braço de mar em volta das ilhas: a água (malha só onde há mar) e uma barreira invisível na
 ## camada de cenário (64), que segura jogadores, vigias e Enfumados. Os colossos (que só batem no
 ## chão e nas construções) atravessam a vau.
-func _montar_mar() -> void:
-	if relevo.ilhas.is_empty():
+func _montar_mar(conta: Dictionary) -> void:
+	if conta.is_empty():
 		return
 	var no := StaticBody3D.new()
 	no.name = "Mar"
@@ -1346,6 +1480,29 @@ func _montar_mar() -> void:
 	no.collision_mask = 0
 	no.set_meta("relevo", true)
 	add_child(no)
+	var faces: PackedVector3Array = conta["faces"]
+	if not faces.is_empty():
+		var parede := ConcavePolygonShape3D.new()
+		parede.backface_collision = true
+		parede.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = parede
+		no.add_child(cs)
+	var mat_mar := ChaoScript.material_mar()
+	for ladrilho in conta["ladrilhos"]:
+		var malha := ArrayMesh.new()
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ladrilho)
+		var mi := MeshInstance3D.new()
+		mi.mesh = malha
+		mi.material_override = mat_mar
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.add_child(mi)
+
+
+## O que _montar_mar precisa: {"faces" da barreira, "ladrilhos": as malhas da água, ainda em listas}. Ver planejar().
+func _conta_do_mar() -> Dictionary:
+	if relevo.ilhas.is_empty():
+		return {}
 	var passo: float = relevo.PASSO
 	var n: int = relevo.n
 	var lado: int = relevo.lado
@@ -1393,6 +1550,7 @@ func _montar_mar() -> void:
 				if ix > 0:
 					m = minf(m, costa[i + lado - 1] + 1.414)
 			costa[i] = m
+	relevo.cache_costa = costa  # o mapa pintado (mapa_pintado.gd) desenha a costa e as ondas com ela
 	# barreira na linha d'água: uma parede de pé em cada divisa entre ponto seco e molhado da grade
 	var faces := PackedVector3Array()
 	var baixo := nivel - 12.0
@@ -1412,15 +1570,8 @@ func _montar_mar() -> void:
 				var zm := z + passo * 0.5
 				faces.append_array([Vector3(x - passo * 0.5, baixo, zm), Vector3(x - passo * 0.5, alto, zm), Vector3(x + passo * 0.5, alto, zm),
 					Vector3(x - passo * 0.5, baixo, zm), Vector3(x + passo * 0.5, alto, zm), Vector3(x + passo * 0.5, baixo, zm)])
-	if not faces.is_empty():
-		var parede := ConcavePolygonShape3D.new()
-		parede.backface_collision = true
-		parede.set_faces(faces)
-		var cs := CollisionShape3D.new()
-		cs.shape = parede
-		no.add_child(cs)
 	# água: só os quadrados da grade com algum canto molhado, um pouco além da costa, em ladrilhos como os do chão
-	var mat_mar := ChaoScript.material_mar()
+	var ladrilhos: Array = []
 	for bz in range(0, lado - 1, CHAO_LADRILHO):
 		for bx in range(0, lado - 1, CHAO_LADRILHO):
 			var st := SurfaceTool.new()
@@ -1445,13 +1596,9 @@ func _montar_mar() -> void:
 						st.set_normal(Vector3.UP)
 						st.add_vertex(Vector3(c.x, nivel, c.y))
 					tem = true
-			if not tem:
-				continue
-			var mi := MeshInstance3D.new()
-			mi.mesh = st.commit()
-			mi.material_override = mat_mar
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			no.add_child(mi)
+			if tem:
+				ladrilhos.append(st.commit_to_arrays())
+	return {"faces": faces, "ladrilhos": ladrilhos}
 
 
 ## Cor de um ponto do chão: mistura suave dos biomas vizinhos, com manchas de ruído.
@@ -1480,7 +1627,17 @@ func cor_do_chao(p: Vector3, ruido: FastNoiseLite = null) -> Color:
 
 ## Altura do chão num ponto (0 no alto da chapada da vila). Ver relevo.gd.
 func altura(p: Vector3) -> float:
-	return relevo.altura(p) if relevo != null else 0.0
+	if relevo == null:
+		return 0.0
+	if p.x > MAPA_RAIO + 20.0 and masmorra != null and masmorra.profundas != null:
+		var fundo: float = masmorra.profundas.piso(p)
+		if fundo > -INF:
+			return fundo
+	var h: float = relevo.altura(p)
+	# o tablado dos cais e o convés das barcas, na beira e em cima da água
+	if h < RelevoScript.MAR_NIVEL + 2.6 and travessia != null:
+		return maxf(h, travessia.piso(p))
+	return h
 
 
 ## Trilha de terra batida entre dois pontos (é por elas que vêm o Tobias e os colossos): uma faixa
@@ -1506,7 +1663,11 @@ func _trilha(de: Vector3, ate: Vector3, tr: Dictionary) -> void:
 			# laje do Tripo (em pé no arquivo): deitada, girada e meio enterrada no chão
 			var e := rng.randf_range(0.9, 1.3)
 			var deitada := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0)
-			pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + Vector3(0, 0.143 * e - 0.08, 0)))
+			# na beira da passarela o chão vira parede: ali a laje ficava presa por uma ponta, com o resto no ar
+			if relevo.desnivel(pos, 0.7 * e) < 0.8 * e:
+				var n: Vector3 = relevo.normal(pos)
+				deitada = Basis(Quaternion(Vector3.UP, n)) * deitada
+				pedras.append(Transform3D(deitada.scaled_local(Vector3.ONE * e), pos + n * (0.143 * e - 0.08)))
 		k += rng.randf_range(3.0, 6.0)
 	# a laje vem cor de telha (parecia carne crua na trilha): a textura é desbotada (Modelos.DESBOTAR)
 	Modelos.multi(_no_relevo, "tripo/nat_pedra_trilha", pedras, Color(0.8, 0.76, 0.7, 0.6), 400)
@@ -1543,7 +1704,7 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 	_no_relevo.add_child(no)
 	no.position = Vector3(centro.x, nivel, centro.z)
 	var agua := MeshInstance3D.new()
-	agua.mesh = _disco_irregular(raio + 0.6, centro)
+	agua.mesh = _disco_irregular(raio + 0.6, centro, nivel)
 	agua.material_override = ChaoScript.material_agua()
 	agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(agua)
@@ -1578,11 +1739,24 @@ func _lago(centro: Vector3, raio: float, com_folhas := false, kit_lagoa := false
 		for i in int(raio):
 			var a := rng.randf() * TAU
 			var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.5, raio - 1.0)
-			pos.y = nivel + 0.04
+			pos.y = 0.04
 			folhas.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.1, 1.8)), pos))
 		# vitória-régia do Tripo (folha redonda com flor)
-		Modelos.multi(_no_relevo, "tripo/nat_vitoria_regia", folhas, Color.WHITE, 800)
+		Modelos.multi(_boiando(nivel), "tripo/nat_vitoria_regia", folhas, Color.WHITE, 800)
 	lagos.append([centro, raio])
+
+
+## Nó do que boia num lago, na altura da água: quando o calor seca o lago, desce junto (clima_mapa._derivar).
+var boiando: Array = []
+
+func _boiando(nivel: float) -> Node3D:
+	var no := Node3D.new()
+	no.name = "Boiando"
+	_no_relevo.add_child(no)
+	no.position.y = nivel
+	no.set_meta("nivel", nivel)
+	boiando.append(no)
+	return no
 
 
 ## Lago da Ruína do Sino Velho com as peças do kit lagoa.fbx (lg_*): píer de tábuas entrando na água,
@@ -1620,12 +1794,13 @@ func _lagoa_sino(centro: Vector3, raio: float, nivel: float) -> void:
 			continue
 		na_margem.call(a, raio + rng.randf_range(-0.6, 0.8), "lg_juncos", Vector3(0, rng.randf_range(1.4, 2.0), 0), rng.randf() * TAU, 0.2)
 	# vitórias-régias boiando
+	var agua := _boiando(nivel)
 	for i in 4:
 		var a := rng.randf() * TAU
 		var pos := centro + Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.5, raio - 1.5)
 		var no := Node3D.new()
-		raiz.add_child(no)
-		no.position = Vector3(pos.x, nivel + 0.02, pos.z)
+		agua.add_child(no)
+		no.position = Vector3(pos.x, 0.02, pos.z)
 		Tripo.objeto(no, "lg_vitorias", Vector3(rng.randf_range(2.2, 3.2), 0, 0), rng.randf() * TAU, 0)
 	# colunas em ruína, uma rocha grande e arbustos floridos em volta
 	for i in 3:
@@ -1636,14 +1811,15 @@ func _lagoa_sino(centro: Vector3, raio: float, nivel: float) -> void:
 		na_margem.call(a_pier - 1.2 - i * 0.6, raio + rng.randf_range(3.0, 5.0), "lg_arbusto", Vector3(0, rng.randf_range(1.2, 1.7), 0), rng.randf() * TAU, 0.05)
 
 
-## Disco de água com a beira ondulada (some por baixo da margem).
-func _disco_irregular(raio: float, semente_pos: Vector3) -> ArrayMesh:
+## Disco de água com a beira ondulada. O anel de fora mergulha por baixo do chão: do lado em que o terreno desce, ele
+## passava da margem e a água ficava boiando em cima da grama.
+func _disco_irregular(raio: float, centro: Vector3, nivel: float) -> ArrayMesh:
 	# (auditoria 3, 20/12) mais lados e uma faixa de beira: o anel de fora tem COLOR.r = 0 e o shader da
 	# água (agua.gdshader) some e vira lama rasa ali, em vez da beira reta de 40 facetas
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lados := 96
-	var fase := semente_pos.x * 0.13 + semente_pos.z * 0.07
+	var fase := centro.x * 0.13 + centro.z * 0.07
 	st.set_normal(Vector3.UP)
 	st.set_color(Color.WHITE)
 	st.add_vertex(Vector3.ZERO)
@@ -1656,7 +1832,8 @@ func _disco_irregular(raio: float, semente_pos: Vector3) -> ArrayMesh:
 		st.add_vertex(Vector3(cos(a), 0, sin(a)) * (raio - 1.0) * f)
 		st.set_normal(Vector3.UP)
 		st.set_color(Color.BLACK)
-		st.add_vertex(Vector3(cos(a), 0, sin(a)) * fora * f)
+		var borda := Vector3(cos(a), 0, sin(a)) * fora * f
+		st.add_vertex(borda + Vector3.UP * (minf(relevo.altura_malha(centro + borda) - nivel, 0.0) - 0.2))
 	for k in lados:
 		var i0 := 1 + k * 2
 		var i1 := i0 + 2
@@ -1692,20 +1869,9 @@ const ROCHAS_POCO := {
 
 func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 	var y := altura(centro)
-	# boca escura com a névoa saindo em degradê (antes: disco preto com um disco branco liso em cima)
-	# (15/12: a boca era um disco liso de borda dura, que de cima lia como um prato roxo brilhante;
-	# agora é uma mancha escura fosca que se desfaz no chão)
-	Util.buraco(_no_relevo, 7.6, Color(0.1, 0.09, 0.12), centro + Vector3(0, y + 0.03, 0))
-	for i in 3:
-		var veu := MeshInstance3D.new()
-		var q := PlaneMesh.new()
-		q.size = Vector2.ONE * (11.0 - i * 2.6)
-		veu.mesh = q
-		veu.material_override = _mat_veu_poco()
-		veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		veu.position = centro + Vector3(0, y + 0.15 + i * 0.35, 0)
-		veu.rotation.y = i * 0.9
-		_no_relevo.add_child(veu)
+	for m in EnemyScript.Inimigos.poco(_no_relevo, centro + Vector3(0, y, 0)):
+		if not m in _nevoas_pintadas:
+			_nevoas_pintadas.append(m)
 	# cada bioma cerca o poço com a rocha dele (antes eram as mesmas colunas listradas nos quatro)
 	var pecas: Array = ROCHAS_POCO.get(bioma, [[ROCHA, 1.0, 1.0]])
 	var rochas := {}
@@ -1726,36 +1892,82 @@ func _poco_de_nevoa(centro: Vector3, ida: Vector3, bioma: String) -> void:
 		Modelos.multi(_no_relevo, m, rochas[m][0], rochas[m][1], int(TRIPO_TRIS.get(m, 900)))
 
 
-var _veu_poco: StandardMaterial3D
-
-
-func _mat_veu_poco() -> StandardMaterial3D:
-	if _veu_poco != null:
-		return _veu_poco
-	var tex := GradientTexture2D.new()
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	var g := Gradient.new()
-	# névoa cinza-lilás e rala (antes branca e opaca: de cima virava um disco branco liso brilhando)
-	g.set_color(0, Color(0.56, 0.56, 0.64, 0.24))
-	g.set_color(1, Color(0.5, 0.5, 0.58, 0.0))
-	g.add_point(0.5, Color(0.52, 0.52, 0.6, 0.13))
-	tex.gradient = g
-	_veu_poco = StandardMaterial3D.new()
-	_veu_poco.albedo_texture = tex
-	# com luz: de noite escurece junto com o resto, em vez de brilhar
-	_veu_poco.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-	_veu_poco.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_veu_poco.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	return _veu_poco
-
-
 ## Tudo que já nasce na altura certa do relevo fica aqui (o assentamento não mexe).
 var _no_relevo: Node3D
 
 
-func _build_world() -> void:
+## Chão, mar e rotas do mapa, prontos para virar nós (ver planejar). Esvaziado por _build_world.
+var plano := {}
+## Só no main de ensaio do preparo_mapa.gd: a conta corre fora da árvore, noutra linha de execução.
+var ensaiando := false
+## Quanto da conta já foi (0 a 1), e o pedido para parar no meio (a pessoa trocou de mapa no lobby).
+var andamento := 0.0
+var desistir := false
+
+
+## A conta do mapa, sem criar nó nenhum: o traçado, o relevo, as rotas das barcas, as malhas do chão e do mar e o lugar das
+## rochas dos paredões. Só depende de `semente`. Costuma rodar ainda no lobby, noutra linha de execução (preparo_mapa.gd):
+## nada aqui pode mexer na árvore, na partida (Game, Rede, Save) ou nas `static var` que o lobby também usa.
+func planejar() -> void:
+	rng.seed = semente
+	var tracado := _tracar()
+	relevo = RelevoScript.new(self, semente)
+	_etapa_do_plano(0.0, 0.42)
+	relevo.montar(tracado[0], tracado[1])
+	if desistir:
+		return
+	travessia = TravessiaScript.new()
+	travessia.main = self
+	travessia.preparar()
+	if desistir:
+		return
+	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
+	plano["fosco"] = ArteFosca.conta_do_mapa(self)
+	_etapa_do_plano(0.55, 0.85)
+	plano["chao"] = _conta_do_chao()
+	if desistir:
+		return
+	_etapa_do_plano(0.85, 0.9)
+	plano["mar"] = _conta_do_mar()
+	if desistir:
+		return
+	_etapa_do_plano(0.9, 1.0)
+	lagos.clear()
+	for l in tracado[1]:
+		lagos.append([l[0], l[1]])  # as rochas não caem na água; _lago refaz a lista ao montar cada um
+	paredoes = LajesScript.new()
+	paredoes.main = self
+	paredoes.planejar(semente)
+	plano["trilhas"] = tracado[0]
+	plano["lagos"] = tracado[1]
+
+
+func _etapa_do_plano(de: float, ate: float) -> void:
+	if ensaiando:
+		_etapa = Vector2(de, ate)
+		andamento = de
+
+
+## Fica com a conta feita por outro main (o de ensaio), que some.
+func _adotar(e) -> void:
+	for nome in ["plateaus", "regioes", "relevo", "travessia", "paredoes", "plano"]:
+		set(nome, e.get(nome))
+	rng.state = e.rng.state
+	for parte in [relevo, travessia, travessia._sal, paredoes]:
+		if parte != null:
+			parte.main = self
+	e.free()
+
+
+## O plano não vai ser usado: apaga o que ele tem de nó (a travessia ainda está fora da árvore).
+func descartar_plano() -> void:
+	if travessia != null:
+		travessia.free()
+		travessia = null
+
+
+## Regiões, trilhas e lagos: [trilhas, lagos].
+func _tracar() -> Array:
 	plateaus.clear()
 	plateaus.append({"centro": Vector3.ZERO, "raio": PLATEAU_RADIUS, "nome": "Vila do Sino-Brasa", "bioma": "vila"})
 	regioes.clear()
@@ -1793,19 +2005,32 @@ func _build_world() -> void:
 			var do_sino := regioes.find(r) == 3
 			specs_lagos.append([center + lado * 30.0 - dir * 6.0, (6.5 if r["bioma"] != "salinas" else 5.0) + (1.5 if do_sino else 0.0), do_sino, do_sino])
 		if r["bioma"] == "charco":
+			# um em cada terço da volta: sorteados soltos, às vezes nasciam um dentro do outro
+			var a0 := 0.0
 			for k in 3:
-				var a := rng.randf() * TAU
+				var s := rng.randf()
+				if k == 0:
+					a0 = s * TAU
+				var a := a0 + TAU / 3.0 * k + (0.0 if k == 0 else lerpf(-0.4, 0.4, s))
 				specs_lagos.append([center + Vector3(cos(a), 0, sin(a)) * rng.randf_range(20.0, 30.0), rng.randf_range(3.5, 5.0), true])
-	relevo = RelevoScript.new(self, semente)
-	_carregou(0.01, "Erguendo as chapadas...", 0.115)
-	relevo.montar(trilhas, specs_lagos)
-	# texturas de altura e de bioma para o acabamento fosco (oclusão no pé, cobertura, rugosidade)
-	ArteFosca.assar_mapa(self)
-	_carregou(0.14, "", 0.205)
-	_montar_chao()
+	return [trilhas, specs_lagos]
+
+
+func _build_world() -> void:
+	_carregou(0.01, "Erguendo as chapadas...", 0.205)
+	var pronto = PreparoMapa.pegar(semente, _andou)
+	if pronto != null:
+		_adotar(pronto)
+	else:
+		planejar()
+	var trilhas: Array = plano["trilhas"]
+	var specs_lagos: Array = plano["lagos"]
+	ArteFosca.aplicar_mapa(plano["fosco"])
+	_montar_chao(plano["chao"])
 	_carregou(0.205, "Enchendo o mar de névoa...")
-	_montar_mar()
+	_montar_mar(plano["mar"])
 	_carregou(0.215)
+	plano = {}
 	_no_relevo = Node3D.new()
 	_no_relevo.name = "Relevo"
 	_no_relevo.set_meta("relevo", true)
@@ -1815,6 +2040,7 @@ func _build_world() -> void:
 	_carregou(0.22, "Abrindo as estradas...")
 	lagos.clear()
 	corpos_lagos.clear()
+	boiando.clear()
 	for l in specs_lagos:
 		_lago(l[0], l[1], l[2], l.size() > 3 and l[3])
 	# a estrada em 3D por cima da terra batida pintada (depois dos lagos, que cortam a estrada)
@@ -1824,9 +2050,7 @@ func _build_world() -> void:
 	_carregou(0.245)
 	_enfeitar_relevo()
 	_carregou(0.25)
-	paredoes = LajesScript.new()
-	paredoes.main = self
-	paredoes.montar(_no_relevo, semente)
+	paredoes.montar(_no_relevo)
 	_carregou(0.29)
 	for r in regioes:
 		var center: Vector3 = r["centro"]
@@ -1843,7 +2067,7 @@ func _build_world() -> void:
 			Tripo.peca(sign_node, "kit_estaca_placa", 1.8, Vector3.ZERO, Util.yaw_for(dir))  # estaca com placa (kit do Meshy)
 		# baú no lado de lá da região
 		var chest = ChestScript.new()
-		chest.loot = r["loot"]
+		chest.loot = Perigo.achados(r["loot"], Perigo.grau(r["bioma"]))
 		add_child(chest)
 		chest.global_position = center + dir * (float(r["raio"]) * 0.55)
 		chest.rotation.y = Util.yaw_for(-dir)
@@ -1985,8 +2209,7 @@ func _build_ruins(center: Vector3) -> void:
 		var col := BoxShape3D.new()
 		col.size = Vector3(1.0, h, 1.0)
 		Util.collider(ruins, col, pos)
-	var bell_old := Util.mesh(ruins, Util.cyl(0.9, 1.8, 2.2), Color(0.35, 0.25, 0.18), Vector3(0, 0.9, 0))
-	bell_old.rotation.z = 1.2
+	BellScript.caido(ruins)
 	var col := CylinderShape3D.new()
 	col.radius = 1.6
 	col.height = 2.0
@@ -2120,7 +2343,9 @@ func _decorate() -> void:
 		add_child(barraca)
 		barraca.position = center + Vector3(-3.5, 0, -2.5)
 		Tripo.objeto(barraca, "vil_barraca", Vector3(0, 2.4, 0), giro, 6000)
-		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + Vector3(-1.0, 0, -1.0))
+		# no meio da Ruína do Sino Velho está o sino caído (_build_ruins): a fogueira fica na frente dele, não dentro
+		var onde := Vector3(0, 0, 3.2) if r["nome"] == "Ruína do Sino Velho" else Vector3(-1.0, 0, -1.0)
+		var fogueira := Tripo.peca(self, "pr_fogueira", 0.9, center + onde)
 		Fx.fogo(fogueira, Vector3(0, 0.2, 0), 1.2, true, 7.0)
 	# composição (assets/arte/arte_fosca.tres, grupo Composição): rotas e centros limpos, miudezas em moitas
 	var arte = ArteFosca.atual()
@@ -2142,7 +2367,7 @@ func _decorate() -> void:
 		var moita: String = miudos_vila[rng.randi() % miudos_vila.size()]
 		var tam_moita := rng.randf_range(2.5, 4.0)
 		# depois dos sorteios, para o cenário que vem a seguir continuar o mesmo
-		if PlantaVila.ocupado(pos, 0.6):
+		if PlantaVila.ocupado(pos, 0.6) or multidao.na_banca(pos, 0.6):
 			continue
 		_juntar(por_modelo, [moita, Color.WHITE], pos, tam_moita)
 	# enfeites de cada bioma, pela terra toda
@@ -2284,11 +2509,15 @@ func _decorate() -> void:
 		_rocha(por_modelo, tinta2, pos, rng.randf_range(2.6, 4.2), beira)
 	_enfeitar_praias(por_modelo)
 	_enfeitar_praias(por_modelo, PRAIA_VERDE, 193, 0.006)
+	# num nó só delas: filhas do main, cada tiro, número ou efeito que sumia fazia a Godot recontar as 10 mil (uns 4 ms)
+	var mata := Node3D.new()
+	mata.name = "Mata"
+	add_child(mata)
 	var postos := 0
 	for chave in por_modelo:
 		_andou(lerpf(0.6, 1.0, float(postos) / por_modelo.size()))
 		postos += 1
-		var refs := Modelos.multi(self, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
+		var refs := Modelos.multi(mata, chave[0], por_modelo[chave], chave[1], int(TRIPO_TRIS.get(chave[0], 0)))
 		coleta.ligar_copias(_ids_cen.get(chave, []), refs)
 		if FLORES.any(func(f): return String(chave[0]).contains(f)):
 			for t in por_modelo[chave]:
@@ -2389,24 +2618,22 @@ const TRIPO_ESC := {
 ## Triângulos por cópia nos enfeites espalhados (os modelos do Tripo vêm com ~12 mil).
 const TRIPO_TRIS := {
 	"tripo/rec_arvore_a": 900, "tripo/rec_arvore_b": 900, "tripo/rec_rocha_a": 600, "tripo/rec_rocha_b": 600,
-	"tripo/nat_margaridas": 700, "tripo/nat_campainhas": 900, "tripo/nat_botoes_ouro": 800, "tripo/nat_capim": 600, "tripo/nat_capim_palha": 600, "tripo/nat_samambaia": 600,
-	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_flores": 300, "tripo/nat_arbusto": 400, "tripo/lg_arbusto": 400, "tripo/nat_pedrinha": 250,
-	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_pinheirinho4": 300, "tripo/nat_pedra_neve": 600, "tripo/nat_coluna": 600,
-	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 700, "tripo/nat_cogumelos": 250, "tripo/nat_tronco": 300,
+	"tripo/rec_sal": 600, "tripo/nat_grama": 250, "tripo/nat_arbusto": 400,
+	"tripo/nat_pinheiro_neve": 900, "tripo/nat_pinheirinho_neve": 300, "tripo/nat_coluna": 600,
+	"tripo/nat_arvore_outono": 900, "tripo/nat_arvore_queimada": 1500, "tripo/nat_tronco": 300,
 	"tripo/nat_toco": 400, ROCHA: 900, "tripo/pai_penhasco_gelo": 900, "tripo/pai_agulha_canion": 900,
-	"tripo/pai_pico_vulcanico": 900, "tripo/nat_musgo": 500,
+	"tripo/nat_musgo": 500,
 	"tripo/nat_carvalho_bosque": 900, "tripo/nat_arvore_ambar": 900, "tripo/nat_arvore_campina": 900, "tripo/nat_macieira": 700,
 	"tripo/nat_zimbro_canion": 700, "tripo/nat_acacia_canion": 800, "tripo/nat_pinheiro_pedreira": 900, "tripo/nat_arvore_sal": 700,
 	"tripo/nat_salgueiro_charco": 900, "tripo/nat_mangue": 900, "tripo/nat_arvore_escura": 900, "tripo/nat_arvore_brasa": 900,
-	"tripo/nat_arvore_gelo": 800, "tripo/nat_arvore_vila": 700, "tripo/nat_cacto": 300, "tripo/nat_arbusto_sal": 300,
-	"tripo/rec_veio_ferro": 600, "tripo/rec_rocha_canion": 600, "tripo/rec_rocha_musgo": 600, "tripo/rec_obsidiana": 600,
-	"tripo/nat_pedra_lava": 300, "tripo/rec_bloco_gelo": 500, "tripo/pai_rocha_salinas": 900, "tripo/pai_mesa_canion": 900,
-	"tripo/nat_laje_sal": 200, "tripo/pr_drop_minerio": 200, "tripo/rec_cristal_eco": 600, "tripo/rec_sal_rosa": 600,
-	"tripo/rec_enxofre": 400, "tripo/nat_cristais_pequenos": 250,
+	"tripo/nat_arvore_gelo": 800, "tripo/nat_arvore_vila": 700, "tripo/nat_cacto": 300,
+	"tripo/rec_veio_ferro": 600, "tripo/rec_rocha_canion": 600, "tripo/rec_rocha_musgo": 600,
+	"tripo/rec_bloco_gelo": 500, "tripo/pai_rocha_salinas": 900, "tripo/pai_mesa_canion": 900,
+	"tripo/rec_enxofre": 400,
 	"tripo/nat_rocha_neve": 900, "tripo/nat_rocha_areia": 900, "tripo/nat_rocha_vulcanica": 900,
 	"tripo/nat_arvore1": 1200, "tripo/nat_arvore2": 1200, "tripo/nat_arvore3": 1200, "tripo/nat_arvore4": 1200, "tripo/nat_arvore4b": 1200,
 	"tripo/nat_arvore5": 1200, "tripo/nat_arvore6": 1200, "tripo/nat_arvore7": 1200, "tripo/nat_arvore7b": 1200, "tripo/nat_arvore7c": 1200,
-	"tripo/nat_kr_areia": 600, "tripo/nat_kr_neve": 600, "tripo/nat_kr_lava": 600, "tripo/nat_kr_areia_dupla": 250, "tripo/nat_kr_lava_dupla": 250,
+	"tripo/nat_kr_areia": 600,
 	"tripo/nat_arvore_abeto": 1500, "tripo/nat_arvore_betula": 1500, "tripo/nat_arvore_retorcida": 1500,
 	"tripo/nat_arvore_brejo_cipreste": 1500, "tripo/nat_arvore_brejo_mangue": 1500, "tripo/nat_arvore_brejo_chorao": 1500, "tripo/nat_arvore_brejo_figueira": 1500,
 	"tripo/nat_arvore_brejo_alta": 1500, "tripo/nat_arvore_brejo_tronco": 1500, "tripo/nat_arvore_brejo_barbas": 1500, "tripo/nat_arvore_seca_josue": 1500,
@@ -2419,9 +2646,9 @@ const TRIPO_TRIS := {
 	"tripo/nat_rocha_kit_canion_a": 700, "tripo/nat_rocha_kit_lava_escura": 700, "tripo/nat_rocha_kit_basalto": 700, "tripo/nat_rocha_kit_lava_porosa": 700, "tripo/nat_rocha_kit_neve": 700,
 	"tripo/nat_rocha_kit_praia": 700, "tripo/nat_tronco_musgo": 450, "tripo/nat_tronco_cogumelos": 450, "tripo/nat_tronco_seco": 450, "tripo/nat_tronco_queimado": 450,
 	"tripo/nat_tronco_neve": 450, "tripo/nat_toco_musgo": 450, "tripo/nat_toco_oco": 450,
-	"tripo/nat_galhos_neve_a": 450, "tripo/nat_galhos_pinha_neve": 450, "tripo/nat_arbusto_samambaia": 450, "tripo/nat_arbusto_samambaia_larga": 450,
-	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 450, "tripo/nat_arbusto_bagas": 450,
-	"tripo/nat_agave": 450, "tripo/nat_capim_seco": 450, "tripo/nat_seixos_claros": 450, "tripo/nat_seixos_praia": 450, "tripo/nat_praia_conchas": 450,
+	"tripo/nat_galhos_neve_a": 450, "tripo/nat_galhos_pinha_neve": 700, "tripo/nat_arbusto_samambaia": 700, "tripo/nat_arbusto_samambaia_larga": 450,
+	"tripo/nat_arbusto_flores": 450, "tripo/nat_arbusto_canion": 450, "tripo/nat_arbusto_cinza": 450, "tripo/nat_arbusto_neve": 700, "tripo/nat_arbusto_bagas": 700,
+	"tripo/nat_agave": 700, "tripo/nat_capim_seco": 450, "tripo/nat_praia_conchas": 450,
 	"tripo/nat_praia_estrela": 450, "tripo/nat_praia_tronco": 450,
 	"tripo/nat_arvore_seca_guarda": 1500, "tripo/nat_arvore_brejo_copada": 1500, "tripo/nat_arvore_mata_fina": 1500, "tripo/nat_capim_praia": 450, "tripo/est_caixa_corda": 700,
 }
@@ -2448,6 +2675,8 @@ const PRAIA := [["tripo/nat_praia_conchas", 5, 0.0], ["tripo/nat_seixos_praia", 
 ## O que cresce ou foi largado na areia, num segundo sorteio (o primeiro não muda de lugar).
 ## Quarto valor: cor multiplicada (o capim sai quase preto contra a areia clara).
 const PRAIA_VERDE := [["tripo/nat_capim_praia", 12, 0.0, Color(1.9, 1.95, 1.35)], ["tripo/nat_arvore_palmeira", 3, 0.06], ["tripo/est_caixa_corda", 1, 0.75]]
+## O que não nasce na praia da Geleira do Vento: a palmeira ficava ao lado dos pilares de gelo e das pedras com neve.
+const PRAIA_QUENTE := ["tripo/nat_capim_praia", "tripo/nat_arvore_palmeira"]
 
 
 ## Conchas, seixos, troncos trazidos pela maré e pedras nas praias, em grupinhos. Sorteio próprio
@@ -2472,6 +2701,10 @@ func _enfeitar_praias(por_modelo: Dictionary, lista: Array = PRAIA, sal := 157, 
 			var giro := Basis(Vector3.UP, r.randf() * TAU)
 			if relevo.areia(pos) < 0.3 or em_lago(pos, 0.5) or dist_trilha(pos) < 3.0 or not _livre(pos, 1.6 if p[2] > 0.0 else 0.8):
 				continue
+			if p[0] in PRAIA_QUENTE and _regiao(pos)["bioma"] == "gelo":
+				if p[2] > 0.0:
+					_marcar(pos)  # o lugar segue reservado: o resto do mapa não muda
+				continue
 			var chave := [p[0], p[3] if p.size() > 3 else Color.WHITE, Vector2i(floori(pos.x / 60.0), floori(pos.z / 60.0))]
 			if not por_modelo.has(chave):
 				por_modelo[chave] = []
@@ -2484,7 +2717,9 @@ func _enfeitar_praias(por_modelo: Dictionary, lista: Array = PRAIA, sal := 157, 
 				var forma := CylinderShape3D.new()
 				forma.radius = raio
 				forma.height = maxf(1.5, esc * 1.6)
-				var cs := Util.collider(get_node("Rochas"), forma, pos + Vector3(0, forma.height * 0.5 - 0.6, 0))
+				# o tronco da palmeira fica com o das outras árvores: em "Rochas", andar contra ele fazia subir por ele
+				var corpo := get_node("Cenario" if coleta.tipo_do_modelo(p[0]) == "madeira" else "Rochas")
+				var cs := Util.collider(corpo, forma, pos + Vector3(0, forma.height * 0.5 - 0.6, 0))
 				if id >= 0:
 					coleta.ligar_colisao(id, cs)
 				_marcar(pos)
@@ -2625,6 +2860,7 @@ func _populate_camps() -> void:
 	for g in guards:
 		if is_instance_valid(g["no"]):
 			alive.append(g)
+			Perigo.amanhecer(self, g["no"])
 	guards = alive
 	for i in regioes.size():
 		var area: Dictionary = regioes[i]
@@ -2637,8 +2873,7 @@ func _populate_camps() -> void:
 		for j in range(have, wanted.size()):
 			var ang := rng.randf() * TAU
 			var pos := center + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(2.0, 6.0)
-			var e = _make_enemy(wanted[j], pos + Vector3(0, 0.3, 0))
-			e.is_guard = true
+			var e = novo_guarda(wanted[j], pos + Vector3(0, 0.3, 0))
 			e.home = pos
 			guards.append({"area": i, "tipo": wanted[j], "no": e})
 	if exploracao != null:
@@ -2667,7 +2902,7 @@ func dano_clima(pos: Vector3) -> float:
 ## Sem o traje certo, o frio/calor impede a cura.
 func sem_cura_clima(p) -> bool:
 	var c := clima_em(p.global_position)
-	return c != "" and not protegido(p, c)
+	return c != "" and not protegido(p, c) and not (pets != null and pets.segura(p, c))
 
 
 func protegido(p, clima: String) -> bool:
@@ -2690,7 +2925,7 @@ func _sofrer_clima(delta: float) -> void:
 		if p.dead or p.mist_left > 0.0:
 			continue
 		var c := clima_em(p.global_position)
-		if c == "" or protegido(p, c):
+		if c == "" or protegido(p, c) or pets.segura(p, c):
 			p.set_meta("clima_aviso", "")
 			continue
 		p.take_damage(dano_clima(p.global_position) * (1.0 - resistencia_clima(p)))
@@ -2727,6 +2962,8 @@ func nome_do_lugar(pos: Vector3) -> String:
 	var arena: String = exploracao.terra_da_arena(pos) if exploracao != null else ""
 	if arena != "":
 		return "Arena · %s" % exploracao.terras[arena]["nome"]
+	if masmorra != null and masmorra.no_fundo(pos):
+		return masmorra.profundas.nome_do_lugar()
 	if masmorra != null and masmorra.dentro(pos):
 		return "Fenda na Névoa"
 	var pl = regiao_em(pos)
@@ -2793,10 +3030,11 @@ func _process(delta: float) -> void:
 	if Rede.cliente():
 		_process_convidado(delta)
 		return
-	if Input.is_action_just_pressed("restart") and not menu.is_open and state != "playing":
-		_restart()
-		return
 	if state != "playing":
+		if Input.is_action_just_pressed("restart") and _sem_telas() and not queda.ativa:
+			_restart()
+		else:
+			_hud_da_vez(delta)  # o painel ainda anda: a volta de quem caiu e o aviso do fim
 		return
 	_adormecer_guardas(delta)
 	if preparo:
@@ -2809,7 +3047,7 @@ func _process(delta: float) -> void:
 	_sufocar(delta)
 	_sofrer_clima(delta)
 	if not cenas.segura_o_dia() and not tutorial.segura_o_dia():  # a badalada e a aula dos controles não gastam o dia
-		phase_left -= delta
+		phase_left -= delta * masmorra.ritmo()
 	if is_night and not levas.is_empty():
 		_chegar_levas()
 	if phase_left <= 0.0:
@@ -2819,10 +3057,10 @@ func _process(delta: float) -> void:
 			else:
 				_start_day()
 		else:
-			_start_night()
+			_anoitecer()
 
 	if spawn_queue > 0:
-		spawn_timer -= delta
+		spawn_timer -= delta * masmorra.ritmo()
 		# 3x mais Enfumados (pedido de 10/12): saem 3 vezes mais rápido para a leva chegar junta.
 		# Laço: num quadro lento (FPS baixo) saem todos os que já deviam ter saído, não só um.
 		var saidos := 0
@@ -2830,7 +3068,7 @@ func _process(delta: float) -> void:
 			spawn_timer += rng.randf_range(0.17, 0.5)
 			spawn_queue -= 1
 			saidos += 1
-			_spawn_enemy(false)
+			_spawn_enemy(false, _fila_rampas.pop_front() if not _fila_rampas.is_empty() else -1)
 		spawn_timer = maxf(spawn_timer, -0.5)
 
 	_auto_salvar -= delta
@@ -2844,11 +3082,18 @@ func _process(delta: float) -> void:
 	_hud_da_vez(delta)
 
 
+## O dia acabou: a noite começa já, ou depois do mosaico da Irmã Calada (que para o mundo e volta aqui quando acaba).
+func _anoitecer() -> void:
+	phase_left = 0.0
+	if not ordem.cena.segura_a_noite():
+		_start_night()
+
+
 func _start_night() -> void:
 	is_night = true
 	phase_left = NIGHT_LENGTH
 	spawn_queue = 3 + day * 3
-	if Save.mod_active("nevoa_densa"):
+	if Save.mod_active("nevoa_densa") and not desafio.ativo:  # o Desafio é igual para todos
 		spawn_queue = int(spawn_queue * 1.5)
 	spawn_queue = maxi(1, int(round(spawn_queue * float(dif()["quantidade"]) * MULT_INIMIGOS
 		* fator_coop(ENFUMADOS_COOP_SEM_FIM if dificuldade == "noite_sem_fim" else ENFUMADOS_COOP,
@@ -2856,21 +3101,16 @@ func _start_night() -> void:
 	# Noite Final: metade dos Enfumados, para a luta ser com o Silêncio e não só na muralha
 	if chefe_da_noite(day) == "silencio":
 		spawn_queue = maxi(1, spawn_queue / 2)
-	elif chefe_da_noite(day) != "":
+	elif chefe_da_noite(day) != "" or ordem.noite_da_irma():
 		# noite de colosso: menos Enfumados, para dar para sair da vila e enfrentar o colosso
 		# (ensaio com bots: no solo da Noite sem Fim a vila caía na noite 8 enquanto o jogador
 		# cortava as âncoras do Tecelão)
 		spawn_queue = maxi(1, int(round(spawn_queue * ENFUMADOS_NOITE_COLOSSO)))
+	else:
+		spawn_queue = int(round(spawn_queue * LEVA_A_MAIS))
 	spawn_timer = 2.0
 	Fx.play("noite", -2.0, 0.0)
-	# os vigias fecham os portões ao anoitecer (F abre de novo)
-	var fechados := 0
-	for g in get_tree().get_nodes_in_group("portoes"):
-		if g.aberto and not g.caido():
-			g.definir_aberto(false)
-			fechados += 1
-	if fechados > 0:
-		aviso_para_todos("Os vigias fecharam os portões para a noite. F abre de novo.", false)
+	patrulha.anoitecer()  # os vigias fecham os portões (F abre de novo)
 	var engolidas := avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
 	_sortear_evento("noite")
@@ -2883,12 +3123,15 @@ func _start_night() -> void:
 			spawn_queue = maxi(1, spawn_queue / 2)
 	_update_caravan()
 	_montar_levas()
+	ordem.anoitecer()
 	if chefe_da_noite(day) != "":
 		_spawn_boss(chefe_da_noite(day))
 		if colossus.kind == "silencio":
 			hud.show_message(texto_chegada_silencio(), 9.0, true)
 		else:
 			hud.show_message("Noite %d\n%s emergiu da névoa em %s, a %s!\nVá ao encontro dele antes que chegue ao Sino-Brasa." % [day, colossus.boss_name(), NINHOS[ninho_atual]["nome"], rumo(Vector3.ZERO, colossus.global_position)], 6.0, true)
+	elif ordem.noite_da_irma():
+		hud.show_message(ordem.texto_da_noite(), 8.0, true)
 	elif evento != "":
 		hud.show_message("Noite %d\n%s" % [day, texto_evento()], 6.0, true)
 	else:
@@ -2903,15 +3146,24 @@ func _montar_levas() -> void:
 	var duracao := phase_left
 	spawn_queue = 0
 	levas.clear()
+	_fila_rampas.clear()
 	leva_atual = 0
 	var resto := total
 	for i in LEVAS.size():
 		var n := resto if i == LEVAS.size() - 1 else int(round(total * float(LEVAS[i][1])))
 		n = clampi(n, 0, resto)
 		resto -= n
-		var elite := i == LEVAS.size() - 1 and day >= ELITE_DESDE and chefe_da_noite(day) == ""
+		var elite: bool = i == LEVAS.size() - 1 and day >= ELITE_DESDE and chefe_da_noite(day) == "" and not ordem.noite_da_irma()
 		levas.append([duracao * (1.0 - float(LEVAS[i][0])), n, elite])
 	_chegar_levas()
+
+
+## Quantos Enfumados comuns desta leva dão lugar a Pavios: conta as torres de pé (ver TORRES_POR_PAVIO).
+func pavios_da_leva(quantos: int) -> int:
+	if day < OrdemScript.DESDE or chefe_da_noite(day) != "" or ordem.noite_da_irma():
+		return 0
+	var torres := get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre" and s.health > 0.0).size()
+	return mini(torres / TORRES_POR_PAVIO, quantos)
 
 
 ## Solta as levas cujo horário chegou.
@@ -2920,10 +3172,15 @@ func _chegar_levas() -> void:
 		var lv: Array = levas.pop_front()
 		leva_atual += 1
 		spawn_queue += int(lv[1])
+		_pavios_na_fila = pavios_da_leva(int(lv[1]))
+		_fila_rampas.append_array(rampas_da_leva(leva_atual, int(lv[1])))
+		pets.avisar_leva(leva_atual, int(lv[1]), 0.0)
 		spawn_timer = minf(spawn_timer, 1.0)
 		if leva_atual > 1:
 			Fx.play("noite", -6.0, 0.0)
-			aviso_para_todos("%s leva da noite!%s" % ["Segunda" if leva_atual == 2 else "Última", " O Bruto Brasa-Negra vem junto." if bool(lv[2]) else ""], false)
+			aviso_para_todos("%s leva da noite!%s" % ["Última" if levas.is_empty() else "Segunda" if leva_atual == 2 else "Terceira", " O Bruto Brasa-Negra vem junto." if bool(lv[2]) else ""], false)
+		if leva_atual == 2:
+			ordem.na_leva()
 		if bool(lv[2]):
 			_spawn_elite()
 
@@ -2935,7 +3192,7 @@ func _spawn_elite():
 		pos = -pos
 	pos.y = 0.3
 	var e = _make_enemy("bruto_elite", pos)
-	Fx.smoke(pos + Vector3(0, 1.0, 0), 2.0)
+	e.Inimigos.surge(e)
 	return e
 
 
@@ -2943,6 +3200,7 @@ func _start_day() -> void:
 	is_night = false
 	# de dia ninguém novo vem atacar a vila; quem já estava atacando continua até cair (pedido de 23/12)
 	levas.clear()
+	_fila_rampas.clear()
 	spawn_queue = 0
 	day += 1
 	_contar_ataque()
@@ -2967,6 +3225,7 @@ func _start_day() -> void:
 	else:
 		tempo.sortear(day, rng)
 	_preparar_colosso()
+	mascotes.amanheceu()
 	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	_update_caravan()
 	if not desafio.ativo:
@@ -2976,6 +3235,8 @@ func _start_day() -> void:
 		extra = "Esta noite vem algo grande. " + previsao_do_colosso()
 	elif chefe_da_noite(day + 1) != "":
 		extra = "A névoa está inquieta. Amanhã vem algo grande."
+	if ordem.noite_da_irma():
+		extra = "Os Pavios apagaram as fogueiras deles. Esta noite a líder da Ordem vem falar com vocês, sem uma palavra."
 	if evento != "":
 		extra = texto_evento() + "\n" + extra
 	if tempo.atual != "":
@@ -3004,9 +3265,12 @@ func previsao_do_colosso() -> String:
 func _preparar_colosso() -> void:
 	var kind := chefe_da_noite(day)
 	var el := Elementos.variante(kind, tempo) if kind != "" else ""
-	if el != "":
-		BossScript.PeleElemental.preparar(kind, el)
-		ImpactosScript.VfxElementos.aquecer(self, el)
+	if el == "":
+		return
+	# aos poucos: o amanhecer já tem muito o que montar, e às vezes ainda há luta na vila
+	await BossScript.PeleElemental.preparar_aos_poucos(kind, el, get_tree())
+	await get_tree().process_frame
+	ImpactosScript.VfxElementos.aquecer(self, el)
 
 
 # ---- o ataque que continua de dia
@@ -3059,7 +3323,7 @@ func _sortear_evento(fase: String) -> void:
 		return
 	var opcoes: Array = []
 	for id in Game.EVENTOS:
-		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento and not Game.EVENTOS[id].get("raro", false):
+		if Game.EVENTOS[id]["fase"] == fase and id != _ultimo_evento and not Game.EVENTOS[id].get("raro", false) and (id != "caravana" or caravana.liberada()):
 			opcoes.append(id)
 	if opcoes.is_empty():
 		return
@@ -3094,10 +3358,25 @@ func _wave_kind() -> String:
 	return "enfumado"
 
 
-func _make_enemy(kind: String, pos: Vector3):
-	var e = EnemyScript.new()
+## Morador de uma terra (guarda de acampamento, bando, fera, ruína, Fenda): a força, o prêmio e a chance de ser veterano
+## vêm do lugar e do dia (perigo.gd).
+func novo_guarda(kind: String, pos: Vector3):
+	var bioma: String = Perigo.bioma_em(self, pos)
+	var vet := ""
+	if Perigo.pode_veterano(EnemyScript.KINDS[kind]) and randf() < Perigo.chance_veterano(Perigo.grau(bioma), day):
+		vet = String(Perigo.ELEMENTO.get(bioma, ""))
+	var e = _make_enemy(kind, pos, vet)
+	e.is_guard = true
+	e.home = pos
+	Perigo.fortalecer(self, e, bioma)
+	return e
+
+
+func _make_enemy(kind: String, pos: Vector3, veterano: String = ""):
+	var e = OrdemScript.script_de(kind).new()
 	e.main = self
 	e.kind = kind
+	e.veterano = veterano
 	add_child(e)
 	if masmorra == null or not masmorra.dentro(pos):
 		pos.y = maxf(pos.y, altura(pos) + 0.3)
@@ -3116,13 +3395,15 @@ func _make_enemy(kind: String, pos: Vector3):
 		e.max_health *= 1.4
 		e.health = e.max_health
 	_aplicar_dificuldade(e)
-	if not e.is_colossus and kind in ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa"]:
-		# meia brasa por Enfumado comum, sorteando a fração (2 → 1; 1 → 0 ou 1)
+	if not e.is_colossus and kind in ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "sabotador", "abafador", "portador_cinza"]:
+		# só parte da brasa por Enfumado comum, sorteando a fração (com 0,4: 2 → 0 ou 1; 3 → 1 ou 2)
 		e.xp_brasa = e.ember_drop
 		var meio := float(e.ember_drop) * BRASA_COMUNS
 		e.ember_drop = int(meio) + (1 if rng.randf() < meio - floor(meio) else 0)
 	if e.bicho != "":
 		e.ember_drop = 0  # animais deixam carne e couro, não brasa
+	if kind == "irma_calada":
+		ordem.chegou(e, true)
 	return e
 
 
@@ -3174,15 +3455,31 @@ func pe_de_rampa(de: Vector3) -> Vector3:
 	return _no_pe_da_rampa(melhor)
 
 
-## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos).
-func _spawn_enemy(as_colossus: bool) -> void:
+## Por qual rampa sobe cada Enfumado da leva `n_leva` desta noite. Sai da semente, então dá para saber antes (Badalinho).
+func rampas_da_leva(n_leva: int, quantos: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([int(semente), day, n_leva, "rampas"])
+	var fila: Array = []
+	for i in quantos:
+		fila.append(r.randi() % relevo.rampas.size())
+	return fila
+
+
+## As ondas sobem de fendas de névoa no chão, num anel em volta da vila (fora dos lagos). `rampa`: a da fila da leva
+## (-1 = qualquer uma).
+func _spawn_enemy(as_colossus: bool, rampa: int = -1) -> void:
 	if as_colossus:
 		_spawn_boss(chefe_da_noite(day) if chefe_da_noite(day) != "" else "carapacu")
 		return
-	var pos := _no_pe_da_rampa(relevo.rampas[rng.randi() % relevo.rampas.size()])
-	_make_enemy(_wave_kind(), pos)
-	if rng.randf() < 0.35:
-		Fx.smoke(pos + Vector3(0, 0.6, 0), 0.8)
+	var sorteada: int = rng.randi() % relevo.rampas.size()  # sorteia sempre: a mesma semente dá a mesma partida
+	var pos := _no_pe_da_rampa(relevo.rampas[rampa if rampa >= 0 else sorteada])
+	var tipo := _wave_kind()
+	if tipo == "enfumado" and _pavios_na_fila > 0:
+		tipo = "pavio"
+		_pavios_na_fila -= 1
+	var e = _make_enemy(ordem.quem_vem(tipo), pos)
+	rng.randf()  # era o sorteio da fumaça: continua aqui para a mesma semente dar a mesma partida (Desafio da Semana)
+	e.Inimigos.surge(e)
 
 
 ## `variante`: elemento da variante ("" = o colosso de sempre); "?" = a que o tempo de hoje traz.
@@ -3194,12 +3491,17 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 	e.main = self
 	e.kind = kind
 	e.variante = Elementos.variante(kind, tempo) if variante == "?" else variante
+	e.prova = mascotes.prova == kind
 	e.rota = rota_do_ninho(ninho_atual)
 	add_child(e)
 	e.global_position = e.rota[0] + Vector3(0, altura(e.rota[0]) + 0.3, 0)
 	e.died.connect(_on_enemy_died)
 	_aplicar_dificuldade(e)
-	if exploracao != null and exploracao.chefe_vencido(kind):
+	if e.prova:
+		e.max_health *= mascotes.PROVA_VIDA
+		e.health = e.max_health
+		e.damage *= mascotes.PROVA_DANO
+	elif exploracao != null and exploracao.chefe_vencido(kind):
 		# já perdeu uma vez na Arena: sobe mais fraco
 		e.max_health *= exploracao.ENFRAQUECIDO
 		e.health = e.max_health
@@ -3215,7 +3517,7 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 		e.max_health *= fator_coop(ate3, COLOSSO_COOP_GRANDE)
 	e.health = e.max_health
 	colossus = e
-	Fx.smoke(e.global_position + Vector3(0, 2.0, 0), 4.0)
+	e.Inimigos.colosso_chega(self, e.global_position, e.VfxColossos.paleta(e.kind_fx()))
 	if kind == "silencio":
 		_silence(true)
 
@@ -3223,7 +3525,8 @@ func _spawn_boss(kind: String, ninho: int = -1, variante: String = "?") -> void:
 ## Aviso da Noite Final, quando o Silêncio sobe da névoa (anfitrião e convidados).
 func texto_chegada_silencio() -> String:
 	var onde: String = NINHOS[ninho_atual]["nome"] if ninho_atual >= 0 else "um ninho"
-	var sino := "Toque o sino reforjado (F no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
+	var sino := "Segure o badalo do sino reforjado ({interact} no Sino-Brasa): a cada silêncio, o véu dele se rompe um pouco." if Game.fragments >= 4 and ordem.calar() \
+		else "Toque o sino reforjado ({interact} no Sino-Brasa) para romper o véu dele." if Game.fragments >= 4 else "Sem os 4 fragmentos o sino não está reforjado: defendam-se como puderem."
 	return "Noite %d · A Noite Final\nO Silêncio subiu da névoa em %s, a %s. A noite só acaba quando ele cair.\n%s" % [day, onde, rumo(Vector3.ZERO, colossus.global_position), sino]
 
 
@@ -3231,14 +3534,16 @@ func texto_chegada_silencio() -> String:
 ## Qual música deve tocar agora: vila no lobby e até o sino tocar, o tema do colosso vivo,
 ## noite ou dia. Fim de temporada fica em silêncio.
 func faixa_desejada() -> String:
-	if cenas.em_historia():
-		return ""  # a cinemática tem trilha própria
+	if cenas.em_historia() or queda.ativa:
+		return ""  # a cinemática tem trilha própria, e o Sino quebra em silêncio
 	if not hud.visible or preparo:
 		return "vila"
 	if state != "playing":
 		return ""
 	var c = colosso_da_vez()
 	if c != null:
+		if c.kind == "irma_calada":
+			return ""  # ela luta sem som nenhum: nem a música
 		# a Sentinela não tem tema próprio: usa o do Arauto, o outro colosso de sino
 		return "colosso_arauto" if c.kind == "sentinela" else "colosso_" + String(c.kind)
 	return "noite" if is_night or vila_sob_ataque() else "dia"
@@ -3270,18 +3575,23 @@ func _on_enemy_died(e) -> void:
 	Fx.play("sino", 2.0, 0.0)
 	Fx.shake(0.8)
 	hud.set_boss("")
-	mascotes.colosso_caiu(String(e.kind), rng)
+	mascotes.colosso_caiu(String(e.kind), rng, e.prova)
 	if e.kind == "silencio":
 		_silence(false)
 		state = "won"
 		var nv0 := Save.nivel_renome()
 		guiada.terminar()
-		progressao.fim_de_temporada(true, day, Game.fragments + 1)
+		progressao.fim_de_temporada(true, day, colossos_caidos() + 1)
 		Save.end_season(true, day, not desafio.ativo)
-		var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [_texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
-		diario.fechar(true, day, Game.fragments + 1)
-		cenas.tocar("final", func():
+		ordem.fim_visto()
+		var texto_fim := "%s\nFim da temporada! %s Aperte %s para jogar de novo.%s%s" % [ordem.frase_do_fim(), _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(true)]
+		diario.fechar(true, day, colossos_caidos() + 1)
+		cenas.tocar(ordem.cena_final(), func():
+			# com as cenas desligadas isto roda dentro do golpe do convidado: o texto é da tela do anfitrião
+			var desvio: Callable = hud.desvio
+			hud.desvio = Callable()
 			hud.show_message(texto_fim, 0.0)
+			hud.desvio = desvio
 			_oferecer_sem_fim.call_deferred())
 		return
 	vila_viva.colosso_caiu()
@@ -3290,7 +3600,7 @@ func _on_enemy_died(e) -> void:
 		sem_fim_chefes += 1
 		progressao.dar_xp_todos(ProgressaoScript.XP["colosso"], "colossos")
 		Game.add("brasa", 10 + 2 * noites_sem_fim())
-		hud.show_message("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], 7.0)
+		aviso_para_todos("%s caiu! Noite %d do Modo Sem Fim.\n+%d brasa.%s A névoa manda o próximo em %d noites." % [e.boss_name(), day, 10 + 2 * noites_sem_fim(), material, SEM_FIM_CADA], true, 7.0)
 		votacao.abrir.call_deferred()
 		return
 	if guiada != null:
@@ -3309,30 +3619,36 @@ func _on_enemy_died(e) -> void:
 	var arma_id := arma_do_chefe(e.kind)
 	if arma_id != "":
 		Game.unlocks["arma:" + arma_id] = true
-		_soltar_arma(arma_id, e.global_position)
-		if oficinas["ivo"] >= 3:
-			drop = "\nDeixou cair uma arma lendária: %s! Pegue com F (ou depois com o Ivo)." % Game.WEAPONS[arma_id]["nome"]
-		else:
-			drop = "\nDeixou uma relíquia: %s. O Ivo forja a lendária na forja nível 3." % Game.WEAPONS[arma_id]["nome"]
+		drop = "\n" + entregar_do_chefe(arma_id, e.global_position)
 	var titulo_queda := ("%s caiu! Fragmento do Sino %d/4." % [e.boss_name(), Game.fragments]) if com_fragmento else ("%s caiu! Ele não guardava fragmento, mas deixou a pedra dele." % e.boss_name())
-	hud.show_message("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], 7.0)
+	aviso_para_todos("%s\n%s%s%s" % [titulo_queda, reward[1], drop, ("\n" + material.strip_edges()) if material != "" else ""], true, 7.0)
 	votacao.abrir.call_deferred()
 
 
 ## O Silêncio se desfaz: estouro de sombra e anéis de luz voltando sobre a vila.
 ## (anfitrião e solo; o convidado vê a cena final pela mudança de estado.)
-## O colosso de um elemento deixa o material do traje: 2 por jogador na partida. Devolve o aviso.
+## O colosso de um elemento deixa o material do traje e do petisco da montaria que gosta dele: MATERIAL_POR_JOGADOR
+## para cada um na partida. Devolve o aviso.
 func _material_do_chefe(kind: String) -> String:
 	if not MATERIAL_DO_CHEFE.has(kind):
 		return ""
 	var mat: String = MATERIAL_DO_CHEFE[kind]
-	var qtd := 2 * maxi(1, get_tree().get_nodes_in_group("players").size())
+	var qtd := MATERIAL_POR_JOGADOR * maxi(1, get_tree().get_nodes_in_group("players").size())
 	Game.add(mat, qtd)
 	var traje := "Traje de Geada" if mat == "escama" else "Traje de Brasa"
-	return " Deixou %d %s: leve ao Ivo para forjar o %s." % [qtd, Game.NOMES_ESTOQUE[mat], traje]
+	var montaria := "Corcel-Raiz" if mat == "escama" else "Draco-das-Chapadas"
+	return " Deixou %s ×%d: serve para o Ivo forjar o %s e para domar o %s." % [Game.NOMES_ESTOQUE[mat], qtd, traje, montaria]
 
 
 # ---- Modo Sem Fim
+
+## Salvamento de quando os colossos deixavam só o material do traje: completa o que os já vencidos teriam deixado para
+## domar as montarias, senão elas ficariam fora do alcance nessa temporada.
+func _material_que_faltou() -> void:
+	for kind in MATERIAL_DO_CHEFE:
+		if Game.unlocks.has(BOSS_REWARDS[kind][0]):
+			Game.add(MATERIAL_DO_CHEFE[kind], MATERIAL_POR_JOGADOR - 2)
+
 
 ## Colosso desta noite ("" se nenhum). No Sem Fim, um a cada SEM_FIM_CADA noites, em rodízio.
 func chefe_da_noite(d: int) -> String:
@@ -3366,6 +3682,7 @@ func _oferecer_sem_fim() -> void:
 		_opt("Seguir no Modo Sem Fim", true, continuar_sem_fim, Color(1.0, 0.7, 0.35)),
 		_opt("Nova temporada", true, _restart),
 	], true)
+	menu.abriu_sozinha()
 
 
 func continuar_sem_fim() -> void:
@@ -3410,8 +3727,9 @@ func tem_bencao(id: String) -> bool:
 	return bencaos.has(id) or (pira != null and pira.tem(id))
 
 
-## Resultado da votação: guarda a bênção, aplica e avisa todos.
-func receber_bencao(id: String) -> void:
+## Resultado da votação (ou do Santuário): guarda a bênção, aplica e avisa todos. `faltam`: convidados que ficaram com o
+## menu da votação aberto sem votar.
+func receber_bencao(id: String, faltam: Array = []) -> void:
 	if bencaos.has(id) or not Game.BENCAOS.has(id):
 		return
 	bencaos.append(id)
@@ -3419,6 +3737,7 @@ func receber_bencao(id: String) -> void:
 	var b: Dictionary = Game.BENCAOS[id]
 	var texto := "Bênção do Sino: %s\n%s" % [b["nome"], b["desc"]]
 	Fx.play("sino", 0.0, 0.0)
+	bell.mostrar_bencao()
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
 	hud.show_message(texto, 5.0)
@@ -3426,8 +3745,8 @@ func receber_bencao(id: String) -> void:
 	if Rede.host():
 		Rede.a_todos(&"aviso", [texto, true, 5.0])
 		# fecha o menu de votação de quem ainda não votou
-		for peer in remotos:
-			if menus_remotos.has(peer):
+		for peer in faltam:
+			if remotos.has(peer):
 				_como(peer, func(): menu.open(votacao.TITULO, texto, [_opt("Ok", true, Callable())], true))
 
 
@@ -3447,7 +3766,71 @@ func arma_do_chefe(kind: String) -> String:
 	return ""
 
 
-## A arma do colosso fica girando no chão, num facho de luz, até alguém pegar.
+## Até onde (m) do chefe que caiu alguém entra no sorteio da arma dele.
+const PERTO_DO_CHEFE := 45.0
+
+
+## Anfitrião ou solo: a arma do chefe vai na hora para um dos jogadores perto dele, por sorteio. Devolve a linha do
+## aviso que conta a todos quem ficou com ela. Antes da forja nível 3 ela é uma relíquia, que só o Ivo forja.
+func entregar_do_chefe(id: String, onde: Vector3) -> String:
+	var nome: String = Game.WEAPONS[id]["nome"]
+	var quem = _sortear_dono(id, onde)
+	if quem == null:
+		return "Deixou %s: está guardada com o Ivo." % nome
+	var dono := _nome_do_jogador(quem)
+	if int(oficinas["ivo"]) < 3:
+		_avisar_dono(quem, "A relíquia ficou com você: %s." % nome)
+		return "%s ficou com a relíquia: %s. O Ivo forja a lendária na forja nível 3." % [dono, nome]
+	if not quem.cabe_arma(id):
+		_avisar_dono(quem, "Você ganhou %s. Sua secundária é tão boa quanto ela: o Ivo guarda para você." % nome)
+		return "%s ficou com a arma lendária: %s. Está guardada com o Ivo." % [dono, nome]
+	_avisar_dono(quem, "Você ganhou %s! Ela é a sua secundária: {trocar_arma} troca de arma." % nome)
+	# no fim do quadro: o golpe que derrubou o chefe ainda está usando a arma da mão
+	_receber_do_chefe.call_deferred(quem, id)
+	return "%s ficou com a arma lendária: %s!" % [dono, nome]
+
+
+func _receber_do_chefe(quem, id: String) -> void:
+	if not is_instance_valid(quem) or not quem.is_inside_tree():
+		return
+	quem.receber_arma(id)
+	Fx.play("forja")
+	Festa.lendaria(self, quem.global_position, Equipamento.COR_RARIDADE["lendario"])
+
+
+## Um jogador de pé perto do chefe; sem ninguém perto, qualquer um. Quem já tem a arma só entra se todos tiverem.
+func _sortear_dono(id: String, onde: Vector3):
+	var todos: Array = get_tree().get_nodes_in_group("players")
+	var lista: Array = todos
+	for filtro in [func(p): return not p.dead, func(p): return p.global_position.distance_to(onde) <= PERTO_DO_CHEFE,
+			func(p): return p.weapon_id != id and p.arma_b != id]:
+		var sobra: Array = lista.filter(filtro)
+		if not sobra.is_empty():
+			lista = sobra
+	return lista[rng.randi() % lista.size()] if not lista.is_empty() else null
+
+
+## "Você" sozinho; no coop, o nome que os outros veem.
+func _nome_do_jogador(p) -> String:
+	if Rede.solo():
+		return "Você"
+	return p.nome_lobby if p.nome_lobby != "" else lobby.NOME_PADRAO
+
+
+## Só para quem ganhou (sozinho o aviso de todos já basta).
+func _avisar_dono(p, texto: String) -> void:
+	if Rede.solo():
+		return
+	if p == player:
+		var d: Callable = hud.desvio
+		hud.desvio = Callable()
+		hud.toast(texto)
+		hud.desvio = d
+	elif Rede.host():
+		Rede.aviso.rpc_id(p.peer_id, texto, false, 0.0)
+
+
+## Uma arma girando no chão, num facho de luz, até alguém pegar.
 func _soltar_arma(id: String, onde: Vector3) -> Node3D:
 	# puxa para dentro da terra se o colosso caiu na beira ou num lago
 	var pl = plateau_at(onde)
@@ -3464,10 +3847,14 @@ func _soltar_arma(id: String, onde: Vector3) -> Node3D:
 func _pegar_arma(who, d) -> void:
 	var id: String = d.arma
 	Game.unlocks["arma:" + id] = true
-	if oficinas["ivo"] < 3:
-		# relíquia: o Ivo só consegue forjar a lendária na forja de brasa viva
+	var w: Dictionary = Game.WEAPONS[id]
+	var precisa := 3 if w.has("chefe") else int(w.get("oficina", 1))
+	if precisa > int(oficinas["ivo"]):
+		# relíquia: o Ivo só consegue forjar a lendária na forja de brasa viva (e a rara, na forja de pedra)
 		Fx.play("forja")
-		var aviso := "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º colosso)." % Game.WEAPONS[id]["nome"]
+		var aviso := "Relíquia guardada: %s. O Ivo forja quando a forja dele chegar ao nível 3 (depois do 3º fragmento do Sino)." % w["nome"]
+		if not w.has("chefe"):
+			aviso = "Arma guardada: %s. O Ivo entrega quando a forja dele chegar ao nível %d." % [w["nome"], precisa]
 		if who == player:
 			hud.toast(aviso)
 		elif Rede.host():
@@ -3476,30 +3863,45 @@ func _pegar_arma(who, d) -> void:
 		return
 	who.equipar(id)
 	Fx.play("forja")
-	Fx.burst(d.global_position + Vector3(0, 1.0, 0), Equipamento.COR_RARIDADE["lendario"], 20, 5.0, 0.1, 0.6)
-	hud.toast("Você pegou: %s. %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
+	Festa.lendaria(self, d.global_position, Equipamento.COR_RARIDADE.get(String(w.get("raridade", "lendario")), Equipamento.COR_RARIDADE["lendario"]))
+	hud.toast("Você pegou: %s, que ficou na secundária ({trocar_arma} troca). %s" % [Game.WEAPONS[id]["nome"], Game.WEAPONS[id]["habilidade"]])
 	d.queue_free()
+
+
+## Colossos da temporada que já caíram, sem O Silêncio. O Eco-de-Pedra não deixa fragmento, mas deixa a pedra dele.
+func colossos_caidos() -> int:
+	return Game.fragments + (1 if Game.unlocks.has("pedra_eco") else 0)
 
 
 func _on_bell_destroyed() -> void:
 	if state != "playing":
 		return
 	state = "lost"
-	Fx.play("estrondo")
-	Fx.shake(1.0)
+	var quebra: bool = queda.vale()
+	if quebra:
+		queda.comecar.call_deferred()  # depois das contas abaixo: o resumo se monta com elas prontas
+	else:
+		Fx.play("estrondo")
+		Fx.shake(1.0)
 	if sem_fim:
 		guiada.terminar()
 		progressao.fim_de_temporada(false, maxi(0, day - 21), sem_fim_chefes)
 		var recorde: bool = Save.fim_sem_fim(day - 1, not desafio.ativo)
-		diario.fechar(false, day, 4 + sem_fim_chefes)
-		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s %s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
+		diario.fechar(false, day, colossos_caidos() + 1 + sem_fim_chefes)
+		if quebra:
+			linha_do_fim = "Novo recorde no Modo Sem Fim!" if recorde else "Recorde do Modo Sem Fim: noite %d." % int(Save.account.get("recorde_sem_fim", 0))
+			return
+		hud.show_message("O Sino-Brasa se apagou na noite %d do Modo Sem Fim.\n%s\n%s\nAperte %s para uma nova temporada." % [day, _texto_xp_fim(), "Novo recorde!" if recorde else "Recorde: noite %d." % int(Save.account.get("recorde_sem_fim", 0)), Game.tecla("restart")], 0.0)
 		return
 	var nv0 := Save.nivel_renome()
 	guiada.terminar()
-	progressao.fim_de_temporada(false, day - 1, Game.fragments)
+	progressao.fim_de_temporada(false, day - 1, colossos_caidos())
 	Save.end_season(false, day - 1, not desafio.ativo)
-	hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), _fim_desafio(false)], 0.0)
-	diario.fechar(false, day, Game.fragments)
+	var desafio_txt := _fim_desafio(false)
+	linha_do_fim = desafio_txt.strip_edges()
+	if not quebra:
+		hud.show_message("O Sino-Brasa se apagou na noite %d...\n%s Aperte %s para uma nova temporada.%s%s" % [day, _texto_xp_fim(), Game.tecla("restart"), _texto_novo_titulo(nv0), desafio_txt], 0.0)
+	diario.fechar(false, day, colossos_caidos())
 
 
 ## Fim de temporada no Desafio da Semana: guarda no placar local e devolve a linha para o aviso.
@@ -3507,7 +3909,7 @@ func _fim_desafio(venceu: bool) -> String:
 	if not desafio.ativo:
 		return ""
 	var noites := day if venceu else day - 1
-	var colossos: int = Game.fragments + (1 if venceu else 0)
+	var colossos: int = colossos_caidos() + (1 if venceu else 0)
 	var r: Array = desafio.registrar(venceu, noites, colossos, bell.health / maxf(bell.max_health, 1.0), 1 + remotos.size())
 	return "\nDesafio da Semana: %d pontos (%dº no seu placar)." % [r[0], r[1]]
 
@@ -3572,7 +3974,15 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	var produtora: bool = Game.PRODUTORAS.has(kind)
 	if produtora:
 		pos = PlantaVila.PRODUTORAS[kind]
-	pos.y = altura(pos)
+	# Fenda e Arenas ficam embaixo do mapa: as peças da classe vão no chão da caverna, obra paga não
+	var embaixo: bool = not produtora and masmorra.dentro(pos)
+	if embaixo and not is_free:
+		hud.toast("Aqui embaixo não dá para construir.")
+		return false
+	if embaixo:
+		pos.y = who.global_position.y if who != null else pos.y
+	else:
+		pos.y = altura(pos)
 	if kind == "muro" and desafio.tem("sem_muros"):
 		hud.toast("Desafio da Semana: Sem Muros. Use torres e armadilhas.")
 		return false
@@ -3580,8 +3990,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if motivo != "":
 		hud.toast(motivo)
 		return false
-	var pl = plateau_at(pos)
-	if pl == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0):
+	if not embaixo and (plateau_at(pos) == null or Util.flat_dist(pos, Vector3.ZERO) > MAPA_RAIO - 2.0 or em_lago(pos, 1.0)):
 		hud.toast("Precisa de chão firme, longe da beira e da água.")
 		return false
 	if Util.flat_dist(pos, bell.global_position) < bell.PATAMAR_RAIO + 2.2:
@@ -3589,7 +3998,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		return false
 	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
-			if n.is_in_group("bases_torre") or n == lotes.get(kind):
+			if n.is_in_group("bases_torre") or n == lotes.get(kind) or absf(n.global_position.y - pos.y) > 40.0:
 				continue
 			var no_terreno: bool = produtora or n.is_in_group("lotes") or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else ""))
 			var folga := 1.3 + (1.0 if group == "stations" and not no_terreno else 0.0) + (1.6 if no_terreno else 0.0)
@@ -3609,9 +4018,10 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	s.global_position = pos
 	s.rotation.y = PlantaVila.giro_produtora(kind) if produtora else Util.yaw_for(facing)
 	Fx.play("construir")
-	Fx.burst(pos + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.35), 10, 3.0)
 	if not is_free:
 		diario.anotar(who, "obras", 1)
+		if kind == "torre":
+			hud.toast("Torre-brasa de pé. Ela atira sozinha em quem chegar perto.")
 	return true
 
 
@@ -3681,7 +4091,7 @@ func _nearest_station(who) -> Node3D:
 	for m in get_tree().get_nodes_in_group("muralha"):
 		stations.append(m)
 	for s in get_tree().get_nodes_in_group("structures"):
-		if torre_ferida(s):
+		if s.kind == "torre" and s.health > 0.0:
 			stations.append(s)
 	for v in get_tree().get_nodes_in_group("vigias"):
 		stations.append(v)
@@ -3707,7 +4117,7 @@ func _nearest_station(who) -> Node3D:
 			continue
 		if b.selvagem():
 			stations.append(b)
-		elif b.dono == who.peer_id and not b.montado:
+		elif b.dono == who.peer_id and not b.montado and b.visible:
 			meus.append(b)
 	for n in stations:
 		# nada de outro andar (a Fenda e as Arenas ficam bem debaixo do mapa, abaixo de -100)
@@ -3758,8 +4168,8 @@ func interact(who) -> void:
 		return
 	if st != null and abrigo.dentro(st):
 		Fx.play_em("bate_porta", st.global_position + Vector3(0, 1.0, 0), -3.0, 0.05)
-	if torre_ferida(st):
-		_consertar_torre(st)
+	if e_torre(st):
+		municao.abrir(st)
 		return
 	if st != null and st.is_in_group("portoes") and st.caido():
 		_open_muralha()  # é ali que se conserta
@@ -3807,7 +4217,10 @@ func interact(who) -> void:
 		if is_instance_valid(colossus) and colossus.kind in ["arauto", "silencio"]:
 			msg = colossus.bell_action()
 		if msg != "":
-			Fx.play("sino", 0.0, 0.0)
+			if ordem.calar():
+				Fx.play("silencio_baque", 0.0, 0.0)  # segura o badalo: o sino engasga em vez de tocar
+			else:
+				Fx.play("sino", 0.0, 0.0)
 			hud.toast(msg)
 		else:
 			_open_bell()
@@ -3821,7 +4234,6 @@ func interact(who) -> void:
 		var found: String = st.open_chest(who)
 		if found != "":
 			Fx.play("bau")
-			Fx.burst(st.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.85, 0.4), 14, 3.5, 0.1)
 		hud.toast("Baú: %s." % found if found != "" else "O baú está vazio. Ele se enche de novo ao amanhecer.")
 
 
@@ -3829,17 +4241,43 @@ func _opt(label: String, enabled: bool, action: Callable, cor: Color = Color.WHI
 	return {"label": label, "enabled": enabled, "action": action, "cor": cor, "icone": icone}
 
 
+## Melhoria ou serviço na vitrine dos NPCs: um cartão de linha inteira. `campos`: os outros da opção (ver conversa.gd).
+func _cartao(label: String, enabled: bool, action: Callable, imagem: String, campos: Dictionary) -> Dictionary:
+	var o := _opt(label, enabled, action, Tema.BRASA_CLARA)
+	o["forma"] = "obra"
+	o["imagem"] = imagem
+	o.merge(campos, true)
+	return o
+
+
+## Os níveis de quem melhora por etapas, lado a lado, com a foto de cada um (`foto`_1, `foto`_2...): os que já passaram, o
+## de agora, o próximo e os que ainda dependem dele. `proximo` traz o que só ele tem: label, action, custo e verbo.
+## `ficha`: func(nível) -> Dictionary. `notas`: o que se lê embaixo do nome dos que faltam (sem elas, "nível N").
+func _degraus(grupo: String, foto: String, nomes: Array, atual: int, proximo: Dictionary, ficha: Callable, notas: Array = []) -> Array:
+	var l: Array = []
+	for i in nomes.size():
+		var n := i + 1
+		var o := _opt("%s (nível %d)" % [nomes[i], n], false, Callable(), Tema.BRASA_CLARA)
+		o.merge({"nome": nomes[i], "forma": "degrau", "imagem": "%s_%d" % [foto, n], "niveis": [n, nomes.size()], "grupo": grupo, "estado": notas[i] if not notas.is_empty() else "nível %d" % n, "ficha": ficha.call(n)})
+		if n <= atual:
+			o["selo"] = "feito"
+			o["estado"] = "nível atual" if n == atual else "já passou"
+		elif n == atual + 1:
+			o.merge(proximo, true)
+			o["enabled"] = Game.can_pay(proximo["custo"])
+		else:
+			o["ficha"]["aviso"] = "Antes vem o nível %d." % (n - 1)
+		if n == mini(atual + 1, nomes.size()):
+			o["foco"] = true
+		l.append(o)
+	return l
+
+
 ## Ícone de uma coisa do estoque ("" se não houver).
 static func icone_de(custo: Dictionary) -> String:
 	for k in custo:
-		if k in ["madeira", "pedra", "sal", "brasa", "peixe", "escama", "fio"]:
+		if Tema.icone(k) != null:
 			return k
-		if k == "cinza" or k == "enxofre":
-			return "brasa"
-		if k == "gelo":
-			return "sal"
-		if k == "enguia":
-			return "peixe"
 	return ""
 
 
@@ -3850,22 +4288,34 @@ func _open_forge(who, modo: String = "arma") -> void:
 	var nivel: int = oficinas[dono]
 	var options: Array = []
 	if modo == "arma":
-		for id in Game.WEAPONS:
-			if Game.WEAPONS[id].get("oculta", false):
-				continue
+		options = municao.opcoes_da_forja(who)
+		# comuns, raras e lendárias, nesta ordem
+		var armas: Array = []
+		for rar in GRUPO_DE:
+			armas += Game.WEAPONS.keys().filter(func(k): return String(Game.WEAPONS[k].get("raridade", "comum")) == rar and not Game.WEAPONS[k].get("oculta", false) and not ArmasDeClasse.eh(k))
+		armas.push_front(who.arma_da_classe())
+		for id in armas:
 			var o_a := _opcao_arma(who, id, nivel)
+			if id == armas[0]:
+				o_a["foco"] = true  # a munição vem antes na vitrine, mas é das armas que a loja trata primeiro
 			o_a["icone"] = icone_arma(id)
 			_ficha_arma(o_a, who, id, nivel)
+			var rar_a := String(Game.WEAPONS[id].get("raridade", "comum"))
+			o_a["grupo"] = GRUPO_DE[rar_a] if id != who.arma_da_classe() else "Primária"
+			if nivel < int(FORJA_DE[rar_a]):
+				o_a["grupo_nota"] = "abrem na forja nível %d" % int(FORJA_DE[rar_a])
 			options.append(o_a)
 		for id in Game.TRAJES:
 			var o_t := _opcao_traje(who, id)
 			o_t["icone"] = Game.TRAJES[id]["material"]
 			_ficha_traje(o_t, who, id)
+			o_t["grupo"] = "Trajes de clima"
 			options.append(o_t)
 	else:
-		for id in Game.ARMORS:
-			if id == "nenhuma":
-				continue
+		var armaduras: Array = []
+		for rar in GRUPO_DE:
+			armaduras += Game.ARMORS.keys().filter(func(k): return k != "nenhuma" and String(Game.ARMORS[k].get("raridade", "comum")) == rar)
+		for id in armaduras:
 			var a: Dictionary = Game.ARMORS[id]
 			if a.has("requer") and not Game.unlocks.has(a["requer"]):
 				continue
@@ -3875,17 +4325,19 @@ func _open_forge(who, modo: String = "arma") -> void:
 			var titulo := _com_raridade(a["nome"], rar)
 			var o_ar: Dictionary
 			if who.armor_id == id:
-				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  (vestindo)" % titulo, false, Callable(), cor)
 			elif int(a.get("oficina", 1)) > nivel:
-				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  ·  precisa do curtume nível %d" % [titulo, int(a["oficina"])], false, Callable(), cor)
 			elif not tem_receita(id):
-				o_ar = _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor, "armadura")
+				o_ar = _opt("%s  ·  precisa da receita (vem com a Caravana do Sal)" % titulo, false, Callable(), cor)
 			else:
 				var label := "%s  ·  vida %d%s  ·  %s" % [titulo, int(a["vida"]), extra, Game.cost_str(a["custo"])]
 				if a.has("habilidade"):
 					label += "\n      " + String(a["habilidade"])
-				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor, "escudo" if String(a["nome"]).to_lower().contains("escudo") else "armadura")
+				o_ar = _opt(label, Game.can_pay(a["custo"]), _craft.bind(who, "armadura", id), cor)
+			o_ar["icone"] = icone_armadura(id)
 			_ficha_armadura(o_ar, who, id, nivel)
+			o_ar["grupo"] = GRUPO_DE[rar]
 			options.append(o_ar)
 	var niveis: Array = Game.OFICINAS[dono]
 	if nivel < niveis.size():
@@ -3893,90 +4345,142 @@ func _open_forge(who, modo: String = "arma") -> void:
 		var falta := colossos_para_oficina(prox)
 		var o_of: Dictionary
 		if falta > 0:
-			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
+			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s" % [prox["nome"], nivel + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
 		else:
 			o_of = _opt("Melhorar a oficina: %s (nível %d)  ·  %s\n      %s" % [prox["nome"], nivel + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _melhorar_oficina.bind(who, dono))
 		o_of["nome"] = "Melhorar: %s" % prox["nome"]
-		o_of["icone"] = "sino"
+		o_of["imagem"] = "arma_martelo_pedra" if dono == "ivo" else "armadura_couraca_ferro"
 		o_of["cor"] = Tema.BRASA_CLARA
-		o_of["estado"] = "nível %d" % (nivel + 1) if falta <= 0 else "após o %dº colosso" % int(prox["colossos"])
+		o_of["forma"] = "obra"
+		o_of["niveis"] = [nivel, niveis.size()]
+		o_of["verbo"] = "Melhorar"
+		o_of["estado"] = "vai para o nível %d" % (nivel + 1) if falta <= 0 else "após o %dº fragmento do Sino" % int(prox["colossos"])
 		if falta <= 0:
 			o_of["custo"] = custo_vila(prox["custo"])
 		o_of["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], nivel + 1, niveis.size()], "tipo": "Melhoria da oficina de %s" % ("Ivo" if dono == "ivo" else "Nena"),
 			"stats": [["Nível da oficina", nivel + 1, nivel, false, ""]],
 			"texto": [["Libera", String(prox["desc"]).trim_prefix("Libera ").trim_suffix(".")]],
-			"aviso": "Só depois do %dº colosso (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
-		options.append(o_of)
+			"aviso": "Só depois do %dº fragmento do Sino (falta%s %d)." % [int(prox["colossos"]), "m" if falta > 1 else "", falta] if falta > 0 else ""}
+		options.push_front(o_of)  # no alto: é ela que abre as raras e as lendárias
 	var o_fechar := _opt("Fechar", true, Callable())
 	o_fechar["nome"] = "Até mais, %s." % ("Ivo" if dono == "ivo" else "Nena")
 	options.append(o_fechar)
 	var oficina := "%s (nível %d de %d)" % [niveis[nivel - 1]["nome"], nivel, niveis.size()]
 	if modo == "arma":
-		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua mão vai para o cinto.\"\nOficina: %s. %s troca as duas. Armas que você já teve voltam de graça." % [oficina, Game.tecla("trocar_arma")], options)
+		menu.open("Ivo Malho, o ferreiro", "\"Madeira, pedra e brasa na mesa, e eu bato a lâmina. A da sua classe é sua e melhora com a minha forja; a que você levar vai na secundária.\"\nOficina: %s. {trocar_arma} troca as duas. Armas que você já teve voltam de graça." % oficina, options)
 	else:
 		menu.open("Nena Couraça, a curtidora", "\"Casca, pedra e sal. Eu costuro o que a névoa não atravessa.\"\nOficina: %s. A nova substitui a antiga." % oficina, options)
 
 
 # ---- fichas das opções nas lojas (tela de conversa: atributos comparados, custo e prévia 3D)
 
-## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...).
+## O título em cima dos itens de cada raridade na vitrine do Ivo e da Nena, e o nível da forja que abre cada uma.
+const GRUPO_DE := {"comum": "Comuns", "raro": "Raras", "lendario": "Lendárias"}
+const FORJA_DE := {"comum": 1, "raro": 2, "lendario": 3}
+
+
+## O maior valor de um atributo entre os itens da loja: o fim da barra na ficha.
+static func _topo_de(tabela: Dictionary, conta: Callable) -> float:
+	var topo := 0.0
+	for id in tabela:
+		if not tabela[id].get("oculta", false):
+			topo = maxf(topo, float(conta.call(tabela[id])))
+	return topo
+
+
+## Como `who` está vestido agora, para a prévia 3D. `troca` muda uma peça (arma, armadura, item...); trocando a armadura,
+## é ela que aparece, e não o conjunto visual que a cobriria.
 func _visual_de(who, troca: Dictionary = {}) -> Dictionary:
-	var v := {"arma": who.weapon_id, "cinto": who.arma_b, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
+	var v := {"arma": who.weapon_id, "cinto": who.arma_b, "armadura": who.armor_id, "pele": who.pele, "tinta": tinta_de(who.cor), "pintura": who.pintura, "capa": who.capa, "conjunto": "" if troca.has("armadura") else who.conjunto, "oficio": who.oficio, "personagem": String(who.get("personagem")) if who.get("personagem") != null else ""}
 	v.merge(troca, true)
 	return v
 
 
 func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 	var w: Dictionary = Game.WEAPONS[id]
-	var atual: Dictionary = Game.WEAPONS[who.weapon_id]
+	# a nova entra no lugar da secundária: é com ela que se compara, ou com a da classe enquanto não há outra
+	var contra: String = who.secundaria() if who.secundaria() != "" and who.secundaria() != id else who.arma_da_classe()
+	var atual: Dictionary = Game.WEAPONS[contra]
 	var rar: String = w.get("raridade", "comum")
 	var na_mao: bool = who.weapon_id == id
-	var cmp = null if na_mao else atual
-	var stats: Array = [
-		["Dano", float(w["dano"]), float(cmp["dano"]) if cmp != null else null, false, ""],
-		["Alcance", float(w["alcance"]), float(cmp["alcance"]) if cmp != null else null, false, " m"],
-		["Intervalo", float(w["recarga"]), float(cmp["recarga"]) if cmp != null else null, true, " s"],
-		["Coleta", float(w["coleta"]), float(cmp["coleta"]) if cmp != null else null, false, ""],
-	]
+	var da_classe: bool = id == who.arma_da_classe()
+	var ve := func(qual: String, arma: String) -> float:
+		var x: Dictionary = Game.WEAPONS[arma]
+		match qual:
+			"dano":
+				return ArmasDeClasse.dano(arma)
+			"coleta":
+				return float(ArmasDeClasse.coleta(arma))
+			"ritmo":
+				return snappedf(1.0 / float(x["recarga"]), 0.1)
+		return float(x[qual])
+	var topo := func(qual: String) -> float:
+		return Game.WEAPONS.keys().reduce(func(m, k): return m if Game.WEAPONS[k].get("oculta", false) else maxf(m, ve.call(qual, k)), 0.0)
+	var stats: Array = []
+	for a in [["Dano", "dano", ""], ["Alcance", "alcance", " m"], ["Golpes por segundo", "ritmo", ""], ["Coleta", "coleta", ""]]:
+		stats.append([a[0], ve.call(a[1], id), ve.call(a[1], contra) if contra != id else null, false, a[2], topo.call(a[1])])
 	var texto: Array = []
 	var el := Elementos.da_arma(id)
-	if el != "":
-		texto.append(["Elemento: %s" % Elementos.nome(el), Elementos.texto_arma(el)])
 	if w.has("habilidade"):
 		var h := String(w["habilidade"]).split(" · ", true, 1)
 		texto.append([h[0], h[1] if h.size() > 1 else h[0]])
 	if w.has("especial"):
-		texto.append(["%s · %s" % [Game.tecla("arma_especial"), w["especial"]["nome"]], w["especial"]["desc"]])
-		texto.append(["%s · %s" % [Game.tecla("arma_suprema"), w["suprema"]["nome"]], w["suprema"]["desc"]])
-	var tipo := "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
+		texto.append(["{arma_especial} · %s" % w["especial"]["nome"], w["especial"]["desc"]])
+		texto.append(["{arma_suprema} · %s" % w["suprema"]["nome"], w["suprema"]["desc"]])
+	if el != "":
+		texto.append([Elementos.nome(el), Elementos.DADOS[el]["golpes"]])
+	var tipo := "Arma da sua classe" if da_classe else "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
 	if w.has("tipo"):
 		tipo += "  ·  %s" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if el != "":
 		tipo += "  ·  %s" % Elementos.nome(el)
-	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	var f := {"titulo": w["nome"], "tipo": tipo, "stats": stats, "texto": texto, "elemento": el, "visual": _visual_de(who, {"arma": id, "item": "arma"})}
+	if contra != id:
+		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(w["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	o["forma"] = "quadro"
+	o["imagem"] = "arma_" + id
+	o["elemento"] = el
+	o["verbo"] = "Forjar"
 	if na_mao:
 		o["estado"] = "na mão"
+		o["selo"] = "uso"
 		f["nota"] = "É a arma que você está usando."
 	elif who.arma_b == id:
-		o["estado"] = "no cinto"
-		f["nota"] = "É a sua outra arma: %s troca as duas a qualquer hora." % Game.tecla("trocar_arma")
+		o["estado"] = "nas costas"
+		o["selo"] = "uso"
+		o["verbo"] = "Pôr na mão"
+		f["nota"] = "É a sua outra arma: {trocar_arma} troca as duas a qualquer hora."
 	elif w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
-		o["estado"] = "forja nível 3"
+		o["estado"] = "nível 3"
 		f["aviso"] = "Relíquia guardada: o Ivo forja quando a forja chegar ao nível 3."
 	elif Game.unlocks.has("arma:" + id):
 		o["estado"] = "grátis"
+		o["selo"] = "livre"
+		o["verbo"] = "Pegar de volta"
 		f["nota"] = "Você já teve esta arma: pegar de volta não custa nada."
 	elif w.has("chefe"):
 		o["estado"] = "relíquia"
 		f["aviso"] = "Relíquia de um colosso: derrube-o para o Ivo poder forjar."
 	elif int(w.get("oficina", 1)) > nivel:
-		o["estado"] = "forja nível %d" % int(w["oficina"])
+		o["estado"] = "nível %d" % int(w["oficina"])
 		f["aviso"] = "Precisa da forja nível %d." % int(w["oficina"])
+	elif not tem_receita(id):
+		o["estado"] = "receita"
+		f["aviso"] = _falta_receita()
 	else:
 		o["custo"] = w["custo"]
-		f["nota"] = "A arma de agora fica guardada com o Ivo e volta de graça."
+	if da_classe:
+		f["nota"] = _nota_da_primaria(id)
 	o["ficha"] = f
+
+
+## O que a forja ainda faz pela arma da classe.
+func _nota_da_primaria(id: String) -> String:
+	var nivel := ArmasDeClasse.forja()
+	if nivel >= ArmasDeClasse.EVOLUI.size():
+		return "É a sua primária: ninguém a tira de você. Já está no máximo da forja."
+	return "É a sua primária: ninguém a tira de você. Na forja nível %d ela passa a ter dano %d, sem custo." % [nivel + 1, int(ArmasDeClasse.dano(id, nivel + 1))]
 
 
 func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
@@ -3985,21 +4489,30 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 	var rar: String = a.get("raridade", "comum")
 	var vestindo: bool = who.armor_id == id
 	var stats: Array = [
-		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, ""],
-		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%"],
+		["Vida", float(a["vida"]), null if vestindo else float(atual["vida"]), false, "", _topo_de(Game.ARMORS, func(x): return float(x["vida"]))],
+		["Defesa", roundf(float(a["defesa"]) * 100.0), null if vestindo else roundf(float(atual["defesa"]) * 100.0), false, "%", _topo_de(Game.ARMORS, func(x): return float(x["defesa"]) * 100.0)],
 	]
 	var texto: Array = []
 	if a.has("habilidade"):
 		texto.append(["Passiva", a["habilidade"]])
 	var f := {"titulo": a["nome"], "tipo": "Armadura %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower()), "stats": stats, "texto": texto,
-		"visual": _visual_de(who, {"armadura": id, "item": "armadura"})}
+		"visual": _visual_de(who, {"armadura": id, "item": "armadura", "arma": "maos", "cinto": ""})}  # sem armas, que tapam a roupa
+	if not vestindo:
+		f["compara"] = atual["nome"]
 	o["nome"] = _com_raridade(a["nome"], rar).replace(" [%s]" % Game.NOME_RARIDADE.get(rar, ""), "")
+	o["forma"] = "quadro"
+	o["imagem"] = "armadura_" + id
+	o["verbo"] = "Costurar"
 	if vestindo:
 		o["estado"] = "vestindo"
+		o["selo"] = "uso"
 		f["nota"] = "É a armadura que você está usando."
 	elif int(a.get("oficina", 1)) > nivel:
-		o["estado"] = "curtume nível %d" % int(a["oficina"])
+		o["estado"] = "nível %d" % int(a["oficina"])
 		f["aviso"] = "Precisa do curtume nível %d." % int(a["oficina"])
+	elif not tem_receita(id):
+		o["estado"] = "receita"
+		f["aviso"] = _falta_receita()
 	else:
 		o["custo"] = a["custo"]
 		f["nota"] = "A nova substitui a antiga."
@@ -4008,14 +4521,21 @@ func _ficha_armadura(o: Dictionary, who, id: String, nivel: int) -> void:
 
 func _ficha_traje(o: Dictionary, who, id: String) -> void:
 	var t: Dictionary = Game.TRAJES[id]
-	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]],
-		"visual": _visual_de(who, {"item": "traje"})}
+	var f := {"titulo": t["nome"], "tipo": "Traje de clima  ·  protege do %s" % t["protege"], "texto": [["Proteção", t["desc"]]]}
 	o["nome"] = t["nome"]
+	o["forma"] = "quadro"
+	o["imagem"] = t["material"]
+	o["elemento"] = "gelo" if t["protege"] == "frio" else "fogo"
+	o["verbo"] = "Forjar"
 	if who.traje == id:
 		o["estado"] = "vestindo"
+		o["selo"] = "uso"
+		o["verbo"] = "Tirar"
 		f["nota"] = "Escolha para tirar o traje."
 	elif who.trajes.has(id):
 		o["estado"] = "já é seu"
+		o["selo"] = "livre"
+		o["verbo"] = "Vestir"
 		f["nota"] = "Escolha para vestir."
 	else:
 		o["custo"] = t["custo"]
@@ -4064,6 +4584,10 @@ func produtora_tem_morador(s) -> bool:
 	return lista.find(s) < resgates.na_vila.size()
 
 
+func _falta_receita() -> String:
+	return "Precisa da receita, que a Caravana do Sal traz." if CaravanaScript.liberada() else "Precisa da receita, que a Caravana do Sal traz.\nEla só vem depois que uma barca for consertada."
+
+
 ## As raras do Ivo e da Nena pedem a receita que a Caravana do Sal traz.
 func tem_receita(id: String) -> bool:
 	return not id in CaravanaScript.RECEITAS or Game.unlocks.has("receita:" + id)
@@ -4082,13 +4606,13 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 	var titulo := _com_raridade(w["nome"], rar)
 	var hab: String = ("\n      " + String(w["habilidade"])) if w.has("habilidade") else ""
 	if w.has("especial"):
-		hab += "\n      %s · %s: %s\n      %s · %s: %s" % [Game.tecla("arma_especial"), w["especial"]["nome"], w["especial"]["desc"], Game.tecla("arma_suprema"), w["suprema"]["nome"], w["suprema"]["desc"]]
+		hab += "\n      {arma_especial} · %s: %s\n      {arma_suprema} · %s: %s" % [w["especial"]["nome"], w["especial"]["desc"], w["suprema"]["nome"], w["suprema"]["desc"]]
 	if w.has("tipo"):
 		hab += "  (%s)" % ("dano" if w["tipo"] == "dano" else "suporte")
 	if who.weapon_id == id:
 		return _opt("%s  (na mão)%s" % [titulo, hab], false, Callable(), cor)
 	if who.arma_b == id:
-		return _opt("%s  (no cinto): passar para a mão%s" % [titulo, hab], true, _craft.bind(who, "arma", id), cor)
+		return _opt("%s  (nas costas): passar para a mão%s" % [titulo, hab], true, _craft.bind(who, "arma", id), cor)
 	if w.has("chefe") and Game.unlocks.has("arma:" + id) and nivel < 3:
 		return _opt("%s  ·  relíquia guardada: forjo na forja nível 3%s" % [titulo, hab], false, Callable(), cor)
 	if Game.unlocks.has("arma:" + id) and int(w.get("oficina", 1)) > nivel:
@@ -4108,19 +4632,22 @@ func _opcao_arma(who, id: String, nivel: int) -> Dictionary:
 func _craft(who, slot: String, id: String) -> void:
 	var table: Dictionary = Game.WEAPONS if slot == "arma" else Game.ARMORS
 	var item: Dictionary = table[id]
+	if slot == "arma" and id in [who.weapon_id, who.arma_b]:
+		who.equipar(id)  # já é dele: só passa para a mão
+		_open_forge(who, slot)
+		return
 	var guardada := slot == "arma" and Game.unlocks.has("arma:" + id)
 	if not guardada and not Game.pay_cost(item["custo"]):
 		hud.toast("Falta material.")
 		return
 	if slot == "arma":
-		Game.unlocks["arma:" + who.weapon_id] = true
 		Game.unlocks["arma:" + id] = true
 		who.equipar(id)
 	else:
 		who.armor_id = id
 		who.apply_loadout()
 	Fx.play("forja")
-	hud.toast(("Você pegou de volta: %s." if guardada else "Você comprou: %s.") % item["nome"])
+	hud.toast(("Você pegou de volta: %s." if guardada else "Você comprou: %s.") % item["nome"] + (" É a sua secundária: {trocar_arma} troca de arma." if slot == "arma" else ""))
 	_open_forge(who, slot)
 
 
@@ -4134,7 +4661,7 @@ func colossos_para_oficina(prox: Dictionary) -> int:
 func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 	var prox: Dictionary = Game.OFICINAS[dono][oficinas[dono]]
 	if colossos_para_oficina(prox) > 0:
-		hud.toast("A oficina só sobe depois do %dº colosso." % int(prox["colossos"]))
+		hud.toast("A oficina só sobe depois do %dº fragmento do Sino." % int(prox["colossos"]))
 		return
 	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material.")
@@ -4148,11 +4675,21 @@ func _melhorar_oficina(who, dono: String, reabrir: bool = true) -> void:
 
 
 func set_oficina(dono: String, n: int) -> void:
-	oficinas[dono] = clampi(n, 1, Game.OFICINAS[dono].size())
+	n = clampi(n, 1, Game.OFICINAS[dono].size())
+	var subiu: bool = n > int(oficinas[dono])
+	oficinas[dono] = n
+	if dono == "ivo":
+		for p in get_tree().get_nodes_in_group("players"):
+			p.gather = ArmasDeClasse.coleta(p.weapon_id) + int(p.talento("coleta"))  # a arma da classe melhora com a forja
+		if subiu and player != null:
+			hud.toast("Sua arma primária melhorou com a forja: %s, dano %d." % [Game.WEAPONS[player.arma_da_classe()]["nome"], int(ArmasDeClasse.dano(player.arma_da_classe()))])
 	var npc = ivo if dono == "ivo" else nena
 	npc.set_oficina(oficinas[dono])
 	if dono == "ivo":
 		forge.set_oficina(oficinas[dono])
+	if subiu and Obra.em_jogo(self):
+		var obra: Node3D = forge if dono == "ivo" else nena
+		Obra.melhora(self, obra.global_position, Vector2(2.1, 1.7), 3.2 if dono == "ivo" else 2.2, obra.global_rotation.y)
 
 
 # ---------------------------------------------------------------- treino dos vigias
@@ -4169,19 +4706,21 @@ func _open_vigias(v = null) -> void:
 	var text := "\"Às ordens. Cuido deste portão.\"\n%s: %s (nível %d de %d)  ·  vida %d/%d  ·  dano %d. Cada vigia treina sozinho; caído, levanta em %d s." % [v.nome, info["nome"], n, Game.TREINO_VIGIAS.size(), int(v.health), int(v.max_health), int(v.dano), int(VigiaScript.LEVANTAR)]
 	if v.ensopado():
 		text += "\nMolhado da chuva: ataca mais devagar até secar."
-	var options: Array = []
+	var topo: Dictionary = Game.TREINO_VIGIAS[-1]
+	var ficha := func(k: int) -> Dictionary:
+		var e: Dictionary = Game.TREINO_VIGIAS[k - 1]
+		return {"titulo": e["nome"], "tipo": "Treino só de %s (ou {melhorar} perto dele)" % v.nome, "visual": {"vigia": k}, "texto": [["Equipamento", e["desc"]]] if e.has("desc") else [],
+			"stats": [["Vida", float(e["vida"]), float(info["vida"]) if k > n else null, false, "", float(topo["vida"])],
+				["Dano", float(e["dano"]), float(info["dano"]) if k > n else null, false, "", float(topo["dano"])]]}
+	var proximo := {}
 	if n < Game.TREINO_VIGIAS.size():
 		var prox: Dictionary = Game.TREINO_VIGIAS[n]
-		var o_v := _opt("Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), _treinar_vigia.bind(v), Color.WHITE, "escudo")
-		o_v["nome"] = "Treinar: %s" % prox["nome"]
-		o_v["estado"] = "nível %d" % (n + 1)
-		o_v["custo"] = custo_vila(prox["custo"])
-		o_v["ficha"] = {"titulo": "%s (nível %d de %d)" % [prox["nome"], n + 1, Game.TREINO_VIGIAS.size()], "tipo": "Treino só de %s (ou V perto dele)" % v.nome,
-			"stats": [["Vida", float(prox["vida"]), float(info["vida"]), false, ""], ["Dano", float(prox["dano"]), float(info["dano"]), false, ""]],
-			"texto": [["Equipamento", prox["desc"]]]}
-		options.append(o_v)
+		var custo := custo_vila(prox["custo"])
+		proximo = {"label": "Treinar: %s (nível %d)  ·  vida %d, dano %d  ·  %s\n      %s" % [prox["nome"], n + 1, int(prox["vida"]), int(prox["dano"]), Game.cost_str(custo), prox["desc"]],
+			"action": _treinar_vigia.bind(v), "custo": custo, "verbo": "Treinar"}
 	else:
-		options.append(_opt("%s já está no treino máximo" % v.nome, false, Callable()))
+		text += "\n%s já está no treino máximo." % v.nome
+	var options := _degraus("Treino de %s" % v.nome, "vigia", Game.TREINO_VIGIAS.map(func(e): return e["nome"]), n, proximo, ficha)
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Vigias da vila, %s" % v.nome, text, options)
 
@@ -4189,13 +4728,16 @@ func _open_vigias(v = null) -> void:
 func _treinar_vigia(v) -> void:
 	if v == null or not is_instance_valid(v) or int(v.nivel) >= Game.TREINO_VIGIAS.size():
 		return
+	if v.dead:
+		hud.toast("%s está caído. Espere ele levantar para treinar." % v.nome)
+		return
 	var prox: Dictionary = Game.TREINO_VIGIAS[int(v.nivel)]
 	if not Game.pay_cost(custo_vila(prox["custo"])):
 		hud.toast("Falta material: %s." % Game.cost_str(custo_vila(prox["custo"])))
 		return
 	v.set_nivel(int(v.nivel) + 1)
 	Fx.play("construir")
-	Fx.burst(v.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.8, 0.45), 16, 3.5, 0.12)
+	Festa.treino(self, v)
 	hud.toast("%s agora é %s." % [v.nome, prox["nome"]])
 
 
@@ -4266,10 +4808,7 @@ func _info_melhoria(n) -> Dictionary:
 		return {"nome": "a oficina do Ivo" if dono == "ivo" else "o curtume da Nena", "nivel": o, "max": lista.size(), "prox": lista[o] if o < lista.size() else {}}
 	if n == bell:
 		var b: int = int(bell.level)
-		var prox_b: Dictionary = Game.BELL_LEVELS[b].duplicate() if b < Game.BELL_LEVELS.size() else {}
-		if not prox_b.is_empty():
-			prox_b["nome"] = "Sino-Brasa nível %d" % (b + 1)
-		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": prox_b}
+		return {"nome": "o Sino-Brasa", "nivel": b, "max": Game.BELL_LEVELS.size(), "prox": Game.BELL_LEVELS[b] if b < Game.BELL_LEVELS.size() else {}}
 	return {}
 
 
@@ -4283,9 +4822,13 @@ func texto_melhoria(who) -> String:
 	if prox.is_empty():
 		return "%s: nível máximo (%d)" % [String(inf["nome"]).capitalize() if String(inf["nome"]).begins_with("esta") else inf["nome"], int(inf["max"])]
 	var falta := colossos_para_oficina(prox)
-	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox.get("nome", "nível %d" % (int(inf["nivel"]) + 1)), int(inf["nivel"]) + 1]
+	# o sino não tem um nome para cada nível: sem isto o aviso dizia o nível duas vezes
+	var rot := "V: melhorar %s → %s (nível %d)" % [inf["nome"], prox["nome"], int(inf["nivel"]) + 1] if prox.has("nome") \
+		else "V: melhorar %s → nível %d" % [inf["nome"], int(inf["nivel"]) + 1]
 	if falta > 0:
-		return rot + "  ·  depois do %dº colosso" % int(prox["colossos"])
+		return rot + "  ·  depois do %dº fragmento do Sino" % int(prox["colossos"])
+	if e_torre(n):
+		rot += "  ·  alcance de %d m (antes %d m)" % [roundi(StructureScript.alcance_do_nivel(int(inf["nivel"]) + 1)), roundi(n.alcance_do_tiro())]
 	return rot + "  ·  " + Game.cost_str(prox["custo"])
 
 
@@ -4296,14 +4839,14 @@ func melhorar(who) -> void:
 	var n := alvo_de_melhoria(who)
 	var inf := info_melhoria(n)
 	if inf.is_empty():
-		hud.toast("Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte V para melhorar.")
+		hud.toast("Chegue perto de uma torre, portão, vigia, do Ivo, da Nena ou do Sino e aperte {melhorar} para melhorar.")
 		return
 	var prox: Dictionary = inf["prox"]
 	if prox.is_empty():
 		hud.toast("Já está no nível máximo.")
 		return
 	if colossos_para_oficina(prox) > 0:
-		hud.toast("Só depois do %dº colosso." % int(prox["colossos"]))
+		hud.toast("Só depois do %dº fragmento do Sino." % int(prox["colossos"]))
 		return
 	if n == bell:
 		_upgrade_bell(false)
@@ -4326,10 +4869,9 @@ func melhorar(who) -> void:
 		hud.toast("%s agora é %s." % [n.nome, prox["nome"]])
 	else:
 		n.set_nivel_torre(int(n.nivel()) + 1)
-		hud.toast("Esta torre agora é %s." % prox["nome"])
+		hud.toast("Esta torre agora é %s. Ela alcança %d m." % [prox["nome"], roundi(n.alcance_do_tiro())])
 	Fx.play("construir")
 	Fx.shake(0.15)
-	Fx.burst(n.global_position + Vector3(0, 2.0, 0), Color(1.0, 0.75, 0.4), 22, 4.5, 0.14, 0.6)
 
 
 ## Altar dos Ofícios: a classe se escolhe no lobby e não muda durante a partida. Aqui se vê o nível e se abre a
@@ -4349,19 +4891,10 @@ func abrir_arvore_de(who) -> void:
 		Rede.sinal.rpc_id(who.peer_id, "arvore", who.peer_id, [])
 
 
-## Arma com que a classe começa (Game.OFICIOS "arma": a espada do Baluarte; o resto, de mãos nuas). Só mexe em quem
-## ainda está com uma arma de começo: quem já forjou ou pegou outra fica com ela. Devolve true se trocou.
+## A arma da classe é a primária de todos (armas_de_classe.gd). Trocar de classe antes de o sino tocar troca a arma junto,
+## e o que se ganhou continua na secundária. Devolve true se mudou.
 func arma_da_classe(p) -> bool:
-	var de_comeco := ["maos"]
-	for id in Game.OFICIOS:
-		de_comeco.append(String(Game.OFICIOS[id].get("arma", "maos")))
-	var arma := String(Game.OFICIOS[p.oficio].get("arma", "maos"))
-	if arma != "maos":
-		Game.unlocks["arma:" + arma] = true
-	if p.weapon_id == arma or not p.weapon_id in de_comeco:
-		return false
-	p.weapon_id = arma
-	return true
+	return p.firmar_arma_da_classe()
 
 
 func _choose_oficio(who, id: String, first_time: bool) -> void:
@@ -4372,6 +4905,7 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 		Save.account["oficio"] = id
 		Save.save_account()
 		progressao.carregar(player)
+		_apply_cosmetic()  # cada classe tem o traje dela
 	arma_da_classe(who)
 	who.apply_loadout(first_time)
 	if who != player:
@@ -4385,17 +4919,43 @@ func _choose_oficio(who, id: String, first_time: bool) -> void:
 
 
 func _open_bell() -> void:
-	var options: Array = []
-	var text := "Nível %d  ·  vida %d/%d." % [bell.level, int(bell.health), int(bell.max_health)]
-	if bell.level < Game.BELL_LEVELS.size():
-		var next: Dictionary = Game.BELL_LEVELS[bell.level]
-		var label := "Subir para o nível %d  ·  %s\n    %s" % [bell.level + 1, Game.cost_str(custo_vila(next["custo"])), next["desc"]]
-		for k in Game.PRODUTORAS:
-			if int(Game.PRODUTORAS[k]["sino"]) == bell.level + 1:
-				label += "\n    Libera a %s: ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [Game.PRODUTORAS[k]["nome"], int(Game.PRODUTORAS[k]["qtd"]), Game.PRODUTORAS[k]["recurso"], int(Game.PRODUTORAS[k]["intervalo"])]
-		options.append(_opt(label, Game.can_pay(custo_vila(next["custo"])), _upgrade_bell, Color.WHITE, "sino"))
-	else:
+	var niveis: int = Game.BELL_LEVELS.size()
+	var agora: int = bell.level
+	var text := "Nível %d  ·  vida %d/%d." % [agora, int(bell.health), int(bell.max_health)]
+	if agora >= niveis:
 		text += " O sino está no nível máximo."
+	text += "\nÉ o coração da vila: se ele quebrar, a temporada acaba."
+	# o desafio da semana pode mudar a vida do Sino: os outros níveis seguem a mesma conta
+	var conta: float = float(bell.max_health) / float(Game.BELL_LEVELS[agora - 1]["vida"])
+	# o que cada Sino novo libera na vila
+	var libera := func(k: int) -> Array:
+		var l: Array = []
+		for p in Game.PRODUTORAS.values():
+			if int(p["sino"]) == k:
+				l.append([p["nome"], "ativada com materiais, rende %d %s a cada %d s com um morador resgatado trabalhando nela." % [int(p["qtd"]), p["recurso"], int(p["intervalo"])]])
+		return l
+	var ficha := func(k: int) -> Dictionary:
+		var e: Dictionary = Game.BELL_LEVELS[k - 1]
+		var texto: Array = []
+		if String(e["desc"]) != "":
+			texto.append(["Ao subir", e["desc"]])
+		for l in libera.call(k):
+			texto.append(["Libera a %s" % l[0], l[1]])
+		return {"titulo": "Sino-Brasa (nível %d de %d)" % [k, niveis], "tipo": "Vale para a vila toda", "visual": {"obras": ["vil_sino_n%d" % k]}, "texto": texto,
+			"stats": [["Vida", float(e["vida"]) * conta, float(bell.max_health) if k > agora else null, false, "", float(Game.BELL_LEVELS[-1]["vida"]) * conta]]}
+	var proximo := {}
+	if agora < niveis:
+		var next: Dictionary = Game.BELL_LEVELS[agora]
+		var custo := custo_vila(next["custo"])
+		var label := "Subir para o nível %d  ·  %s\n    %s" % [agora + 1, Game.cost_str(custo), next["desc"]]
+		for l in libera.call(agora + 1):
+			label += "\n    Libera a %s: %s" % l
+		proximo = {"label": label, "action": _upgrade_bell, "custo": custo, "verbo": "Reforçar"}
+	var options := _degraus("Níveis do Sino", "sino", range(1, niveis + 1).map(func(k): return "Nível %d" % k), agora, proximo, ficha,
+		Game.BELL_LEVELS.map(func(e): return "vida %d" % roundi(float(e["vida"]) * conta)))
+	var prova: Dictionary = mascotes.opcao_da_prova(ator_rede if ator_rede != null else player)
+	if not prova.is_empty():
+		options.append(prova)
 	options.append(_opt("Fechar", true, Callable()))
 	menu.open("Sino-Brasa", text, options)
 
@@ -4423,7 +4983,9 @@ func colosso_da_vez():
 		for e in (inimigos_rede if Rede.cliente() else exploracao.chefes).values():
 			if is_instance_valid(e) and e.is_colossus and e.health > 0.0 and e.global_position.distance_to(player.global_position) < 60.0:
 				return e
-	return colossus if is_instance_valid(colossus) else null
+	if player != null and masmorra != null and masmorra.no_fundo(player.global_position):
+		return masmorra.profundas.chefe_a_vista()
+	return colossus if is_instance_valid(colossus) else ordem.na_luta()
 
 
 ## O colosso caiu em `onde` (vfx_colossos.gd, `morte`; em cada máquina): um instante de câmera lenta, e ela fica recuada
@@ -4445,11 +5007,53 @@ func _update_camera(delta: float) -> void:
 	if caindo or (c != null and c.health > 0.0):
 		if player.global_position.distance_to(_queda_onde if caindo else c.global_position) < 40.0:
 			desejado = maxf(desejado, ZOOM_COLOSSO)
+	var olha: Vector3 = espiada.ponto(delta) if espiada.ativa else player.global_position
+	if espiada.prende():
+		desejado = maxf(desejado, 1.0)  # quem joga de perto ainda vê a construção inteira
 	zoom_cam = lerpf(zoom_cam, desejado, clampf(delta * 8.0, 0.0, 1.0))
-	var off := CAMERA_OFFSET * zoom_cam
-	var goal: Vector3 = player.global_position + off + Vector3(0, 0.8, 0)
-	camera.global_position = camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
+	ang_cam = lerpf(ang_cam, _angulo_da_camera(olha, zoom_cam), clampf(delta * 4.0, 0.0, 1.0))
+	var off := _recuo_da_camera()
+	var goal: Vector3 = olha + off + ALTO_DO_FOCO
+	# a espiada já tem a própria suavidade; o personagem é seguido com um pequeno atraso
+	camera.global_position = goal if espiada.ativa else camera.global_position.lerp(goal, clampf(delta * 5.0, 0.0, 1.0))
 	camera.look_at(camera.global_position - off)
+
+
+## A câmera mira um pouco acima do chão.
+const ALTO_DO_FOCO := Vector3(0, 0.8, 0)
+
+
+func _recuo_da_camera() -> Vector3:
+	return Vector3(0, sin(ang_cam), cos(ang_cam)) * CAMERA_OFFSET.length() * zoom_cam
+
+
+## O ponto do chão no meio da tela da câmera de jogo.
+func foco_da_camera() -> Vector3:
+	return camera.global_position - _recuo_da_camera() - ALTO_DO_FOCO
+
+
+## Põe a câmera no personagem já neste quadro, sem o caminho de volta.
+func camera_no_jogador() -> void:
+	ang_cam = _angulo_da_camera(player.global_position, zoom_cam)
+	var off := _recuo_da_camera()
+	camera.global_position = player.global_position + off + ALTO_DO_FOCO
+	camera.look_at(camera.global_position - off)
+
+
+## De que altura a câmera olha (ângulo com o chão). Ela fica sempre ao sul do personagem, a 53 graus: no pé de um paredão
+## que sobe para o sul, o próprio chão tapava ele e a luta. Ali ela olha mais de cima, só o que precisa, da mesma distância.
+var ang_cam := CAMERA_ANGULO
+const CAMERA_ANGULO := 0.9218  # o de CAMERA_OFFSET
+const CAMERA_ANGULO_MAX := 1.43  # 82 graus
+func _angulo_da_camera(p: Vector3, zoom: float) -> float:
+	if relevo == null or p.y < relevo.altura(p) - 4.0:  # na Fenda e nas Arenas não há chão por cima
+		return CAMERA_ANGULO
+	var ang := CAMERA_ANGULO
+	for i in range(1, 19):
+		var d := CAMERA_OFFSET.z * zoom * i / 18.0
+		# meio metro acima do chão tem de caber debaixo da linha que vai do peito dele até a câmera
+		ang = maxf(ang, atan2(relevo.altura(p + Vector3(0, 0, d)) + 0.5 - (p.y + 1.1), d) + 0.04)
+	return minf(ang, CAMERA_ANGULO_MAX)
 
 
 ## Mede até onde há chão à vista (alcance_camera.gd).
@@ -4462,10 +5066,12 @@ var _fundo_alvo := 0.0
 ## A câmera do jogo desenha, e o sol e a lua fazem sombra, só até o chão mais fundo que aparece na tela. Cenas e modo
 ## foto enxergam longe: ficam com o alcance livre e a sombra larga, em faixas.
 func _focar_vista(delta: float) -> void:
-	if player == null or camera_cena or camera_foto:
+	if player == null or camera_cena or camera_foto or masmorra.no_fundo(player.global_position):
 		_abrir_vista()
 		return
-	camera.far = alcance.medir(camera, player.global_position, delta)
+	var foco: Vector3 = foco_da_camera() if espiada.ativa else player.global_position
+	Vista.foco = camera.global_position.distance_to(foco)
+	camera.far = alcance.medir(camera, foco, delta)
 	# a sombra só muda de tamanho quando a diferença vale a pena: cada mudança mexe um pouco na borda dela
 	if _fundo_da_vista <= 0.0 or alcance.fundo_meio > _fundo_alvo or alcance.fundo_meio < _fundo_alvo - 4.0:
 		_fundo_alvo = alcance.fundo_meio
@@ -4475,6 +5081,7 @@ func _focar_vista(delta: float) -> void:
 
 ## Solta o alcance e a sombra no mesmo quadro em que uma cena ou o modo foto toma a câmera.
 func _abrir_vista() -> void:
+	Vista.foco = INF
 	if _fundo_da_vista <= 0.0:
 		return
 	_fundo_da_vista = 0.0
@@ -4509,6 +5116,10 @@ func _update_lighting(delta: float) -> void:
 	sun.light_color = sun.light_color.lerp(h["cor_sol"], k)
 	sun.rotation_degrees = sun.rotation_degrees.lerp(h["giro"], k)
 	Iluminacao.cruzar(sun, lua, _noite_luz, float(h["sol"]), LUAR * bn + 0.15 * mais)
+	InimigoTripoScript.luar(_noite_luz)
+	ChaoScript.material_mar().set_shader_parameter("noite", _noite_luz)
+	for j in get_tree().get_nodes_in_group("players"):
+		j.clarear(_noite_luz, travessia != null and travessia.bordo_de(j) != "", k)
 	env.ambient_light_energy = lerpf(env.ambient_light_energy, AMBIENTE_FENDA * bn if na_fenda else lerpf(AMBIENTE_DIA * float(lb.get("claro", 1.0)), (AMBIENTE_NOITE * bn + 0.2 * mais) * float(lb.get("noite", 1.0)), n), k)
 	# menos cor de noite, sem apagar tudo
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, lerpf(SATURACAO_DIA, minf(SATURACAO_NOITE + 0.12 * mais, SATURACAO_DIA), n), k)
@@ -4519,12 +5130,16 @@ func _update_lighting(delta: float) -> void:
 	env.background_color = env.background_color.lerp(Color(0.05, 0.04, 0.07) if na_fenda else tempo.ceu(NIGHT_SKY if is_night else h["ceu"]), k)
 	env.fog_density = lerpf(env.fog_density, 0.0025 * (1.0 if na_fenda else tempo.neblina() * float(h["nevoa"])), k)
 	env.fog_light_color = env.background_color
-	_pintar_ceu(n, na_fenda)
-	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else h["mar"], k)
+	_pintar_ceu(delta, h["ceu"], na_fenda)
+	# o mar de névoa puxa para a cor do clima: claro debaixo de um céu de fumaça ou de trovoada, ele destoava
+	var mar: Color = h["mar"]
+	mist_mat.albedo_color = mist_mat.albedo_color.lerp(NIGHT_MIST if is_night else mar.lerp(tempo.ceu(mar), 0.7), k)
 	_atualizar_nevoa_pintada()
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
+	if masmorra.profundas != null:
+		masmorra.profundas.iluminar(env, sun, lua, na_fenda and masmorra.no_fundo(player.global_position))
 
 
 ## Bioma que manda na luz de quem está jogando aqui (conferido duas vezes por segundo).
@@ -4541,26 +5156,14 @@ func _bioma_da_luz(delta: float) -> String:
 	return _luz_bioma
 
 
-## Céu pintado: horizonte = cor da névoa (sem linha dura), alto mais fundo; nuvens somem na Fenda.
-var ceu_mat: ShaderMaterial
-var _nuvem_t := 0.0
+## Céu pintado: horizonte = cor da névoa (sem linha dura) e o desenho do clima de agora; na Fenda, só a cor do fundo.
+var ceu_pintado: CeuScript
 
 
-func _pintar_ceu(n: float, na_fenda: bool) -> void:
-	if ceu_mat == null:
-		return
-	var hor: Color = env.background_color
-	var topo := hor.darkened(0.28).lerp(Color(0.32, 0.46, 0.66), 0.35 * (1.0 - n))
-	if na_fenda:
-		topo = hor
-	ceu_mat.set_shader_parameter("cor_horizonte", hor)
-	ceu_mat.set_shader_parameter("cor_topo", topo)
-	ceu_mat.set_shader_parameter("noite", _noite_luz)
-	ceu_mat.set_shader_parameter("nuvens", 0.0 if na_fenda else 0.55)
-	ceu_mat.set_shader_parameter("cor_nuvem", hor.lightened(0.35).lerp(Color(1.0, 0.93, 0.84), 0.4))
-	ceu_mat.set_shader_parameter("sombra_nuvem", hor.darkened(0.12).lerp(Color(0.6, 0.58, 0.7), 0.4))
-	_nuvem_t += get_process_delta_time() * 0.004
-	ceu_mat.set_shader_parameter("tempo_nuvem", _nuvem_t)
+func _pintar_ceu(delta: float, hora: Color, na_fenda: bool) -> void:
+	ceu_pintado.andar(delta, tempo.codigo(), {"horizonte": env.background_color, "hora": hora, "noite": _noite_luz, "aberto": not na_fenda,
+		"sol": sun.global_basis.z, "lua": lua.global_basis.z})
+	ceu_pintado.relampago(tempo.relampago())
 
 
 const SATURACAO_DIA := 0.97
@@ -4622,7 +5225,6 @@ func levantar_caido(quem, alvo) -> void:
 	alvo.levantar()
 	diario.anotar(quem, "salvos", 1)
 	Fx.play("sal")
-	Fx.burst(alvo.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.45), 22, 3.5, 0.1)
 	aviso_para_todos("%s levantou %s!" % [quem.nome_lobby, alvo.nome_lobby], false)
 
 
@@ -4633,6 +5235,11 @@ func icone_arma(id: String) -> String:
 	if Tema.icone("arma_" + id) != null:
 		return "arma_" + id
 	return "machado" if ["machado", "martelo", "malho", "badalo", "maca"].any(func(k): return id.contains(k)) else "espada"
+
+
+## Ícone da armadura: o dela (assets/interface/icones/armadura_<id>.png) ou, sem arte própria, o de todas.
+func icone_armadura(id: String) -> String:
+	return "armadura_" + id if Tema.icone("armadura_" + id) != null else "armadura"
 
 
 func _texto_arma_hud() -> String:
@@ -4667,13 +5274,13 @@ func observar_ganhos() -> void:
 	if player.armor_id != "nenhuma" and Game.ARMORS.has(player.armor_id):
 		var a: Dictionary = Game.ARMORS[player.armor_id]
 		var rar_a := String(a.get("raridade", "comum"))
-		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": "armadura", "raridade": rar_a}
+		tem["armadura:" + player.armor_id] = {"tipo": "Armadura nova" if rar_a == "comum" else "Armadura %s" % Game.NOME_RARIDADE[rar_a].to_lower(), "nome": a["nome"], "icone": icone_armadura(player.armor_id), "raridade": rar_a}
 	if Game.TRAJES.has(player.traje):
 		tem["traje:" + player.traje] = {"tipo": "Traje novo", "nome": Game.TRAJES[player.traje]["nome"], "icone": "fio" if "brasa" in player.traje else "escama", "raridade": "raro"}
-	var mochila: Dictionary = Game.mochila(null)
+	var mochila: Dictionary = Game.carregado(null)
 	for r in hud.RECURSOS:
 		if r[0] in hud.Ganhos.MATERIAIS and int(mochila.get(r[0], 0)) > 0:
-			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0] if Tema.icone(r[0]) != null else r[3]}
+			tem["material:" + r[0]] = {"tipo": "Material novo", "nome": r[1], "icone": r[0]}
 	for id in mascotes.donos():
 		tem["mascote:" + String(id)] = {"tipo": "Mascote novo", "nome": mascotes.MASCOTES[id]["nome"], "icone": "coracao", "raridade": "lendario"}
 	hud.ganhos.observar(tem, delta)
@@ -4688,7 +5295,11 @@ func _update_hud() -> void:
 			st = ivo
 	st_perto = st
 	var tp_casa: String = casas.texto_prompt(player) if not player.dead else ""
-	if player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
+	if player.dead:
+		var falta := maxi(1, ceili(player.respawn_left))
+		hud.set_prompt("Você caiu  ·  volta em %d s" % falta if Rede.solo() \
+			else "Você caiu  ·  volta no Sino em %d s, ou um aliado levanta você" % falta)
+	elif player.reviver_alvo != null and is_instance_valid(player.reviver_alvo):
 		var pct := int(100.0 * player.reviver_t / PlayerScript.REVIVER_TEMPO)
 		hud.set_prompt(("Levantando %s... %d%%" % [player.reviver_alvo.nome_lobby, pct]) if player.reviver_t > 0.0 else "Segure F: levantar %s" % player.reviver_alvo.nome_lobby)
 	elif doma.ativa():
@@ -4707,8 +5318,8 @@ func _update_hud() -> void:
 		hud.set_prompt("F: abrir o Baú da Vila (guardar e pegar)")
 	elif st == forge:
 		hud.set_prompt("F: chamar Ivo Malho (está em casa, na chuva)" if abrigo.dentro(ivo) else "F: comprar armas com Ivo Malho")
-	elif torre_ferida(st):
-		hud.set_prompt("F: consertar a torre (%s)" % Game.cost_str(custo_conserto_torre(st)) + "  (%d%%)" % int(100.0 * st.health / st.max_health))
+	elif e_torre(st):
+		hud.set_prompt(municao.texto_prompt(st))
 	elif st != null and st.is_in_group("muralha"):
 		if st.portao:
 			if st.caido():
@@ -4716,7 +5327,7 @@ func _update_hud() -> void:
 			else:
 				var estado := "  (%d%%)" % int(100.0 * st.health / st.max_health)
 				if avisos_obras.estragado(st):
-					estado += "\nPrecisa de conserto: aperte F num trecho do muro"
+					estado += "\nPrecisa de conserto: aperte {interact} num trecho do muro"
 				hud.set_prompt(("F: fechar %s" if st.aberto else "F: abrir %s") % st.nome + estado)
 		else:
 			hud.set_prompt("F: reforçar ou consertar a muralha" + ("  (trecho caído)" if st.caido() else ""))
@@ -4725,11 +5336,11 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("lotes"):
 		hud.set_prompt(texto_lote(st.kind.trim_prefix("lote_")))
 	elif st == altar:
-		hud.set_prompt("F: trocar de classe")
+		hud.set_prompt("F: ver a árvore de habilidades")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "arauto":
 		hud.set_prompt("F: afinar o sino do Arauto")
 	elif st == bell and is_instance_valid(colossus) and colossus.kind == "silencio" and colossus.shield > 0:
-		hud.set_prompt("F: tocar o sino reforjado")
+		hud.set_prompt("F: calar o sino reforjado" if ordem.calar() else "F: tocar o sino reforjado")
 	elif st == bell:
 		hud.set_prompt("F: melhorar o Sino-Brasa")
 	elif st != null and st.is_in_group("armas_caidas"):
@@ -4747,7 +5358,8 @@ func _update_hud() -> void:
 	elif st != null and st.is_in_group("chests"):
 		hud.set_prompt("F: abrir o baú" if not st.opened else "Baú vazio")
 	elif st != null and st.is_in_group("bichos"):
-		hud.set_prompt(("F: domar o %s" if st.selvagem() else "F: cuidar do %s") % st.nome())
+		hud.set_prompt(("F: domar o %s" if st.selvagem() else "F: cuidar do %s") % st.nome() \
+			+ ("\n{montar}: montar  ·  segure: trocar de montaria" if st.e_montaria() and not st.selvagem() else ""))
 	elif st == pesca.fogueira:
 		hud.set_prompt("F: cozinhar um banquete para o grupo")
 	elif st == missoes.quadro:
@@ -4767,7 +5379,7 @@ func _update_hud() -> void:
 	elif st != null and encontros.eh_estacao(st):
 		hud.set_prompt(encontros.texto_prompt(st))
 	elif st != null and masmorra.eh_estacao(st):
-		hud.set_prompt({"entrada": "F: descer na Fenda na Névoa", "saida": "F: sair da Fenda", "bau": "F: abrir o baú raro"}[String(st.get_meta("tipo"))])
+		hud.set_prompt(masmorra.texto_prompt(st))
 	else:
 		hud.set_prompt("")
 	# retorno de emergência em andamento, ou o aviso do V perto do que dá para melhorar
@@ -4778,29 +5390,16 @@ func _update_hud() -> void:
 		if melhora != "":
 			var atual: String = hud.prompt_label.text
 			hud.set_prompt(atual + ("\n" if atual != "" else "") + melhora)
-	hud.set_area(nome_do_lugar(player.global_position))
+	var arena_aqui: bool = exploracao != null and exploracao.terra_da_arena(player.global_position) != ""
+	var perigo_aqui: int = 0 if arena_aqui else Perigo.caveiras(Perigo.bioma_em(self, player.global_position), day)
+	hud.set_area(nome_do_lugar(player.global_position), perigo_aqui)
+	if perigo_aqui > 0 and state == "playing" and not is_night and not menu.is_open and not bool(Save.account.get("aula_caveiras", false)):
+		Save.account["aula_caveiras"] = true
+		Save.save_account()
+		hud.toast("As caveiras ao lado do nome do lugar dizem o perigo dele: quanto mais, mais fortes os monstros e melhor o que eles deixam. O mapa ({mapa}) mostra as de todas as terras.")
 	var phase := "Noite" if is_night else "Dia"
 	var tempo_txt := "colosso vivo" if (is_night and is_instance_valid(colossus)) else "%d:%02d" % [int(ceil(phase_left)) / 60, int(ceil(phase_left)) % 60]
-	var chips: Array = []
-	if evento != "" and Game.EVENTOS.has(evento):
-		chips.append([String(Game.EVENTOS[evento]["nome"]), Color(0.75, 0.6, 1.0)])
-	if vila_sob_ataque():
-		chips.append(["Vila sob ataque: %d" % ataque_de_dia, Color(1.0, 0.5, 0.4)])
-	if caravana.a_caminho():
-		chips.append(["Caravana %d%%%s" % [int(100.0 * caravana.vida / caravana.VIDA), "" if caravana.puxada() else "  ·  devagar (sem bicho puxando)"], Color(0.95, 0.85, 0.4)])
-	if masmorra.aberta():
-		chips.append(["Fenda: %ds" % int(ceil(masmorra.resta)), Color(0.75, 0.5, 1.0)])
-	if desafio.ativo:
-		chips.append(["Desafio da Semana", Color(0.5, 0.85, 1.0)])
-	if missoes.ativo():
-		chips.append(["Pedido: " + missoes.texto(), Color(1.0, 0.82, 0.5)])
-	if tempo.atual != "":
-		chips.append([tempo.nome(), {"chuva_cinzas": Color(0.85, 0.6, 0.45), "vendaval": Color(0.92, 0.78, 0.54)}.get(tempo.atual, Color(0.8, 0.88, 1.0))])
-	if state != "playing":
-		chips.clear()  # fim da temporada: nada de frio, clima ou pedido por trás da mensagem final
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
-	if livres > 0 and state == "playing":
-		chips.append(["%d ponto%s na árvore (%s)" % [livres, "" if livres == 1 else "s", Game.tecla("arvore")], Color(1.0, 0.75, 0.35)])
 	var w: Dictionary = Game.WEAPONS.get(player.weapon_id, {})
 	var lendaria := w.has("especial")
 	var xp_of: int = ProgressaoScript.xp_de(player.oficio)
@@ -4813,13 +5412,16 @@ func _update_hud() -> void:
 		"fase": phase, "dia": day, "total": 0 if sem_fim else FINAL_NIGHT, "tempo": tempo_txt, "ciclo": ciclo,
 		"vida": player.health, "vida_max": player.max_health, "estamina": player.estamina,
 		"sino": bell.health, "sino_max": bell.max_health, "sino_nivel": bell.level,
-		"frag": Game.fragments, "chips": chips, "efeitos": _efeitos_do_jogador(),
+		"frag": Game.fragments, "efeitos": _efeitos_do_jogador(),
+		"melhorias": _melhorias_do_jogador(), "eventos": _eventos_de_agora(),
 		"skill": ceil(player.skill_cd), "skill_pronto": player.skill_ready(),
-		"skill2": ceil(player.skill2_cd) if player.tem_q2() else -1.0,
+		"skill_vez": player.mago.elemento() if player.mago.eh() else "",
+		"skill2": maxf(0.0, ceil(player.skill2_cd)) if player.tem_q2() else -1.0,
+		"bardo": player.bardo.para_a_tela() if player.bardo.eh() else {},
 		"frasco": Vector2i(player.frasco, player.frasco_max()),
-		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")),
+		"arma": _texto_arma_hud() if lendaria else String(w.get("nome", "")), "na_primaria": player.weapon_id == player.arma_da_classe(),
 		"arma_icone": icone_arma(player.weapon_id),
-		"arma_elemento": Elementos.da_arma(player.weapon_id),
+		"arma_elemento": player.elemento_da_mao(),
 		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
 		"arma_b_icone": icone_arma(player.arma_b) if player.arma_b != "" else "",
 		"arma_cd": player.arma_cd if lendaria else -1.0,
@@ -4827,10 +5429,13 @@ func _update_hud() -> void:
 		"nome": player.nome_lobby if not Rede.solo() else "",
 		"oficio_id": player.oficio, "nivel": player.nivel, "xp": ProgressaoScript.barra(xp_of),
 		"armadura": String(Game.ARMORS.get(player.armor_id, {}).get("nome", "")) if player.armor_id != "nenhuma" else "",
+		"armadura_icone": icone_armadura(player.armor_id),
 		"traje": String(Game.TRAJES[player.traje]["nome"]) if Game.TRAJES.has(player.traje) else "",
 		"refeicao": [String(pesca.RECEITAS[player.refeicao]["nome"]), ceil(player.refeicao_left)] if player.refeicao != "" else [],
+		"refeicao_icone": "comida_" + player.refeicao if player.refeicao != "" else "peixe",
 		"pontos": livres,
 		"objetivo": _objetivo_da_vez(), "aos_poucos": guiada.novato(),
+		"perigo": vila_sob_ataque() or colosso_da_vez() != null, "na_vila": player.dentro_da_vila(), "jogando": state == "playing",
 		"oficio": "%s  ·  %s%s" % [Game.OFICIOS[player.oficio]["nome"], Game.WEAPONS[player.weapon_id]["nome"], ("  ·  " + String(Game.TRAJES[player.traje]["nome"])) if Game.TRAJES.has(player.traje) else ""],
 	})
 	var colosso = colosso_da_vez()
@@ -4860,17 +5465,42 @@ func _efeitos_do_jogador() -> Array:
 	return _efeitos_hud
 
 
+## Os ícones das duas janelas do HUD, refeitos umas duas e umas quatro vezes por segundo.
+var _melhorias_hud: Array = []
+var _melhorias_ms := -1000
+func _melhorias_do_jogador() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _melhorias_ms >= 450:
+		_melhorias_ms = agora
+		_melhorias_hud = MelhoriasProntas.lista(self, player)
+	return _melhorias_hud
+
+
+var _eventos_hud: Array = []
+var _eventos_ms := -1000
+func _eventos_de_agora() -> Array:
+	var agora := Time.get_ticks_msec()
+	if agora - _eventos_ms >= 250:
+		_eventos_ms = agora
+		_eventos_hud = EventosAtivos.lista(self)
+	return _eventos_hud
+
+
 ## Objetivo da vez no HUD, quando nenhum outro (tutorial) foi pedido: [título, texto].
 func _objetivo_da_vez() -> Array:
+	if state in ["lost", "won"] and Rede.cliente():
+		return ["Fim da temporada" if state == "lost" else "Vitória!", "Espere o anfitrião começar outra partida, ou aperte {pause} para voltar ao lobby."]
 	if state == "lost":
-		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte %s para começar outra." % Game.tecla("restart")]
+		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
 	if state == "won":
-		return ["Vitória!", "O Silêncio foi calado. Aperte %s para jogar de novo." % Game.tecla("restart")]
+		return ["Vitória!", "A temporada acabou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
+	if masmorra.no_fundo(player.global_position) and masmorra.profundas.andar > 0:
+		return masmorra.profundas.objetivo()
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
 	var arena: String = exploracao.terra_da_arena(player.global_position) if exploracao != null else ""
 	if arena != "" and not exploracao.arena_vencida(arena):
-		return ["Vença o guardião", "%s guarda esta Arena. Para desistir, use a saída na beira dela (F)." % exploracao._nome_chefe(arena)]
+		return ["Vença o guardião", "%s guarda esta Arena. Para desistir, use a saída na beira dela ({interact})." % exploracao._nome_chefe(arena)]
 	var guia: Array = guiada.objetivo() if guiada != null else []
 	if is_night:
 		# na guiada, a etapa "sobreviva à primeira noite" continua na tela
@@ -4889,12 +5519,12 @@ func _objetivo_da_vez() -> Array:
 func _objetivo_normal() -> Array:
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
 	if livres > 0:
-		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte K." % [livres, "s" if livres > 1 else ""]]
+		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte {arvore}." % [livres, "s" if livres > 1 else ""]]
 	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level].duplicate() if bell.level < Game.BELL_LEVELS.size() else {}
 	if not prox_sino.is_empty():
 		prox_sino["custo"] = custo_vila(prox_sino["custo"])
 	if not prox_sino.is_empty() and Game.can_pay(prox_sino["custo"]):
-		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino (F)." % (bell.level + 1)]
+		return ["Melhore o Sino-Brasa", "Você já tem o que precisa para o nível %d. Fale com o Sino ({interact})." % (bell.level + 1)]
 	var falta_colosso := -1
 	for d in range(day, day + 12):
 		if chefe_da_noite(d) != "":
@@ -4945,7 +5575,7 @@ func _objetivo_exploracao() -> Array:
 		if achadas < 3:
 			return ["Ache as peças do artefato", "%s: %d de 3 peças. Uma fica no acampamento grande." % [nome, achadas]]
 		if not exploracao.portal_aberto(id):
-			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe (F)." % nome]
+			return ["Abra o Portal do Guardião", "%s: leve as peças ao portal e encaixe ({interact})." % nome]
 		return ["Vença o guardião", "%s: o portal está aberto. Desça à Arena e vença o chefe." % nome]
 	return []
 
@@ -4958,21 +5588,26 @@ const PLACA_PERTO := 2.8
 ## O que o F usa agora (a placa dele ganha o "(F)").
 var st_perto: Node3D = null
 const PLACA_LONGE := 5.0
+## O que as placas mostram agora depois do nome: muda com a tecla de interagir e com o controle.
+var _tecla_da_placa := "  (F)"
+
 
 func _atualizar_placas() -> void:
 	if player == null:
 		return
 	var sempre: bool = bool(Game.settings.get("placas_sempre", false)) or not hud.visible
 	var pos: Vector3 = player.global_position
+	var tecla := "  (%s)" % tr(Game.tecla("interact"))  # "Botão direito" também tem nome em inglês
+	var sem_placas: bool = (camera_cena and cenas.ativo) or camera_foto or (menu.is_open and menu.em_conversa)
 	for l in get_tree().get_nodes_in_group("placas"):
-		if (camera_cena and cenas.ativo) or camera_foto or (menu.is_open and menu.em_conversa):
+		if sem_placas:
 			# cenas: sem placas no mundo
 			l.visible = false
 			continue
-		# o "(F)" só aparece no que o F vai usar agora (o mais perto); nos outros fica só o nome
-		var base: String = l.text.replace("  (F)", "")
+		# o "(F)" (a tecla de interagir) só aparece no que ela vai usar agora (o mais perto); nos outros fica só o nome
+		var base: String = l.text.replace("  (F)", "").trim_suffix(_tecla_da_placa)
 		var deste: bool = st_perto != null and is_instance_valid(st_perto) and (st_perto == l.get_parent() or st_perto.is_ancestor_of(l))
-		var quer: String = base + "  (F)" if deste else base
+		var quer: String = base + tecla if deste else base
 		if l.text != quer:
 			l.text = quer
 		var a := 1.0
@@ -4982,6 +5617,8 @@ func _atualizar_placas() -> void:
 			a = clampf((float(l.get_meta("longe", PLACA_LONGE)) - d) / (PLACA_LONGE - PLACA_PERTO), 0.0, 1.0)
 		l.transparency = 1.0 - a
 		l.visible = a > 0.01
+	if not sem_placas:
+		_tecla_da_placa = tecla
 
 
 ## Recomeçar joga fora a partida inteira: um clique sem querer no menu de pausa não basta.
@@ -5001,7 +5638,8 @@ func _restart() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if state == "playing" and not menu.is_open and not camera_foto and not camera_cena and (event.is_action_pressed("zoom_mais") or event.is_action_pressed("zoom_menos")):
-		var z := float(Game.settings.get("zoom", 1.0)) + (-0.08 if event.is_action_pressed("zoom_mais") else 0.08)
+		var passo := 0.08 if event is InputEventMouseButton else 0.15  # a roda gira muitos dentes; o botão é um por aperto
+		var z := float(Game.settings.get("zoom", 1.0)) + (-passo if event.is_action_pressed("zoom_mais") else passo)
 		Game.settings["zoom"] = clampf(z, ZOOM_MIN, ZOOM_MAX)
 		Game.save_settings()
 		return
@@ -5009,13 +5647,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		casas.cancelar()
 		return
-	if event.is_action_pressed("bestiario") and not menu.is_open and not menu.just_closed() and hud.visible and casas.posicionando == "":
+	if event.is_action_pressed("bestiario") and _sem_telas() and hud.visible and casas.posicionando == "":
 		get_viewport().set_input_as_handled()
 		bestiario.abrir()
 		return
-	if event.is_action_pressed("pause") and not menu.is_open and not menu.just_closed() and state == "playing" and not preparo:
+	if event.is_action_pressed("pause") and _sem_telas() and not preparo and not camera_cena:
 		get_viewport().set_input_as_handled()
-		_open_pause()
+		if state == "playing":
+			_open_pause()
+		else:
+			diario.reabrir()
+
+
+## Nenhuma tela aberta, nem fechada agora mesmo pela tecla que ainda está sendo lida.
+func _sem_telas() -> bool:
+	return not menu.is_open and not menu.just_closed() and not inventario.aberto and not diario.tela.na_frente()
 
 
 ## Para onde voltam as telas da conta (loja, conquistas, opções...). Na partida, para o jogo; no lobby, para ele.
@@ -5026,7 +5672,7 @@ func _open_title() -> void:
 func _open_pause() -> void:
 	var options: Array = [
 		_opt("Continuar", true, Callable()),
-		_opt("Bestiário (%d/%d)  ·  L" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
+		_opt("Bestiário (%d/%d)  ·  {bestiario}" % [bestiario.liberadas(), bestiario.PAGINAS.size()], true, bestiario.abrir.bind(_open_pause)),
 		_opt("Opções", true, _open_options.bind(_open_pause)),
 		_opt("Gráficos (qualidade %s)" % Qualidade.nome(), true, _open_graficos.bind(_open_pause)),
 	]
@@ -5042,7 +5688,8 @@ func _open_pause() -> void:
 	options.append(_opt("Modo foto (%s)" % Game.tecla("modo_foto"), true, func(): modo_foto.abrir.call_deferred()))
 	if TesteDevScript.liberado() and not Rede.cliente():
 		options.append(_opt("Menu de teste (F1)", true, func(): teste_dev.abrir.call_deferred()))
-	options.append(_opt("Sair do jogo", true, get_tree().quit))
+	var fecha_sala := "  (a sala fecha)" if Rede.host() else ""
+	options.append(_opt("Sair do jogo" if Rede.cliente() or desafio.ativo else "Salvar e sair do jogo" + fecha_sala, true, _sair_do_jogo))
 	var texto := "Dia %d (%s). O jogo está parado." % [day, dif()["nome"]]
 	if Rede.host():
 		texto = "Dia %d. Partida coop: o mundo continua andando.\n%s" % [day, Rede.texto_codigos()]
@@ -5080,9 +5727,9 @@ func _ao_lobby() -> void:
 ## Abas das Opções: [id, nome, chaves de Game.settings na ordem das linhas].
 const ABAS_OPCOES := [
 	["som", "Som", ["volume", "musica"]],
-	["imagem", "Imagem", ["qualidade", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
+	["imagem", "Imagem", ["qualidade", "fsr", "tela_cheia", "vsync", "fps_max", "mostrar_fps", "visual", "pos", "brilho", "brilho_noite"]],
 	["controles", "Controles", ["tremor", "vibracao"]],
-	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "cenas", "tudo_liberado"]],
+	["jogo", "Jogo", ["idioma", "texto", "numeros", "placas_sempre", "hud_completa", "cenas", "tudo_liberado"]],
 ]
 
 
@@ -5096,8 +5743,9 @@ func _open_options(back: Callable, aba: String = "som") -> void:
 			options.append(_opt_barra("Volume", "volume", int(s["volume"]), 0, 100, 5))
 			options.append(_opt_barra("Música", "musica", int(s.get("musica", 80)), 0, 100, 5))
 		"imagem":
-			texto = "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. Se o jogo engasgar, tente Baixa com limite de 30 ou 60 FPS."
+			texto = "Alta: como a arte pede. Média: sombras e luzes mais curtas. Baixa: para PCs mais fracos. O FSR desenha a cena menor e amplia com nitidez: mais FPS em qualquer nível. O tamanho das texturas muda ao reiniciar o jogo."
 			options.append(_opt_escolha("Qualidade gráfica", "qualidade", Qualidade.atual(), [["baixa", "Baixa"], ["media", "Média"], ["alta", "Alta"]]))
+			options.append(_opt_escolha("FSR (mais FPS)", "fsr", String(s.get("fsr", "auto")), [["auto", "do nível"], ["desligado", "desligado"], ["qualidade", "qualidade"], ["equilibrado", "equilibrado"], ["desempenho", "desempenho"]]))
 			options.append(_opt_chave("Tela cheia", "tela_cheia", bool(s["tela_cheia"])))
 			options.append(_opt_chave("Sincronia vertical (VSync)", "vsync", bool(s.get("vsync", true))))
 			options.append(_opt_escolha("Limite de FPS", "fps_max", int(s.get("fps_max", 0)), Game.LIMITES_FPS.map(func(v): return [v, "sem limite" if v <= 0 else str(v)])))
@@ -5115,6 +5763,7 @@ func _open_options(back: Callable, aba: String = "som") -> void:
 			options.append(_opt_escolha("Tamanho do texto e da interface", "texto", int(s.get("texto", 100)), Game.TAMANHOS_TEXTO.map(func(v): return [v, "%d%%" % v])))
 			options.append(_opt_chave("Números de dano", "numeros", bool(s.get("numeros", true))))
 			options.append(_opt_escolha("Nomes no mundo", "placas_sempre", bool(s.get("placas_sempre", false)), [[false, "só por perto"], [true, "sempre"]]))
+			options.append(_opt_escolha("Informações na tela", "hud_completa", bool(s.get("hud_completa", false)), [[false, "na hora certa"], [true, "sempre todas"]]))
 			options.append(_opt_chave("Cenas de abertura e final", "cenas", bool(s.get("cenas", true))))
 			if not TesteDevScript.versao_final():
 				options.append(_opt_chave("Modo de teste (menu F1)", "tudo_liberado", bool(s["tudo_liberado"])))
@@ -5170,6 +5819,9 @@ func _open_relatorio(back: Callable) -> void:
 			dg.salvar_agora()),
 		_opt("Voltar", true, _open_options.bind(back, "jogo")),
 	]
+	if dg.envio.disponivel():
+		options.insert(2, _opt_chave("Enviar erros pela internet", "enviar_erros", bool(Game.settings["enviar_erros"])))
+		texto += "\n\nSe você ligar o envio, cada erro vai para quem faz o jogo, com os dados da máquina e a situação da partida. Seu nome e seu endereço de internet são retirados do texto do erro, mas o caminho da pasta do jogo vai junto. Se o jogo cair, vai também um retrato da memória dele naquele instante."
 	menu.open("Relatório de erros", texto, options, false)
 
 
@@ -5184,9 +5836,25 @@ func _open_controles(back: Callable, foco: int = 0) -> void:
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		controle = "controle ligado: %s" % Input.get_joy_name(pads[0])
-	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo (Esc cancela). Se outra ação usava a tecla, as duas trocam.\nControle (%s): A combo · segurar A ataque pesado · L3 troca de arma · X interage · Y habilidade · Select 2ª habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa." % controle, ops, false)
+	menu.open("Controles e teclas", "Escolha uma ação e aperte a tecla ou o botão do mouse novo ({ui_cancel} cancela). Se outra ação usava a tecla, as duas trocam.\nÀ direita, o botão do controle (%s), que não muda. Start pausa, R3 mostra o que ajuda ou atrapalha você e o analógico direito mira. LB e RB sozinhos erguem torre e muro quando você solta." % controle, ops, false)
+	for i in Game.NOMES_ACOES.size():
+		_botao_ao_lado(menu.list.get_child(i), Game.botao_do_controle(Game.NOMES_ACOES[i][0]))
 	if foco > 0 and foco < menu.list.get_child_count():
 		menu.list.get_child(foco).call_deferred("grab_focus")
+
+
+## O botão do controle, à direita da tecla.
+func _botao_ao_lado(linha: Control, botao: String) -> void:
+	var l := Label.new()
+	l.text = botao
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_right = -26.0
+	linha.add_child(l)
 
 
 func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
@@ -5194,13 +5862,12 @@ func _esperar_tecla(action: String, back: Callable, foco: int) -> void:
 	for row in Game.NOMES_ACOES:
 		if row[0] == action:
 			nome = row[1]
-	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\nEsc cancela." % nome, [], false)
+	menu.open("Nova tecla", "Aperte a tecla ou o botão do mouse para \"%s\".\n{ui_cancel} cancela." % nome, [], false)
 	Game.capturar(action, _open_controles.bind(back, foco))
 
 
 func _restaurar_teclas(back: Callable) -> void:
 	Game.restaurar_teclas()
-	hud.atualizar_ajuda()
 	Fx.play("bau")
 	_open_controles(back)
 
@@ -5224,6 +5891,8 @@ func _change_setting(key: String, back: Callable) -> void:
 			novo = not bool(s.get(key, true))
 		"qualidade":
 			novo = _seguinte(Qualidade.NIVEIS, Qualidade.atual())
+		"fsr":
+			novo = _seguinte(Qualidade.FSR.keys(), String(s.get(key, "auto")))
 		"idioma":
 			novo = _seguinte(Game.IdiomaScript.CODIGOS, String(s.get(key, "pt")))
 		_:
@@ -5248,14 +5917,15 @@ func _definir_opcao(valor, key: String) -> void:
 	Game.settings[key] = valor
 	Game.apply_settings()
 	Game.save_settings()
-	if key == "pos":
-		_aplicar_pos()
-	if key == "pos" or key == "qualidade":
+	if key in ["pos", "qualidade", "fsr"]:
+		_aplicar_pos()  # religa sombra de contato e brilho; a qualidade desliga o que não couber nela
 		Qualidade.aplicar(self)
 	if key == "vibracao" and bool(valor):
 		Fx.entrada.amostra()
 	if key == "mostrar_fps":
 		Game.diagnostico.mostrar_fps(bool(valor))
+	if key == "enviar_erros":
+		Game.diagnostico.envio.atualizar()
 
 
 # ---------------------------------------------------------------- salvamento e renome
@@ -5281,7 +5951,7 @@ func _apply_cosmetic() -> void:
 	if not Game.PELES.has(pele):
 		pele = "adventurer"
 	player.vestir(pele, cor)
-	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")))
+	player.enfeitar(String(Save.account.get("capa", "")), String(Save.account.get("pintura", "")), Visuais.da_conta(player.oficio))
 
 
 ## Tinta da roupa a partir do id salvo na conta ("" = natural; cores do renome valem metade).
@@ -5297,6 +5967,7 @@ static func tinta_de(cor: String) -> Color:
 ## Continua uma temporada salva ao amanhecer.
 func _apply_save(data: Dictionary) -> void:
 	AjusteVila.converter(self, data)
+	municao.converter_salvo(data)
 	hud.visible = true
 	_apply_cosmetic()
 	day = int(data.get("dia", 1))
@@ -5309,24 +5980,33 @@ func _apply_save(data: Dictionary) -> void:
 	Game.unlocks = {}
 	for r in data.get("recompensas", []):
 		Game.unlocks[r] = true
+	# temporada salva quando o Eco e a Sentinela ainda não deixavam arma
+	for t in TERRAS:
+		var reliquia := arma_do_chefe(String(t["chefe"]))
+		if reliquia != "" and Game.unlocks.has("arena:" + String(t["id"])):
+			Game.unlocks["arma:" + reliquia] = true
+	if Game.unlocks.has("pedra_eco"):
+		Game.unlocks["arma:" + arma_do_chefe("eco")] = true
 	Game.stock_changed.emit()
 	hud.ganhos.zerar(Game.stock)
 	bell.level = int(data.get("sino_nivel", 1))
 	bell.mostrar_nivel()
-	bell.max_health = float(Game.BELL_LEVELS[bell.level - 1]["vida"])
-	if Save.mod_active("sino_fragil"):
-		bell.max_health *= 0.5
+	bell.max_health = bell.vida_maxima()
 	if Game.fragments >= 4:
 		bell.reforge()
 	bell.health = minf(float(data.get("sino_vida", bell.max_health)), bell.max_health)
 	bell._refresh_label()
 	ProgressaoScript.retomar(data)
 	player.oficio = ProgressaoScript.oficio_da_partida()
+	_apply_cosmetic()
 	player.diario.merge(Dictionary(data.get("diario", {})), true)
 	player.weapon_id = data.get("arma", "maos")
 	player.arma_b = String(data.get("arma_b", ""))
+	if not Game.WEAPONS.has(player.weapon_id):
+		player.weapon_id = "maos"
 	if not Game.WEAPONS.has(player.arma_b) or player.arma_b in ["maos", player.weapon_id]:
 		player.arma_b = ""
+	arma_da_classe(player)
 	player.armor_id = data.get("armadura", "nenhuma")
 	player.traje = String(data.get("traje", ""))
 	player.trajes = []
@@ -5341,22 +6021,29 @@ func _apply_save(data: Dictionary) -> void:
 	_set_muralha(int(data.get("muralha", 1)))
 	set_torres(int(data.get("torres", 1)))
 	set_produtoras(int(data.get("produtoras", 1)))
-	definir_evento(String(data.get("evento", "")))
+	guiada.retomar(int(data.get("guiada", -1)))
+	# sem definir_evento: ele começaria a Caravana de hoje outra vez (quem decide é o fim desta função)
+	evento = String(data.get("evento", ""))
+	if evento == "caravana" and not caravana.liberada():
+		evento = ""  # salvo de antes de o Tobias depender da primeira barca
+	if evento != "":
+		_ultimo_evento = evento
 	tempo.definir(String(data.get("tempo", "")))
 	clima.pular()
-	missoes.sortear(day, rng)
-	guiada.retomar(int(data.get("guiada", -1)))
+	missoes.sortear(0 if guiada.adiar("pedido") else day, rng)
 	avancar_nevoa(raio_nevoa_no_dia(day))
 	dificuldade = String(data.get("dificuldade", dificuldade))
 	if not Game.DIFICULDADES.has(dificuldade):
 		dificuldade = Game.DIFICULDADE_PADRAO
 	bencaos = Array(data.get("bencaos", []))
 	pira.aplicar_rede(data.get("pira", []))
+	montarias.livres[player.peer_id] = Array(data.get("montarias_livres", []))
 	montarias.carregar_salvos(data.get("bichos", []))
 	_aplicar_bencaos()
 	sem_fim = bool(data.get("sem_fim", false))
 	sem_fim_chefes = int(data.get("sem_fim_chefes", 0))
 	hud.minimapa.carregar_nevoa(String(data.get("explorado", "")))
+	marcos.retomar()
 	var of: Dictionary = data.get("oficinas", {})
 	set_oficina("ivo", int(of.get("ivo", 1)))
 	set_oficina("nena", int(of.get("nena", 1)))
@@ -5381,6 +6068,14 @@ func _apply_save(data: Dictionary) -> void:
 	for k in moch:
 		if int(moch[k]) > 0:
 			minha[k] = int(moch[k])
+	var alf: Dictionary = data.get("alforje", {})
+	var na_montaria := Game.alforje(player)
+	na_montaria.clear()
+	for k in alf:
+		if int(alf[k]) > 0:
+			na_montaria[k] = int(alf[k])
+	if not bool(data.get("montarias_conta", false)):
+		_material_que_faltou()
 	for c in data.get("construcoes", []):
 		var s = StructureScript.new()
 		s.kind = c["tipo"]
@@ -5388,13 +6083,28 @@ func _apply_save(data: Dictionary) -> void:
 		s.nivel_torre = clampi(int(c.get("nivel", data.get("torres", 1))), 1, Game.TORRES.size())
 		s.bonus_dono = Dictionary(c.get("bonus", {})).duplicate()
 		s.de_bolso = bool(c.get("bolso", false))
+		if s.kind == "torre":
+			s.definir_municao(String(c.get("municao", "")), int(c.get("tiros", 0)))
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])
 		if not c["tipo"] in ["armadilha", "laco"]:
 			s.health = minf(float(c["vida"]), s.max_health)
+	ruinas.retomar()
+	var bs: Array = data.get("baus", [])
+	for i in mini(chests.size(), bs.size()):
+		chests[i].set_aberto(bool(bs[i]))
+	convidados_guardados = Dictionary(data.get("convidados", {}))
 	if bool(data.get("meio", false)):
 		_aplicar_meio(data)
+	var do_dia = str_to_var(String(data.get("do_dia", "{}")))
+	if do_dia is Dictionary:
+		if do_dia.has("caravana"):
+			caravana.restaurar(do_dia["caravana"])
+		masmorra.restaurar(Dictionary(do_dia.get("fenda", {})))
+		resgates.restaurar(Dictionary(do_dia.get("perdido", {})))
+		ruina_andante.restaurar(Dictionary(do_dia.get("ruina_andante", {})))
+	_update_caravan()
 	_voltar_atacantes(data.get("inimigos", []))
 	_contar_ataque()
 	fogos.pular()
@@ -5422,28 +6132,64 @@ func foto_do_meio() -> Dictionary:
 	var col := {}
 	if is_instance_valid(colossus) and colossus.health > 0.0:
 		var e = colossus
-		col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual}
+		col = {"tipo": e.kind, "variante": e.variante, "vida": e.health, "x": e.global_position.x, "z": e.global_position.z, "fase": int(e.fase), "escudo": int(e.shield), "ninho": ninho_atual,
+			"concha": e.shell_hp, "divisoes": int(e.splits_done), "ancoras": e.foto_ancoras()}
 	return {
 		"meio": true,
 		"fase": phase_left,
+		"dura": [duracao_dia(), NIGHT_LENGTH],
 		"noite": is_night,
-		"pos": [player.global_position.x, player.global_position.z],
+		"pos": _lugar_para_salvar(),
 		"levas": levas.duplicate(true),
 		"leva_atual": leva_atual,
 		"fila": spawn_queue,
 		"colosso": col,
+		"prova": mascotes.prova,
+		"eco": player.blessing_day == day,
+		"refeicao": [player.refeicao, player.refeicao_left],
 		# o pedido tem Vector3 dentro, que o JSON viraria texto: vai como var_to_str
 		"missao": var_to_str(missoes.foto()),
 	}
 
 
+## Onde o jogador volta ao continuar. Quem salva dentro da Fenda ou de uma Arena (que ficam embaixo do mapa) volta na porta dela.
+func _lugar_para_salvar() -> Array:
+	var p: Vector3 = player.global_position
+	if masmorra.dentro(p):
+		var terra: String = exploracao.terra_da_arena(p)
+		if terra != "" and exploracao.terras[terra].has("portal"):
+			var portal: Node3D = exploracao.terras[terra]["portal"]
+			p = portal.global_position + portal.global_transform.basis.z * 3.0
+		else:
+			p = masmorra.entrada_pos + (Vector3.ZERO - masmorra.entrada_pos).normalized() * 2.5
+	else:
+		p = travessia.lugar_para_salvar(player)
+	return [p.x, p.z]
+
+
 func _aplicar_meio(data: Dictionary) -> void:
 	is_night = bool(data.get("noite", false))
-	phase_left = float(data.get("fase", phase_left))
+	# salvamento de quando o dia e a noite tinham outra duração (sem "dura": 4 min e 1 min 30 s): continua na mesma hora
+	var dura: Array = data.get("dura", [240.0, 90.0])
+	var estica: float = (NIGHT_LENGTH if is_night else duracao_dia()) / maxf(float(dura[1 if is_night else 0]), 1.0)
+	phase_left = float(data.get("fase", phase_left / estica)) * estica
+	mascotes.prova = String(data.get("prova", ""))
 	var pos: Array = data.get("pos", [])
 	if pos.size() == 2:
 		player.global_position = Vector3(float(pos[0]), 1.0, float(pos[1]))
 		camera.global_position = player.global_position + CAMERA_OFFSET
+	if bool(data.get("eco", false)):
+		blessing_day = day
+		player.blessing_day = day
+	var comida: Array = data.get("refeicao", ["", 0.0])
+	if pesca.RECEITAS.has(String(comida[0])):
+		player.refeicao = String(comida[0])
+		player.refeicao_left = float(comida[1])
+		player.apply_loadout()
+	# continua com a vida que tinha (quem salvou caído volta de pé e inteiro, como num renascimento)
+	var v := float(data.get("vida", 0.0))
+	if v > 0.0:
+		player.health = minf(v, player.max_health)
 	var m = data.get("missao", {})
 	if m is String:
 		m = str_to_var(m)
@@ -5453,7 +6199,7 @@ func _aplicar_meio(data: Dictionary) -> void:
 		return
 	avancar_nevoa(raio_nevoa_no_dia(day + 1))
 	resgates.sumir()
-	levas = Array(data.get("levas", []))
+	levas = Array(data.get("levas", [])).map(func(lv): return [float(lv[0]) * estica] + Array(lv).slice(1))
 	leva_atual = int(data.get("leva_atual", 0))
 	spawn_queue = int(data.get("fila", 0))
 	spawn_timer = 1.0
@@ -5464,7 +6210,7 @@ func _aplicar_meio(data: Dictionary) -> void:
 		var onde := Vector3(float(col["x"]), 0.3, float(col["z"]))
 		b.global_position = onde
 		b.health = minf(float(col["vida"]), b.max_health)
-		b.shield = int(col.get("escudo", b.shield))
+		b.retomar(col)
 		# pula os pontos do caminho que ele já passou
 		while b.rota.size() > 1 and Util.flat_dist(b.rota[0], bell.global_position) > Util.flat_dist(onde, bell.global_position):
 			b.rota.pop_front()
@@ -5480,6 +6226,16 @@ func _salvar_meio_se_der() -> bool:
 	return true
 
 
+## Sair do jogo pela pausa: salva como o X da janela. Só pergunta quando a partida andando não tem como ser salva.
+func _sair_do_jogo() -> void:
+	if _salvar_meio_se_der() or state != "playing" or not (Rede.cliente() or desafio.ativo):
+		fechar_jogo()
+		return
+	menu.open("Sair do jogo?", "A partida continua com o grupo. Para voltar, entre de novo com o convite." if Rede.cliente() \
+		else "O Desafio da Semana não fica salvo: esta tentativa termina aqui.",
+		[_opt("Voltar", true, _open_pause), _opt("Sair do jogo", true, fechar_jogo)])
+
+
 func _salvar_e_sair() -> void:
 	if _salvar_meio_se_der():
 		Game.recado_lobby = "Temporada salva no dia %d. Para seguir, escolha \"Continuar\"." % day
@@ -5490,7 +6246,19 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# fechar a janela salva antes de sair (o fechamento automático fica desligado no _ready)
 		_salvar_meio_se_der()
-		get_tree().quit()
+		fechar_jogo()
+
+
+var _fechando := false
+## Some da tela na hora e sai um instante depois, com tudo parado: fechada enquanto a placa de vídeo ainda montava o
+## shader de um efeito novo, a Godot podia travar com a janela aberta. Pedir de novo sai na hora.
+func fechar_jogo() -> void:
+	if not _fechando:
+		_fechando = true
+		get_tree().paused = true
+		get_window().mode = Window.MODE_MINIMIZED
+		await get_tree().create_timer(0.8, true, false, true).timeout
+	get_tree().quit()
 
 
 ## Renome: o nível da conta. Mostra o título, o que falta para o próximo e o que o renome libera.
@@ -5546,20 +6314,11 @@ func _pick_color(id: String) -> void:
 
 # ---------------------------------------------------------------- personagens (Ilda, Tobias, Voz do Poço)
 
-## A Caravana do Sal aparece a cada dois dias, só de dia, perto da trilha do Bosque Alto.
+## A Caravana do Sal chega de barca a cada dois dias, dorme na vila e vai embora na manhã seguinte (caravana.gd).
 func _update_caravan() -> void:
 	if Rede.cliente():
 		return  # o convidado recebe a caravana na fotografia
-	var hoje: bool = not is_night and not preparo and state == "playing" and (day % 2 == 0 and not guiada.adiar("caravana") or evento == "caravana")
-	if not hoje:
-		if caravana.estado != "longe":
-			caravana.parar()
-		else:
-			tobias.visible = false
-			tobias.get_child(0).disabled = true
-		caravana.dia_iniciado = -1
-	elif caravana.estado == "longe":
-		caravana.iniciar()
+	caravana.atualizar(day % 2 == 0 and not guiada.adiar("caravana") or evento == "caravana")
 
 
 ## Mensagem para todos os jogadores (mesmo quando a ação veio de um convidado).
@@ -5567,7 +6326,7 @@ func _update_caravan() -> void:
 func portao_caiu(g) -> void:
 	var quem: Array = []
 	for n in defesa.lutadores():
-		quem.append(n.npc_name().split(" ")[0])
+		quem.append(n.npc_name().trim_prefix("Dona ").split(" ")[0])
 	var texto := "%s desabou!" % g.nome
 	if not quem.is_empty():
 		if quem.size() == 1:
@@ -5578,16 +6337,16 @@ func portao_caiu(g) -> void:
 	Fx.shake(0.3)
 
 
-func aviso_para_todos(texto: String, grande: bool) -> void:
+func aviso_para_todos(texto: String, grande: bool, duracao: float = 6.0) -> void:
 	var d: Callable = hud.desvio
 	hud.desvio = Callable()
 	if grande:
-		hud.show_message(texto, 6.0)
+		hud.show_message(texto, duracao)
 	else:
 		hud.toast(texto)
 	hud.desvio = d
 	if Rede.host():
-		Rede.a_todos(&"aviso", [texto, grande, 6.0])
+		Rede.a_todos(&"aviso", [texto, grande, duracao])
 
 
 # ---------------------------------------------------------------- mochila, inventário e Baú da Vila
@@ -5609,6 +6368,7 @@ func abrir_bau_vila(who) -> void:
 
 
 func fechar_telas() -> void:
+	Game.capturando = ""  # a espera da tecla nova (Opções) fecha junto: senão o clique seguinte virava a tecla
 	inventario.fechar()
 	menu.close()
 
@@ -5617,31 +6377,40 @@ func fechar_telas() -> void:
 func operar_bau(who, op: String, k: String, qtd: int) -> void:
 	var n := 0
 	match op:
-		"guardar":
-			n = Game.guardar(who, k, qtd)
-			if n <= 0 and who == player:
+		"guardar", "guardar_da_montaria":
+			n = Game.guardar(who, k, qtd, op == "guardar_da_montaria")
+			if n <= 0 and int(Game.carregado(who).get(k, 0)) > 0:
 				hud.toast("O baú está cheio de tipos diferentes (%d quadradinhos)." % Game.BAU_ESPACOS)
 		"retirar":
 			n = Game.retirar(who, k, qtd)
-			if n <= 0 and who == player:
+			if n <= 0 and int(Game.stock.get(k, 0)) > 0:
 				hud.toast("A mochila não tem espaço para %s." % Game.NOMES_ESTOQUE.get(k, k))
 		"guardar_tudo":
 			n = Game.guardar_tudo(who)
-			if who == player:
-				hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
+			hud.toast("Guardou %d no baú." % n if n > 0 else "A mochila já está vazia.")
 	if n > 0:
 		Fx.play_em("bau", bau_vila.global_position + Vector3(0, 0.8, 0), -10.0, 0.1)
 
 
-var _aviso_cheia_t := 0.0
+## Anfitrião ou solo: passar um material da mochila para a bolsa da montaria (`para` = "montaria") ou de volta ("mochila").
+func operar_bolsa(who, para: String, k: String, qtd: int) -> void:
+	if not para in ["montaria", "mochila"]:
+		return
+	var n := Game.passar(who, para, k, qtd)
+	if n > 0:
+		Fx.play_em("bau", who.global_position + Vector3(0, 0.8, 0), -14.0, 0.15)
+	elif para == "montaria" and Game.espacos_alforje(who) > 0 and int(Game.mochila(who).get(k, 0)) > 0:
+		hud.toast("A bolsa da montaria está cheia.")
+	elif para == "mochila" and int(Game.alforje(who).get(k, 0)) > 0:
+		hud.toast("A mochila não tem espaço para %s." % Game.NOMES_ESTOQUE.get(k, k))
 
 
 ## A mochila de `quem` encheu: o resto ficou no chão. Aviso só de vez em quando.
 func aviso_mochila_cheia(quem, kind: String) -> void:
 	var agora := Time.get_ticks_msec() / 1000.0
-	if agora - _aviso_cheia_t < 6.0:
+	if agora - float(quem.get_meta("aviso_cheia", -10.0)) < 6.0:
 		return
-	_aviso_cheia_t = agora
+	quem.set_meta("aviso_cheia", agora)
 	var texto := "Mochila cheia de %s: o resto ficou no chão. Guarde no Baú da Vila." % Game.NOMES_ESTOQUE.get(kind, kind)
 	if quem == player:
 		hud.toast(texto)
@@ -5654,7 +6423,9 @@ func _talk(npc) -> void:
 		"ilda":
 			_talk_ilda()
 		"tobias":
-			if caravana.a_caminho():
+			if caravana.estado in ["saindo", "mar"]:
+				menu.open("Tobias Quatro-Pés", "\"Já fechei a carga, freguês. A maré não espera ninguém. Daqui a pouco eu volto.\"", [_opt("Boa viagem, Tobias.", true, Callable())])
+			elif caravana.estado != "chegou":
 				menu.open("Tobias Quatro-Pés", "\"Aqui não, freguês! Me leve até a vila primeiro, longe desses Enfumados. Lá a gente negocia.\"", [_opt("Vamos, eu cuido de você.", true, Callable())])
 			else:
 				_open_caravan()
@@ -5678,10 +6449,12 @@ const DICAS_PIPA := [
 	"Colossos derrubados soltam fragmentos do Sino-Mãe e, às vezes, armas lendárias.",
 	"A sua classe vale para a partida inteira, e toda partida começa no nível 1. Suba de nível e escolha as habilidades na árvore.",
 	"Os vigias da muralha ficam mais fortes se você pagar o treino deles.",
+	"Os portões abrem de manhã e os vigias os fecham quando anoitece. Vigia veterano patrulha até a ponte, e o Guarda do Sino ronda os muros por fora.",
 	"No coop, misture classes: uma prepara o Enfumado e outra aproveita. Pergunte pelos combos!",
 	"Na beira dos lagos há pontos de pesca. Peixe da névoa vira banquete na Fogueira da Vila, e o grupo todo ganha bônus!",
 	"A Geleira do Vento gela e o Campo de Cinzas queima: sem traje, você perde vida lá. O Carapaçu deixa escamas e o Tecelão deixa fios, e o Ivo forja os trajes.",
-	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com X!",
+	"Nas regiões de fora vivem montarias (Brasalisco, Corcel-Raiz, Cascudo e Draco) e companheiros. Dê um petisco e aguente firme na sela até ele confiar em você; depois, é só montar com {montar}! Ela fica na sua conta, e a bolsa dela leva o que pesaria em você.",
+	"Mochila pesada longe de casa? {buscar} manda o seu pet levar o que mais pesa ao Baú da Vila. E cada pet ajuda de um jeito quando está com você: veja qual no lobby, em Personagem.",
 ]
 
 
@@ -5701,11 +6474,16 @@ func _talk_pipa() -> void:
 
 
 func _combos_pipa() -> void:
-	var linhas: Array = []
+	var options: Array = []
 	for id in Game.COMBOS:
 		var c: Dictionary = Game.COMBOS[id]
-		linhas.append("%s: %s" % [c["nome"], c["desc"]])
-	menu.open("Combos entre classes", "\"Uma classe prepara, outra aproveita. Cada combo também rende +1 brasa.\"\n\n" + "\n".join(linhas), [_opt("Voltar", true, _talk_pipa)])
+		var o := _opt("%s: %s" % [c["nome"], c["desc"]], false, Callable())
+		o.merge({"nome": c["nome"], "forma": "quadro", "imagem": "arvore/galho_" + String(c["quem"]), "selo": "saber", "estado": "x" + String.num(float(c["mult"]), 2).trim_suffix(".0").replace(".", ","),
+			"ficha": {"titulo": c["nome"], "tipo": "Quem fecha o combo: %s" % Game.OFICIOS[c["quem"]]["nome"], "texto": [["Como fazer", c["desc"]]],
+				"nota": "Cada combo também rende +1 brasa."}})
+		options.append(o)
+	options.append(_opt("Voltar", true, _talk_pipa))
+	menu.open("Combos entre classes", "\"Uma classe prepara, outra aproveita. Junte o grupo e tente!\"", options)
 
 
 ## Enfeites da vila conforme o renome da conta (ver Save.RENOME).
@@ -5776,6 +6554,8 @@ func _talk_ilda() -> void:
 		text = Dialogos.ILDA[mini(Game.fragments, 4)]
 	else:
 		text = Dialogos.ILDA_EXTRA[rng.randi_range(0, Dialogos.ILDA_EXTRA.size() - 1)]
+		if text == Dialogos.ILDA_CARAVANA and not caravana.liberada():
+			text = Dialogos.ILDA_SEM_BARCA
 	ilda_heard = Game.fragments
 	if not text.begins_with("\""):
 		text = "\"%s\"" % text
@@ -5786,10 +6566,13 @@ func _talk_voz() -> void:
 	var key := 5 if state == "won" else mini(Game.fragments, 4)
 	var text: String = "\"%s\"" % Dialogos.VOZ[key]
 	var options: Array = []
-	if blessing_day != day:
-		options.append(_opt("Pedir a bênção do Eco (+25% de dano até o amanhecer)", true, _bless))
-	else:
-		text += "\n\nVocê já recebeu a bênção hoje."
+	var ja: bool = ator().blessing_day == day
+	var eco := {"nome": "Bênção do Eco", "verbo": "Pedir a bênção", "estado": "uma por dia, de graça",
+		"ficha": {"titulo": "Bênção do Eco", "tipo": "Vale só para você, até o amanhecer", "stats": [["Dano", "+25%", null, false, ""]],
+			"nota": "Peça de novo a cada dia."}}
+	if ja:
+		eco.merge({"estado": "ativa até o amanhecer", "selo": "uso"}, true)
+	options.append(_cartao("Pedir a bênção do Eco (+25% de dano até o amanhecer)" if not ja else "Você já recebeu a bênção hoje.", not ja, _bless if not ja else Callable(), "arvore/andarilho_o5", eco))
 	options.append(_opt("Ir embora", true, Callable()))
 	menu.open("A Voz do Poço", text, options)
 
@@ -5804,35 +6587,85 @@ func _bless() -> void:
 func _open_caravan(greet: bool = true) -> void:
 	var text := ""
 	if greet:
-		text = Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
+		text = "\"%s\"" % Dialogos.TOBIAS[rng.randi_range(0, Dialogos.TOBIAS.size() - 1)]
 	var options: Array = []
-	for t in Dialogos.TRADES:
-		var give: Dictionary = t[0]
-		var get_: Dictionary = t[1]
-		var o_tr := _opt("Trocar %s por %s" % [Game.cost_str(give), Game.cost_str(get_)], Game.can_pay(give), _trade.bind(give, get_), Color.WHITE, icone_de(get_))
-		o_tr["nome"] = "Receber %s" % Game.cost_str(get_)
-		o_tr["custo"] = give
-		o_tr["ficha"] = {"titulo": "Troca com o Tobias", "tipo": "Você entrega o custo e recebe %s." % Game.cost_str(get_)}
-		options.append(o_tr)
-	var c: Array = Dialogos.CONTRACT
-	if not contract_done:
-		var o_ct := _opt("Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])], Game.can_pay(c[0]), _trade.bind(c[0], c[1], true), Color(1.0, 0.88, 0.6), "mapa")
-		o_ct["nome"] = "Contrato: receber %s" % Game.cost_str(c[1])
-		o_ct["estado"] = "1 por visita"
-		o_ct["custo"] = c[0]
-		o_ct["ficha"] = {"titulo": "Contrato da Caravana", "tipo": "Só um por visita do Tobias.", "texto": [["Recebe", Game.cost_str(c[1])]]}
-		options.append(o_ct)
-	else:
-		options.append(_opt("Contrato desta visita já cumprido", false, Callable()))
 	for i in caravana.ofertas.size():
-		var o: Dictionary = caravana.ofertas[i]
-		var o_r := _opt("Raro: %s  ·  %s" % [caravana.nome_oferta(o), Game.cost_str(o["custo"])], Game.can_pay(o["custo"]), caravana.comprar.bind(ator(), i), Equipamento.COR_RARIDADE["raro"])
-		o_r["nome"] = "★ %s" % caravana.nome_oferta(o)
-		o_r["estado"] = "raro"
-		o_r["custo"] = o["custo"]
-		options.append(o_r)
+		options.append(_opcao_rara(ator(), i))
+	options.append(pistas.opcao())
+	for t in Dialogos.TRADES:
+		var o_t := opcao_troca("Troca com o Tobias", t[0], t[1], _trade.bind(t[0], t[1]))
+		o_t["grupo"] = "Trocas"
+		options.append(o_t)
+	var c: Array = Dialogos.CONTRACT
+	var o_ct: Dictionary
+	if not contract_done:
+		o_ct = opcao_troca("Só um por visita do Tobias.", c[0], c[1], _trade.bind(c[0], c[1], true))
+		o_ct["label"] = "Contrato: entregar %s e receber %s" % [Game.cost_str(c[0]), Game.cost_str(c[1])]
+		o_ct["nome"] = "Contrato da Caravana"
+		o_ct["ficha"]["titulo"] = "Contrato da Caravana"
+		o_ct["verbo"] = "Entregar"
+		o_ct["imagem"] = "mapa"
+	else:
+		o_ct = _cartao("Contrato desta visita já cumprido", false, Callable(), "mapa", {"nome": "Contrato da Caravana", "estado": "cumprido", "selo": "feito",
+			"ficha": {"titulo": "Contrato da Caravana", "tipo": "Contrato desta visita já cumprido"}})
+	o_ct["grupo"] = "Contrato"
+	o_ct["grupo_nota"] = "um por visita"
+	options.append(o_ct)
 	options.append(_opt("Até a próxima, Tobias.", true, Callable()))
 	menu.open("Caravana do Sal", text, options)
+
+
+## Uma das raridades que o Tobias trouxe nesta visita: a arma ou armadura com a ficha dela, ou o Sal Antigo do Sino.
+func _opcao_rara(who, i: int) -> Dictionary:
+	var oferta: Dictionary = caravana.ofertas[i]
+	var id := String(oferta["id"])
+	var nome: String = caravana.nome_oferta(oferta)
+	var o := _opt("Raro: %s  ·  %s" % [nome, Game.cost_str(oferta["custo"])], Game.can_pay(oferta["custo"]), caravana.comprar.bind(who, i), Equipamento.COR_RARIDADE["raro"])
+	if String(oferta["tipo"]) == "sino":
+		o["forma"] = "quadro"
+		o["imagem"] = "sal"
+		o["ficha"] = {"titulo": nome, "tipo": "Cura o Sino-Brasa", "stats": [["Vida do Sino", minf(bell.health + 200.0, bell.max_health), float(bell.health), false, "", float(bell.max_health)]]}
+	elif Game.WEAPONS.has(id):
+		_ficha_arma(o, who, id, oficinas["ivo"])
+	else:
+		_ficha_armadura(o, who, id, oficinas["nena"])
+	var f: Dictionary = o["ficha"]
+	f.erase("aviso")
+	f.erase("nota")
+	o.erase("selo")
+	o["estado"] = "raro"
+	if String(oferta["tipo"]) == "receita":
+		var arma := Game.WEAPONS.has(id)
+		var nivel := int((Game.WEAPONS if arma else Game.ARMORS)[id].get("oficina", 1))
+		o["estado"] = "receita"
+		f["nota"] = "É só a receita: com ela, %s." % ("o Ivo passa a forjar esta arma na forja nível %d" if arma else "a Nena passa a costurar esta armadura no curtume nível %d") % nivel
+	if caravana._ja_tem(who, oferta):
+		o["enabled"] = false
+		o["selo"] = "livre"
+		o["estado"] = "já é seu"
+	else:
+		o["custo"] = oferta["custo"]
+	o["nome"] = "★ %s" % nome
+	o["verbo"] = "Comprar"
+	o["grupo"] = "Raridades desta visita"
+	return o
+
+
+## Troca de um material por outro (Tobias e Dona Fia): o cartão mostra o que se entrega e o que se recebe, e a ficha,
+## como fica o estoque.
+func opcao_troca(titulo: String, paga: Dictionary, recebe: Dictionary, acao: Callable) -> Dictionary:
+	var ganho := Game.cost_str(recebe)
+	var pode := Game.can_pay(paga)
+	var o := _opt("Trocar %s por %s" % [Game.cost_str(paga), ganho], pode, acao, Color.WHITE, icone_de(recebe))
+	var stats: Array = []
+	if pode:
+		for lado in [[recebe, 1], [paga, -1]]:
+			for k in lado[0]:
+				var tem := Game.total(k)
+				stats.append([Game.nome_material(k), tem + int(lado[0][k]) * int(lado[1]), tem, false, ""])
+	o.merge({"nome": "Receber %s" % ganho, "forma": "troca", "custo": paga, "recebe": recebe, "verbo": "Trocar",
+		"ficha": {"titulo": "Receber %s" % ganho, "tipo": titulo, "stats": stats, "nota": "É o que fica no estoque depois da troca." if pode else ""}})
+	return o
 
 
 func _trade(give: Dictionary, get_: Dictionary, is_contract: bool = false) -> void:
@@ -5871,8 +6704,10 @@ func _build_walls() -> void:
 				no_portao = true
 			if dist_portao < PORTAO_MEIO + 4.0:
 				perto_portao = true
+		# entre dois portões há uma torreta com braseiro (vila_arte._torres_da_muralha): ali não vai pilar
+		var na_torreta := portoes.any(func(g): return absf(angle_difference(meio, g + PI / 4.0)) * MURO_RAIO < 3.0)
 		seg += 1
-		if not perto_portao and seg % 6 == 0:
+		if not perto_portao and not na_torreta and seg % 6 == 0:
 			# pilar de pedra com braseiro (Tripo) a cada seis trechos, longe dos portões
 			var pil := Node3D.new()
 			add_child(pil)
@@ -5881,8 +6716,9 @@ func _build_walls() -> void:
 			pil.rotation.y = Util.yaw_for(dp)
 			pil.set_meta("fogo_vila", true)
 			Tripo.objeto(pil, "vil_muro_pilar", Vector3(1.9, 3.6, 1.5), PI)
-			Fx.embers(pil, Vector3(0, 3.7, 0), 0.25, 5)
-			Fx.fogo(pil, Vector3(0, 3.55, 0), 0.6)
+			# o cesto de ferro fica num dos ombros do pilar, não no meio (medido na malha)
+			Fx.embers(pil, Vector3(0.55, 3.6, 0.03), 0.25, 5)
+			Fx.fogo(pil, Vector3(0.55, 3.32, 0.03), 0.75)
 		if not no_portao:
 			var m = MuralhaScript.new()
 			m.main = self
@@ -5929,12 +6765,23 @@ func lugar_base_torre(dir: Vector3, sinal: float) -> Vector3:
 
 ## Trechos da muralha (os portões sobem cada um sozinho, com V).
 func _set_muralha(n: int) -> void:
-	muralha_nivel = clampi(n, 1, Game.MURALHA.size())
+	n = clampi(n, 1, Game.MURALHA.size())
+	var subiu := n > muralha_nivel
+	muralha_nivel = n
+	if subiu:
+		_luz_na_muralha()
 	for m in get_tree().get_nodes_in_group("muralha"):
 		if not m.portao:
 			# o trecho que tombou com a portaria só volta de pé junto com ela
 			m.set_level(muralha_nivel, not m.tombado)
 	_niveis_nas_obras()
+
+
+## A luz do sino corre a muralha toda e fecha a volta no trecho mais perto do jogador: ela subiu de nível ou foi consertada.
+func _luz_na_muralha(conserto: bool = false) -> void:
+	if Obra.em_jogo(self):
+		var p: Vector3 = player.global_position if is_instance_valid(player) else Vector3.BACK
+		Obra.volta_na_muralha(self, Vector3.ZERO, MURO_RAIO, MuralhaScript.MURO_TAM[muralha_nivel - 1].y, atan2(p.z, p.x), conserto)
 
 
 ## Põe todas as torres no nível `n` (testes e salvamentos antigos). No jogo, cada torre sobe com V.
@@ -5963,15 +6810,29 @@ func _niveis_nas_obras() -> void:
 		s.aplicar_nivel()
 
 
-## Opção de melhorar um grupo de obras (torres ou produtoras) no menu da muralha.
-func _opcao_obra(titulo: String, niveis: Array, atual: int, acao: Callable) -> Dictionary:
-	if atual >= niveis.size():
-		return _opt("%s: %s (nível máximo)" % [titulo, niveis[atual - 1]["nome"]], false, Callable())
-	var prox: Dictionary = niveis[atual]
-	var falta := colossos_para_oficina(prox)
-	if falta > 0:
-		return _opt("%s: %s (nível %d)  ·  depois do %dº colosso\n      %s" % [titulo, prox["nome"], atual + 1, int(prox["colossos"]), prox["desc"]], false, Callable())
-	return _opt("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, prox["nome"], atual + 1, Game.cost_str(custo_vila(prox["custo"])), prox["desc"]], Game.can_pay(custo_vila(prox["custo"])), acao, Color(1.0, 0.85, 0.6), icone_de(custo_vila(prox["custo"])))
+## Cartão da Serraria e da Pedreira, que sobem juntas, na tela da muralha.
+func _opcao_produtoras() -> Dictionary:
+	var titulo := "Serraria e Pedreira"
+	var niveis: Array = Game.PRODUTORAS_NIVEL
+	var atual := produtoras_nivel
+	var no_maximo := atual >= niveis.size()
+	var agora: Dictionary = niveis[atual - 1]
+	var novo: Dictionary = agora if no_maximo else niveis[atual]
+	var ficha := {"titulo": novo["nome"], "tipo": titulo, "visual": {"obras": ["vil_serraria", "vil_pedreira"]},
+		"stats": [["Cada uma rende", float(novo["qtd"]), null if no_maximo else float(agora["qtd"]), false, ""],
+			["A cada", float(novo["intervalo"]), null if no_maximo else float(agora["intervalo"]), true, " s"]],
+		"nota": "Cada uma só rende com um morador resgatado trabalhando nela."}
+	var campos := {"nome": "%s: %s" % [titulo, novo["nome"]], "niveis": [atual, niveis.size()], "ficha": ficha}
+	if no_maximo:
+		campos.merge({"estado": "nível máximo", "selo": "maximo"})
+		return _cartao("%s: %s (nível máximo)" % [titulo, agora["nome"]], false, Callable(), "arvore/vila_v1", campos)
+	campos["verbo"] = "Melhorar"
+	if colossos_para_oficina(novo) > 0:
+		campos["estado"] = "após o %dº fragmento do Sino" % int(novo["colossos"])
+		return _cartao("%s: %s (nível %d)  ·  depois do %dº fragmento do Sino\n      %s" % [titulo, novo["nome"], atual + 1, int(novo["colossos"]), novo["desc"]], false, Callable(), "arvore/vila_v1", campos)
+	var custo := custo_vila(novo["custo"])
+	campos.merge({"estado": "vai para o nível %d" % (atual + 1), "custo": custo})
+	return _cartao("%s: %s (nível %d)  ·  %s\n      %s" % [titulo, novo["nome"], atual + 1, Game.cost_str(custo), novo["desc"]], Game.can_pay(custo), _melhorar_produtoras, "arvore/vila_v1", campos)
 
 
 func _melhorar_produtoras(reabrir: bool = true) -> void:
@@ -5995,20 +6856,30 @@ func _open_muralha() -> void:
 		elif m.health < m.max_health:
 			feridos += 1
 	var info: Dictionary = Game.MURALHA[muralha_nivel - 1]
-	var text := "%s (nível %d de %d).\nTrechos caídos: %d  ·  danificados: %d" % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos]
-	var portoes_de_pe := get_tree().get_nodes_in_group("portoes").filter(func(g): return not g.caido()).size()
-	text += "\nPortões de pé: %d de %d. Os monstros só batem nos portões e nas torres." % [portoes_de_pe, get_tree().get_nodes_in_group("portoes").size()]
-	text += "\nCada portão, torre e vigia sobe sozinho: chegue perto e aperte V."
-	var options: Array = []
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	var text := "%s (nível %d de %d)  ·  trechos caídos: %d  ·  danificados: %d  ·  portões de pé: %d de %d." % [info["nome"], muralha_nivel, Game.MURALHA.size(), caidos, feridos,
+		portoes.filter(func(g): return not g.caido()).size(), portoes.size()]
+	text += "\nOs monstros só batem nos portões e nas torres. Cada portão, torre e vigia sobe sozinho: chegue perto e aperte {melhorar}."
+	var vidas: Array = MuralhaScript.VIDA
+	var ficha := func(k: int) -> Dictionary:
+		return {"titulo": Game.MURALHA[k - 1]["nome"], "tipo": "Vale para a muralha inteira", "visual": {"obras": ["vil_muro_n%d" % k]},
+			"stats": [["Vida de cada trecho", vidas[k - 1], vidas[muralha_nivel - 1] if k > muralha_nivel else null, false, "", vidas[-1]]],
+			"nota": "Os muros que vocês erguem ficam mais fortes junto com a muralha."}
+	var proximo := {}
 	if muralha_nivel < Game.MURALHA.size():
 		var prox: Dictionary = Game.MURALHA[muralha_nivel]
-		options.append(_opt("Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(custo_vila(prox["custo"]))], Game.can_pay(custo_vila(prox["custo"])), _upgrade_muralha))
-	else:
-		options.append(_opt("A muralha já está no nível máximo", false, Callable()))
-	options.append(_opt("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(custo_conserto()), (caidos + feridos) > 0 and Game.can_pay(custo_conserto()), _repair_muralha))
-	options.append(_opcao_obra("Serraria e Pedreira", Game.PRODUTORAS_NIVEL, produtoras_nivel, _melhorar_produtoras))
+		var custo := custo_vila(prox["custo"])
+		proximo = {"label": "Reforçar: %s (nível %d)  ·  %s" % [prox["nome"], muralha_nivel + 1, Game.cost_str(custo)], "action": _upgrade_muralha, "custo": custo, "verbo": "Reforçar"}
+	var options := _degraus("Muralha", "muro", Game.MURALHA.map(func(e): return e["nome"]), muralha_nivel, proximo, ficha)
+	var quebrado := caidos + feridos > 0
+	var conserto := {"nome": "Consertar tudo", "verbo": "Consertar", "grupo": "Obras", "estado": "%d caídos  ·  %d danificados" % [caidos, feridos] if quebrado else "nada quebrado agora",
+		"ficha": {"titulo": "Consertar tudo", "tipo": "Muralha e portões", "stats": [["Trechos caídos", caidos, null, false, ""], ["Danificados", feridos, null, false, ""]],
+			"nota": "Reergue os trechos e os portões caídos e devolve a vida aos danificados."}}
+	if quebrado:
+		conserto["custo"] = custo_conserto()
+	options.append(_cartao("Consertar tudo e reerguer trechos caídos  ·  %s" % Game.cost_str(custo_conserto()), quebrado and Game.can_pay(custo_conserto()), _repair_muralha, "arvore/vila_v3", conserto))
+	options.append(_opcao_produtoras())
 	options.append(_opt("Fechar", true, Callable()))
-	text += "\nSerraria e Pedreira: %s.\nOs muros que vocês erguem ficam mais fortes junto com a muralha." % Game.PRODUTORAS_NIVEL[produtoras_nivel - 1]["nome"]
 	menu.open("Muralha da vila", text, options)
 
 
@@ -6031,9 +6902,13 @@ func custo_conserto() -> Dictionary:
 	return custo_vila(c)
 
 
+func e_torre(s) -> bool:
+	return s != null and s.is_in_group("structures") and s.kind == "torre" and s.health > 0.0
+
+
 ## Torre estragada o bastante para o conserto (o mesmo limite do martelo em cima dela).
 func torre_ferida(s) -> bool:
-	return s != null and s.is_in_group("structures") and s.kind == "torre" and s.health > 0.0 and avisos_obras.estragado(s)
+	return e_torre(s) and avisos_obras.estragado(s)
 
 
 ## Conserto de uma torre: conforme o nível e o quanto falta de vida (e os jogadores).
@@ -6045,15 +6920,18 @@ func custo_conserto_torre(s) -> Dictionary:
 	return custo_vila(c)
 
 
-## E perto de uma torre ferida: a vida dela volta inteira.
+## O conserto na tela da torre (municao.abrir): a vida dela volta inteira.
 func _consertar_torre(s) -> void:
+	if not is_instance_valid(s) or s.health <= 0.0:
+		hud.toast("A torre caiu.")
+		return
 	var custo := custo_conserto_torre(s)
 	if not Game.pay_cost(custo):
 		hud.toast("Falta material: %s." % Game.cost_str(custo))
 		return
 	s.health = s.max_health
 	Fx.play("construir")
-	Fx.burst(s.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.75, 0.4), 16, 3.5, 0.12, 0.5)
+	s.mostrar_conserto()
 	hud.toast("Torre consertada.")
 
 
@@ -6072,14 +6950,14 @@ func _repair_muralha() -> void:
 		return
 	for m in get_tree().get_nodes_in_group("muralha"):
 		m.reerguer()
+	_luz_na_muralha(true)
 	Fx.play("construir")
 	hud.toast("Muralha consertada.")
 
 
 func _build_on_base(who, base) -> void:
 	var dir: Vector3 = base.global_position.normalized()
-	if try_build("torre", base.global_position, dir, who):
-		hud.toast("Torre-brasa erguida ao lado do portão.")
+	try_build("torre", base.global_position, dir, who)
 
 
 ## As bases somem enquanto há uma torre em cima; o terreno parado some quando a produtora é ativada.
@@ -6120,14 +6998,16 @@ func _esperar_sala(delta: float) -> void:
 	var faltam := Rede.montando()
 	if not faltam.is_empty() and _espera_sala < ESPERA_SALA and not (_espera_sala > 1.0 and Input.is_action_just_pressed("ui_accept")):
 		if carregando != null:
-			carregando.esperar(tr("Esperando %s...") % Rede.sala.nomes(faltam), "Enter: começar sem esperar. Quem faltar entra com a partida andando.")
+			carregando.esperar(tr("Esperando %s...") % Rede.sala.nomes(faltam), "{ui_accept}: começar sem esperar. Quem faltar entra com a partida andando.")
 		return
 	if String(Game.partida["tipo"]) == "continuar":
 		var dados := Dictionary(Game.partida.get("dados", {}))
 		_apply_save(dados)
 		for p in remotos.values():
+			# quem montou o mundo antes de o sino tocar chegou quando ainda não havia bagagem guardada para devolver
+			devolver_ao_convidado(p)
 			progressao.alcancar(p)
-		_badalar(func(): hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if bool(dados.get("meio", false)) else ""], 4.0))
+		_badalar(_retomada.bind(bool(dados.get("meio", false))))
 	else:
 		if desafio.ativo:
 			_choose_oficio(player, ProgressaoScript.oficio_escolhido(), true)
@@ -6169,23 +7049,29 @@ func begin_season() -> void:
 	phase_left = duracao_dia()
 	if desafio.ativo:
 		aviso_para_todos("Desafio da Semana %s\n%s" % [desafio.semana, DesafioScript.texto_regras(desafio.regras)], true)
-	_badalar(_dia_1)
+	_badalar(_dia_1, true)
 	guiada.iniciar()
 
 
 func _dia_1() -> void:
 	if desafio.ativo:
 		return
-	hud.show_message("Dia 1\nVocê chegou quase sem nada. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa.", 6.0)
+	hud.show_message("Dia 1\nVocê chegou só com a arma da sua classe. Junte madeira e pedra, faça um machado e, quando a névoa subir, proteja o Sino-Brasa.", 6.0)
 	if not cenas.em_teste():
 		_oferecer_tutorial()
 
 
+func _retomada(meio: bool) -> void:
+	hud.show_message("%s\nTemporada retomada%s." % [texto_dia(), " de onde parou" if meio else ""], 4.0)
+	municao.contar_novidade()
+
+
 ## O Sino-Brasa toca e a partida começa, na tela de todos ao mesmo tempo, com a câmera nele. De noite (temporada salva
-## no meio) ele só toca, sem tirar a câmera de quem já está na luta. `depois` roda quando a cena acaba ou é pulada.
-func _badalar(depois: Callable = Callable()) -> void:
+## no meio) ele só toca, sem tirar a câmera de quem já está na luta. `depois` roda quando a cena acaba ou é pulada;
+## `nova` diz aos convidados se é o Dia 1 de uma partida nova ou uma temporada retomada.
+func _badalar(depois: Callable = Callable(), nova: bool = false) -> void:
 	hud.visible = true
-	Rede.a_todos(&"badalada")
+	Rede.a_todos(&"badalada", [day, is_night, nova])
 	if is_night:
 		bell.badalar()
 		if depois.is_valid():
@@ -6194,12 +7080,15 @@ func _badalar(depois: Callable = Callable()) -> void:
 	cenas.tocar("badalada", depois)
 
 
-## Convidado: o anfitrião tocou o sino.
-func receber_badalada() -> void:
+## Convidado: o anfitrião tocou o sino. O dia vem junto: a foto com ele ainda não chegou, e a partida pode ser retomada.
+func receber_badalada(dia: int, noite: bool, nova: bool) -> void:
+	esperando_vila = true
 	preparo = false
+	day = dia
+	is_night = noite
 	if carregando != null:
 		carregando.concluir()
-	_badalar(_dia_1 if day == 1 else Callable())
+	_badalar(_dia_1 if nova else _retomada.bind(false))
 
 
 # ---------------------------------------------------------------- coop online
@@ -6224,6 +7113,7 @@ func _entrar_como_convidado() -> void:
 	hud.ganhos.zerar({})
 	# sem isto o convidado lia a montaria do anfitrião (velocidade e altura da sela) e não achava a dele no E
 	player.peer_id = Rede.meu_id()
+	esperando_vila = true
 	pronto_na_rede = true
 	Rede.pronto.rpc_id(1)
 	Rede.fim_da_espera(1)
@@ -6233,11 +7123,14 @@ func _entrar_como_convidado() -> void:
 
 
 func _process_convidado(delta: float) -> void:
+	if queda.ativa:
+		return
 	var k := clampf(delta * 12.0, 0.0, 1.0)
 	for id in inimigos_rede:
 		var e = inimigos_rede[id]
 		if not is_instance_valid(e):
 			continue
+		e.dano_left -= delta
 		var alvo: Vector3 = e.get_meta("alvo", e.global_position)
 		var antes: Vector3 = e.global_position
 		e.global_position = antes.lerp(alvo, k) if antes.distance_to(alvo) < 8.0 else alvo
@@ -6249,6 +7142,8 @@ func _process_convidado(delta: float) -> void:
 			Modelos.tocar_monstro(e.modelo, "andar" if andando else "parado")
 	for v in get_tree().get_nodes_in_group("vigias"):
 		v.seguir_rede(k)
+		if v.dead:  # só a conta que aparece no aviso; quem levanta o vigia é o anfitrião
+			v.levantar_left = maxf(0.0, v.levantar_left - delta)
 	_hud_da_vez(delta)
 
 
@@ -6276,7 +7171,24 @@ func criar_remoto(id: int) -> void:
 
 func remover_remoto(id: int) -> void:
 	if remotos.has(id):
+		pets.encerrar(id)
 		var p = remotos[id]
+		# quem volta recebe outro número na rede: o que ele levava fica guardado pela conta dele (devolver_ao_convidado).
+		# Sem a conta, a mochila vai para o baú, senão se perde para todos
+		var conta := String(p.get_meta("id_conta", "")) if is_instance_valid(p) else ""
+		if conta != "":
+			convidados_guardados[conta] = _bagagem_do_convidado(p)
+		else:
+			var mochila: Dictionary = Game.mochilas.get(id, {})
+			for k in mochila:
+				Game.add(String(k), int(mochila[k]))
+			var alforje: Dictionary = Game.alforjes.get(id, {})
+			for k in alforje:
+				Game.add(String(k), int(alforje[k]))
+		Game.mochilas.erase(id)
+		Game.alforjes.erase(id)
+		Game.alforje_espacos.erase(id)
+		montarias.saiu(id)
 		remotos.erase(id)
 		menus_remotos.erase(id)
 		casas.remover(id)
@@ -6285,11 +7197,67 @@ func remover_remoto(id: int) -> void:
 		hud.toast("Um jogador saiu da partida.")
 
 
-func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String) -> void:
+## O que cada convidado que saiu levava: {conta dele: bagagem}. Vai no salvamento, com quem está na partida.
+var convidados_guardados := {}
+
+
+func _bagagem_do_convidado(p) -> Dictionary:
+	return {"arma": p.weapon_id, "arma_b": p.arma_b, "armadura": p.armor_id, "traje": p.traje, "trajes": p.trajes.duplicate(),
+		"mochila": Game.mochila(p).duplicate(), "alforje": Game.alforje(p).duplicate(),
+		"bichos": montarias.para_salvar(p.peer_id), "montarias_livres": Array(montarias.livres.get(p.peer_id, [])).duplicate()}
+
+
+func convidados_para_salvar() -> Dictionary:
+	var r := convidados_guardados.duplicate(true)
+	for id in remotos:
+		var p = remotos[id]
+		if is_instance_valid(p) and String(p.get_meta("id_conta", "")) != "":
+			r[String(p.get_meta("id_conta"))] = _bagagem_do_convidado(p)
+	return r
+
+
+## Anfitrião: chegou um convidado que já esteve nesta partida (caiu, ou é outro dia da mesma temporada).
+func devolver_ao_convidado(p) -> void:
+	var conta := String(p.get_meta("id_conta", ""))
+	if conta == "" or not convidados_guardados.has(conta):
+		return
+	var d: Dictionary = convidados_guardados[conta]
+	convidados_guardados.erase(conta)
+	if Game.WEAPONS.has(String(d.get("arma", ""))):
+		p.weapon_id = String(d["arma"])
+		p.arma_b = String(d.get("arma_b", ""))
+		if not Game.WEAPONS.has(p.arma_b) or p.arma_b in ["maos", p.weapon_id]:
+			p.arma_b = ""
+		arma_da_classe(p)
+	if Game.ARMORS.has(String(d.get("armadura", ""))):
+		p.armor_id = String(d["armadura"])
+	p.trajes = Array(d.get("trajes", [])).filter(func(t): return Game.TRAJES.has(String(t)))
+	p.traje = String(d.get("traje", "")) if p.trajes.has(String(d.get("traje", ""))) else ""
+	var m := Game.mochila(p)
+	var guardada: Dictionary = d.get("mochila", {})
+	for k in guardada:
+		if int(guardada[k]) > 0:
+			m[String(k)] = int(m.get(String(k), 0)) + int(guardada[k])
+	var a := Game.alforje(p)
+	var no_alforje: Dictionary = d.get("alforje", {})
+	for k in no_alforje:
+		if int(no_alforje[k]) > 0:
+			a[String(k)] = int(a.get(String(k), 0)) + int(no_alforje[k])
+	montarias.livres[p.peer_id] = Array(d.get("montarias_livres", []))
+	montarias.carregar_salvos(d.get("bichos", []), p)
+	p.apply_loadout(true)
+
+
+func mover_remoto(id: int, pos: Vector3, giro: float, frente: Vector3, anim: String, bordo: Array) -> void:
 	var p = remotos.get(id)
-	if p == null or not is_instance_valid(p) or p.dead:
+	if p == null or not is_instance_valid(p):
+		return
+	if p.dead:
+		if pos.y < p.alvo_pos.y and Util.flat_dist(pos, p.alvo_pos) < 3.0:
+			p.alvo_pos = pos  # morreu no ar: na tela dele o corpo está caindo até o chão
 		return
 	p.alvo_pos = pos
+	travessia.receber_bordo(p, bordo)
 	p.visual.rotation.y = giro
 	p.facing = frente
 	p.anim_rede = anim
@@ -6308,25 +7276,35 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			if not p.dead and p.attack_cd <= 0.22:
 				p.facing = args[0]
 				var golpe := String(args[2]) if args.size() > 2 else ""
-				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.weapon_id, golpe) else "")
+				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.arma_dos_golpes(), golpe) else "")
 		"trocar_arma":
 			p.trocar_arma()
 		"rolar":
 			# o convidado rolou na tela dele: aqui só fica sem levar dano pelo mesmo tempo (com folga da rede)
-			p.esquiva_left = p.ROLL_TIME + 0.15
+			p.esquiva_left = maxf(p.esquiva_left, p.ROLL_TIME + 0.15)
 		"habilidade":
 			if not p.dead:
 				if args.size() > 0 and args[0] is Vector3:
 					p.facing = args[0]
 				p._use_skill()
+		"acorde":
+			if not p.dead and p.bardo.eh() and args.size() > 1 and args[1] is Vector3:
+				p.facing = args[1]
+				p.bardo.tocar(String(args[0]))
+		"viu_cena":
+			ordem.cena.viu(id)
 		"frasco":
 			p.beber_frasco()
+		"buscar":
+			pets.mandar(p)
 		"habilidade2":
 			if not p.dead and p.tem_q2() and p.skill2_cd <= 0.5:
 				p.facing = args[0]
+				if args.size() > 1 and args[1] is float and is_finite(args[1]):
+					p.mago.mira_dist = args[1]  # onde a Conjunção do Mago cai; quem limita é ele
 				p.efeito_q2()
 		"progresso":
-			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]))
+			progressao.receber_progresso(p, String(args[0]), int(args[1]), Array(args[2]), String(args[3]).left(32) if args.size() > 3 else "")
 		"interagir":
 			if not p.dead:
 				# a posição vem junto: a foto de movimento é sem garantia e pode chegar depois do pedido
@@ -6346,9 +7324,17 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			# baú da vila: só perto dele (ou guardar tudo/pegar quando a tela foi aberta perto dele)
 			if not p.dead and Util.flat_dist(p.global_position, bau_vila.global_position) < 6.0:
 				operar_bau(p, String(args[0]), String(args[1]), int(args[2]))
+		"bolsa":
+			# entre a mochila e a bolsa da montaria, de qualquer lugar
+			if not p.dead:
+				operar_bolsa(p, String(args[0]), String(args[1]), int(args[2]))
+		"montarias_conta":
+			montarias.receber_conta(id, Array(args[0]), String(args[1]))
 		"montar":
 			if not p.dead:
 				montarias.alternar(p)
+		"trocar_montaria":
+			montarias.pedir_troca(p)
 		"desmontar":
 			montarias.desmontar(p)
 		"domou":
@@ -6371,6 +7357,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				reviver(p, alvo)
 		"lobby_mascote":
 			p.mascote = String(args[0]) if mascotes.MASCOTES.has(String(args[0])) else ""
+			p.mascote_fase = clampi(int(args[1]), 0, 2)
+			mascotes.receber_prontos(id, Array(args[2]))
 		"lobby_titulo":
 			p.titulo = String(args[0]).substr(0, 32)
 			p.mostrar_nome(p.nome_lobby)
@@ -6383,6 +7371,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			comunicacao.difundir("ping", id, [args[0]])
 		"cair":
 			p.global_position = p.spawn_point
+			p.take_damage(25.0)
+		"cair_fundo":
 			p.take_damage(25.0)
 		"opcao":
 			var ops: Array = menus_remotos.get(id, [])
@@ -6398,7 +7388,7 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 				p.personagem = String(args[4])
 			p.vestir(String(args[0]), String(args[1]))
 			if args.size() > 3:
-				p.enfeitar(String(args[2]), String(args[3]))
+				p.enfeitar(String(args[2]), String(args[3]), String(args[5]) if args.size() > 5 else "")
 
 
 ## Personagem do jogador `id` (1 = anfitrião ou solo) neste computador, ou null.
@@ -6429,7 +7419,7 @@ func _menu_para_rede(titulo: String, texto: String, opcoes: Array, fechavel: boo
 		var cb: Callable = o.get("action", Callable())
 		acoes.append(cb)
 		var extra := {}
-		for k in ["nome", "custo", "estado", "ficha"]:
+		for k in MenuScript.Conversa.NA_REDE:
 			if o.has(k):
 				extra[k] = o[k]
 		dados.append([String(o["label"]), bool(o.get("enabled", true)), o.get("cor", Color.WHITE), cb.is_valid(), String(o.get("icone", "")), extra])
@@ -6444,6 +7434,7 @@ func _aviso_para_rede(texto: String, grande: bool, duracao: float) -> void:
 # ---- convidado: menus que o anfitrião abre
 
 func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: bool) -> void:
+	fechar_telas()  # o inventário fica na frente dos menus e taparia a votação
 	var opcoes: Array = []
 	for i in dados.size():
 		var d: Array = dados[i]
@@ -6456,6 +7447,12 @@ func mostrar_menu_remoto(titulo: String, texto: String, dados: Array, fechavel: 
 		opcoes.append(o_rede)
 	hud.visible = true
 	menu.open(titulo, texto, opcoes, fechavel)
+	if titulo == votacao.TITULO:
+		votacao.resta = 0.0 if fechavel else votacao.TEMPO  # a que se fecha é a do resultado
+		menu.abriu_sozinha()
+	elif titulo == ordem.TITULO:
+		ordem.resta = 0.0 if fechavel else ordem.TEMPO
+		menu.abriu_sozinha()
 
 
 # ---- fotografias do mundo (anfitrião → convidados)
@@ -6465,7 +7462,7 @@ func _foto_jogador(p) -> Array:
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
 		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b]
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p), p.mascote_fase, p.conjunto]
 
 
 const ALCANCE_FOTO := 90.0
@@ -6488,8 +7485,8 @@ func foto_rapida() -> Dictionary:
 		if is_instance_valid(remotos[id]):
 			perto_de.append(remotos[id].global_position)
 	var ini: Array = []
-	for e in get_tree().get_nodes_in_group("enemies"):
-		var visivel: bool = e.is_colossus or e is BossScript
+	for e in get_tree().get_nodes_in_group("enemies") + ordem.fora_da_luta():
+		var visivel: bool = e.is_colossus or e is BossScript or e.kind == "irma_calada"
 		for q in perto_de:
 			if Util.flat_dist(e.global_position, q) < ALCANCE_FOTO:
 				visivel = true
@@ -6497,8 +7494,12 @@ func foto_rapida() -> Dictionary:
 		if not visivel:
 			continue
 		var ei := [e.get_instance_id(), e.kind, e.global_position, e.visual.rotation.y, e.health, e.max_health, e.windup_left > 0.0]
-		if e is BossScript and e.variante != "":
-			ei.append(e.variante)
+		if e.ardido > 0.0 or e.veterano != "" or e.modo != 0 or (e is BossScript and e.variante != ""):
+			ei.append(e.variante if e is BossScript else "")
+			ei.append(e.ardido)
+			ei.append(e.veterano)
+			if e.modo != 0:
+				ei.append(e.modo)
 		ini.append(ei)
 	for id in _mortos.keys():
 		if int(_mortos[id]) < Time.get_ticks_msec():
@@ -6514,15 +7515,21 @@ func foto_rapida() -> Dictionary:
 	for g in (exploracao.chefes.values() if exploracao != null else []):
 		if is_instance_valid(g):
 			arenas[g.get_instance_id()] = g.boss_info()
+	var irma = ordem.na_luta()
+	if irma != null:
+		arenas[irma.get_instance_id()] = irma.boss_info()
 	return {
 		"dia": day, "noite": is_night, "atq": ataque_de_dia, "fase": phase_left, "estado": state, "preparo": preparo,
 		"sino": [bell.health, bell.max_health, bell.level], "frag": Game.fragments, "est": Game.stock, "moch": Game.mochilas,
+		"alf": Game.alforjes, "alf_n": Game.alforje_espacos,
 		"jog": jog, "ini": ini, "mortos": _mortos.keys(), "arenas": arenas, "col": col, "coltx": coltx, "colinfo": colinfo, "ninho": ninho_atual,
-		"tob": [tobias.visible, tobias.global_position, tobias.rotation.y, caravana.vida, caravana.estado],
+		"tob": caravana.foto(),
 		"ruina": ruina_andante.foto(),
+		"barcas": travessia.foto(),
 		"bichos": montarias.foto(),
 		"vend": defesa.foto(), "abr": abrigo.foto(),
 		"vigr": get_tree().get_nodes_in_group("vigias").map(func(v): return v.foto()),
+		"porta": get_tree().get_nodes_in_group("portoes").map(func(g): return g.aberto),
 		"drops": drops.foto(),
 		"guia": guiada.foto(),
 	}
@@ -6540,7 +7547,7 @@ func foto_lenta() -> Dictionary:
 		port.append([g.level, g.aberto])
 	var est: Array = []
 	for s in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("traps"):
-		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health])
+		est.append([s.get_instance_id(), s.kind, s.global_position, s.rotation.y, s.health, int(s.get("nivel_torre")) if s.get("nivel_torre") != null else 1, s.max_health, float(s.get("extinguished_left") if s.get("extinguished_left") != null else 0.0) > 0.0, s.mun_tipo, s.municao])
 	var rec: Array = []
 	for r in get_tree().get_nodes_in_group("recursos"):
 		rec.append(r.hits_left)
@@ -6578,20 +7585,16 @@ func assinatura_mundo() -> String:
 # ---- convidado: aplica as fotografias
 
 func aplicar_foto_rapida(f: Dictionary) -> void:
+	if queda.ativa:
+		return  # a vila está caindo na frente do jogador: nada do mundo de antes volta
 	var antes := _foto_anterior
 	_foto_anterior = f
 	for id in f.get("mortos", []):
 		if is_instance_valid(inimigos_rede.get(id)):
 			inimigos_rede[id].health = 0.0
-	var tob: Array = f.get("tob", [])
-	if tob.size() == 5:
-		tobias.visible = bool(tob[0])
-		tobias.get_child(0).disabled = not tobias.visible
-		tobias.global_position = tob[1]
-		tobias.rotation.y = float(tob[2])
-		caravana.vida = float(tob[3])
-		caravana.estado = String(tob[4])
+	caravana.aplicar_rede(f.get("tob", []))
 	ruina_andante.aplicar_rede(f.get("ruina", []))
+	travessia.aplicar_rede(f.get("barcas", []))
 	day = int(f["dia"])
 	phase_left = float(f["fase"])
 	var noite: bool = f["noite"]
@@ -6609,8 +7612,13 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	if f["estado"] != state:
 		state = f["estado"]
 		if state == "won":
-			var texto_fim := "O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel!\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim." + _fim_desafio(true)
-			cenas.tocar("final", func(): hud.show_message(texto_fim, 0.0))
+			ordem.fim_visto()
+			var texto_fim := "%s\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim.%s" % [ordem.frase_do_fim(), _fim_desafio(true)]
+			cenas.tocar(ordem.cena_final(), func(): hud.show_message(texto_fim, 0.0))
+		elif state == "lost" and queda.vale():
+			linha_do_fim = _fim_desafio(false).strip_edges()
+			queda.comecar()
+			return
 		elif state == "lost":
 			hud.show_message("O Sino-Brasa se apagou...\nFim da temporada." + _fim_desafio(false), 0.0)
 	if bool(f["preparo"]) != preparo:
@@ -6622,7 +7630,9 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 			hud.show_message("Você entrou na partida!\nO anfitrião cuida do mundo; você ajuda a defender o Sino-Brasa.", 5.0)
 	var sino: Array = f["sino"]
 	if float(sino[0]) < bell.health:
-		Util.flash(bell.body_mesh, bell.base_color)
+		bell.mostrar_golpe(null, bell.health - float(sino[0]))
+	elif float(sino[0]) > bell.health + 40.0 and int(sino[2]) == bell.level:
+		bell.mostrar_cura()
 	bell.health = float(sino[0])
 	bell.max_health = float(sino[1])
 	if int(sino[2]) != bell.level or int(f["frag"]) != Game.fragments:
@@ -6632,9 +7642,13 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 		bell.mostrar_nivel()
 	var est: Dictionary = f["est"]
 	var moch: Dictionary = f.get("moch", {})
-	if est != Game.stock or moch != Game.mochilas:
+	var alf: Dictionary = f.get("alf", {})
+	var alf_n: Dictionary = f.get("alf_n", {})
+	if est != Game.stock or moch != Game.mochilas or alf != Game.alforjes or alf_n != Game.alforje_espacos:
 		Game.stock = est.duplicate()
 		Game.mochilas = moch.duplicate(true)
+		Game.alforjes = alf.duplicate(true)
+		Game.alforje_espacos = alf_n.duplicate()
 		Game.stock_changed.emit()
 	_aplicar_jogadores(f["jog"])
 	_aplicar_inimigos(f["ini"])
@@ -6651,6 +7665,12 @@ func aplicar_foto_rapida(f: Dictionary) -> void:
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	for i in mini(vigias.size(), vigr.size()):
 		vigias[i].aplicar_foto(vigr[i])
+	# abertos ou fechados: aqui, e não só na foto lenta, para o vigia não passar pelas folhas ainda fechadas
+	var porta: Array = f.get("porta", [])
+	var portoes := get_tree().get_nodes_in_group("portoes")
+	for i in mini(portoes.size(), porta.size()):
+		if bool(porta[i]) != bool(portoes[i].aberto):
+			portoes[i].definir_aberto(bool(porta[i]))
 	drops.aplicar_rede(f.get("drops", []))
 	guiada.aplicar_rede(int(f.get("guia", -1)))
 	var col = inimigos_rede.get(int(f["col"]))
@@ -6689,7 +7709,9 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.mostrar_nome("Anfitrião" if int(id) == 1 else "Jogador")
 				remotos[int(id)] = p
 			p.alvo_pos = d[0]
+			travessia.receber_bordo(p, d[40] if d.size() > 40 else [])
 			p.visual.rotation.y = float(d[1])
+			p.facing = Vector3(-sin(float(d[1])), 0, -cos(float(d[1])))  # os efeitos dos golpes saem para onde ele olha
 			p.anim_rede = String(d[2])
 			if p.pele != String(d[9]) or p.cor != String(d[10]):
 				p.vestir(String(d[9]), String(d[10]))
@@ -6739,11 +7761,13 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 			p.cancao_left = float(d[31])
 			p.cantando_left = float(d[32])
 			p.mostrar_notas(p.cantando_left > 0.0)
+		pets.aplicar_foto(p, d[41] if d.size() > 41 else [])
 		p.confused_left = float(d[12])
 		p.slow_left = float(d[13])
 		p.blessing_day = int(d[14])
 		if p == player:
-			p.skill_cd = float(d[15])
+			if p.skill_rede <= 0.0 or float(d[15]) > 0.0:
+				p.skill_cd = float(d[15])
 			if d.size() > 35:
 				p.skill2_cd -= maxf(0.0, float(d[35]) - p.r_adiantada)
 				p.r_adiantada = float(d[35])
@@ -6770,14 +7794,17 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				p.pronto_lobby = bool(d[23])
 			if d.size() > 24 and p != player:
 				p.mascote = String(d[24])
+				p.mascote_fase = int(d[42]) if d.size() > 42 else 0
 			if d.size() > 30 and armas_valem:
-				p.arma_cd = float(d[29])
-				p.furia = int(d[30])
+				if p != player or p.arma_rede <= 0.0 or float(d[29]) > 0.0:
+					p.arma_cd = float(d[29])
+				if p != player or p.arma_rede <= 0.0 or int(d[30]) == 0:
+					p.furia = int(d[30])
 				if d.size() > 39:
 					p.arma_b_cd = float(d[38])
 					p.furia_b = int(d[39])
-			if d.size() > 28 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28])):
-				p.enfeitar(String(d[27]), String(d[28]))
+			if d.size() > 43 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28]) or p.conjunto != String(d[43])):
+				p.enfeitar(String(d[27]), String(d[28]), String(d[43]))
 			if d.size() > 26 and p != player and p.titulo != String(d[26]):
 				p.titulo = String(d[26])
 				p.mostrar_nome(p.nome_lobby)
@@ -6796,29 +7823,58 @@ func _aplicar_inimigos(ini: Array) -> void:
 		var e = inimigos_rede.get(id)
 		if e == null or not is_instance_valid(e):
 			var kind := String(d[1])
-			e = (BossScript if bool(EnemyScript.KINDS[kind].get("chefe", false)) else EnemyScript).new()
+			e = (BossScript if bool(EnemyScript.KINDS[kind].get("chefe", false)) else OrdemScript.script_de(kind)).new()
 			e.main = self
 			e.kind = kind
-			if d.size() > 7:
+			if d.size() > 7 and String(d[7]) != "":
 				e.variante = String(d[7])
+			e.veterano = String(d[9]) if d.size() > 9 else ""
+			e.modo = int(d[10]) if d.size() > 10 else 0
 			add_child(e)
+			if kind == "irma_calada":
+				ordem.chegou(e, false)
 			e.global_position = d[2]
 			e.set_physics_process(false)
 			e.remove_from_group("enemies")
 			e.remove_from_group("hittable")
 			e.collision_layer = 0
+			# entra na vista já com a vida que tem: senão a primeira foto parecia um golpe que ninguém deu
+			e.max_health = float(d[5])
+			e.health = float(d[4])
+			e.ardido = float(d[8]) if d.size() > 8 else 0.0
 			inimigos_rede[id] = e
+			if Time.get_ticks_msec() - int(rugidos_rede.get(id, -9999)) < 1000:
+				e.mostrar_desafio()
+			rugidos_rede.erase(id)
 		e.set_meta("alvo", d[2])
 		e.set_meta("giro", float(d[3]))
-		if float(d[4]) < e.health - 0.5:
+		# convidado: a reação ao golpe vem da vida que caiu na foto, fora a que a queimadura levou
+		var ardeu: float = (float(d[8]) if d.size() > 8 else 0.0) - e.ardido
+		var golpe: float = e.health - float(d[4]) - ardeu
+		e.ardido += ardeu
+		if ardeu > 0.5:
+			e.mostrar_ardor(ardeu)
+		if golpe > 0.5:
+			e.reagir(golpe, player.global_position, golpe > 60.0)
+		if maxf(ardeu, golpe) > 0.5:
 			Util.flash(e.body_mesh, e.base_color)
-			# convidado: a reação ao golpe vem da vida que caiu na foto
-			e.reagir(e.health - float(d[4]), player.global_position, e.health - float(d[4]) > 60.0)
 		e.health = float(d[4])
 		e.max_health = float(d[5])
+		var modo := int(d[10]) if d.size() > 10 else 0
+		if modo != e.modo:
+			var de_antes: int = e.modo
+			e.modo = modo
+			e.mostrar_modo(de_antes)
 		var atacando: bool = d[6]
-		if atacando and not e.is_colossus and not e.get_meta("atacando", false):
-			Modelos.tocar_monstro(e.modelo, "atacar")
+		if not e.is_colossus and atacando != bool(e.get_meta("atacando", false)):
+			if atacando:
+				e.mostrar_preparo()
+			else:
+				e.Combate.apagar_preparo(e.body_mesh)
+				if e._tw_preparo != null and e._tw_preparo.is_valid():
+					e._tw_preparo.kill()  # interrompido no meio: sem isto o encolhimento terminava depois e ele ficava achatado
+				e.Inimigos.garra(e, true)
+				e.visual.create_tween().tween_property(e.visual, "scale", Vector3.ONE, 0.08)
 		e.set_meta("atacando", atacando)
 	for id in inimigos_rede.keys():
 		if not vistos.has(id):
@@ -6828,7 +7884,7 @@ func _aplicar_inimigos(ini: Array) -> void:
 				# saiu do alcance da foto (longe de todos): some sem fumaça
 				if e.health <= 0.5 or Util.flat_dist(e.global_position, player.global_position) < ALCANCE_FOTO - 20.0:
 					if not e.is_colossus:
-						Fx.smoke(e.global_position + Vector3(0, 0.8, 0), 1.0)
+						e.Inimigos.fim(e)
 				if e.has_meta("morte_profana") and not e.is_colossus:
 					# morreu na magia profana (aviso "profano_morte" do anfitrião, hab_arma.gd): se desintegra
 					e.MagiaProfana.desintegrar(e.visual, float(e.get_meta("morte_profana")))
@@ -6837,12 +7893,15 @@ func _aplicar_inimigos(ini: Array) -> void:
 					e.VfxColossos.morte(e.visual, e.kind_fx(), self)
 				elif e.health <= 0.5:
 					e.Combate.cadaver(e.visual, player.global_position, e.is_colossus, altura(e.global_position) if e.voo > 0.0 else INF)
+					e.Inimigos.desfaz(e)
 				e.queue_free()
 
 
 func aplicar_foto_lenta(f: Dictionary) -> void:
 	var primeira := ultima_foto_lenta.is_empty()
 	ultima_foto_lenta = f
+	if queda.ativa:
+		return
 	masmorra.aplicar_rede(f.get("fenda", []))
 	resgates.aplicar_rede(f.get("resgates", []))
 	missoes.aplicar_rede(f.get("missao", {}))
@@ -6863,6 +7922,8 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			hud.toast("A névoa subiu e engoliu: %s." % ", ".join(eng))
 	var bc: Array = f.get("bencaos", [])
 	if bc != bencaos:
+		if bc.size() > bencaos.size():
+			bell.mostrar_bencao()
 		bencaos = bc.duplicate()
 		player.apply_loadout()
 	var tp := String(f.get("tempo", ""))
@@ -6894,8 +7955,16 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 		set_produtoras(int(f.get("prd_n", 1)))
 	var trechos := get_tree().get_nodes_in_group("muralha")
 	var mur: Array = f["mur"]
+	# trecho que voltou de uma vez, e agora nenhum estragado: o anfitrião consertou tudo. O Bento conserta aos poucos (vila_viva.gd)
+	var subiu := false
+	var inteira := true
 	for i in mini(trechos.size(), mur.size()):
+		var antes: float = trechos[i].health
 		trechos[i].aplicar_vida(float(mur[i]), primeira)
+		subiu = subiu or trechos[i].health - antes > trechos[i].max_health * 0.02
+		inteira = inteira and trechos[i].health >= trechos[i].max_health * 0.98
+	if subiu and inteira:
+		_luz_na_muralha(true)
 	var vigias := get_tree().get_nodes_in_group("vigias")
 	var vig: Array = f["vig"]
 	for i in mini(vigias.size(), vig.size()):
@@ -6925,7 +7994,16 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 			n.set_nivel_torre(int(d[5]))
 		if d.size() > 6:
 			n.max_health = float(d[6])
-		n.health = float(d[4]))
+		if d.size() > 7 and n.kind == "torre":
+			n.mostrar_apagada(bool(d[7]))
+		if d.size() > 9 and n.kind == "torre":
+			n.definir_municao(String(d[8]), int(d[9]))
+		var vida := float(d[4])
+		if vida < n.health - 0.5 - incendios.perda_por_foto(n):
+			n.mostrar_golpe()
+		elif n.kind == "torre" and vida > n.health + 20.0:
+			n.mostrar_conserto()
+		n.health = vida)
 	var recs := get_tree().get_nodes_in_group("recursos")
 	var rec: Array = f["rec"]
 	for i in mini(recs.size(), rec.size()):
@@ -6939,6 +8017,7 @@ func aplicar_foto_lenta(f: Dictionary) -> void:
 	_aplicar_lista(ancoras_rede, f["anc"], _criar_ancora, func(n, d: Array): n.health = float(d[2]))
 	contract_done = f["contrato"]
 	blessing_day = int(f["bencao"])
+	esperando_vila = false
 
 
 func _criar_estrutura(d: Array) -> Node3D:
@@ -6985,5 +8064,7 @@ func _aplicar_lista(tabela: Dictionary, lista: Array, criar: Callable, atualizar
 	for id in tabela.keys():
 		if not vistos.has(id):
 			if is_instance_valid(tabela[id]):
+				if tabela[id].has_method("mostrar_queda"):
+					tabela[id].mostrar_queda()
 				tabela[id].queue_free()
 			tabela.erase(id)

@@ -1,7 +1,8 @@
 ## Vida solta pelo mapa: lebres, esquilos, raposas, capivaras, pinguins, focas, lagartos, bandos de aves que
 ## levantam voo quando alguém chega, famílias de patos nos lagos, tubarões, golfinhos, baleia e cardumes no
-## mar, bandos cruzando o céu e vaga-lumes. Tudo enfeite: não têm vida, não entram na luta e não vão na rede
-## (cada computador anima os seus).
+## mar, bandos cruzando o céu e vaga-lumes. Tudo enfeite: não largam nada e não vão na rede (cada computador
+## anima os seus). Os do chão podem ser caçados (golpear, atingir): o golpe da arma deste jogador os derruba e dá
+## só um pouco de XP a ele; os outros do coop seguem vendo o bicho deles.
 ## Leve de propósito: só existem os grupos a menos de LARGA metros do jogador, cada espécie é uma MultiMesh
 ## (uma chamada de desenho) e as cinco texturas são divididas por todas. Os grupos saem da célula do mapa e
 ## da semente, então voltar ao mesmo lugar mostra os mesmos bichos.
@@ -13,11 +14,15 @@ const Modelos = preload("res://scripts/modelos.gd")
 const Qualidade = preload("res://scripts/qualidade.gd")
 const Iluminacao = preload("res://scripts/iluminacao.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
+const Barca = preload("res://scripts/barca.gd")
 const PASTA := "res://assets/modelos/tripo/viva_%s.glb"
 
 ## kit e peça; tam = maior medida em metros (os miúdos são maiores que os de verdade, para aparecerem da câmera do jogo); modo e números do shader (viva.gdshader, unidades do arquivo);
 ## anda/foge em m/s; jeito = como age: "ave" (levanta voo), "pulo", "passo", "toca" (some no chão) ou "calmo"
-## (só se afasta andando). voa = [peça voando, tamanho, tinta].
+## (só se afasta andando). voa = [peça voando, tamanho, tinta]. Ave sem modelo voando não pega o de outra: ganha o seu em tools/aves_em_fuga.py.
+## pele = kit de onde vem a textura, quando não é o da peça.
 const ESPECIES := {
 	"lebre": {"kit": "terra", "tam": 0.88, "modo": 3, "anda": 1.0, "foge": 6.0, "jeito": "pulo", "alto": 0.24},
 	"lebre_neve": {"kit": "terra", "peca": "lebre", "tam": 0.88, "modo": 3, "anda": 1.0, "foge": 6.0, "jeito": "pulo", "alto": 0.24, "tinta": Color(1.0, 1.0, 1.05, 0.8)},
@@ -39,12 +44,12 @@ const ESPECIES := {
 	"tatu": {"kit": "extremos", "tam": 1.0, "modo": 0, "pata_y": 0.12, "pescoco": Vector2(0.25, 0.25), "passo": 0.05, "anda": 0.5, "foge": 2.4, "jeito": "passo"},
 	"capivara": {"kit": "extremos", "tam": 1.35, "modo": 0, "pata_y": 0.2, "pescoco": Vector2(0.4, 0.2), "passo": 0.07, "anda": 0.55, "foge": 1.5, "jeito": "calmo"},
 	"pinguim": {"kit": "aves_chao", "tam": 0.98, "modo": 1, "pata_y": 0.08, "pescoco": Vector2(0.72, 0.0), "passo": 0.06, "anda": 0.5, "foge": 1.9, "jeito": "calmo", "ginga": true, "nao_come": true},
-	"coruja": {"kit": "extremos", "tam": 0.82, "modo": 1, "pata_y": 0.06, "pescoco": Vector2(0.66, 0.05), "anda": 0.0, "jeito": "ave", "nao_come": true, "voa": ["aguia_voando", 1.35, Color(1.5, 1.5, 1.5, 0.8)]},
+	"coruja": {"kit": "extremos", "tam": 0.82, "modo": 1, "pata_y": 0.06, "pescoco": Vector2(0.66, 0.05), "anda": 0.0, "jeito": "ave", "nao_come": true, "voa": ["coruja_voando", 0.82, Color(1, 1, 1, 0)]},
 	"azulao": {"kit": "aves_chao", "tam": 0.5, "modo": 1, "pata_y": 0.14, "pescoco": Vector2(0.52, 0.1), "passo": 0.05, "anda": 0.5, "jeito": "ave", "voa": ["azulao_voando", 0.8, Color(1, 1, 1, 0)]},
-	"pintarroxo": {"kit": "aves_voo", "tam": 0.5, "modo": 1, "pata_y": 0.1, "pescoco": Vector2(0.52, 0.1), "passo": 0.05, "anda": 0.5, "jeito": "ave", "voa": ["azulao_voando", 0.8, Color(0.95, 0.4, 0.3, 0.75)]},
+	"pintarroxo": {"kit": "aves_voo", "tam": 0.5, "modo": 1, "pata_y": 0.1, "pescoco": Vector2(0.52, 0.1), "passo": 0.05, "anda": 0.5, "jeito": "ave", "voa": ["pintarroxo_voando", 0.5, Color(1, 1, 1, 0)]},
 	"gaivota": {"kit": "aves_chao", "tam": 0.74, "modo": 1, "pata_y": 0.22, "pescoco": Vector2(0.62, 0.15), "passo": 0.07, "anda": 0.6, "jeito": "ave", "voa": ["gaivota_voando", 1.4, Color(1, 1, 1, 0)]},
-	"garca": {"kit": "aves_chao", "tam": 1.25, "modo": 1, "pata_y": 0.36, "pescoco": Vector2(0.66, 0.1), "passo": 0.09, "anda": 0.4, "jeito": "ave", "voa": ["gaivota_voando", 1.7, Color(1.1, 1.1, 1.1, 0.7)]},
-	"flamingo": {"kit": "aves_chao", "tam": 1.45, "modo": 1, "pata_y": 0.42, "pescoco": Vector2(0.68, 0.1), "passo": 0.09, "anda": 0.4, "jeito": "ave", "voa": ["gaivota_voando", 1.75, Color(1.0, 0.5, 0.52, 0.85)]},
+	"garca": {"kit": "aves_chao", "tam": 1.25, "modo": 1, "pata_y": 0.36, "pescoco": Vector2(0.66, 0.1), "passo": 0.09, "anda": 0.4, "jeito": "ave", "voa": ["garca_voando", 1.25, Color(1, 1, 1, 0)]},
+	"flamingo": {"kit": "aves_chao", "tam": 1.45, "modo": 1, "pata_y": 0.42, "pescoco": Vector2(0.68, 0.1), "passo": 0.09, "anda": 0.4, "jeito": "ave", "voa": ["flamingo_voando", 1.45, Color(1, 1, 1, 0)]},
 	"urubu": {"kit": "aves_chao", "tam": 1.05, "modo": 1, "pata_y": 0.14, "pescoco": Vector2(0.7, 0.15), "passo": 0.06, "anda": 0.4, "jeito": "ave", "voa": ["urubu_voando", 1.8, Color(1, 1, 1, 0)]},
 	"pato": {"kit": "aves_chao", "tam": 0.85, "modo": 6, "pata_y": 0.12, "pescoco": Vector2(0.45, 0.25), "voa": ["pato_voando", 0.95, Color(1, 1, 1, 0)]},
 	"pata": {"kit": "aves_chao", "tam": 0.78, "modo": 6, "pata_y": 0.14, "pescoco": Vector2(0.55, 0.25)},
@@ -55,6 +60,11 @@ const ESPECIES := {
 	"urubu_voando": {"kit": "aves_voo", "tam": 1.8, "modo": 2},
 	"pato_voando": {"kit": "aves_voo", "tam": 0.95, "modo": 2},
 	"morcego_voando": {"kit": "aves_voo", "tam": 0.65, "modo": 2},
+	# levantam voo com o próprio corpo (tools/aves_em_fuga.py): mesmo tamanho e mesma textura do que está no chão
+	"flamingo_voando": {"kit": "fuga", "pele": "aves_chao", "tam": 1.45, "modo": 7, "asa": 1.42, "ombro": 0.64},
+	"garca_voando": {"kit": "fuga", "pele": "aves_chao", "tam": 1.25, "modo": 7, "asa": 1.5, "ombro": 0.6},
+	"coruja_voando": {"kit": "fuga", "pele": "extremos", "tam": 0.82, "modo": 7, "asa": 1.7, "ombro": 0.56},
+	"pintarroxo_voando": {"kit": "fuga", "pele": "aves_voo", "tam": 0.5, "modo": 7, "asa": 1.6, "ombro": 0.56},
 	# mar (viva_mar.gdshader)
 	"tubarao": {"kit": "mar", "tam": 3.6, "mar": 0},
 	"atum": {"kit": "mar", "tam": 1.25, "mar": 0},
@@ -105,6 +115,15 @@ const VAGALUMES := 70
 const VAGA_RAIO := 26.0
 const SUSTO := 7.5
 const VOLTA := 24.0
+## Caça: a partir deste tamanho (m) o bicho aguenta dois golpes e vale mais XP; quanto tempo fica caído e em quanto
+## tempo (s) outro grupo nasce no lugar de um que perdeu alguém.
+const GRANDE := 1.2
+const XP_CACA := Vector2i(1, 2)
+const CAIDO := 3.0
+const RENASCE := 390.0
+## Ave levantando voo ainda é alcançada até esta altura do chão (m): pela arma na mão e pelo tiro.
+const ALTO_GOLPE := 1.8
+const ALTO_TIRO := 4.0
 
 var main
 var _semente := 0
@@ -117,6 +136,8 @@ var _vazias := {}
 var _margens := {}
 var lagos: Array = []
 var mares: Array = []
+## Barcas e cais perto do jogador, que os bichos do mar contornam (travessia.obstaculos_no_mar).
+var _no_caminho: Array = []
 var ceu: Dictionary = {}
 var _t := 0.0
 var _conta := 0.0
@@ -129,6 +150,7 @@ var _vagas_mat: ShaderMaterial
 var _vagas_pos := PackedVector3Array()
 var _vagas_forca := 0.0
 var _vaga_i := 0
+var _po_livre := 0  # ms: o próximo punhado de terra de quem foge
 var _fracao := 1.0
 var _quadro := 0
 var _raio := PhysicsRayQueryParameters3D.new()
@@ -158,14 +180,17 @@ func _carregar() -> void:
 	for nome in ESPECIES:
 		var d: Dictionary = ESPECIES[nome]
 		var kit: String = d["kit"]
-		if not pecas.has(kit):
-			pecas[kit] = load(PASTA % kit).instantiate()
+		var pele: String = d.get("pele", kit)
+		for k in [kit, pele]:
+			if not pecas.has(k):
+				pecas[k] = load(PASTA % k).instantiate()
 		var mi := pecas[kit].find_child(String(d.get("peca", nome)), true, false) as MeshInstance3D
 		if mi == null:
 			push_warning("fauna_viva: falta a peça de %s" % nome)
 			continue
 		var mat := ShaderMaterial.new()
-		var base := mi.get_active_material(0) as BaseMaterial3D
+		var dono := mi if pele == kit else pecas[pele].find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var base := dono.get_active_material(0) as BaseMaterial3D
 		if base != null:
 			mat.set_shader_parameter("textura", base.albedo_texture)
 		if d.has("mar"):
@@ -175,7 +200,7 @@ func _carregar() -> void:
 			mat.set_shader_parameter("turva", 5.0 if float(d["tam"]) > 5.0 else 2.8)
 		else:
 			mat.shader = preload("res://scripts/viva.gdshader")
-			for p in ["modo", "pata_y", "pescoco", "passo"]:
+			for p in ["modo", "pata_y", "pescoco", "passo", "asa", "ombro"]:
 				if d.has(p):
 					mat.set_shader_parameter(p, d[p])
 		var mm := MultiMesh.new()
@@ -272,6 +297,7 @@ func _process(delta: float) -> void:
 		for l in lagos:
 			if Util.flat_dist(l["centro"], eu) < LARGA:
 				_mexer_lago(l, delta)
+		_no_caminho = main.travessia.obstaculos_no_mar(eu, 75.0) if not mares.is_empty() else []
 		for c in mares:
 			_mexer_mar(c, eu, delta)
 		_mexer_ceu(eu, delta)
@@ -305,6 +331,8 @@ func _perto(pos: Vector3) -> Array:
 func _povoar(eu: Vector3) -> void:
 	for k in grupos.keys():
 		if Util.flat_dist(grupos[k]["pos"], eu) > LARGA:
+			if grupos[k].get("cacado", false):
+				_vazias[k] = _t + RENASCE
 			grupos.erase(k)
 	var n := int(ceil(ALCANCE / CELULA))
 	var c0 := Vector2i(floori(eu.x / CELULA), floori(eu.z / CELULA))
@@ -323,7 +351,7 @@ func _povoar(eu: Vector3) -> void:
 	for k in _margens:
 		var m: Array = _margens[k]
 		var d := Util.flat_dist(m[0], eu)
-		if not grupos.has(k) and d < ALCANCE and (_t < 2.0 or not _nasceria_a_vista(m[0], eu)):
+		if not grupos.has(k) and float(_vazias.get(k, -1.0)) <= _t and d < ALCANCE and (_t < 2.0 or not _nasceria_a_vista(m[0], eu)):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash("%d:%s" % [_semente, k])
 			grupos[k] = _grupo(m[1], m[0], maxi(1, int(round(int(m[2]) * _fracao))), rng, "", 2.2)
@@ -406,12 +434,25 @@ func _grupo(tipo: String, pos: Vector3, quantos: int, rng: RandomNumberGenerator
 
 # ---------------------------------------------------------------- bichos do chão
 
+## Quem foge levanta terra: um punhado na arrancada e outros enquanto corre, poucos no mapa todo.
+func _po_da_fuga(b: Dictionary, d: Dictionary, quer: float, delta: float) -> void:
+	b["po"] = float(b.get("po", 0.0)) - delta
+	if quer < 2.4 or float(b["po"]) > 0.0 or Time.get_ticks_msec() < _po_livre:
+		return
+	b["po"] = 0.42
+	_po_livre = Time.get_ticks_msec() + 160
+	Bichos.terra(main, b["pos"], clampf(float(d["tam"]) * 0.55, 0.32, 0.85), -(b["dir"] as Vector3))
+
+
 func _mexer(g: Dictionary, b: Dictionary, delta: float) -> void:
 	var tipo: String = g["tipo"]
 	var d: Dictionary = ESPECIES[tipo]
 	var jeito: String = d["jeito"]
 	var estado: String = b["estado"]
 	b["t"] = float(b["t"]) - delta
+	if estado == "morto":
+		_caido(g, b, d, delta)
+		return
 	if jeito == "ave" and estado in ["voa", "fora", "pousa"]:
 		_voar(g, b, d, delta)
 		return
@@ -452,12 +493,13 @@ func _mexer(g: Dictionary, b: Dictionary, delta: float) -> void:
 		"foge":
 			quer = float(d["foge"])
 			var dir: Vector3 = b["dir"]
+			_po_da_fuga(b, d, quer, delta)
 			if not _andar(b, dir, quer, delta, 10.0):
 				b["dir"] = dir.rotated(Vector3.UP, randf_range(0.7, 1.4) * (1.0 if float(b["giro"]) > 0.0 else -1.0))
 			if jeito == "toca" and float(b["t"]) <= 0.0:
 				b["estado"] = "toca"
 				b["t"] = randf_range(7.0, 12.0)
-				Fx.burst(b["pos"] + Vector3(0, 0.1, 0), Color(0.6, 0.52, 0.42), 5, 1.4, 0.06, 0.45, -5.0)
+				Bichos.terra(main, b["pos"], 0.85, -(b["dir"] as Vector3))
 			elif float(b["t"]) <= 0.0:
 				if float(perto[2]) > SUSTO + 2.0:
 					b["estado"] = "parado"
@@ -544,7 +586,7 @@ func _assustar(g: Dictionary, b: Dictionary, jeito: String, de: Vector3) -> void
 		bando.y = 0.0
 		bando = bando.normalized() if bando.length() > 0.1 else dir
 		for o in g["aves"]:
-			if o["estado"] in ["voa", "fora", "pousa"]:
+			if o["estado"] in ["voa", "fora", "pousa", "morto"]:
 				continue
 			o["estado"] = "voa"
 			o["t"] = 0.0
@@ -553,6 +595,7 @@ func _assustar(g: Dictionary, b: Dictionary, jeito: String, de: Vector3) -> void
 			o["de"] = o["pos"]
 		var grande := float(ESPECIES[g["tipo"]]["tam"]) > 0.6
 		Fx.play_em("asas", g["pos"] + Vector3(0, 0.8, 0), -4.0 if grande else -10.0, 0.1, 1.0 if grande else 1.5)
+		Bichos.penas(main, g["pos"] + Vector3(0, 0.7, 0), 5 if grande else 3, Color(0.62, 0.58, 0.52), 0.7)
 		return
 	b["dir"] = dir.rotated(Vector3.UP, float(b["giro"]))
 	b["estado"] = "foge"
@@ -561,12 +604,92 @@ func _assustar(g: Dictionary, b: Dictionary, jeito: String, de: Vector3) -> void
 		b["t"] = 1.0
 
 
+# ---------------------------------------------------------------- caça
+
+## Golpe de arma na mão de `quem` (o jogador deste computador). `acerta(para, raio)`: a forma do golpe, a partir dele.
+func golpear(quem: Node3D, acerta: Callable) -> void:
+	var de := quem.global_position
+	atingir(func(q: Vector3, raio: float) -> bool: return acerta.call((q - de) * Vector3(1, 0, 1), raio), de)
+
+
+## Fere todo bicho do chão em que `pega(pos, raio)` vale. `de`: de onde veio, para ele cair para o outro lado.
+func atingir(pega: Callable, de: Vector3, tiro: bool = false) -> void:
+	if main.state != "playing" or main.preparo:
+		return
+	for g in grupos.values():
+		if absf((g["pos"] as Vector3).y - de.y) > 25.0 or Util.flat_dist(g["pos"], de) > LARGA:
+			continue
+		var d: Dictionary = ESPECIES[g["tipo"]]
+		for b in g["aves"]:
+			if b["estado"] in ["morto", "fora", "pousa"] or float(b["some"]) > 0.6:
+				continue
+			var pos: Vector3 = b["pos"]
+			var alto: float = pos.y - main.altura(pos)
+			if alto > (ALTO_TIRO if tiro else ALTO_GOLPE):
+				continue
+			if pega.call(pos, maxf(float(d["tam"]) * float(b["tam"]) * 0.4, 0.3)) and _descansou(b):
+				_ferir(g, b, d, de)
+
+
+## O mesmo golpe, ou a mesma flecha de um quadro para o outro, não conta duas vezes no mesmo bicho.
+func _descansou(b: Dictionary) -> bool:
+	if _t < float(b.get("ferido", -1.0)):
+		return false
+	b["ferido"] = _t + 0.25
+	return true
+
+
+func _ferir(g: Dictionary, b: Dictionary, d: Dictionary, de: Vector3) -> void:
+	var grande := float(d["tam"]) >= GRANDE
+	var pos: Vector3 = b["pos"]
+	b["golpes"] = int(b.get("golpes", 0)) + 1
+	Fx.play_em("impacto", pos, -8.0)
+	if d["jeito"] == "ave":
+		Bichos.penas(main, pos + Vector3(0, 0.4, 0), 5, Color(0.62, 0.58, 0.52), 0.7)
+	else:
+		Bichos.terra(main, pos, 0.5 if not grande else 0.9, (pos - de).normalized() * Vector3(1, 0, 1))
+	var morre: bool = int(b["golpes"]) >= (2 if grande else 1)
+	if morre:
+		b["estado"] = "morto"
+		b["t"] = CAIDO
+		b["cai"] = 0.0
+		b["queda"] = maxf(pos.y - main.altura(pos), 0.0)
+		b["vel"] = 0.0
+		g["cacado"] = true
+		var xp := XP_CACA.y if grande else XP_CACA.x
+		main.progressao.xp_local(xp)
+		Fx.float_text(pos + Vector3(0, 0.9, 0), "+%d XP" % xp, Color(0.55, 0.95, 1.0))
+	# o resto do grupo (e quem sobreviveu ao golpe) foge
+	for o in g["aves"]:
+		if not o["estado"] in ["morto", "foge", "toca", "voa", "fora", "pousa"]:
+			_assustar(g, o, d["jeito"], de)
+
+
+## Tomba de lado, fica no chão um instante e some na terra.
+func _caido(g: Dictionary, b: Dictionary, d: Dictionary, delta: float) -> void:
+	if float(b["some"]) >= 1.0:
+		return
+	var tam: float = b["tam"]
+	b["cai"] = minf(float(b["cai"]) + delta * 4.0, 1.0)
+	b["queda"] = maxf(float(b["queda"]) - delta * 7.0, 0.0)
+	if float(b["t"]) <= 0.0:
+		b["some"] = minf(float(b["some"]) + delta * 1.5, 1.0)
+	var k := smoothstep(0.0, 1.0, float(b["cai"]))
+	var pos: Vector3 = b["pos"]
+	# deitado, o corpo se apoia no flanco e não no meio dele
+	pos.y = main.altura(pos) + float(b["queda"]) + float(d["tam"]) * tam * (0.13 * k - 0.45 * float(b["some"]))
+	var base := _giro_no_chao(float(b["rumo"]), main.relevo.normal(pos), 0.85) * Basis(Vector3.BACK, PI * 0.5 * k * signf(float(b["giro"]) + 0.001))
+	_por(g["tipo"], pos, base, tam, Color(0, 0, b["ciclo"], 0), d.get("tinta", Color(1, 1, 1, 0)))
+
+
 # ---------------------------------------------------------------- voo
 
 func _voar(g: Dictionary, b: Dictionary, d: Dictionary, delta: float) -> void:
 	var voa: Array = d["voa"]
 	var tam: float = float(b["tam"]) * float(voa[1]) / float(ESPECIES[voa[0]]["tam"])
 	var de: Vector3 = b["de"]
+	# quem voa com o próprio corpo sai da pose em que estava e volta a ela ao pousar, sem salto
+	var proprio := int(ESPECIES[voa[0]]["modo"]) == 7
 	match String(b["estado"]):
 		"voa":
 			b["voo"] = float(b["voo"]) + delta
@@ -577,16 +700,21 @@ func _voar(g: Dictionary, b: Dictionary, d: Dictionary, delta: float) -> void:
 			var curva := float(b["giro"])
 			var dir: Vector3 = (b["dir"] as Vector3).rotated(Vector3.UP, curva * 0.7 + t * 0.16 * signf(curva))
 			var p := de + dir * (2.6 * t + 1.0 * t * t)
-			p.y = de.y + 0.15 + float(b["alto"]) * (1.0 - exp(-t * 0.7)) + 0.5 * t
+			var estica := smoothstep(0.0, 0.7, t) if proprio else 1.0
+			p.y = de.y + 0.15 * estica + float(b["alto"]) * (1.0 - exp(-t * 0.7)) + 0.5 * t
+			b["pos"] = p
 			if t > 6.0:
 				b["estado"] = "fora"
 				b["t"] = randf_range(14.0, 22.0)
 				return
-			b["ciclo"] = fmod(float(b["ciclo"]) + delta * (26.0 if float(voa[1]) < 0.9 else 13.0), TAU * 8.0)
+			b["ciclo"] = fmod(float(b["ciclo"]) + delta * (26.0 if float(voa[1]) < 0.81 else 13.0), TAU * 8.0)
 			var bate := 1.0 if t < 3.0 or fmod(t + float(b["atraso"]) * 5.0, 2.2) < 1.3 else 0.12
 			b["andar"] = move_toward(float(b["andar"]), bate, delta * 4.0)
-			var base := _giro(dir) * Basis(Vector3.RIGHT, -0.5 * exp(-t * 0.8)) * Basis(Vector3.BACK, -0.3 * signf(curva))
-			_por(voa[0], p, base, tam * clampf((6.0 - t) * 1.5, 0.0, 1.0), Color(0, 0, b["ciclo"], b["andar"]), voa[2])
+			var base := _giro(dir)
+			if proprio:
+				base = Basis(Vector3.UP, lerp_angle(float(b["rumo"]), atan2(dir.x, dir.z), smoothstep(0.0, 0.5, t)))
+			base = base * Basis(Vector3.RIGHT, -0.5 * exp(-t * 0.8) * estica) * Basis(Vector3.BACK, -0.3 * signf(curva) * estica)
+			_por(voa[0], p, base, tam * clampf((6.0 - t) * 1.5, 0.0, 1.0), Color(0, estica, b["ciclo"], b["andar"]), voa[2])
 		"fora":
 			var perto := _perto(g["pos"])
 			if float(b["t"]) <= 0.0 and float(perto[2]) > VOLTA and not (main.is_night and g["quando"] == "dia"):
@@ -607,9 +735,10 @@ func _voar(g: Dictionary, b: Dictionary, d: Dictionary, delta: float) -> void:
 				b["andar"] = 0.0
 				return
 			var q := 1.0 - k
-			b["ciclo"] = fmod(float(b["ciclo"]) + delta * (24.0 if float(voa[1]) < 0.9 else 12.0), TAU * 8.0)
-			_por(voa[0], de - dir * 22.0 * q + Vector3(0, float(b["alto"]) * q * q + 0.15, 0), _giro(dir) * Basis(Vector3.RIGHT, -0.4 * smoothstep(0.7, 1.0, k)),
-				tam * minf(k * 6.0, 1.0), Color(0, 0, b["ciclo"], 1.0 if k > 0.65 else 0.25), voa[2])
+			b["ciclo"] = fmod(float(b["ciclo"]) + delta * (24.0 if float(voa[1]) < 0.81 else 12.0), TAU * 8.0)
+			var aberta := 1.0 - smoothstep(0.84, 1.0, k) if proprio else 1.0
+			_por(voa[0], de - dir * 22.0 * q + Vector3(0, float(b["alto"]) * q * q + 0.15 * aberta, 0), _giro(dir) * Basis(Vector3.RIGHT, -0.4 * smoothstep(0.7, 1.0, k) * aberta),
+				tam * minf(k * 6.0, 1.0), Color(0, aberta, b["ciclo"], 1.0 if k > 0.65 else 0.25), voa[2])
 
 
 # ---------------------------------------------------------------- lagos
@@ -692,7 +821,12 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 	var clima = main.clima
 	# mar fervendo ou congelado: ninguém à vista
 	var ruim: bool = clima != null and (clima.fervura > 0.2 or clima.gelo > 0.35)
-	c["some"] = move_toward(float(c["some"]), 1.0 if longe or ruim else 0.0, delta * 0.7)
+	# a baleia não cabe entre a barca e a costa: mergulha e aparece noutro lugar
+	var espanta: bool = c["tipo"] == "baleia" and not longe and _barca_perto(centro, float(c["raio"]) + 13.0)
+	if espanta and float(c["some"]) >= 1.0:
+		c["centro"] = Vector3.INF
+		return
+	c["some"] = move_toward(float(c["some"]), 1.0 if longe or ruim or espanta else 0.0, delta * 0.7)
 	c["espera"] = float(c["espera"]) - delta
 	if longe and float(c["espera"]) <= 0.0:
 		c["espera"] = randf_range(1.5, 3.0)
@@ -713,6 +847,16 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 		var pos := centro + Vector3(cos(a) * r, 0, sin(a) * r * 0.8)
 		var a2 := a + 0.03
 		var dir := centro + Vector3(cos(a2) * r, 0, sin(a2) * r * 0.8) - pos
+		var antes: Vector3 = b.get("onde", pos)
+		pos = Barca.contornar(b, pos, _no_caminho, float(ESPECIES[tipo]["tam"]) * 0.5, vel, delta)
+		if b.has("onde"):
+			# desviado, o rumo é o do caminho que ele faz de verdade
+			var anda := pos - antes
+			var quer := atan2(anda.x, anda.z) if anda.length() > 0.15 * delta else float(b.get("rumo", atan2(dir.x, dir.z)))
+			b["rumo"] = rotate_toward(float(b.get("rumo", atan2(dir.x, dir.z))), quer, delta * 4.0)
+			dir = Vector3(sin(b["rumo"]), 0, cos(b["rumo"]))
+		else:
+			b.erase("rumo")
 		var fundo: float = c["fundo"]
 		var y := -fundo - 0.15 * sin(float(c["t"]) * 0.6 + fase * 11.0)
 		var arfa := 0.0
@@ -735,8 +879,7 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 				b["soprou"] = true
 				var topo := pos + dir.normalized() * 2.6
 				if float(c["some"]) < 0.3:
-					for k in 3:
-						Fx.burst(Vector3(topo.x, nivel + 0.9 + 0.5 * k, topo.z), Color(0.88, 0.94, 0.96), 9, 2.6, 0.13, 0.9, -3.0)
+					Agua.baleia(main, Vector3(topo.x, nivel, topo.z))
 					Fx.play_em("agua", topo, -9.0, 0.1, 0.6)
 			elif u < 0.1:
 				b["soprou"] = false
@@ -749,13 +892,18 @@ func _mexer_mar(c: Dictionary, eu: Vector3, delta: float) -> void:
 		if fora != bool(b.get("fora", false)):
 			b["fora"] = fora
 			if tipo == "golfinho" and float(c["some"]) < 0.3:
-				Fx.burst(Vector3(pos.x, nivel + 0.1, pos.z), Color(0.86, 0.93, 0.95), 10, 3.0, 0.09, 0.6)
-				if main.natureza != null:
-					main.natureza.anel(Vector3(pos.x, nivel, pos.z), 2.0, 0.9)
-		# o fundo do mar pode ser raso perto da praia
-		y = maxf(y, main.altura(pos) + float(ESPECIES[tipo]["tam"]) * 0.12 - nivel)
+				Agua.respingo(main, Vector3(pos.x, nivel, pos.z), 1.0 if fora else 1.5)
+		# o fundo do mar pode ser raso perto da praia (o relevo, não main.altura: ela conta o convés e o tablado do cais)
+		var leito: float = main.relevo.altura(pos) + float(ESPECIES[tipo]["tam"]) * 0.12 - nivel
+		y = maxf(y, leito)
+		b["some"] = move_toward(float(b.get("some", 0.0)), 1.0 if leito > -0.12 else 0.0, delta * 2.0)
 		b["ciclo"] = fmod(float(b["ciclo"]) + delta * {"baleia": 1.3, "tartaruga_mar": 2.2, "arraia": 2.4, "tubarao": 3.6, "golfinho": 6.0}.get(tipo, 9.0), TAU * 8.0)
-		_por(tipo, Vector3(pos.x, nivel + y, pos.z), _giro(dir) * Basis(Vector3.RIGHT, arfa), float(b["tam"]), Color(forca, c["some"], b["ciclo"], 0))
+		b["lugar"] = Vector3(pos.x, nivel + y, pos.z)
+		_por(tipo, b["lugar"], _giro(dir) * Basis(Vector3.RIGHT, arfa), float(b["tam"]), Color(forca, maxf(c["some"], b["some"]), b["ciclo"], 0))
+
+
+func _barca_perto(p: Vector3, raio: float) -> bool:
+	return get_tree().get_nodes_in_group("barcas").any(func(b): return b.visible and Util.flat_dist(b.global_position, p) < raio)
 
 
 func _achar_mar(c: Dictionary, eu: Vector3) -> void:
@@ -774,12 +922,17 @@ func _achar_mar(c: Dictionary, eu: Vector3) -> void:
 			if main.altura(q + Vector3(cos(w), 0, sin(w)) * float(c["raio"])) > RelevoScript.MAR_NIVEL - 0.7:
 				cabe = false
 				break
+		if c["tipo"] == "baleia" and _barca_perto(q, float(c["raio"]) + 20.0):
+			cabe = false
 		for o in mares:
 			if o != c and o["centro"] != Vector3.INF and Util.flat_dist(o["centro"], q) < (float(o["raio"]) + float(c["raio"])) * 0.7:
 				cabe = false
 				break
 		if cabe:
 			c["centro"] = Vector3(q.x, 0, q.z)
+			for b in c["aves"]:
+				b.erase("onde")
+				b.erase("rumo")
 			return
 
 

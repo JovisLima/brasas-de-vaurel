@@ -7,6 +7,10 @@ uniform vec3 cor_luz : source_color = vec3(1.0, 0.5, 0.16);   // energia dos vei
 uniform vec3 cor_miolo : source_color = vec3(1.0, 0.9, 0.7);  // o ponto mais quente
 uniform float brilho = 1.0;
 uniform float azinhavre = 0.65;  // bronze: quanto o verde cobre
+uniform float nitido = 0.0;      // 1 = peça de um corpo de pintura nítida (pele_elemental.gd): a quina acende ou espuma só em pedaços
+uniform float faixas = 0.0;      // pedra: 1 = arenito, com as camadas deitadas à mostra
+uniform vec3 cor_faixa : source_color = vec3(0.8, 0.56, 0.38);  // a camada clara do arenito
+uniform float gasta = 1.0;       // pedra: quanto a quina gasta clareia (o calcário, já claro, pede menos)
 
 // Cada faceta tem uma normal só: basta ler a textura pelo eixo dela.
 vec2 uv_face(vec3 p, vec3 n) {
@@ -52,16 +56,23 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 		float fres = 1.0 - abs(dot(olho, n));
 		float fumo = texture(ruidos, uv * 0.2 - vec2(0.0, hora * 0.22)).b;
 		alb = cor_a * (0.35 + 0.5 * fumo);
-		emi = cor_luz * (fres * fres * (0.25 + 0.6 * fumo) * 0.55 + quina * 0.4 + fio * 0.35 * calor);
+		emi = cor_luz * (fres * fres * (0.25 + 0.6 * fumo) * 0.55 + quina * mix(0.4, 0.45 * smoothstep(0.34, 0.62, nuvem + (q.g - 0.5) * 0.35), nitido) + fio * 0.35 * calor);
 		emi += cor_miolo * calor * pe * pe * 0.5;
 		rug = 1.0;
 		esp = 0.0;
 	} else {
 		float camada = texture(ruidos, uv.yx * vec2(0.5, 0.12) + q.g * 3.0).g;
-		float tom = 0.34 + 0.42 * (q.g - 0.35) + 0.34 * (nuvem - 0.3) + 0.3 * (grao - 0.5) + 0.24 * (camada - 0.5);
+		float tom = 0.34 + 0.42 * (q.g - 0.35) + 0.34 * (nuvem - 0.3) + 0.3 * (grao - 0.5) + 0.24 * (camada - 0.5) * (1.0 - faixas);
 		alb = mix(cor_a, cor_b, clamp(tom, 0.0, 1.0));
+		if (faixas > 0.0) {
+			// arenito: camadas de um palmo a meio metro, tremidas, a clara alternando com a vermelha
+			float y = p.y + (nuvem - 0.5) * 0.5 + (grao - 0.5) * 0.09;
+			float larga = texture(ruidos, vec2(y * 0.12 + q.a * 3.0, 0.31 + q.a)).g;
+			float fina = texture(ruidos, vec2(y * 0.1 + q.a * 5.0, 0.62)).r;
+			alb = mix(alb, cor_faixa * (0.72 + 0.5 * grao), smoothstep(0.42, 0.66, larga * 0.72 + fina * 0.28) * 0.72 * faixas);
+		}
 		// a quina só clareia onde a pedra gastou: contorno inteiro em toda face vira bola de futebol
-		alb = mix(alb, cor_b * 1.45, quina * mix(0.12, 0.8, smoothstep(0.38, 0.66, nuvem + (q.g - 0.5) * 0.35)));
+		alb = mix(alb, cor_b * 1.45, gasta * quina * mix(0.12, 0.8, smoothstep(0.38, 0.66, nuvem + (q.g - 0.5) * 0.35)));
 		alb *= mix(0.45, 1.0, smoothstep(0.0, 0.3, q.b));
 		if (materia == 2) {
 			// magma: a crosta racha em placas e a lava aparece larga nas frestas
@@ -87,7 +98,7 @@ void pintar(vec3 p, vec3 n, vec3 olho, vec4 q, float calor, float hora, out vec3
 			metal = 0.45 * (1.0 - verde);
 		} else if (materia == 6) {
 			// água: escura, com espuma nas quinas
-			alb = mix(alb, vec3(0.85, 0.95, 0.96), quina * 0.7 + fio * 0.5);
+			alb = mix(alb, vec3(0.85, 0.95, 0.96), quina * 0.7 * mix(1.0, smoothstep(0.36, 0.64, nuvem + (q.g - 0.5) * 0.35), nitido) + fio * 0.5);
 			emi = cor_luz * (0.06 + pe * calor * 0.5);
 			rug = 0.2;
 			esp = 0.6;

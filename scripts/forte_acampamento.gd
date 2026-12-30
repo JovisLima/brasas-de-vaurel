@@ -6,7 +6,8 @@
 ## arco caído. Por dentro: fogueira com tripé, bancos de pedra, faíscas e luz quente; tendas;
 ## forja (bigorna, bancada, rack de armas); abrigo com caixas e barris; toras e monólitos.
 ## Chão de terra batida e caminho pisoteado do portão até a fogueira (decalques).
-## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader.
+## Todas as peças usam o shader fosco res://shaders/camp_fort_painterly.gdshader (as do kit postas fora daqui, na vila e
+## na beira da estrada, saem por Tripo.objeto com o mesmo atlas: ver `pintar`).
 ##
 ## Onde regular (com a partida rodando, aba Remoto da árvore de cena, nó do acampamento "ForteSino"):
 ##  - Luzes: os nós "LuzFogueira", "LuzBraseiro*" e "LuzLanterna*" (OmniLight3D): Energy e Range.
@@ -19,6 +20,7 @@ extends RefCounted
 
 const Tripo = preload("res://scripts/tripo.gd")
 const Solido = preload("res://scripts/acampamento_solido.gd")
+const ChaoScript = preload("res://scripts/chao.gd")
 const SHADER := "res://shaders/camp_fort_painterly.gdshader"
 const ATLAS_COR := "res://assets/texturas/acampamento_forte/acf_cor.jpg"
 const ATLAS_NORMAL := "res://assets/texturas/acampamento_forte/acf_normal.jpg"
@@ -36,8 +38,8 @@ const PORTAL_LARGURA := 10.0
 ## Passagem entre as duas torres de pedra do portal (m) e onde fica o meio dela (ao longo do muro).
 const PORTAL_VAO := 1.7
 const PORTAL_MEIO := 0.2
-## Altura da passarela do portal (m), onde ficam os dois fogos de cima.
-const ALTURA_PASSARELA := 3.35
+## Altura do piso de tábuas da passarela do portal (m), onde ficam os dois braseiros de cima.
+const ALTURA_PASSARELA := 3.07
 ## As peças afundam um pouco no chão (o relevo não é plano).
 const AFUNDA := 0.25
 ## Quanto as caixas de colisão descem abaixo do pé da peça (m).
@@ -47,18 +49,38 @@ const LONGE_GRANDE := 240.0
 const LONGE_MIUDO := 90.0
 
 static var _mat: ShaderMaterial = null
+static var _cor: Texture2D = null
+static var _normal: Texture2D = null
 static var _tex_terra: Texture2D = null
 static var _tex_trilha: Texture2D = null
+
+
+## Lê o atlas uma vez só e com mipmaps: sem eles a casca e a lona saíam granuladas e chiavam com a câmera andando.
+static func _ler_atlas() -> void:
+	if _cor == null:
+		_cor = ChaoScript.com_mipmaps(ATLAS_COR)
+		_normal = ChaoScript.com_mipmaps(ATLAS_NORMAL)
 
 
 ## Material único de todas as peças do forte.
 static func material() -> ShaderMaterial:
 	if _mat == null:
+		_ler_atlas()
 		_mat = ShaderMaterial.new()
 		_mat.shader = load(SHADER)
-		_mat.set_shader_parameter("atlas_cor", load(ATLAS_COR))
-		_mat.set_shader_parameter("atlas_normal", load(ATLAS_NORMAL))
+		_mat.set_shader_parameter("atlas_cor", _cor)
+		_mat.set_shader_parameter("atlas_normal", _normal)
 	return _mat
+
+
+## Pinta com o atlas o material comum de uma peça acf_* posta fora do forte (Tripo.objeto): o arquivo dela traz só uma
+## cor lisa de 4x4. O shader do forte não serve ali: suja e escurece o primeiro metro, e um banco de 40 cm sai preto.
+static func pintar(m: StandardMaterial3D) -> void:
+	_ler_atlas()
+	m.albedo_texture = _cor
+	m.normal_enabled = true
+	m.normal_texture = _normal
+	m.normal_scale = 0.8
 
 
 ## Ângulo (rotation.y) que vira a frente de dentro (+Z) da peça para o centro, e o eixo X ao longo do muro.
@@ -88,17 +110,14 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 		var p_torre := Vector3(raio, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
 		_caixa(main, corpo, "Portal_%s" % ("E" if lado < 0.0 else "D"), p_torre, COL_PORTAL_TORRE, g)
 		_caixa(main, corpo, "PortalAla_%s" % ("E" if lado < 0.0 else "D"), Vector3(raio, 0, lado * 4.2), Vector3(1.6, 2.4, 0.7), g)
-		# braseiros no pé do portal, por dentro, e fogo nos dois braseiros da passarela
+		# braseiros no pé do portal, por dentro
 		var p_bras := Vector3(raio - 2.6, 0, lado * 2.3)
 		var b := _peca(main, raiz, "acf_braseiro", p_bras, g)
 		_fogo(raiz, b, Vector3(0, 0.62, 0), 0.75, LUZ_BRASEIRO, "LuzBraseiro%s" % ("E" if lado < 0.0 else "D"))
-		# fogo em cima das duas torres de pedra (na passarela)
-		var topo := Vector3(raio - 0.9, 0, PORTAL_MEIO + lado * (PORTAL_VAO * 0.5 + COL_PORTAL_TORRE.x * 0.5))
-		var t := Node3D.new()
-		raiz.add_child(t)
-		t.position = topo
-		t.position.y = _y(main, raiz, topo) - AFUNDA + ALTURA_PASSARELA
-		Fx.fogo(t, Vector3.ZERO, 0.8, false)
+		# e um em cima de cada torre de pedra, no piso da passarela
+		var alto := _peca(main, raiz, "acf_braseiro", p_portal + Vector3(0.55, 0, lado * 2.0), g)
+		alto.position.y = _y(main, raiz, p_portal) - AFUNDA + ALTURA_PASSARELA
+		Fx.fogo(alto, Vector3(0, 0.62, 0), 0.75, false)
 		# estandartes do lado de fora, nas torres do portal
 		var est := Tripo.peca(raiz, "acp_estandarte", 3.4, Vector3(raio + 1.6, 0, lado * 4.6), g + PI, 1500)
 		est.position.y = _y(main, raiz, est.position) - AFUNDA
@@ -188,12 +207,12 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	_peca(main, raiz, "acf_bancada", pf + frente * 2.2 + lado_f * 1.5, gf)
 	_peca(main, raiz, "acf_rack_armas", pf + lado_f * 3.2 + frente * 0.6, gf - PI / 2.0)
 	_peca(main, raiz, "acf_banco", pf + frente * 3.6 + lado_f * 0.4, gf + 0.2)
-	# brasa da forja
+	# fogo da forja, na boca da fornalha (medida na malha)
 	var forja_fogo := Node3D.new()
 	raiz.add_child(forja_fogo)
-	forja_fogo.position = pf + lado_f * -1.3 + frente * 0.2
-	forja_fogo.position.y = _y(main, raiz, forja_fogo.position) + 0.85
-	Fx.fogo(forja_fogo, Vector3.ZERO, 0.45, false)
+	forja_fogo.position = pf + lado_f * -0.07 + frente * 0.62
+	forja_fogo.position.y = _y(main, raiz, pf) - AFUNDA + 0.28
+	Fx.fogo(forja_fogo, Vector3.ZERO, 0.34, false)
 
 	# --- abrigo de suprimentos do outro lado: caixas, barris, fardos e cavalete ---
 	var aa := -1.65
@@ -209,7 +228,7 @@ static func montar(main, raiz: Node3D, raio: float, n_tam: int, rng: RandomNumbe
 	_peca(main, raiz, "acf_toras", Vector3(cos(-2.3), 0, sin(-2.3)) * (raio - 2.0), _giro_para_dentro(-2.3) + PI / 2.0)
 
 	# --- o totem da terra guarda a entrada, por dentro ---
-	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 2500)
+	var tot := Tripo.peca(raiz, "acp_totem_" + id, 2.2, Vector3(raio - 3.4, 0, -3.6), g, 0)
 	tot.position.y = _y(main, raiz, tot.position) - AFUNDA
 
 	# --- ruínas: monólitos erodidos e arcos caídos por dentro e por fora da muralha ---
@@ -257,41 +276,25 @@ static func _peca(main, raiz: Node3D, nome: String, pos: Vector3, giro: float, g
 	return h
 
 
-## Esteira de couro no chão e saco de dormir enrolado em cima (feitos aqui: o kit não tem).
+## Pele estendida no chão e a trouxa de dormir na cabeceira, deitadas na inclinação do terreno (a esteira e o saco lisos
+## feitos aqui pareciam um retângulo chapado meio enterrado).
 static func _descanso(main, raiz: Node3D, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> void:
 	var no := Node3D.new()
 	no.name = "Descanso"
 	raiz.add_child(no)
 	no.position = Vector3(pos.x, _y(main, raiz, pos) + 0.02, pos.z)
 	no.rotation.y = giro
-	var couro := StandardMaterial3D.new()
-	couro.albedo_color = Color(0.45, 0.3, 0.2).lerp(Color(0.55, 0.45, 0.32), rng.randf())
-	couro.roughness = 0.92
-	couro.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var esteira := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.9, 0.04, 1.9)
-	esteira.mesh = bm
-	esteira.material_override = couro
-	esteira.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(esteira)
-	var la := StandardMaterial3D.new()
-	la.albedo_color = Color(0.62, 0.5, 0.36).lerp(Color(0.4, 0.42, 0.35), rng.randf())
-	la.roughness = 0.95
-	la.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var saco := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.2
-	cm.height = 0.85
-	saco.mesh = cm
-	saco.material_override = la
-	saco.rotation.z = PI / 2.0
-	saco.position = Vector3(0, 0.2, -0.6)
-	saco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(saco)
-	for n in [esteira, saco]:
-		(n as GeometryInstance3D).visibility_range_end = LONGE_MIUDO
-		(n as Node).add_to_group("miudos")
+	main.relevo.deitar(no)
+	Tripo.objeto(no, "cz_tapete", Vector3(2.1, 0, 0), PI / 2.0 + (rng.randf() - 0.5) * 0.4)
+	var trouxa := Tripo.objeto(no, "ag_muro_gelo", Vector3(0.85, 0, 0), (rng.randf() - 0.5) * 0.6)
+	trouxa.position.z -= 0.95
+	trouxa.remove_from_group("acamp_solidas")  # aqui é só enfeite, não segura o jogador
+	for n in [no.get_child(0), trouxa]:
+		var mi := Tripo._malha(n)
+		mi.layers = 2  # fora do decalque de terra batida, como as peças do kit
+		mi.visibility_range_end = LONGE_MIUDO
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_to_group("miudos")
 
 
 ## Altura do chão no ponto local `pos` da raiz, em coordenadas da raiz.
@@ -326,22 +329,9 @@ static func _fogo(raiz: Node3D, peca: Node3D, ofs: Vector3, tam: float, luz: Arr
 	peca.add_child(l)
 
 
+## O lume dentro da lanterna: a chama do jogo, pequena, com a luz dela.
 static func _lanterna(no: Node3D, nome: String) -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.75, 0.4)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.62, 0.25)
-	m.emission_energy_multiplier = 3.0
-	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.14
-	s.height = 0.3
-	s.radial_segments = 16
-	s.rings = 8
-	mi.mesh = s
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.add_child(mi)
+	Fx.fogo(no, Vector3(0, -0.13, 0), 0.24)
 	var l := OmniLight3D.new()
 	l.name = nome
 	l.light_color = LUZ_LANTERNA[0]
@@ -357,8 +347,9 @@ static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "Faiscas"
 	p.add_to_group("particulas_fixas")
-	p.amount = 22
-	p.lifetime = 1.8
+	p.amount = 16
+	p.lifetime = 1.9
+	p.lifetime_randomness = 0.35
 	p.position = ofs
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.35
@@ -369,35 +360,17 @@ static func _faiscas(peca: Node3D, ofs: Vector3) -> void:
 	p.gravity = Vector3(0, 0.4, 0)
 	p.damping_min = 0.4
 	p.damping_max = 0.8
+	p.tangential_accel_min = 0.4
+	p.tangential_accel_max = 1.4
+	p.radial_accel_min = -0.8
+	p.radial_accel_max = -0.2
+	p.particle_flag_align_y = true
+	p.mesh = Fx.malha_brasa()
 	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.0
-	var q := QuadMesh.new()
-	q.size = Vector2(0.06, 0.06)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1.0, 0.65, 0.25)
-	# ponto redondo e macio (sem textura sai um quadradinho)
-	var gt := GradientTexture2D.new()
-	gt.width = 32
-	gt.height = 32
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	var gr := Gradient.new()
-	gr.set_color(0, Color(1, 1, 1, 1))
-	gr.set_color(1, Color(1, 1, 1, 0))
-	gt.gradient = gr
-	m.albedo_texture = gt
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	q.material = m
-	p.mesh = q
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.8, 0.4, 1.0))
-	ramp.set_color(1, Color(1.0, 0.3, 0.05, 0.0))
-	p.color_ramp = ramp
+	p.scale_amount_max = 1.15
+	p.scale_amount_curve = Fx._curva_brasa
+	p.color_ramp = Fx._rampa_brasa
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_range_end = LONGE_MIUDO
 	peca.add_child(p)
 

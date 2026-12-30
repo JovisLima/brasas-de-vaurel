@@ -8,12 +8,17 @@ const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const PernasDePau = preload("res://scripts/pernas_de_pau.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
+const Camadas = preload("res://scripts/vfx_camadas.gd")
+const VfxObra = preload("res://scripts/vfx_mundo/obra.gd")
+const VfxFesta = preload("res://scripts/vfx_mundo/festa.gd")
 
 var kind := "ilda"
 var hit_radius := 0.8
 var visual: Node3D
 var placa: Label3D
 var extras: Node3D
+## O malho na mão do Ivo.
+var _malho: Node3D
 ## Vida: os mercadores da vila (Ivo, Nena e quem foi resgatado) lutam contra os Enfumados que entram
 ## na vila (defesa.gd), podem cair e levantam sozinhos depois de LEVANTAR s. O Tobias só é ferido na escolta.
 var health := 1.0
@@ -25,7 +30,11 @@ const VIDA_PADRAO := 180.0
 const LEVANTAR := 45.0
 var caido := false
 var levantar_left := 0.0
+## Segundos que faltam da animação de se levantar do chão: até lá ninguém o faz andar.
+var levantando_left := 0.0
 var _rotulo := ""
+## As pernas de pau do Tobias (pernas_de_pau.gd).
+var pernas: SkeletonModifier3D
 ## Onde ficou a banca quando a pessoa saiu dela (prender_banca).
 var _banca_em := Transform3D.IDENTITY
 var _banca_presa := false
@@ -125,7 +134,8 @@ func cair() -> void:
 	if placa != null:
 		_rotulo = placa.text
 		placa.text = "%s  ·  caído" % npc_name().split(",")[0]
-	Fx.burst(global_position + Vector3(0, 0.6, 0), Color(0.6, 0.55, 0.5), 10, 3.0, 0.12, 0.5)
+	# o pó sai quando o corpo chega no chão
+	Camadas.depois(self, 0.4, VfxFesta.tombo.bind(get_parent(), global_position, 1.3))
 
 
 func levantar() -> void:
@@ -139,14 +149,21 @@ func levantar() -> void:
 	if m != null:
 		m.rotation.x = 0.0
 		var ap := m.get_node_or_null("Anim") as AnimationPlayer
-		Modelos.tocar(m, "levantar" if ap != null and ap.has_animation("levantar") else "idle", 0.2)
+		var tem: bool = ap != null and ap.has_animation("levantar")
+		Modelos.tocar(m, "levantar" if tem else "idle", 0.2)
+		levantando_left = ap.get_animation("levantar").length if tem else 0.0
 	if placa != null and _rotulo != "":
 		placa.text = _rotulo
-	Fx.burst(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.45), 12, 3.0, 0.1, 0.5)
+	VfxObra.levanta(get_parent(), self)
 
 
 func _process(delta: float) -> void:
-	if not luta() or Rede.cliente():
+	if not luta():
+		return
+	levantando_left = maxf(0.0, levantando_left - delta)
+	if Rede.cliente():  # só a conta que aparece no aviso; quem levanta é o anfitrião
+		if caido:
+			levantar_left = maxf(0.0, levantar_left - delta)
 		return
 	if caido:
 		levantar_left -= delta
@@ -179,17 +196,18 @@ func _ready() -> void:
 		"tobias":
 			# pernas-de-pau gigantes da Caravana, com o corpo em cima (modelos do Tripo; chapéu e sacos já vêm no corpo)
 			var corpo := Tripo.personagem(visual, "npc_tobias", 1.9)
-			PernasDePau.montar(visual, corpo, 1.9)  # os pés vão nos estribos e as varas dão os passos
-			Util.sign_label(self, "Tobias Quatro-Pés  (F)", Vector3(0, 5.2, 0))
+			pernas = PernasDePau.montar(visual, corpo, 1.9)  # os pés vão nos estribos e as varas dão os passos
+			placa = Util.sign_label(self, "Tobias Quatro-Pés  (F)", Vector3(0, 5.2, 0))
 			hit_radius = 1.0
 		"ivo":
 			var ivo := Tripo.personagem(visual, "npc_ivo", 2.15)  # modelo do Tripo (avental e braços já vêm no modelo)
-			_na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
+			_malho = _na_mao(ivo, "arm_malho_ivo", 0.75, 0.1)
 			placa = Util.sign_label(self, "Ivo Malho, ferreiro  (F)", Vector3(0, 2.5, 0))
 		"nena":
 			Tripo.personagem(visual, "npc_nena", 1.75)
-			# curtume do Tripo (vil_curtume.glb) atrás dela: varal de couros, tina e bancada
-			Tripo.objeto(visual, "vil_curtume", Vector3(0, 2.8, 0), PI).position += Vector3(0, 0, -2.2)
+			# curtume do Tripo (vil_curtume.glb) atrás dela, com a tina, o tear e a bancada abertos para a praça
+			# (a gente olha para -Z e os objetos do Tripo para +Z, por isso o meio giro)
+			Tripo.objeto(visual, "vil_curtume", Vector3(0, 2.8, 0), PI).position += Vector3(0, 0, 2.2)
 			placa = Util.sign_label(self, "Nena Couraça, curtidora  (F)", Vector3(0, 3.2, 0))
 		"quadro":
 			# quadro de madeira do Tripo (vil_quadro.glb) com os títulos de renome
@@ -197,8 +215,8 @@ func _ready() -> void:
 			Util.sign_label(self, "Quadro de Renome  (F)", Vector3(0, 2.9, 0))
 		"fia":
 			Tripo.personagem(visual, "npc_fia", 1.6)
-			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança
-			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, -1.6)
+			# banca de troca do Tripo (vil_banca.glb) atrás dela, com toldo, sacos de sal e balança para a praça
+			Tripo.objeto(visual, "vil_banca", Vector3(0, 2.6, 0), PI).position += Vector3(0, 0, 1.5)
 			placa = Util.sign_label(self, "Dona Fia  (F)", Vector3(0, 3.0, 0))
 		"quim":
 			Tripo.personagem(visual, "npc_quim", 1.85)
@@ -206,26 +224,30 @@ func _ready() -> void:
 			placa = Util.sign_label(self, "Quim  (F)", Vector3(0, 2.4, 0))
 		"tito":
 			Tripo.personagem(visual, "npc_tito", 1.6)
-			Util.mesh(visual, Util.box(Vector3(0.8, 0.5, 0.5)), Color(0.4, 0.28, 0.18), Vector3(0.95, 0.25, 0))  # banco
-			for i in 2:
-				Util.mesh(visual, Util.box(Vector3(0.14, 0.12, 0.3)), Color(0.3, 0.2, 0.12), Vector3(0.8 + 0.3 * i, 0.56, 0))  # botas
+			# bancada de sapateiro atrás dele e os pares prontos no chão (as botas das armaduras do jogo)
+			Tripo.peca(visual, "pr_bancada", 0.8, Vector3(-0.5, 0, 1.15), 0.25)
+			for par in [["gibao_la", 0.8, 0.05], ["gibao_casca", 1.1, 0.6]]:
+				for i in 2:
+					Equipamento.peca_do_kit(visual, par[0], "bota", 0.38, Vector3(par[1] + 0.24 * i, 0, par[2] + 0.05 * i), PI + 0.35 - 0.3 * i)
 			placa = Util.sign_label(self, "Tito  (F)", Vector3(0, 2.2, 0))
 		"bia":
 			Tripo.personagem(visual, "npc_bia", 1.7)
-			Tripo.peca(visual, "lg_arbusto", 0.9, Vector3(0.9, 0, 0.3))
-			Util.mesh(visual, Util.cyl(0.18, 0.14, 0.3, 10), Color(0.55, 0.4, 0.3), Vector3(-0.8, 0.15, 0.2))  # chaleira
-			Util.mesh(visual, Util.sphere(0.12), Color(0.5, 0.85, 0.5), Vector3(-0.8, 0.4, 0.2), 1.2)
+			# caldeirão do chá e as ervas em vaso
+			var cha := Tripo.peca(visual, "acp_caldeirao", 0.95, Vector3(0.9, 0, -0.65), 0.6)
+			Util.buraco(cha, 0.235, Color(0.36, 0.42, 0.16), Vector3(0, 0.61, 0))
+			Tripo.peca(visual, "pr_vaso", 0.5, Vector3(0.55, 0, 0.85), 0.0)
+			Tripo.peca(visual, "pr_vaso", 0.4, Vector3(-0.05, 0, 1.05), 2.1)
 			placa = Util.sign_label(self, "Bia  (F)", Vector3(0, 2.3, 0))
 		"pipa":
 			Tripo.personagem(visual, "npc_pipa", 1.45)
-			# a vara com lanterna fica fincada do lado dela
-			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(0.55, 0, 0.1), 0.4)
+			# a vara com lanterna fica fincada do lado de lá da câmera, sem tapar o corpo
+			Tripo.peca(visual, "arm_vara_pipa", 1.7, Vector3(-0.6, 0, 0.1), 0.4)
 			Util.sign_label(self, "Pipa Faísca, aprendiz  (F)", Vector3(0, 2.1, 0))
 		"voz":
 			# o poço de pedra (2,2 m de largura) e a criança de névoa flutuando sobre a água (modelos do Tripo)
 			Tripo.personagem(visual, "npc_voz_poco", 1.45)
 			var crianca := Tripo.personagem(visual, "npc_voz_crianca", 1.0)
-			crianca.position.y = 1.15
+			crianca.position.y = 1.45  # acima da trave e da corda do poço
 			var mc := Modelos.malha(crianca)
 			if mc != null and mc.material_override is StandardMaterial3D:
 				var m := mc.material_override as StandardMaterial3D
@@ -235,14 +257,14 @@ func _ready() -> void:
 				m.emission = Color(0.6, 0.5, 0.95)
 				m.emission_energy_multiplier = 0.6
 			var flutua := crianca.create_tween().set_loops()
-			flutua.tween_property(crianca, "position:y", 1.3, 1.8).set_trans(Tween.TRANS_SINE)
-			flutua.tween_property(crianca, "position:y", 1.15, 1.8).set_trans(Tween.TRANS_SINE)
+			flutua.tween_property(crianca, "position:y", 1.6, 1.8).set_trans(Tween.TRANS_SINE)
+			flutua.tween_property(crianca, "position:y", 1.45, 1.8).set_trans(Tween.TRANS_SINE)
 			var light := OmniLight3D.new()
 			light.light_color = Color(0.5, 0.7, 1.0)
 			light.omni_range = 5.0
 			light.position = Vector3(0, 1.2, 0)
 			add_child(light)
-			Util.sign_label(self, "A Voz do Poço  (F)", Vector3(0, 2.0, 0))
+			Util.sign_label(self, "A Voz do Poço  (F)", Vector3(0, 2.85, 0))
 			hit_radius = 1.1
 
 
@@ -276,28 +298,40 @@ func set_oficina(n: int) -> void:
 	ajustar_vida(n)
 	if kind == "ivo":
 		placa.text = "Ivo Malho, ferreiro  ·  forja nível %d  (F)" % n
-		if n >= 3:
-			Util.mesh(extras, Util.box(Vector3(0.2, 0.2, 0.25)), Color(1.0, 0.5, 0.15), Vector3(0.42, 0.95, -0.45), 3.0)  # malho em brasa
+		# forja de brasa viva: a cabeça do malho fica em brasa, na mão dele
+		if _malho != null:
+			Modelos.malha(_malho).material_overlay = _brasa_do_malho() if n >= 3 else null
 	else:
 		placa.text = "Nena Couraça, curtidora  ·  curtume nível %d  (F)" % n
+		# ao lado do curtume, as couraças que cada nível libera, vestidas em barris
 		if n >= 2:
-			# varal com couros secando
-			Modelos.add(extras, "sobrevivencia/fence", 3.0, Vector3(1.8, 0, -0.6), 1.3)
-			for i in 2:
-				Util.mesh(extras, Util.box(Vector3(0.6, 0.7, 0.04)), Color(0.55, 0.38, 0.22), Vector3(1.75, 0.9, -0.95 + 0.7 * i)).rotation.y = 1.3
+			_mostruario("couraca_ferro", Vector3(1.95, 0, 1.5))
+			_mostruario("manto_sal", Vector3(2.75, 0, 1.75))
 		if n >= 3:
-			# tear com fios de sal e brasa
-			for side in [-1.0, 1.0]:
-				Util.mesh(extras, Util.box(Vector3(0.1, 1.5, 0.1)), Color(0.45, 0.32, 0.2), Vector3(-1.9, 0.75, 0.3 * side - 0.8))
-			for i in 5:
-				Util.mesh(extras, Util.box(Vector3(0.03, 1.2, 0.03)), Color(1.0, 0.55, 0.2) if i % 2 == 0 else Color(0.95, 0.8, 0.88), Vector3(-1.9, 0.8, -1.05 + 0.12 * i), 2.0)
+			_mostruario("armadura_eco", Vector3(2.3, 0, 0.6))
+			Tripo.peca(extras, "pr_saco_sal", 0.6, Vector3(3.05, 0, 0.8), 2.6, 1200)
+
+
+## Um barril com o peitoral de uma armadura em cima, virado para a praça.
+func _mostruario(id: String, pos: Vector3) -> void:
+	Tripo.peca(extras, "pr_barril", 0.62, pos, pos.x * 2.0 + pos.z, 1200)
+	Equipamento.peca_do_kit(extras, id, "peitoral", 0.62, pos + Vector3(0, 0.55, 0), PI)
+
+
+## Ferro em brasa por cima da cabeça do malho (malho_brasa.gdshader).
+func _brasa_do_malho() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/malho_brasa.gdshader")
+	m.set_shader_parameter("textura", (Modelos.malha(_malho).material_override as StandardMaterial3D).albedo_texture)
+	return m
 
 
 ## Objeto do Tripo na mão direita de um personagem com esqueleto (cabo para baixo no arquivo):
 ## `comp` metros de ponta a ponta, segurado a `pega` metros do pé do cabo.
-func _na_mao(modelo: Node3D, arquivo: String, comp: float, pega: float) -> void:
+func _na_mao(modelo: Node3D, arquivo: String, comp: float, pega: float) -> Node3D:
 	if Equipamento.anexo(modelo, "RightHand") == null:
-		return
-	var p := Equipamento.punho(modelo)
-	Tripo.objeto(p, arquivo, Vector3(0, comp, 0)).position.y -= pega
+		return null
+	var n := Tripo.objeto(Equipamento.punho(modelo), arquivo, Vector3(0, comp, 0))
+	n.position.y -= pega
 	Tripo.VidaNpc.armar(modelo)
+	return n

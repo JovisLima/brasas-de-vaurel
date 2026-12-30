@@ -86,48 +86,50 @@ const KITS := {
 		"furia": {"clipe": "furia", "bate": 48, "quadros": 100, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
 	},
 	"carapacu": {
+		# não tem cintura: é o corpo inteiro que vira para o alvo ("torce" 0), andando nas patas (patas_vivas.gd)
 		# a pinça fechada desce como martelo e uma touceira de cristal brota da pancada
-		"martelo": {"clipe": "martelo", "lados": true, "bate": 30, "quadros": 54, "solta": 44, "anda": 1.0, "de": 2.4, "ate": 7.8, "vila": true,
-			"segue": "varredura", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.1, "lado": -0.7, "a": 2.6, "dano": 1.35}]},
+		"martelo": {"clipe": "martelo", "lados": true, "bate": 30, "quadros": 54, "solta": 44, "anda": 1.0, "de": 2.4, "ate": 7.8, "vila": true, "torce": 0.0, "vira": 3.3,
+			"segue": "varredura", "segue_fase": 2, "zonas": [{"forma": RODA, "frente": 5.6, "lado": -0.9, "a": 2.6, "dano": 1.35}]},
 		# as duas pinças abrem e se fecham na frente: o corte cruza e as lascas seguem em leque fino
-		"tesoura": {"clipe": "tesoura", "bate": 29, "quadros": 56, "solta": 44, "anda": 1.0, "de": 1.5, "ate": 9.5, "cd": 4.0, "vila": true,
+		"tesoura": {"clipe": "tesoura", "bate": 29, "quadros": 56, "solta": 44, "anda": 1.0, "de": 1.5, "ate": 9.5, "cd": 4.0, "vila": true, "torce": 0.0, "vira": 3.3,
 			"antecipa": 0.2, "zonas": [{"forma": CONE, "a": 10.5, "b": 0.32, "c": 3.0, "vel": 32.0, "dano": 1.25}]},
 		# a pinça rala o chão de um lado ao outro e deixa uma crista de gelo atrás dela
-		"varredura": {"clipe": "varrer", "lados": true, "bate": 32, "quadros": 60, "solta": 46, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 2.5, "vila": true,
+		"varredura": {"clipe": "varrer", "lados": true, "bate": 32, "quadros": 60, "solta": 46, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 2.5, "vila": true, "torce": 0.0, "vira": 3.3,
 			"zonas": [{"forma": CONE, "a": 7.6, "b": 0.98, "c": 1.4, "dano": 1.15}]},
 		# enterra a pinça e o frio corre por baixo da terra
-		"geada": {"clipe": "geada", "lados": true, "bate": 36, "quadros": 82, "solta": 64, "anda": 0.0, "de": 5.0, "ate": 18.0, "cd": 9.0, "peso": 1.5,
-			"antecipa": 0.5, "zonas": [{"forma": LINHA, "frente": 4.2, "lado": -0.4, "a": 17.0, "b": 1.3, "c": 1.9, "vel": 22.0, "dano": 1.4}]},
-		# sobe nas pontas das patas e solta a torre: o chão congelado se parte em três anéis de placas
-		"torre": {"clipe": "torre", "bate": 40, "quadros": 88, "solta": 68, "anda": 0.0, "de": 0.0, "ate": 8.0, "cd": 14.0, "peso": 1.5,
+		"geada": {"clipe": "geada", "lados": true, "bate": 36, "quadros": 82, "solta": 64, "anda": 0.0, "de": 5.0, "ate": 18.0, "cd": 9.0, "peso": 1.5, "torce": 0.0, "vira": 3.3,
+			"antecipa": 0.5, "zonas": [{"forma": LINHA, "frente": 5.2, "lado": -0.7, "a": 16.0, "b": 1.3, "c": 1.9, "vel": 22.0, "dano": 1.4}]},
+		# sobe nas pontas das patas e solta o casco: o chão congelado se parte em três anéis de placas
+		"torre": {"clipe": "torre", "bate": 40, "quadros": 88, "solta": 68, "anda": 0.0, "de": 0.0, "ate": 8.0, "cd": 14.0, "peso": 1.5, "torce": 0.0, "vira": 3.3,
 			"zonas": [{"forma": RODA, "a": 9.0, "b": 2.5, "vel": 26.0, "dano": 1.5}]},
-		# a torre vira funda e joga três pedras das ameias
-		"blocos": {"clipe": "lancar", "bate": 36, "quadros": 66, "solta": 52, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 6.5, "troca": true, "antecipa": 0.9, "um_so": true,
+		# crava as pinças, joga o casco para trás e para a frente, e três pedras das ameias voam
+		"blocos": {"clipe": "lancar", "bate": 36, "quadros": 66, "solta": 52, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 6.5, "troca": true, "antecipa": 0.9, "um_so": true, "torce": 0.0, "vira": 3.3,
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 2.2, "t": 0.78, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": -1.6, "lado": 3.4, "a": 2.2, "t": 0.9, "dano": 1.15},
 				{"forma": RODA, "em": "vitima", "frente": 3.4, "lado": -1.8, "a": 2.2, "t": 1.02, "dano": 1.15}]},
 		# fúria: chama as pedras de volta para a torre (boss._interromper)
-		"furia": {"clipe": "rugido", "bate": 32, "quadros": 80, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "zonas": []},
+		"furia": {"clipe": "rugido", "bate": 32, "quadros": 80, "solta": 62, "anda": 0.0, "de": 0.0, "ate": 60.0, "corrente": true, "torce": 0.0, "vira": 3.3, "zonas": []},
 	},
 	"tecelao": {
-		# o fio que pende do fuso se desenrola rente ao chão e estala na ponta; furioso, volta com a outra mão
-		"chicote": {"clipe": "chicote", "lados": true, "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "de": 2.0, "ate": 11.0, "vila": true,
+		# como o Carapaçu, não tem cintura: é a aranha inteira que vira ("torce" 0), andando nas patas
+		# o fio que pende da garra se desenrola rente ao chão e estala na ponta; furioso, volta com a outra
+		"chicote": {"clipe": "chicote", "lados": true, "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "torce": 0.0, "vira": 3.3, "de": 2.0, "ate": 11.0, "vila": true,
 			"segue": "chicote_2", "segue_fase": 2, "antecipa": 0.25, "zonas": [{"forma": LINHA, "frente": 1.5, "lado": -0.4, "a": 10.0, "b": 0.9, "vel": 30.0, "dano": 1.5}]},
-		"chicote_2": {"clipe": "chicote", "lados": true, "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "de": 0.0, "ate": 12.0, "corrente": true,
+		"chicote_2": {"clipe": "chicote", "lados": true, "bate": 30, "quadros": 56, "solta": 45, "anda": 1.0, "torce": 0.0, "vira": 3.3, "de": 0.0, "ate": 12.0, "corrente": true,
 			"antecipa": 0.25, "zonas": [{"forma": LINHA, "frente": 1.5, "lado": -0.4, "a": 10.0, "b": 0.9, "vel": 30.0, "dano": 1.2}]},
-		# quatro agulhas, uma de cada mão, alinhavam a terra em zigue-zague; no fim ele puxa a linha e a costura arrebenta
-		"costura": {"clipe": "costura", "bate": 26, "quadros": 68, "solta": 53, "anda": 1.0, "de": 1.5, "ate": 8.6, "cd": 4.0, "vila": true, "antecipa": 0.2, "no_ritmo": true,
+		# quatro agulhas, uma de cada garra, alinhavam a terra em zigue-zague; no fim ele puxa a linha e a costura arrebenta
+		"costura": {"clipe": "costura", "bate": 26, "quadros": 68, "solta": 53, "anda": 1.0, "torce": 0.0, "vira": 3.3, "de": 1.5, "ate": 8.6, "cd": 4.0, "vila": true, "antecipa": 0.2, "no_ritmo": true,
 			"zonas": [{"forma": RODA, "frente": 3.4, "lado": -1.5, "a": 1.5, "dano": 0.85}, {"forma": RODA, "frente": 4.6, "lado": 1.5, "a": 1.5, "t": 0.14, "dano": 0.85},
 				{"forma": RODA, "frente": 5.8, "lado": -1.5, "a": 1.5, "t": 0.28, "dano": 0.85}, {"forma": RODA, "frente": 7.0, "lado": 1.5, "a": 1.5, "t": 0.42, "dano": 0.85},
 				{"forma": LINHA, "frente": 2.4, "a": 5.8, "b": 1.7, "t": 0.83, "dano": 0.75}]},
-		# destorce o corpo com um fio esticado em cada ponta dos quatro fusos: uma roda de lâminas
-		"varrer": {"clipe": "varrer", "lados": true, "bate": 30, "quadros": 62, "solta": 48, "anda": 1.0, "de": 0.0, "ate": 7.4, "cd": 5.0, "vila": true,
+		# destorce o corpo com um fio esticado em cada garra: uma roda de lâminas
+		"varrer": {"clipe": "varrer", "lados": true, "bate": 30, "quadros": 62, "solta": 48, "anda": 1.0, "torce": 0.0, "vira": 3.3, "de": 0.0, "ate": 7.4, "cd": 5.0, "vila": true,
 			"zonas": [{"forma": RODA, "a": 7.6, "b": 1.6, "dano": 1.5}]},
-		# enrola um nó de fio entre as mãos, joga para o alto e a rede cai aberta
-		"teia": {"clipe": "teia", "bate": 40, "quadros": 86, "solta": 66, "anda": 0.0, "de": 3.5, "ate": 18.0, "cd": 14.0, "peso": 1.5, "troca": true, "antecipa": 0.6,
+		# enrola um nó de fio entre as garras, joga para o alto e a rede cai aberta
+		"teia": {"clipe": "teia", "bate": 40, "quadros": 86, "solta": 66, "anda": 0.0, "torce": 0.0, "vira": 3.3, "de": 3.5, "ate": 18.0, "cd": 14.0, "peso": 1.5, "troca": true, "antecipa": 0.6,
 			"zonas": [{"forma": RODA, "em": "vitima", "a": 7.0, "t": 1.05, "dano": 1.7}]},
 		# três fusos do tear se cravam em volta de quem está longe; a linha fecha o triângulo e o meio pega fogo
-		"fusos": {"clipe": "lancar", "bate": 34, "quadros": 66, "solta": 50, "anda": 1.0, "de": 7.0, "ate": 26.0, "cd": 7.0, "troca": true, "antecipa": 0.9,
+		"fusos": {"clipe": "lancar", "bate": 34, "quadros": 66, "solta": 50, "anda": 1.0, "torce": 0.0, "vira": 3.3, "de": 7.0, "ate": 26.0, "cd": 7.0, "troca": true, "antecipa": 0.9,
 			"zonas": [{"forma": RODA, "em": "vitima", "frente": -2.8, "lado": 0.0, "a": 1.7, "t": 0.8, "dano": 0.85}, {"forma": RODA, "em": "vitima", "frente": 1.6, "lado": 2.7, "a": 1.7, "t": 0.92, "dano": 0.85},
 				{"forma": RODA, "em": "vitima", "frente": 1.6, "lado": -2.7, "a": 1.7, "t": 1.04, "dano": 0.85}, {"forma": RODA, "em": "vitima", "a": 2.6, "t": 1.55, "dano": 1.15}]},
 		# puxa quatro linhas da névoa: em cada ponta vem um Enfumado (boss._pescar; não entra no sorteio)
@@ -194,21 +196,21 @@ const KITS := {
 			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.3}]},
 		"garras_2": {"clipe": "garras", "lados": true, "bate": 28, "quadros": 56, "solta": 38, "anda": 1.0, "de": 1.5, "ate": 8.0, "corrente": true,
 			"zonas": [{"forma": CONE, "a": 7.4, "b": 0.78, "c": 1.0, "dano": 1.2}]},
-		# enrola o manto no corpo e abre a saia rodando: colado nele, por baixo do pano, não pega
+		# fecha as asas no corpo como um manto e as abre rodando: colado nele, por baixo delas, não pega
 		"manto": {"clipe": "manto", "bate": 36, "quadros": 82, "solta": 52, "anda": 0.0, "de": 3.0, "ate": 9.6, "cd": 5.0, "torce": 0.0,
 			"zonas": [{"forma": RODA, "a": 9.4, "b": 4.9, "dano": 1.4}]},
 		# mergulha os braços na própria sombra e puxa três vezes: a mão sobe do chão em volta de cada um e se fecha
 		"maos": {"clipe": "maos", "bate": 36, "quadros": 104, "solta": 73, "anda": 0.0, "de": 0.0, "ate": 19.0, "cd": 9.0, "peso": 1.3, "troca": true, "antecipa": 0.25, "no_ritmo": true,
 			"zonas": [{"forma": RODA, "em": "cada", "a": 1.9, "dano": 0.8}, {"forma": RODA, "em": "cada", "lado": -2.9, "a": 1.9, "t": 0.5, "dano": 0.8},
 				{"forma": RODA, "em": "cada", "lado": 2.9, "a": 1.9, "t": 1.0, "dano": 0.8}]},
-		# rege: puxa o som do mundo para as mãos por dois segundos e corta. A Onda Muda (saia do círculo)
+		# rege: puxa o som do mundo para cima da boca aberta por dois segundos, engole e corta. A Onda Muda (saia do círculo)
 		"onda_muda": {"clipe": "onda_muda", "bate": 66, "quadros": 114, "solta": 80, "anda": 0.0, "de": 0.0, "ate": 18.0, "cd": 14.0, "grande": true, "troca": true, "torce": 0.0,
 			"zonas": [{"forma": RODA, "a": 12.5, "fixo": 34.0}]},
 		# segundo ato: chora com as mãos no rosto, sem parar de deslizar; as lágrimas caem em volta de cada um
 		"lagrimas": {"clipe": "lagrimas", "bate": 40, "quadros": 86, "solta": 62, "anda": 1.0, "de": 0.0, "ate": 26.0, "cd": 9.0, "peso": 1.4, "fase": 2, "antecipa": 0.5,
 			"zonas": [{"forma": RODA, "em": "cada", "a": 2.6, "t": 0.6, "fixo": 24.0}, {"forma": RODA, "em": "cada", "frente": 3.4, "lado": 1.2, "a": 2.6, "t": 1.0, "fixo": 24.0},
 				{"forma": RODA, "em": "cada", "frente": -1.6, "lado": -3.0, "a": 2.6, "t": 1.4, "fixo": 24.0}]},
-		# terceiro ato: enche o vazio do capuz e despeja a noite no chão, reto à frente
+		# terceiro ato: recua o pescoço, enche a boca de vazio e despeja a noite no chão, reto à frente
 		"sopro": {"clipe": "sopro", "bate": 44, "quadros": 106, "solta": 80, "anda": 0.0, "de": 3.0, "ate": 18.0, "cd": 11.0, "peso": 1.6, "fase": 3, "um_so": true,
 			"zonas": [{"forma": LINHA, "frente": 3.0, "a": 16.0, "b": 1.2, "c": 2.4, "vel": 26.0, "dano": 1.5}, {"forma": LINHA, "frente": 3.0, "a": 16.0, "b": 1.2, "c": 2.4, "t": 0.5, "vel": 40.0, "dano": 1.5}]},
 		# abre o ar como uma cortina: um Enfumado sai de cada rasgo (boss._abrir_a_noite; não entra no sorteio)

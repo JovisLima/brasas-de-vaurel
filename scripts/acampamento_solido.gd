@@ -14,7 +14,7 @@ const CERCAS := ["acp_palicada", "cz_cerca_espinhos", "cz_muro_escuro", "cz_muro
 const VAZADAS := ["acp_forte_portao", "cz_portao", "acp_torre", "acf_forja", "acf_abrigo"]
 ## O resto: o contorno convexo da peça.
 const CHEIAS := ["acp_tenda_", "cz_tenda", "acf_tenda", "ag_barraca", "acp_totem", "cz_totem", "acp_caixotes",
-	"ag_caixotes", "acp_rack_armas", "acf_suprimentos", "acf_monolito"]
+	"ag_caixotes", "ag_muro_gelo", "acp_rack_armas", "acf_suprimentos", "acf_monolito"]
 ## A verga do portão não segura (faces acima desta altura, m): na ladeira o chão sobe debaixo dela e o jogador
 ## batia a cabeça na passagem.
 const PORTOES := ["acp_forte_portao", "cz_portao"]
@@ -46,9 +46,34 @@ static func pecas(main: Node) -> Array:
 	return saida
 
 
+## Chão dos acampamentos que fica livre de pedra (pedras.gd): a fogueira do meio e o pé de cada tenda, caixote e totem.
+## A laje do barranco saía por dentro da lona.
+static func chao_livre(main: Node) -> Array:
+	var r: Array = []
+	for id in main.exploracao.terras:
+		for c in main.exploracao.terras[id]["acampamentos"]:
+			_pontos(main, AABB(c["pos"] - Vector3(1.5, 0, 1.5), Vector3(3, 0, 3)), r)
+	for p in pecas(main):
+		if not (p["arquivo"] in CERCAS or p["arquivo"] in VAZADAS):
+			_pontos(main, p["mi"].global_transform * p["mi"].get_aabb(), r)
+	return r
+
+
+## Pontos do chão a cada ~0,6 m debaixo da caixa (menos os cantos dela, que a peça quase nunca enche).
+static func _pontos(main: Node, caixa: AABB, r: Array) -> void:
+	var nx := maxi(2, ceili(caixa.size.x / 0.6))
+	var nz := maxi(2, ceili(caixa.size.z / 0.6))
+	for i in nx:
+		for k in nz:
+			var d := Vector2((i + 0.5) / nx - 0.5, (k + 0.5) / nz - 0.5)
+			if d.length() < 0.5:
+				var q := caixa.get_center() + Vector3(d.x * caixa.size.x, 0, d.y * caixa.size.z)
+				r.append(Vector3(q.x, main.altura(q), q.z))
+
+
 func montar(main: Node) -> void:
 	solidas = 0
-	_abrir_entradas(main)
+	_tirar_arvores(main)
 	# baú e recurso não podem ficar dentro de uma tenda fechada
 	var soltos: Array = []
 	for n in main.get_tree().get_nodes_in_group("hittable") + main.chests:
@@ -84,18 +109,17 @@ func montar(main: Node) -> void:
 		solidas += 1
 
 
-## Tira as árvores do cenário que nasceram na passagem de um forte (as pedras saem em pedras.gd): com a cerca
-## fechada, a entrada é o único caminho.
-static func _abrir_entradas(main: Node) -> void:
+## Tira as árvores do cenário que nasceram na passagem de um forte (com a cerca fechada, a entrada é o único caminho) ou
+## com o tronco dentro de uma tenda, de um caixote ou da fogueira. As pedras saem em pedras.gd.
+static func _tirar_arvores(main: Node) -> void:
+	var livre := Pedras._grade(chao_livre(main))
 	for it in main.coleta.itens:
 		if it["tipo"] != "madeira" or it["refs"].is_empty():
 			continue
 		var p := Vector2(it["pos"].x, it["pos"].z)
-		for e in main.exploracao.entradas:
-			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, e[0], e[1])) > Pedras.LIVRE_TRILHA:
-				continue
+		var na_peca: bool = livre.get(Vector2i((p / 8.0).floor()), []).any(func(q): return p.distance_to(Vector2(q.x, q.z)) < 0.6)
+		if na_peca or main.exploracao.entradas.any(func(e): return p.distance_to(Geometry2D.get_closest_point_to_segment(p, e[0], e[1])) <= Pedras.LIVRE_TRILHA):
 			main.coleta.tirar(it)
-			break
 
 
 ## `pe`: distância da origem da peça até o pé dela (m).

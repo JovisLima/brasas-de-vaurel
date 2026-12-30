@@ -77,11 +77,11 @@ static func _pintura(corpo: String, id: String) -> String:
 	return PASTA + "%s__%s.webp" % [corpo, id]
 
 
-## A malha do corpo (sem as armaduras, o cabelo, a barba e a própria roupa, que ficam no mesmo esqueleto).
+## A malha do corpo (sem as armaduras, o cabelo, a barba, os adornos e a própria roupa, que ficam no mesmo esqueleto).
 static func malha_do_corpo(modelo: Node3D) -> MeshInstance3D:
 	for c in modelo.find_children("*", "MeshInstance3D", true, false):
 		var nome := String(c.name)
-		if (c as MeshInstance3D).skin != null and not (nome.begins_with("Pele") or nome.begins_with("Roupa") or nome in ["Cabelo", "Barba"]):
+		if (c as MeshInstance3D).skin != null and not (nome.begins_with("Pele") or nome.begins_with("Roupa") or nome.begins_with("Adorno") or nome in ["Cabelo", "Barba"]):
 			return c
 	return null
 
@@ -90,9 +90,13 @@ static func _vestir_saia(corpo_mi: MeshInstance3D, corpo: String, id: String) ->
 	var sk := corpo_mi.get_parent()
 	var arq := PASTA + "%s__%s.res" % [corpo, "saia" if id == INICIAL else "saia_cinto"]
 	var tex := PASTA + "saia__%s.webp" % id
-	if sk == null or not ResourceLoader.exists(arq) or not ResourceLoader.exists(tex):
+	if sk == null:
 		return
 	var saia := sk.get_node_or_null("RoupaSaia") as MeshInstance3D
+	if saia != null:
+		saia.visible = ResourceLoader.exists(tex)  # as roupas de tecido das classes têm a saia delas
+	if not ResourceLoader.exists(arq) or not ResourceLoader.exists(tex):
+		return
 	if saia == null:
 		saia = MeshInstance3D.new()
 		saia.name = "RoupaSaia"

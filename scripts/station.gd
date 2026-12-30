@@ -25,12 +25,12 @@ func _ready() -> void:
 		fire.light_color = Color(1.0, 0.5, 0.2)
 		fire.omni_range = 6.0
 		fire.light_energy = 1.5
-		fire.position = Vector3(0, 1.6, 0)
+		fire.position = Vector3(0, 1.4, 0)
 		add_child(fire)
 		Util.sign_label(self, "Forja  (F)", Vector3(0, 3.9, 0))
-		Fx.embers(self, Vector3(-0.2, 1.2, 0), 0.5, 10)
-		# fogo da fornalha
-		Fx.fogo(self, Vector3(-0.2, 0.95, 0.55), 0.75)
+		# fogo da fornalha: sai pela boca dela (soleira a 0,88 m, vão de 0,5 m), mais largo que alto
+		Fx.embers(self, Vector3(0, 1.05, -0.35), 0.2, 10)
+		Fx.fogo(self, Vector3(-0.02, 0.91, -0.46), 0.42).scale.x = 1.5
 	elif kind == "bau_vila":
 		# Baú da Vila: o estoque da partida inteira, em quadradinhos (inventario.gd). No coop é de todos.
 		shape.size = Vector3(1.7, 1.3, 1.2)
@@ -51,7 +51,6 @@ func _ready() -> void:
 		hit_radius = 1.5
 		shape.size = Vector3(3.0, 2.0, 2.4)
 		Util.collider(self, shape, Vector3(0, 1.0, 0))
-		Util.mesh(self, Util.cyl(2.6, 2.6, 0.03, 20), Color(0.45, 0.35, 0.25), Vector3(0, 0.02, 0))
 		var obra := Modelos.malha(Tripo.objeto(self, "vil_" + qual, Vector3(4.4, 0, 0)))
 		var mat := obra.material_override as StandardMaterial3D
 		if mat != null:
@@ -81,15 +80,35 @@ func _ready() -> void:
 	else:
 		shape.size = Vector3(1.2, 2.4, 1.2)
 		Util.collider(self, shape, Vector3(0, 1.2, 0))
-		# altar do Tripo (vil_altar.glb), com uma fita da cor de cada ofício em volta da base
+		# altar do Tripo (vil_altar.glb), com uma fita da cor de cada classe na base
 		Tripo.objeto(self, "vil_altar", Vector3(0, 2.8, 0))
-		var i := 0
-		for id in Game.OFICIOS:
-			var c: Color = Game.OFICIOS[id]["cor"]
-			var a := TAU * i / float(Game.OFICIOS.size())
-			Util.mesh(self, Util.box(Vector3(0.36, 0.12, 0.05)), c, Vector3(cos(a) * 0.85, 0.12, sin(a) * 0.85), 0.6).rotation.y = -a + PI / 2.0
-			i += 1
+		_fitas_do_altar()
 		Util.sign_label(self, "Altar das Classes  (F)", Vector3(0, 3.5, 0))
+
+
+## Uma fita de pano por classe, na cor dela, na borda da base do altar que dá para a câmera: um pano só, com o balanço
+## das bandeirinhas da festa (em metros da malha; por isso ela é feita 5 vezes maior e encolhida).
+func _fitas_do_altar() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vao := 1.3 / Game.OFICIOS.size()
+	var x := -0.65 + vao / 2.0
+	for id in Game.OFICIOS:
+		var de := Vector3(x - vao * 0.42, 0.26, 0.748)
+		var ate := Vector3(x + vao * 0.42, 0.03, 0.79)
+		var bico := Vector3(x, 0.09, 0.779)
+		x += vao
+		st.set_color((Game.OFICIOS[id]["cor"] as Color).lerp(Color(0.5, 0.46, 0.4), 0.3).srgb_to_linear())  # pano gasto
+		st.set_normal(Vector3.BACK)
+		for p: Vector3 in [de, Vector3(ate.x, de.y, de.z), bico, de, bico, Vector3(de.x, ate.y, ate.z), Vector3(ate.x, de.y, de.z), ate, bico]:
+			st.set_uv(Vector2(0, inverse_lerp(de.y, ate.y, p.y)))
+			st.add_vertex(p * 5.0)
+	var fitas := MeshInstance3D.new()
+	fitas.mesh = st.commit()
+	fitas.material_override = ShaderMaterial.new()
+	fitas.material_override.shader = preload("res://scripts/bandeirinha.gdshader")
+	fitas.scale = Vector3.ONE * 0.2
+	add_child(fitas)
 
 
 ## A forja ganha peças novas quando a oficina do Ivo sobe de nível.
@@ -105,6 +124,6 @@ func set_oficina(n: int) -> void:
 		Tripo.peca(melhorias, "pr_bancada", 0.9, Vector3(2.4, 0, 0.6), -0.6)
 	if n >= 3:
 		# braseiro de brasa viva
-		Tripo.peca(melhorias, "pr_fogareiro", 0.8, Vector3(-2.6, 0, -0.6), 0.3)
-		Fx.embers(melhorias, Vector3(-2.6, 0.8, -0.6), 0.3, 10)
-		Fx.fogo(melhorias, Vector3(-2.6, 0.7, -0.6), 0.6, true, 5.0)
+		Tripo.peca(melhorias, "pr_fogareiro", 0.551, Vector3(-2.6, 0, -0.6), 0.3)
+		Fx.embers(melhorias, Vector3(-2.6, 0.6, -0.6), 0.2, 10)
+		Fx.fogo(melhorias, Vector3(-2.6, 0.5, -0.6), 0.65, true, 5.0)

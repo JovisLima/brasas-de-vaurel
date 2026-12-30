@@ -8,14 +8,16 @@
 extends Node
 
 const Util = preload("res://scripts/util.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 const CELULA := 10.0
 const GOLPES := {"madeira": 4, "pedra": 5, "sal": 4}
-const VOLTA := 90.0
+const VOLTA := 150.0
 const POR_GOLPE := 2
 
 var main
-## [{"pos", "tipo", "raio", "fixo", "golpes", "volta", "refs": [[MultiMesh, i, Transform3D]], "col": CollisionShape3D}]
+## [{"pos", "tipo", "modelo", "raio", "fixo", "golpes", "volta", "refs": [[MultiMesh, i, Transform3D]], "col": CollisionShape3D,
+##   "mexe": Tween do corpo (balanço, tombo, brota)}]
 var itens: Array = []
 var _grade := {}
 ## ids esgotados, esperando a hora de voltar
@@ -43,7 +45,7 @@ func registrar(modelo: String, pos: Vector3, raio: float) -> int:
 	if tipo == "":
 		return -1
 	var id := itens.size()
-	itens.append({"pos": Vector3(pos.x, 0.0, pos.z), "tipo": tipo, "raio": clampf(raio, 0.4, 3.5), "fixo": modelo.begins_with("tripo/pai_"),
+	itens.append({"pos": Vector3(pos.x, 0.0, pos.z), "tipo": tipo, "modelo": modelo, "raio": clampf(raio, 0.4, 3.5), "fixo": modelo.begins_with("tripo/pai_"),
 		"golpes": GOLPES[tipo], "volta": 0.0, "refs": [], "col": null})
 	var c := _celula(pos)
 	if not _grade.has(c):
@@ -94,6 +96,8 @@ func alvo(de: Vector3, frente: Vector3, alcance: float, forte: bool) -> int:
 
 ## Golpe de um jogador (só no anfitrião). Devolve true se colheu algo.
 func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
+	if quem.global_position.y < -100.0:
+		return false  # Fenda e Arenas: as árvores do mapa ficam 150 m acima
 	var id := alvo(quem.global_position, quem.facing, alcance, forte)
 	if id < 0:
 		return false
@@ -108,7 +112,7 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 			return true
 		it["socos"] = int(it.get("socos", 0)) + (2 if forte else 1)
 		if int(it["socos"]) < Game.GOLPES_MAOS:
-			_soco(it, tipo, int(it["socos"]))
+			_soco(it, tipo, int(it["socos"]), quem)
 			return true
 		it["socos"] = 0
 		qtd = 1
@@ -130,20 +134,18 @@ func golpe(quem: Node3D, alcance: float, forte: bool) -> bool:
 	it["golpes"] = int(it["golpes"]) - 1
 	var pos: Vector3 = it["pos"]
 	pos.y = main.altura(pos)
-	var lasca := Color(0.55, 0.38, 0.2) if tipo == "madeira" else (Color(0.95, 0.82, 0.9) if tipo == "sal" else Color(0.5, 0.5, 0.53))
 	Fx.play(tipo)
-	Fx.burst(pos + Vector3(0, 1.0, 0), lasca, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(pos, "+%d %s" % [qtd, tipo], Color(0.9, 0.95, 0.8))
 	Game.coletar(quem, tipo, qtd)
 	_material_do_bioma(pos, tipo, quem)
 	if main.diario != null:
 		main.diario.anotar(quem, "coleta", qtd)
-	_tremer(it)
+	_sente(it, 1.3 if forte else 1.0, quem.global_position, quem)
 	if int(it["golpes"]) <= 0:
 		it["volta"] = VOLTA
 		_esgotados[id] = true
 		if not bool(it["fixo"]):
-			_mostrar(it, false)
+			_cai(it, quem.global_position)
 	return true
 
 
@@ -152,41 +154,85 @@ func _material_do_bioma(pos: Vector3, tipo: String, quem = null) -> void:
 	if pl == null:
 		return
 	var mat := Game.material_do_bioma(String(pl["bioma"]), tipo)
-	if mat == "" or randf() > Game.CHANCE_MATERIAL:
+	if mat == "" or randf() > main.Perigo.chance_material(main, pos):
 		return
 	Game.coletar(quem, mat, 1)
 	Fx.float_text(pos + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
 
 
 ## Soco que ainda não soltou material: lasquinha, som baixo e a contagem (1/3, 2/3).
-func _soco(it: Dictionary, tipo: String, n: int) -> void:
+func _soco(it: Dictionary, tipo: String, n: int, quem: Node3D) -> void:
 	var pos: Vector3 = it["pos"]
 	pos.y = main.altura(pos)
-	var lasca := Color(0.55, 0.38, 0.2) if tipo == "madeira" else Color(0.5, 0.5, 0.53)
 	Fx.play(tipo, -8.0)
-	Fx.burst(pos + Vector3(0, 1.0, 0), lasca, 3, 2.5, 0.08, 0.4)
 	Fx.float_text(pos, "%d/%d" % [n, Game.GOLPES_MAOS], Color(0.85, 0.85, 0.8))
-	_tremer(it)
+	_sente(it, 0.55, quem.global_position)
 
 
-## Balancinho da cópia no golpe (achata e volta).
-func _tremer(it: Dictionary) -> void:
+## O golpe na tela: a matéria salta e a cópia sente (vfx_mundo/coleta.gd). O paredão solta lasca, mas não balança.
+func _sente(it: Dictionary, forca: float, de: Vector3, quem = null) -> void:
+	_quieto(it)
+	var pe := _pe(it)
+	var op := _medidas(it, {"de": de, "forca": forca, "quem": quem})
+	if bool(it["fixo"]):
+		VfxColeta.batida(main, pe, it["modelo"], it["tipo"], op)
+	else:
+		it["mexe"] = VfxColeta.golpe(self, main, pe, it["modelo"], it["tipo"], op, _poe.bind(it, pe))
+
+
+## Acabou: a árvore tomba para longe de quem bateu, a pedra se parte. A colisão sai na hora.
+func _cai(it: Dictionary, de: Vector3) -> void:
+	_quieto(it)
+	_colide(it, false)
+	var pe := _pe(it)
+	it["mexe"] = VfxColeta.acaba(self, main, pe, it["modelo"], it["tipo"], _medidas(it, {"de": de}), _poe.bind(it, pe), _mostrar.bind(it, false))
+
+
+func _volta(it: Dictionary) -> void:
+	_mostrar(it, true)
+	var pe := _pe(it)
+	it["mexe"] = VfxColeta.renasce(self, main, pe, it["modelo"], it["tipo"], _medidas(it, {}), _poe.bind(it, pe))
+
+
+func _pe(it: Dictionary) -> Vector3:
+	var pe: Vector3 = it["pos"]
+	pe.y = main.altura(pe)
+	return pe
+
+
+func _medidas(it: Dictionary, op: Dictionary) -> Dictionary:
+	op["raio"] = it["raio"]
+	if it["refs"].is_empty():
+		return op
+	var r: Array = it["refs"][0]
+	return VfxColeta.medidas((r[2] as Transform3D) * (r[0] as MultiMesh).mesh.get_aabb(), op)
+
+
+## `t`: movimento em volta do pé, em eixos do mundo.
+func _poe(t: Transform3D, it: Dictionary, pe: Vector3) -> void:
+	var g := Transform3D(Basis.IDENTITY, pe) * t * Transform3D(Basis.IDENTITY, -pe)
 	for r in it["refs"]:
-		var mm: MultiMesh = r[0]
-		var i: int = r[1]
-		var t: Transform3D = r[2]
-		var achatado := Transform3D(t.basis.scaled(Vector3(1.06, 0.93, 1.06)), t.origin)
-		mm.set_instance_transform(i, achatado)
-	get_tree().create_timer(0.1).timeout.connect(func():
-		if int(it["golpes"]) > 0 or bool(it["fixo"]):
-			for r in it["refs"]:
-				(r[0] as MultiMesh).set_instance_transform(int(r[1]), r[2]))
+		(r[0] as MultiMesh).set_instance_transform(int(r[1]), g * (r[2] as Transform3D))
+
+
+## Para o que a cópia estava fazendo e a devolve ao lugar.
+func _quieto(it: Dictionary) -> void:
+	var tw: Tween = it.get("mexe")
+	if tw != null:
+		tw.kill()
+		it["mexe"] = null
+		_poe(Transform3D.IDENTITY, it, Vector3.ZERO)
 
 
 func _mostrar(it: Dictionary, de_pe: bool) -> void:
+	_quieto(it)
 	for r in it["refs"]:
 		var t: Transform3D = r[2]
 		(r[0] as MultiMesh).set_instance_transform(int(r[1]), t if de_pe else Transform3D(Basis().scaled(Vector3.ONE * 0.0001), t.origin))
+	_colide(it, de_pe)
+
+
+func _colide(it: Dictionary, de_pe: bool) -> void:
 	var col: CollisionShape3D = it["col"]
 	if col != null and is_instance_valid(col):
 		col.set_deferred("disabled", not de_pe)
@@ -219,7 +265,7 @@ func _process(delta: float) -> void:
 			it["golpes"] = GOLPES[it["tipo"]]
 			_esgotados.erase(id)
 			if not bool(it["fixo"]):
-				_mostrar(it, true)
+				_volta(it)
 
 
 ## Coop: ids dos enfeites esgotados (os que sumiram).
@@ -241,10 +287,16 @@ func aplicar_rede(esgotados: Array) -> void:
 		if not fora.has(id):
 			_esgotados.erase(id)
 			itens[id]["golpes"] = GOLPES[itens[id]["tipo"]]
-			_mostrar(itens[id], true)
+			_volta(itens[id])
 	# sumiram
 	for id in fora:
 		if not _esgotados.has(id):
 			_esgotados[id] = true
-			itens[id]["golpes"] = 0
-			_mostrar(itens[id], false)
+			var it: Dictionary = itens[id]
+			it["golpes"] = 0
+			var quem := VfxColeta.quem_bateu(self, _pe(it))
+			if quem != null:  # alguém acabou de derrubar: vê a última batida e a queda
+				_sente(it, 1.0, quem.global_position, quem)
+				_cai(it, quem.global_position)
+			else:
+				_mostrar(it, false)

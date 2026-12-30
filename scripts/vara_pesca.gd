@@ -5,6 +5,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
 const SOLTA := 0.5
 const VOO := 0.55
 const ARCO := 0.45
@@ -169,7 +170,7 @@ func _mover_boia(dt: float) -> float:
 		if u >= 1.0:
 			no_ar = false
 			_na_agua = true
-			_respingo(9, 2.2)
+			_respingo(0.35)
 	elif _modo == "pesca_espera":
 		boia.global_position = alvo + Vector3(0, sin(_voo * 3.3) * 0.03 + 0.05 * exp(-(_voo - SOLTA - VOO) * 3.0) * sin(_voo * 14.0), 0)
 		quer_folga = 0.34
@@ -210,7 +211,8 @@ func _trazer_peixe(dt: float) -> float:
 		return 0.6
 	if not _peixe.visible:
 		_peixe.visible = true
-		_respingo(16, 3.4)
+		_respingo(1.0)
+		Agua.pinga(_peixe, PEIXE_CHEGA - PEIXE_SAI)
 		_na_agua = false
 	var u := clampf((_t - PEIXE_SAI) / (PEIXE_CHEGA - PEIXE_SAI), 0.0, 1.0)
 	var p := _de.lerp(mao, u) + Vector3(0, 1.1 * 4.0 * u * (1.0 - u), 0)
@@ -230,9 +232,9 @@ func _rumo() -> float:
 	return (corpo.modelo as Node3D).global_rotation.y if corpo != null else 0.0
 
 
-func _respingo(n: int, forca: float) -> void:
+func _respingo(forca: float) -> void:
 	var p := Vector3(boia.global_position.x, alvo.y, boia.global_position.z)
-	Fx.burst(p, Color(0.85, 0.95, 1.0), n, forca, 0.06, 0.45)
+	Agua.respingo(Fx.world, p, forca)
 	if corpo == null or corpo.dono == null or corpo.dono.get("remoto") != true:
 		Fx.play("passo_agua", 0.0, 0.2)
 

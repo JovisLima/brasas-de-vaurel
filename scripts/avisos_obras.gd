@@ -11,6 +11,8 @@ const INTERVALO := 0.4
 const FERIDO := 0.9
 ## Trechos de muro estragados mais pertos que isto um do outro dividem o mesmo martelo.
 const JUNTAR := 7.0
+## Trecho a mais de uns 40° de todos os portões (cosseno do ângulo): está no meio, entre dois deles.
+const MEIO_DO_VAO := 0.77
 const LADO := 1.1
 const LONGE := 60.0
 const APAGADO := Color(0.62, 0.6, 0.6, 0.85)
@@ -78,6 +80,7 @@ func _por(no, alto: float, ruim: bool = false, pode: bool = false) -> void:
 
 ## Muralha: um martelo por pedaço estragado e uma seta só (ela sobe inteira), no trecho entre portões mais perto.
 func _muros(pode: bool) -> void:
+	var portoes := get_tree().get_nodes_in_group("portoes")
 	var postos: Array = []
 	var inteiro = null
 	var perto := INF
@@ -89,9 +92,9 @@ func _muros(pode: bool) -> void:
 				postos.append(m)
 				lista.append({"no": m, "melhoria": false, "conserto": true, "pode": pode, "alto": 3.8})
 			continue
-		# só os trechos do meio de cada quarto da volta, para a seta não correr atrás do jogador
+		# só os trechos do meio do caminho entre dois portões, para a seta não correr atrás do jogador
 		var d: Vector3 = m.global_position.normalized()
-		if absf(absf(d.x) - absf(d.z)) > 0.12:
+		if portoes.any(func(g): return d.dot(g.dir) > MEIO_DO_VAO):
 			continue
 		var dist := Util.flat_dist(m.global_position, main.player.global_position)
 		if dist < perto:
@@ -106,14 +109,14 @@ func _muros(pode: bool) -> void:
 func _mostrar() -> void:
 	var n := 0
 	if not (main.camera_cena or main.camera_foto):
+		var foco: Vector3 = main.foco_da_camera()  # a câmera pode estar mostrando uma obra longe do personagem (espiada.gd)
 		for a in lista:
-			if not is_instance_valid(a["no"]) or Util.flat_dist(a["no"].global_position, main.player.global_position) > LONGE:
+			if not is_instance_valid(a["no"]) or Util.flat_dist(a["no"].global_position, foco) > LONGE:
 				continue
-			var dois: bool = a["melhoria"] and a["conserto"]
-			for tipo in ["melhoria", "conserto"]:
-				if a[tipo]:
-					_placa(n, a, tipo, 0.0 if not dois else (-0.5 if tipo == "melhoria" else 0.5))
-					n += 1
+			var tipos := ["melhoria", "conserto"].filter(func(t) -> bool: return a[t])
+			for i in tipos.size():
+				_placa(n, a, tipos[i], i - (tipos.size() - 1) * 0.5)
+				n += 1
 	for i in range(n, _placas.size()):
 		_placas[i].visible = false
 

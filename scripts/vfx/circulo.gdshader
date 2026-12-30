@@ -5,7 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 #include "res://scripts/vfx/comum.gdshaderinc"
 
 uniform float raio = 5.0;    // m
-uniform int desenho = 0;     // 0 sino, 1 onda, 2 fio, 3 casco, 4 sol, 5 lua, 6 pauta, 7 sal, 8 alvo
+uniform int desenho = 0;     // 0 sino, 1 onda, 2 fio, 3 casco, 4 sol, 5 lua, 6 pauta, 7 sal, 8 alvo, 9 mira
 uniform float partes = 8.0;  // repetições em volta
 uniform float traco = 0.045; // m, metade da largura do risco
 uniform float abre = 0.28;   // s se riscando
@@ -24,9 +24,14 @@ varying vec3 v_m;
 
 const float VOLTA = 6.28318;
 
+// Meio lado do quadro, em raios: no círculo pequeno a luz do risco precisa de mais folga, senão sai cortada em linha reta.
+float folga() {
+	return max(1.1, 1.0 + 0.26 / raio);
+}
+
 void vertex() {
 	vec3 no = MODEL_MATRIX[3].xyz;
-	VERTEX = vec3(VERTEX.x, 0.0, VERTEX.z) * raio * 1.1;
+	VERTEX = vec3(VERTEX.x, 0.0, VERTEX.z) * raio * folga();
 	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y = chao_em(m.xz, no.y) - no.y + 0.07;
 	v_m = m;
@@ -102,6 +107,16 @@ float desenha(vec2 p, vec2 q, float r, float a, float par, float passo) {
 		// pontas cheias viradas para o meio
 		float y = q.y - 0.42;
 		d = max(abs(q.x) - 0.4 * y, y - 0.4);
+	} else if (desenho == 9) {
+		// flechas finas apontadas para o meio, uma comprida e uma curta
+		float bico = mix(0.36, 0.6, par);
+		vec2 m = vec2(abs(q.x), q.y - bico);
+		d = segmento(m, vec2(0.0), vec2(0.0, 0.86 - bico));
+		d = min(d, segmento(m, vec2(0.0), vec2(0.035, 0.09)));
+		d = min(d, segmento(m, vec2(0.0, 0.17), vec2(0.035, 0.09)));
+		d = min(d, segmento(m, vec2(0.0, 0.76 - bico), vec2(0.04, 0.82 - bico)));
+		d = min(d, segmento(m, vec2(0.0, 0.81 - bico), vec2(0.04, 0.87 - bico)));
+		d = min(d, abs(r - 0.28));
 	} else {
 		float nuvem = em_volta(vec2(a / VOLTA * 9.0, r * 1.3 + semente), r, passo, vec2(9.0, 1.3)).b;
 		d = max(0.0, abs(r - 0.93) - 0.05 * nuvem);
@@ -110,7 +125,7 @@ float desenha(vec2 p, vec2 q, float r, float a, float par, float passo) {
 }
 
 void fragment() {
-	vec2 p = (UV * 2.0 - 1.0) * 1.1;
+	vec2 p = (UV * 2.0 - 1.0) * folga();
 	// círculo pequeno é o de 2,4 m encolhido: com o grão do tamanho do chão, o risco dele viraria um borrão
 	float miudo = max(1.0, 2.4 / raio);
 	vec2 onde = v_m.xz * miudo;
@@ -161,8 +176,10 @@ void fragment() {
 	}
 	float dentro = smoothstep(1.02, 0.96, r);
 	float luz = linha * giz * vivo;
-	float halo = exp(-d / (larg * 3.2)) * 0.5 * vivo;
-	float escuro = (1.0 - smoothstep(larg, larg * 4.0 + 0.08, d)) * 0.5 * vivo;
+	// luz e tinta de fora morrem antes da beira do quadro
+	float beira = 1.0 - smoothstep(1.0, folga() - 0.035, r);
+	float halo = exp(-d / (larg * 3.2)) * 0.5 * vivo * beira;
+	float escuro = (1.0 - smoothstep(larg, larg * 4.0 + 0.08, d)) * 0.5 * vivo * beira;
 	float tinta = enche * dentro * cheio * (0.35 + 0.65 * smoothstep(0.35, 1.0, r)) * (0.7 + 0.6 * grao) + onda * dentro * cheio * 0.45;
 	if (desenho == 1) {
 		// rede de luz no fundo da água

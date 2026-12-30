@@ -9,10 +9,10 @@ const Elementos = preload("res://scripts/elementos.gd")
 const PAGINAS := [
 	["enfumado", "Enfumado",
 		"Fumaça da Névoa Funda que aprendeu a ter forma. Ninguém sabe se já foi gente; os velhos de Vaurel juram que eles cantarolam baixinho as cantigas do porto antes de atacar.",
-		"Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento (Shift) quando ele se encolher para o golpe.", 8],
+		"Sozinho é fraco, mas vem em bando. Lute perto de um muro ou de uma torre-brasa e use o rolamento ({dash}) quando ele se encolher para o golpe.", 8],
 	["rastejante", "Rastejante",
-		"Pequeno, baixo e rápido como caranguejo de pedra. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás.",
-		"Morre com dois golpes, mas chega primeiro. Armadilhas (G) nos portões da muralha cuidam deles antes de você.", 8],
+		"Fumaça que se enfiou num pote de barro rachado e saiu andando em patinhas finas. Corre pelas trilhas antes da onda e morde os calcanhares de quem ficou para trás.",
+		"Morre com dois golpes, mas chega primeiro. Armadilhas ({build_trap}) nos portões da muralha cuidam deles antes de você.", 8],
 	["cuspidor", "Cuspidor",
 		"Tem uma bolsa de brasa inchada na garganta e cospe de longe. Os pescadores contam que dá para ouvir o borbulhar dele no meio da névoa.",
 		"Ele para antes de cuspir. Feche a distância nesse instante; de perto ele quase não se defende. A funda do Batedor também alcança.", 8],
@@ -23,11 +23,23 @@ const PAGINAS := [
 		"Um Bruto que engoliu brasa do Sino. Vem no fim da noite, depois das outras levas, e os Enfumados andam atrás dele como cães atrás do dono.",
 		"Aguenta muito e bate forte, mas é lento. Lute em grupo e use as torres-brasa. Derrubá-lo rende muita brasa.", 3],
 	["pavio", "Pavio Apagado",
-		"Encapuzado, com um apagador de vela na mão. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres.",
-		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo.", 6],
+		"Encapuzado, e o capuz é um apagador de vela. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres.",
+		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo. Quanto mais torres na vila, mais Pavios vêm em cada leva.", 6],
+	["sabotador", "Sabotador",
+		"Anda descalço, enrolado em panos e cinza, e ninguém lembra de ter visto o rosto dele. A Ordem o manda na frente, sozinho, com um pé de cabra e uma ordem só: abrir o portão por dentro.",
+		"Não aparece até chegar perto de alguém. Um golpe enquanto ele escala o muro o derruba, e um golpe na tranca o interrompe. Deixe alguém do lado de dentro na segunda leva.", 4],
+	["abafador", "Abafador",
+		"Forrou os punhos com o feltro dos sinos que calou. Onde ele pisa, o som morre a nove passos, e com o som vai a força de quem luta cantando, batendo ou rezando.",
+		"No círculo dele as habilidades demoram a voltar. Atordoá-lo quebra o círculo por alguns segundos. O golpe é lento: role ({dash}) e bata pelas costas.", 4],
+	["portador_cinza", "Portador de Cinza",
+		"Carrega no turíbulo a cinza das vilas que a névoa levou. Diz que não queima ninguém: só devolve aos irmãos o que o fogo tirou deles.",
+		"Cura e fortalece quem é da Ordem. Derrube-o primeiro. Um golpe forte ou um atordoamento no meio do gesto estraga a bênção.", 4],
+	["irma_calada", "A Irmã Calada",
+		"Tocava o sino de uma vila que não está mais no mapa. Na noite em que a névoa a levou, ela parou de tocar para ouvir melhor, e nunca mais disse uma palavra. Fala por sinais, e a Ordem inteira obedece.",
+		"Nada do que ela faz tem som: leia os desenhos no chão. Saia do círculo quando ela puser o dedo nos lábios e, quando ela sumir, já role. Vencida, ela quer conversar.", 1],
 	["vulto", "Vulto",
 		"Um Enfumado que aprendeu a se desfazer. Some num sopro de névoa e volta a ter forma onde ninguém está olhando: atrás de você.",
-		"Quando ele some, role (Shift) para o lado e vire-se. Ele chega sem defesa, e de perto cai rápido. Lute de costas para um muro.", 6],
+		"Quando ele some, role ({dash}) para o lado e vire-se. Ele chega sem defesa, e de perto cai rápido. Lute de costas para um muro.", 6],
 	["asa", "Asa-Fuligem",
 		"Morcego de fuligem que sobe das chaminés da névoa. Não liga para muros nem portões: passa por cima e vai direto no Sino.",
 		"É frágil: um golpe derruba. Deixe alguém de guarda no Sino e ponha torres-brasa perto dele, porque a muralha não segura as Asas.", 8],
@@ -56,7 +68,7 @@ const PAGINAS := [
 		"O Cuspidor da Geleira engole neve em vez de brasa. A bola que ele cospe estoura em gelo e prende os pés de quem estiver perto.",
 		"Ele para antes de cuspir: role para o lado e feche a distância. Levar a bola deixa você lento, então não fique parado.", 8],
 	["sapinho", "Sapinho-Badalo",
-		"Filhote do Sapo-Badalo, ainda sem sino na barriga. Coaxa no Charco do Lodo e cospe bolas de lodo que grudam nas botas.",
+		"Filhote do Sapo-Badalo, já com um sininho no papo. Coaxa no Charco do Lodo e cospe bolas de lodo que grudam nas botas.",
 		"Cospe de longe e o lodo deixa você lento. A Capa do Charco ignora a lentidão. De perto ele quase não se defende.", 8],
 	["lobo_fera", "Lobo de Bioma",
 		"Lobos que beberam da névoa e ficaram com a cara da terra onde caçam: gelo no lombo na Geleira, brasa entre as pedras nas Cinzas, espinho e musgo no Bosque.",
@@ -141,7 +153,7 @@ const PAGINAS := [
 		"Pica e deixa lento, sempre em três. É muito frágil: derrube antes que os outros cheguem.", 8],
 	["guardiao", "Guardião da Fenda",
 		"Mora nas cavernas que se abrem na névoa por pouco tempo. Guarda baús que ninguém sabe quem deixou lá.",
-		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade (E) para o Guardião.", 2],
+		"A Fenda fecha com o tempo e ao anoitecer. Desça em grupo, derrube os servos primeiro e guarde a habilidade ({skill}) para o Guardião.", 2],
 	["besouro_raiz", "Besouro-Raiz",
 		"Chefe da Fenda na Ilha do Bosque. Carrega nas costas um bolo de raízes velhas e pedra com musgo, e no meio dele bate um coração de cristal lilás.",
 		"As raízes aguentam muito pela frente. Dê a volta e bata no cristal das costas; ele é lento para girar.", 2],
@@ -158,23 +170,23 @@ const PAGINAS := [
 		"Todo acampamento da névoa tem um. Usa uma panela amassada como elmo e uma porta de casa amarrada no peito, restos de vilas que caíram.",
 		"Derrube os guardas primeiro e lute com ele em grupo. Derrubá-lo rende muita brasa.", 3],
 	["carapacu", "Carapaçu",
-		"Primeiro colosso da temporada, uma tartaruga de rocha que desce da Geleira com gelo nas costas. Dizem que a concha dele já foi o telhado de uma vila.",
+		"Primeiro colosso da temporada, um caranguejo do tamanho de um morro que desce da Geleira com um castelo em ruínas nas costas. O sino da torre ainda balança a cada passo. Dizem que era de uma vila que não o tocou a tempo.",
 		"A concha absorve o dano até rachar. Golpes pesados racham mais rápido, e o ponto fraco brilha nas costas (+50% de dano). Deixa Escamas de Geada para o traje do Ivo.", 2],
 	["eco", "Eco-de-Pedra",
-		"Gigante de rocha da Garganta dos Ecos. Os paredões do cânion repetem tudo, e ele aprendeu a gritar de volta: cada rugido dele ainda ecoa nas pedras dias depois.",
-		"Saia dos círculos no chão: é onde os pedregulhos dele caem. Quando ele parar para puxar o ar, acerte as costas dele: o rugido volta para dentro e ele fica tonto, levando dano em dobro.", 2],
+		"Gigante de rocha da Garganta dos Ecos, com um arco do cânion nas costas e pinheiros que ainda crescem nele. Os paredões repetem tudo, e ele aprendeu a gritar de volta: cada rugido ainda ecoa nas pedras dias depois.",
+		"Saia dos círculos no chão: é onde os pedregulhos dele caem. Quando ele parar para puxar o ar, acerte a fenda acesa nas costas dele: o rugido volta para dentro e ele fica tonto, levando dano em dobro.", 2],
 	["mae_lodo", "Mãe-Lodo",
-		"Um lago de lama que resolveu andar. Por onde passa, o chão fica mole e as botas grudam.",
-		"Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama.", 2],
+		"Um lago de lama que resolveu andar: uma fera de quatro patas, com uma coroa de raízes e, no lombo, bolsas de seiva onde dormem as crias. Por onde passa, o chão fica mole e as botas grudam.",
+		"Ao perder vida ela se divide em Lodinhos, a menos que esteja seca pelo fogo. Leve a luta para perto das torres-brasa: o disparo delas queima e seca a lama. As bolsas acesas no lombo são o ponto fraco (+50% de dano).", 2],
 	["tecelao", "O Tecelão de Cinza",
 		"Tece fios de cinza entre as pedras e puxa Enfumados de qualquer lado da névoa.",
 		"Enquanto houver fios-âncora ele não sente dor. Quebre as âncoras primeiro, de preferência com o grupo dividido. Deixa Fios de Brasa para o traje do Ivo.", 2],
 	["arauto", "Arauto de Ferrugem",
-		"Carrega um sino desafinado. O som dele embaralha a cabeça de quem chega perto.",
-		"Perto dele os controles se invertem. Toque o Sino-Brasa (F) para afinar o som e deixá-lo vulnerável.", 2],
+		"Uma armadura vazia, com um sino rachado no lugar do peito, uma fornalha nas costas e um leque de trombetas acesas. O som dele embaralha a cabeça de quem chega perto.",
+		"Perto dele os controles se invertem. Toque o Sino-Brasa ({interact}) para afinar o som e deixá-lo vulnerável. A fornalha das costas é o ponto fraco (+50% de dano).", 2],
 	["silencio", "O Silêncio",
-		"O fim de toda canção. Apaga as luzes e abafa o som enquanto vive.",
-		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado (F); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
+		"Um dragão de sombra que usa as asas como manto, com um sino rachado no peito e uma única brasa presa nas costas. É o fim de toda canção: apaga as luzes e abafa o som enquanto vive.",
+		"Chefe final da noite 20, em três atos. O Véu: só sente dor depois de 4 toques do sino reforjado ({interact}); fuja do círculo da Onda Muda. Os Sinos Mudos: quebre os três sinos negros em volta dele, senão ele quase não sente dor e se refaz. A Última Badalada: enfurece, o véu volta (mais 2 toques) e chama Enfumados. Junte os 4 fragmentos antes da noite 20.", 2],
 ]
 
 ## As feras que existem em mais de um bioma dividem a página (e a contagem) da família.
@@ -236,12 +248,12 @@ func registrar(kind: String) -> void:
 	if n == 1:
 		Save.save_account()
 		if main != null and main.hud != null:
-			main.hud.toast("Bestiário: nova página, %s. Aperte L para ler." % p[1])
+			main.hud.toast("Bestiário: nova página, %s. Aperte {bestiario} para ler." % p[1])
 			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
 	elif n == int(p[4]):
 		Save.save_account()
 		if main != null and main.hud != null:
-			main.hud.toast("Bestiário: dica nova sobre %s (L). Agora você bate %d%% mais forte nele." % [p[1], int(round((BONUS_DOMINADO - 1.0) * 100.0))])
+			main.hud.toast("Bestiário: dica nova sobre %s ({bestiario}). Agora você bate %d%% mais forte nele." % [p[1], int(round((BONUS_DOMINADO - 1.0) * 100.0))])
 			main.progressao.xp_local(main.ProgressaoScript.XP["pagina"])
 
 
@@ -286,6 +298,7 @@ func abrir_pagina(id: String, voltar: Callable = Callable()) -> void:
 		texto += "\n\nDica: derrote mais %d para descobrir." % (int(p[4]) - n)
 	var volta: Dictionary = main._opt("Voltar ao bestiário", true, abrir.bind(voltar))
 	volta["previa"] = {"criatura": _modelo(id)}
+	volta["volta"] = true
 	main.menu.open(p[1], texto, [volta], true)
 
 

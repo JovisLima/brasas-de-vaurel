@@ -4,6 +4,9 @@ global uniform vec4 fosco_area_altura;
 
 uniform float t = 0.0;      // segundos desde que a peça nasceu (Tween do vfx_malhas)
 uniform float segue = 0.0;  // 1 = a malha acompanha o relevo; 0 = fica na altura em que nasceu
+// a ponte do colosso, se há uma de pé (ponte_magica.por_no_chao): xyz onde o tampo começa, w metros · xy rumo, z quanto sobe por metro, w meia largura
+uniform vec4 ponte_de = vec4(0.0);
+uniform vec4 ponte_rumo = vec4(0.0);
 uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;  // R riscos finos, G riscos largos, B nuvem, A veios
 
 // Altura do chão em (x, z) do mundo, nos mesmos dois triângulos por quadrado da malha desenhada (relevo.altura_malha): pela
@@ -20,7 +23,11 @@ float chao_em(vec2 xz, float base) {
 	float a = texelFetch(fosco_altura, i + ivec2(int(metade)), 0).r;
 	float b = texelFetch(fosco_altura, i + ivec2(1, 0), 0).r;
 	float c = texelFetch(fosco_altura, i + ivec2(0, 1), 0).r;
-	return mix(base, a + (b - a) * k.x + (c - a) * k.y, segue * fosco_area_altura.w * dentro.x * dentro.y);
+	float h = mix(base, a + (b - a) * k.x + (c - a) * k.y, segue * fosco_area_altura.w * dentro.x * dentro.y);
+	vec2 q = xz - ponte_de.xz;
+	float u = dot(q, ponte_rumo.xy);
+	bool na_ponte = u > 0.0 && u < ponte_de.w && abs(dot(q, vec2(ponte_rumo.y, -ponte_rumo.x))) < ponte_rumo.w;
+	return na_ponte ? max(h, mix(base, ponte_de.y + ponte_rumo.z * u, segue)) : h;
 }
 
 // Ruído em volta de um ponto (u pelo ângulo, `rep.x` vezes por volta; `rep.y` vezes por raio); `passo` = fwidth(r). O
@@ -28,6 +35,12 @@ float chao_em(vec2 xz, float base) {
 vec4 em_volta(vec2 uv, float r, float passo, vec2 rep) {
 	float l = max(rep.x / (6.28318 * max(r, 0.03)), rep.y) * passo * 512.0;
 	return textureLod(ruidos, uv, clamp(log2(max(l, 1.0)), 0.0, 7.0));
+}
+
+// Quanto da peça se vê a esta distância da câmera: a que passa rente à lente (cena do sino, câmera baixa) se desfaz em vez de
+// cobrir a tela. `na_vista` = VERTEX do fragment. No jogo a câmera fica a mais de 12 m e nada muda.
+float longe_da_lente(vec3 na_vista) {
+	return smoothstep(1.5, 7.0, -na_vista.z);
 }
 
 // 0→1 rápido e freando.
@@ -44,6 +57,14 @@ float mola(float k) {
 
 float acaso(float n) {
 	return fract(sin(n * 91.345 + 47.853) * 43758.5453);
+}
+
+// Face da malha no pixel, pelas derivadas da posição. Num triângulo sem área na tela (visto de quina, ou menor que um pixel) o
+// produto dá zero e, normalizado, vira um pixel sem valor que o brilho da tela espalha num disco branco: ali vale `senao`.
+vec3 faceta(vec3 dx, vec3 dy, vec3 senao) {
+	vec3 n = cross(dx, dy);
+	float l = length(n);
+	return l > 1e-12 ? n / l : senao;
 }
 
 vec3 gira(vec3 v, vec3 eixo, float ang) {

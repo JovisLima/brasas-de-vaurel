@@ -2,11 +2,16 @@
 ## para e quem ele acerta; soltar dispara (player._passo_da_mira). Só quem mira vê: nada disto vai para a rede.
 ## As medidas e a escolha dos alvos vêm das mesmas contas do dano, para o desenho nunca mentir.
 ## `dados` (HabArma.mira_de ou player.dados_da_mira):
-##   forma "faixa": alcance, meia (meia largura do acerto) e, se explode no primeiro inimigo, raio da explosão
-##   forma "leque": alcance, cos (meio ângulo) e max (quantos alvos no máximo)
+##   forma "faixa": alcance, meia (meia largura do acerto) e, se explode no primeiro inimigo, raio da explosão; se atravessa
+##                  todos e explode no fim, "estoura" (raio)
+##   forma "leque": alcance, cos (meio ângulo) e max (quantos alvos no máximo); com "saltos" e "pulo" (m), dali ele
+##                  passa para os vizinhos (cadeia)
+##   forma "alvo":  um lugar no chão a "dist" metros, com "raio"; a mira escolhe também a distância (até "alcance")
 extends MeshInstance3D
 
 const Util = preload("res://scripts/util.gd")
+const Efeitos = preload("res://scripts/efeitos.gd")
+const Relevo = preload("res://scripts/relevo.gd")
 const SHADER = preload("res://scripts/mira_chao.gdshader")
 const CELULA := 0.9
 const MAX_ANEIS := 12
@@ -34,11 +39,18 @@ static func prever(inimigos: Array, de: Vector3, dir: Vector3, dados: Dictionary
 	var r := {"alvos": [], "fim": de + dir * alcance, "comp": alcance, "parou": false}
 	var vivos: Array = inimigos.filter(func(e): return e.health > 0.0)
 	if String(dados["forma"]) == "leque":
-		r["alvos"] = no_leque(vivos, de, dir, alcance, float(dados["cos"]), int(dados["max"]))
+		r["alvos"] = cadeia(vivos, de, dir, dados) if dados.has("saltos") else no_leque(vivos, de, dir, alcance, float(dados["cos"]), int(dados["max"]))
+		return r
+	if String(dados["forma"]) == "alvo":
+		var centro := de + dir * float(dados["dist"])
+		r.merge({"fim": centro, "comp": float(dados["dist"]), "parou": true}, true)
+		r["alvos"] = vivos.filter(func(e): return Util.flat_dist(e.global_position, centro) - float(e.hit_radius) <= float(dados["raio"]))
 		return r
 	var meia := float(dados["meia"])
 	if not dados.has("raio"):
-		r["alvos"] = vivos.filter(func(e): return Util.dist_linha(e.global_position, de, r["fim"]) < meia + float(e.hit_radius))
+		var estoura := float(dados.get("estoura", 0.0))
+		r["alvos"] = vivos.filter(func(e): return Util.dist_linha(e.global_position, de, r["fim"]) < meia + float(e.hit_radius) \
+				or (estoura > 0.0 and Util.flat_dist(e.global_position, r["fim"]) - float(e.hit_radius) < estoura))
 		return r
 	# explode no primeiro que tocar: distância andada até encostar no círculo do inimigo
 	var primeiro = null
@@ -74,6 +86,25 @@ static func no_leque(inimigos: Array, de: Vector3, dir: Vector3, alcance: float,
 	return lista.slice(0, maximo).map(func(par): return par[1])
 
 
+## O mais alinhado do leque e, dele, até "saltos" vizinhos: sempre o mais perto que ainda não levou, a até "pulo" metros.
+static func cadeia(inimigos: Array, de: Vector3, dir: Vector3, dados: Dictionary) -> Array:
+	var vivos: Array = inimigos.filter(func(e): return is_instance_valid(e) and e.health > 0.0)
+	var r := no_leque(vivos, de, dir, float(dados["alcance"]), float(dados["cos"]), 1)
+	while not r.is_empty() and r.size() <= int(dados["saltos"]):
+		var de_quem = r[-1]
+		var melhor = null
+		var md := INF
+		for e in vivos:
+			var d: float = Util.flat_dist(e.global_position, de_quem.global_position) - float(e.hit_radius) - float(de_quem.hit_radius)
+			if d < minf(md, float(dados["pulo"])) and not e in r:
+				md = d
+				melhor = e
+		if melhor == null:
+			break
+		r.append(melhor)
+	return r
+
+
 ## Redesenha para a posição e a direção de agora. Devolve o que `prever` calculou.
 func mostrar(p, dir: Vector3, dados: Dictionary, delta: float) -> Dictionary:
 	_abre = minf(1.0, _abre + delta / ABRE_DUR)
@@ -83,7 +114,7 @@ func mostrar(p, dir: Vector3, dados: Dictionary, delta: float) -> Dictionary:
 	var leque := String(dados["forma"]) == "leque"
 	var alcance := float(dados["alcance"])
 	var meia := float(dados.get("meia", 0.0))
-	var raio := float(dados.get("raio", 0.0))
+	var raio := float(dados.get("raio", dados.get("estoura", 0.0)))
 	var fim := _plano(v["fim"] - de, lado, dir)
 	var area := Rect2(-meia, -meia, meia * 2.0, alcance + meia * 2.0)
 	if leque:
@@ -118,9 +149,9 @@ static func _plano(v: Vector3, lado: Vector3, dir: Vector3) -> Vector2:
 	return Vector2(v.dot(lado), v.dot(dir))
 
 
-## Grade que acompanha o relevo; em cima de ponte, construção ou na Fenda fica plana na altura dos pés.
+## Grade que acompanha o relevo, o mar e a ponte do colosso; em cima de construção ou na Fenda fica plana na altura dos pés.
 static func _malha(main, de: Vector3, dir: Vector3, lado: Vector3, area: Rect2) -> ArrayMesh:
-	var segue: bool = main != null and absf(de.y - main.altura(de)) < 1.2
+	var segue: bool = main != null and absf(de.y - Efeitos.altura_chao(main, de)) < 1.2
 	var nx := clampi(ceili(area.size.x / CELULA), 1, 40) if segue else 1
 	var nz := clampi(ceili(area.size.y / CELULA), 1, 40) if segue else 1
 	var pontos := PackedVector3Array()
@@ -132,7 +163,7 @@ static func _malha(main, de: Vector3, dir: Vector3, lado: Vector3, area: Rect2) 
 			var z := area.position.y + area.size.y * j / nz
 			var y := 0.14
 			if segue:
-				y += main.altura(de + lado * x + dir * z) - de.y
+				y += maxf(Efeitos.altura_chao(main, de + lado * x + dir * z), Relevo.MAR_NIVEL) - de.y
 			pontos.append(Vector3(x, y, z))
 			normais.append(Vector3.UP)
 			if i < nx and j < nz:

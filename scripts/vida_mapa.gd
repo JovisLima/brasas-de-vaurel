@@ -1,10 +1,9 @@
-## Movimento no mapa: fumaça e lava no vulcão, cachoeira descendo da chapada da vila, folhas no
-## vento no Bosque e no Charco, neve fina na Geleira, vaga-lumes de noite e bandos de pássaros.
+## Movimento no mapa: fumaça e lava no vulcão, folhas no vento no Bosque e no Charco, neve fina na Geleira,
+## vaga-lumes de noite e bandos de pássaros.
 ## Tudo é só enfeite (sem colisão), feito com partículas e malhas simples.
 extends Node3D
 
 const Util = preload("res://scripts/util.gd")
-const ChaoScript = preload("res://scripts/chao.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 
 var main
@@ -25,7 +24,6 @@ func montar() -> void:
 	var relevo = main.relevo
 	if relevo.vulcao != Vector3.ZERO:
 		_vulcao(relevo.vulcao)
-	_cachoeira()
 	for r in main.regioes:
 		var c: Vector3 = r["centro"]
 		match String(r["bioma"]):
@@ -92,15 +90,7 @@ func _vulcao(centro: Vector3) -> void:
 	var alto_modelo := float(v.get_meta("altura"))
 	topo.y = maxf(topo.y, casca.global_position.y + alto_modelo * 0.86)
 	# lago de lava na cratera
-	var lava := MeshInstance3D.new()
-	lava.mesh = Util.cyl(8.0, 8.0, 0.2, 28)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.35, 0.05)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.32, 0.05)
-	m.emission_energy_multiplier = 3.5
-	lava.material_override = m
-	lava.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lava := _lago_de_lava(8.0)
 	add_child(lava)
 	lava.global_position = topo + Vector3(0, 1.2, 0)
 	var luz := OmniLight3D.new()
@@ -109,112 +99,50 @@ func _vulcao(centro: Vector3) -> void:
 	luz.omni_range = 40.0
 	add_child(luz)
 	luz.global_position = topo + Vector3(0, 6, 0)
-	Fx.embers(self, topo + Vector3(0, 2.0, 0), 6.0, 40)
-	# coluna de fumaça escura, levada pelo vento
+	# brasas do tamanho da montanha: de longe as de uma fogueira somem
+	var brasas: CPUParticles3D = Fx.embers(self, topo + Vector3(0, 2.0, 0), 6.0, 40)
+	brasas.lifetime = 4.5
+	brasas.initial_velocity_min = 2.0
+	brasas.initial_velocity_max = 5.5
+	brasas.scale_amount_min = 2.6
+	brasas.scale_amount_max = 6.5
+	# coluna de fumaça escura, levada pelo vento: rolos que recebem a luz da cena e saem acesos da cratera
 	var p := CPUParticles3D.new()
-	p.amount = 90
+	p.amount = 32
 	p.lifetime = 14.0
 	p.preprocess = 14.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 5.0
+	p.emission_sphere_radius = 4.0
 	p.direction = Vector3.UP
-	p.spread = 10.0
-	p.initial_velocity_min = 2.5
-	p.initial_velocity_max = 3.5
-	p.gravity = Vector3(1.2, 0.3, 0.4)
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.5))
-	curva.add_point(Vector2(1, 2.4))
-	p.scale_amount_curve = curva
-	p.mesh = _bolha(4.5, Color(0.32, 0.29, 0.29, 0.32))
+	p.spread = 9.0
+	p.initial_velocity_min = 3.4
+	p.initial_velocity_max = 4.6
+	p.gravity = Vector3(0.9, 0.3, 0.3)
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = 0.75
+	p.scale_amount_max = 1.25
+	p.scale_amount_curve = Fx.curva_cresce(0.55, 2.2)
+	p.mesh = Fx.malha_fumaca(16.0, Color(0.2, 0.18, 0.18), 0.9)
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0.8))
-	ramp.set_color(1, Color(1, 1, 1, 0))
+	ramp.offsets = PackedFloat32Array([0.0, 0.06, 0.5, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.95), Color(1.5, 1.45, 1.42, 0.7), Color(2.0, 1.95, 1.9, 0)])
 	p.color_ramp = ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 	p.global_position = topo + Vector3(0, 3, 0)
 
 
-# ---------------------------------------------------------------- cachoeira
-
-## Água que cai da beira da chapada (para o lado do lago da vila) e espuma embaixo.
-func _cachoeira() -> void:
-	if main.lagos.is_empty():
-		return
-	var lago: Vector3 = main.lagos[0][0]
-	var dir := Vector3(lago.x, 0, lago.z).normalized()
-	# acha a beira: o último ponto alto antes de cair
-	var r := 30.0
-	while r < 60.0 and main.altura(dir * (r + 1.0)) > -0.6:
-		r += 1.0
-	var topo := dir * r
-	var y0 := 0.15
-	var y1: float = main.altura(dir * (r + 2.2)) - 0.5
-	var lado := Vector3(-dir.z, 0, dir.x)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var passos := 8
-	var largura := 3.2
-	for k in passos + 1:
-		var f := float(k) / passos
-		# a água sai para fora e cai (curva de queda)
-		var c := dir * lerpf(r - 0.6, r + 1.8, pow(f, 0.5))
-		c.y = lerpf(y0, y1, f * f * 0.6 + f * 0.4)
-		for s in [-1.0, 1.0]:
-			var q: Vector3 = c + lado * s * largura * (0.5 + 0.12 * f)
-			st.set_uv(Vector2(0.5 + 0.5 * s, f * 3.0))
-			st.set_normal(dir)
-			st.add_vertex(q)
-	for k in passos:
-		var a := k * 2
-		for i in [a, a + 2, a + 1, a + 1, a + 2, a + 3]:
-			st.add_index(i)
-	var queda := MeshInstance3D.new()
-	queda.mesh = st.commit()
-	var sm := ShaderMaterial.new()
-	sm.shader = load("res://scripts/cachoeira.gdshader")
-	queda.material_override = sm
-	queda.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(queda)
-	# riacho no alto (de onde a água vem) e espuma embaixo
-	var rs := SurfaceTool.new()
-	rs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 2:
-		var c := dir * (r - 9.0 + k * 8.6)
-		for s in [-1.0, 1.0]:
-			rs.set_normal(Vector3.UP)
-			rs.add_vertex(c + lado * s * largura * 0.45 + Vector3(0, 0.07, 0))
-	for i in [0, 2, 1, 1, 2, 3]:
-		rs.add_index(i)
-	var riacho := MeshInstance3D.new()
-	riacho.mesh = rs.commit()
-	# o riacho corre rente ao chão: sem o sumiço da água rasa dos lagos
-	var mat_riacho := ChaoScript.material_agua().duplicate() as ShaderMaterial
-	mat_riacho.set_shader_parameter("beira_rasa", false)
-	riacho.material_override = mat_riacho
-	add_child(riacho)
-	var esp := CPUParticles3D.new()
-	esp.amount = 24
-	esp.lifetime = 2.5
-	esp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	esp.emission_box_extents = Vector3(largura * 0.6, 0.3, 1.0)
-	esp.direction = Vector3.UP
-	esp.spread = 40.0
-	esp.initial_velocity_min = 0.8
-	esp.initial_velocity_max = 1.6
-	esp.gravity = Vector3(0, 0.1, 0)
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.6))
-	curva.add_point(Vector2(1, 1.8))
-	esp.scale_amount_curve = curva
-	esp.mesh = _bolha(0.9, Color(0.95, 0.97, 1.0, 0.5))
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0.7))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	esp.color_ramp = ramp
-	add_child(esp)
-	esp.global_position = dir * (r + 2.2) + Vector3(0, main.altura(dir * (r + 2.2)) + 0.3, 0)
-	esp.rotation.y = Util.yaw_for(dir)
+func _lago_de_lava(raio: float) -> MeshInstance3D:
+	var lava := MeshInstance3D.new()
+	lava.mesh = Util.cyl(raio, raio, 0.2, 28)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/lava_lago.gdshader")
+	m.set_shader_parameter("ruidos", Fx._ruidos())
+	m.set_shader_parameter("raio", raio)
+	lava.material_override = m
+	lava.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return lava
 
 
 # ---------------------------------------------------------------- nuvens no vão
@@ -264,12 +192,11 @@ func _folhas(centro: Vector3, raio: float, cor: Color) -> void:
 	p.angular_velocity_max = 180.0
 	p.particle_flag_rotate_y = true
 	var q := QuadMesh.new()
-	q.size = Vector2(0.22, 0.14)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.size = Vector2(0.27, 0.16)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/folha_ar.gdshader")
+	m.set_shader_parameter("cor_a", Color(cor.r * 0.62, cor.g * 0.66, cor.b * 0.6))
+	m.set_shader_parameter("cor_b", cor.lightened(0.08))
 	q.material = m
 	p.mesh = q
 	var ramp := Gradient.new()
@@ -283,15 +210,16 @@ func _folhas(centro: Vector3, raio: float, cor: Color) -> void:
 
 
 func _montar_brasas() -> void:
-	_brasas = _nuvem_brasas(70, 0.09, 4.5, Color(1.0, 0.55, 0.15), 3.2)
-	_brasas_fagulhas = _nuvem_brasas(40, 0.045, 2.2, Color(1.0, 0.85, 0.45), 6.0)
+	_brasas = _nuvem_brasas(70, Vector2(0.55, 1.35), 4.5)
+	_brasas_fagulhas = _nuvem_brasas(40, Vector2(0.3, 0.75), 2.2)
 
 
-## Partículas acesas (sem luz própria: só emissão, para não pesar) subindo e indo com o vento.
-func _nuvem_brasas(qtd: int, tam: float, vida: float, cor: Color, energia: float) -> CPUParticles3D:
+## As brasas do jogo (Fx.malha_brasa), sem luz própria, subindo e indo com o vento em redemoinhos largos.
+func _nuvem_brasas(qtd: int, tam: Vector2, vida: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = qtd
 	p.lifetime = vida
+	p.lifetime_randomness = 0.35
 	p.local_coords = false
 	p.emitting = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -303,25 +231,15 @@ func _nuvem_brasas(qtd: int, tam: float, vida: float, cor: Color, energia: float
 	p.gravity = Vector3(0.6, 0.35, 0.15)  # o vento quente leva para o lado e para cima
 	p.damping_min = 0.2
 	p.damping_max = 0.6
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.3
-	var q := QuadMesh.new()
-	q.size = Vector2(tam, tam)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(cor.r * energia * 0.4, cor.g * energia * 0.4, cor.b * energia * 0.4)
-	q.material = m
-	p.mesh = q
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 0.9, 0.6, 0))
-	ramp.add_point(0.1, Color(1, 0.85, 0.5, 1))
-	ramp.add_point(0.7, Color(1, 0.45, 0.15, 0.9))
-	ramp.set_color(ramp.get_point_count() - 1, Color(0.6, 0.15, 0.05, 0))
-	p.color_ramp = ramp
+	p.tangential_accel_min = -0.5
+	p.tangential_accel_max = 0.5
+	p.particle_flag_align_y = true
+	p.mesh = Fx.malha_brasa()
+	p.scale_amount_min = tam.x
+	p.scale_amount_max = tam.y
+	p.scale_amount_curve = Fx._curva_brasa
+	p.color_ramp = Fx._rampa_brasa
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 	return p
 
@@ -353,17 +271,18 @@ func _neve(centro: Vector3, raio: float) -> void:
 	p.initial_velocity_min = 1.0
 	p.initial_velocity_max = 2.0
 	p.gravity = Vector3(0.4, -0.6, 0)
-	var esf := SphereMesh.new()
-	esf.radius = 0.05
-	esf.height = 0.1
-	esf.radial_segments = 4
-	esf.rings = 2
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 1, 1, 0.85)
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	esf.material = m
-	p.mesh = esf
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.3
+	p.tangential_accel_min = -0.4
+	p.tangential_accel_max = 0.4
+	var q := QuadMesh.new()
+	q.size = Vector2(0.17, 0.17)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/floco_ar.gdshader")
+	m.set_shader_parameter("ruidos", Fx._ruidos())
+	q.material = m
+	p.mesh = q
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 	p.global_position = centro + Vector3(0, main.altura(centro) + 16.0, 0)
 
@@ -379,30 +298,40 @@ func _vaga_lume(centro: Vector3, raio: float) -> void:
 	p.initial_velocity_min = 0.1
 	p.initial_velocity_max = 0.4
 	p.gravity = Vector3.ZERO
-	var esf := SphereMesh.new()
-	esf.radius = 0.06
-	esf.height = 0.12
-	esf.radial_segments = 4
-	esf.rings = 2
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.95, 1.0, 0.45)
-	m.emission_enabled = true
-	m.emission = Color(0.9, 1.0, 0.35)
-	m.emission_energy_multiplier = 5.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	esf.material = m
-	p.mesh = esf
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0))
-	ramp.add_point(0.5, Color(1, 1, 1, 1))
-	ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
-	p.color_ramp = ramp
+	p.color = Color(0.72, 1.0, 0.2)
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.2
+	p.mesh = malha_vagalume()
+	p.color_ramp = rampa_vagalume()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.emitting = false
 	add_child(p)
 	p.global_position = centro + Vector3(0, main.altura(centro) + 1.2, 0)
 	_vaga_lumes.append(p)
+
+
+## O vaga-lume em partícula (vagalume_ar.gdshader), a mesma malha e o mesmo material para todos: cada um pisca e passeia
+## no seu ritmo. Usa também luzes_mata.gd.
+static var _malha_vaga: QuadMesh = null
+static var _rampa_vaga: Gradient = null
+
+
+static func malha_vagalume() -> QuadMesh:
+	if _malha_vaga == null:
+		_malha_vaga = QuadMesh.new()
+		_malha_vaga.size = Vector2(0.36, 0.36)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/vagalume_ar.gdshader")
+		_malha_vaga.material = m
+	return _malha_vaga
+
+
+static func rampa_vagalume() -> Gradient:
+	if _rampa_vaga == null:
+		_rampa_vaga = Gradient.new()
+		_rampa_vaga.offsets = PackedFloat32Array([0.0, 0.15, 0.85, 1.0])
+		_rampa_vaga.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	return _rampa_vaga
 
 
 ## Bando de pássaros dando voltas no alto (asas de duas tábuas finas que batem).
@@ -422,18 +351,3 @@ func _bando(centro: Vector3, raio: float, quantos: int) -> void:
 			asa.rotation.z = 0.35 * s
 			asa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bandos.append({"no": raiz, "vel": randf_range(0.08, 0.14) * (1.0 if randf() < 0.5 else -1.0), "fase": randf() * TAU})
-
-
-func _bolha(raio: float, cor: Color) -> SphereMesh:
-	var esf := SphereMesh.new()
-	esf.radius = raio
-	esf.height = raio * 2.0
-	esf.radial_segments = 8
-	esf.rings = 4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	esf.material = m
-	return esf

@@ -7,6 +7,7 @@ extends Node
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 
 const VELOCIDADE := 4.4
 const ALCANCE := 1.5
@@ -92,6 +93,8 @@ func _tocar(n, d: Dictionary, anim: String) -> void:
 	if d["anim"] == anim and anim != "attack":
 		return
 	d["anim"] = anim
+	if anim == "attack":
+		d["golpes"] = int(d.get("golpes", 0)) + 1
 	Modelos.tocar(_modelo(n), anim, 0.05 if anim == "attack" else 0.15)
 
 
@@ -123,6 +126,10 @@ func _physics_process(delta: float) -> void:
 			d["alvo"] = null
 			d["anim"] = "death"
 			continue
+		if d["anim"] == "death":
+			d["anim"] = ""  # já está de pé: o convidado não pode derrubá-lo de novo
+		if float(n.get("levantando_left")) > 0.0:
+			continue  # ainda se levantando do chão
 		if not d["fora"]:
 			# na banca: guarda onde ela está (o jogo pode ter mudado o lugar dele)
 			d["casa"] = n.global_position
@@ -213,7 +220,7 @@ func _mover(n, d: Dictionary, delta: float) -> void:
 			d["cd"] = RECARGA
 			_tocar(n, d, "attack")
 			alvo.take_hit(dano_de(n), n)
-			Fx.burst(alvo.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.75, 0.4), 6, 4.0, 0.08, 0.3)
+			Inimigos.golpe_amigo(main, alvo.global_position + Vector3(0, 1.0, 0), n.global_position)
 	else:
 		# chegou de volta na banca
 		if d["fora"]:
@@ -233,7 +240,7 @@ func foto() -> Array:
 	var l: Array = []
 	for n in lutadores():
 		var d := _dados(n)
-		l.append([n.global_position, n.rotation.y, d["anim"], n.health, n.max_health, n.get("caido") == true])
+		l.append([n.global_position, n.rotation.y, d["anim"], n.health, n.max_health, n.get("caido") == true, int(d.get("golpes", 0))])
 	return l
 
 
@@ -263,5 +270,9 @@ func aplicar_rede(dados: Array) -> void:
 				d["anim"] = ""
 			if bool(r[5]):
 				continue
-		if na_rua and String(r[2]) != "" and String(r[2]) != d["anim"]:
+		# batendo sem parar o nome da animação não muda: quem avisa cada golpe é a conta deles
+		var bateu: bool = r.size() > 6 and String(r[2]) == "attack" and int(r[6]) != int(d.get("golpes", 0))
+		if na_rua and String(r[2]) != "" and float(n.get("levantando_left")) <= 0.0 and (String(r[2]) != d["anim"] or bateu):
 			_tocar(n, d, String(r[2]))
+			if r.size() > 6:
+				d["golpes"] = int(r[6])

@@ -9,6 +9,8 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const VaraPesca = preload("res://scripts/vara_pesca.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Pets = preload("res://scripts/pets.gd")
 
 ## Segundos até o peixe morder e janela para puxar.
 const ESPERA := Vector2(1.5, 4.0)
@@ -19,12 +21,13 @@ const TRAPICHE := 3.4
 ## Chance de vir uma Enguia-Brasa em vez de uma Sardela-da-Névoa.
 const CHANCE_ENGUIA := 0.2
 const PEIXES := {"peixe": "Sardela-da-Névoa", "enguia": "Enguia-Brasa"}
+## O desenho de cada prato é assets/interface/icones/comida_<id>.png (tools/blender/icones_3d.py).
 const RECEITAS := {
-	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 90.0, "cura": 3.0, "desc": "recupera 3 de vida por segundo"},
-	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 90.0, "cura": 1.0, "desc": "+20% de dano e recupera 1 de vida por segundo"},
-	"torta": {"nome": "Torta de Enguia-Brasa", "custo": {"enguia": 1, "peixe": 1, "brasa": 2}, "tempo": 120.0, "cura": 1.5, "desc": "+25% de vida máxima, +15% de velocidade e recupera 1,5 de vida por segundo"},
-	"refresco": {"nome": "Peixe no Gelo", "custo": {"peixe": 1, "gelo": 3}, "tempo": 150.0, "cura": 2.0, "desc": "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"},
-	"ensopado": {"nome": "Ensopado de Viagem", "custo": {"peixe": 2, "sal": 2, "brasa": 2}, "tempo": 150.0, "cura": 1.5, "clima": 0.6, "desc": "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"},
+	"caldo": {"nome": "Caldo de Névoa", "custo": {"peixe": 2, "madeira": 2}, "tempo": 180.0, "cura": 3.0, "desc": "recupera 3 de vida por segundo"},
+	"espeto": {"nome": "Espeto Salgado", "custo": {"peixe": 2, "sal": 2}, "tempo": 180.0, "cura": 1.0, "desc": "+20% de dano e recupera 1 de vida por segundo"},
+	"torta": {"nome": "Torta de Enguia-Brasa", "custo": {"enguia": 1, "peixe": 1, "brasa": 2}, "tempo": 240.0, "cura": 1.5, "desc": "+25% de vida máxima, +15% de velocidade e recupera 1,5 de vida por segundo"},
+	"refresco": {"nome": "Peixe no Gelo", "custo": {"peixe": 1, "gelo": 3}, "tempo": 300.0, "cura": 2.0, "desc": "+15% de dano, +10% de velocidade e recupera 2 de vida por segundo (o gelo vem da nevasca e da Geleira)"},
+	"ensopado": {"nome": "Ensopado de Viagem", "custo": {"peixe": 2, "sal": 2, "brasa": 2}, "tempo": 300.0, "cura": 1.5, "clima": 0.6, "desc": "frio e calor tiram 60% menos vida e recupera 1,5 de vida por segundo"},
 }
 const FOGUEIRA_POS := preload("res://scripts/planta_vila.gd").FOGUEIRA
 
@@ -104,6 +107,11 @@ func ativo() -> bool:
 	return estado != ""
 
 
+## A Casquinha está com quem joga aqui? Ela fareja o peixe: ele morde antes, dá mais tempo de puxar e vem mais enguia (pets.gd).
+func _casquinha() -> bool:
+	return main.pets.tem_companheiro(main.player, "eremita")
+
+
 ## E do jogador local: começa a pescar, puxa a linha ou deixa passar para o resto do jogo.
 func quer_interagir(who) -> bool:
 	if who != main.player:
@@ -126,7 +134,7 @@ func comecar(n: Node3D) -> void:
 	_ponto = n
 	estado = "esperando"
 	# a boia ainda voa até a água antes de o peixe poder morder
-	_t = VaraPesca.SOLTA + VaraPesca.VOO + randf_range(ESPERA.x, ESPERA.y)
+	_t = VaraPesca.SOLTA + VaraPesca.VOO + randf_range(ESPERA.x, ESPERA.y) * (Pets.PESCA_ESPERA if _casquinha() else 1.0)
 	_desde = 0.0
 	_anda = 0.0
 	var p = main.player
@@ -174,7 +182,7 @@ func parar(fim: String = "pesca_recolhe") -> void:
 
 
 func _pegar() -> void:
-	var tipo := "enguia" if randf() < CHANCE_ENGUIA else "peixe"
+	var tipo := "enguia" if randf() < (Pets.PESCA_ENGUIA if _casquinha() else CHANCE_ENGUIA) else "peixe"
 	parar("pesca_enguia" if tipo == "enguia" else "pesca_puxa")
 	pescados += 1
 	Fx.play("sal")
@@ -207,12 +215,12 @@ func _process(delta: float) -> void:
 	if estado == "esperando":
 		if _t <= 0.0:
 			estado = "fisgou"
-			_t = JANELA
+			_t = Pets.PESCA_JANELA if _casquinha() else JANELA
 			var onde := alvo_de(p.global_position)
 			if p.corpo != null and p.corpo.acao.begins_with("pesca"):
 				onde = p.corpo.acao_ponto
 			p.gesto("pesca_fisgou", onde)
-			Fx.burst(onde, Color(0.85, 0.95, 1.0), 10, 2.5, 0.07)
+			Agua.fisgou(main, onde)
 			Fx.play("bau", -4.0)
 	elif estado == "fisgou":
 		if _t <= 0.0:
@@ -228,7 +236,7 @@ func texto_prompt() -> String:
 			return "O lago secou: espere um peixe pular perto da linha"
 		return "Pescando... espere a boia afundar"
 	if estado == "fisgou":
-		return "FISGOU! Aperte F!"
+		return "FISGOU! Aperte {interact}!"
 	return ""
 
 
@@ -236,9 +244,17 @@ func texto_prompt() -> String:
 
 func abrir_cozinha(who) -> void:
 	var ops: Array = []
+	var topo := {}  # o fim das barras: o maior valor entre os pratos
+	for k in ["cura", "tempo"]:
+		topo[k] = RECEITAS.values().map(func(r): return float(r[k])).max()
 	for id in RECEITAS:
 		var r: Dictionary = RECEITAS[id]
-		ops.append(main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "peixe"))
+		var o: Dictionary = main._opt("%s (%s): %s por %d s" % [r["nome"], Game.cost_str(r["custo"]), r["desc"], int(r["tempo"])], Game.can_pay(r["custo"]), cozinhar.bind(id), Color(1.0, 0.85, 0.6), "comida_" + id)
+		o.merge({"nome": r["nome"], "forma": "quadro", "estado": "%d s" % int(r["tempo"]), "verbo": "Cozinhar", "custo": r["custo"], "grupo": "Pratos",
+			"ficha": {"titulo": r["nome"], "tipo": "Vale para todo o grupo", "texto": [["Efeito", r["desc"]]],
+				"stats": [["Vida por segundo", float(r["cura"]), null, false, "", topo["cura"]], ["Duração", float(r["tempo"]), null, false, " s", topo["tempo"]]],
+				"nota": "Uma refeição nova substitui a anterior."}})
+		ops.append(o)
 	ops.append(main._opt("Fechar", true, Callable()))
 	var txt := "Peixe da névoa vira banquete. A refeição vale para todo o grupo, e uma nova substitui a anterior.\nNo estoque: %d Sardela-da-Névoa, %d Enguia-Brasa." % [Game.total("peixe"), Game.total("enguia")]
 	main.menu.open("Fogueira da Vila", txt, ops)
@@ -253,5 +269,5 @@ func cozinhar(id: String) -> void:
 		p.comer(id, float(r["tempo"]))
 	main.progressao.dar_xp_todos(main.ProgressaoScript.XP["banquete"])
 	Fx.play("forja")
-	Fx.burst(fogueira.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.7, 0.35), 18, 3.0, 0.1)
+	Agua.banquete(main, fogueira.global_position + Vector3(0, 1.0, 0))
 	main.aviso_para_todos("Banquete na Fogueira: %s!\nTodo o grupo: %s por %d s." % [r["nome"], r["desc"], int(r["tempo"])], false)

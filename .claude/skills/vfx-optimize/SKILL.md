@@ -9,7 +9,7 @@ Base: `.claude/project-memory/PERFORMANCE_RULES.md`. Escopo: só os efeitos do p
 ## Passos
 1. Identificar os arquivos do efeito (diff ou `grep` pelo nome/tipo). Não auditar o projeto todo.
 2. Comparar com o orçamento (tabela de PERFORMANCE_RULES.md):
-   - partículas vivas e emissores (`Efeitos.particulas`, `Fx.burst`, `CPUParticles3D`);
+   - partículas vivas e emissores (`C.emissor`, `Fx.burst`, `CPUParticles3D`);
    - quads transparentes grandes ao mesmo tempo (overdraw), aditivos;
    - `OmniLight3D`/`SpotLight3D` criadas (quantas, sombra, duração);
    - tamanho das texturas/flipbooks usadas;

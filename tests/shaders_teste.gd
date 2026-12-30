@@ -1,11 +1,14 @@
 extends Node
-## Compila cada .gdshader do jogo e aponta os que não passam. Só vale no Forward+, o modo em que se joga: sem tela a Godot
+## Compila cada .gdshader do jogo e aponta os que não passam ou caem numa armadilha conhecida. Só vale no Forward+, o modo em que se joga: sem tela a Godot
 ## não compila nada, e o modo de compatibilidade aceita coisas que o Forward+ recusa (o efeito some, sem quebrar o jogo).
 ##   godot --path . --rendering-method forward_plus res://tests/shaders_teste.tscn [-- <parte do nome>...]
 ## Numa máquina sem placa de vídeo: VK_ICD_FILENAMES=<Vulkan por software>.json xvfb-run -a godot [...] --rendering-driver vulkan
 
 const Diagnostico := preload("res://scripts/diagnostico.gd")
+const InimigoTripo := preload("res://scripts/inimigo_tripo.gd")
 const PASTAS := ["res://scripts", "res://shaders", "res://assets"]
+## O shader dos mascotes é montado em código, a partir do inimigo_tripo.gdshader.
+const MASCOTES := "inimigo_tripo.shader_amigo()"
 
 
 func _ready() -> void:
@@ -29,6 +32,7 @@ func _rodar() -> void:
 	var lista: Array[String] = []
 	for p in PASTAS:
 		_achar(p, lista)
+	lista.append(MASCOTES)
 	var so := OS.get_cmdline_user_args()
 	if not so.is_empty():
 		lista = lista.filter(func(s: String) -> bool: return Array(so).any(func(q: String) -> bool: return s.contains(q)))
@@ -37,20 +41,32 @@ func _rodar() -> void:
 	for s in lista:
 		var escuta := Diagnostico.Escuta.new()
 		OS.add_logger(escuta)
-		var no := _usar(load(s), ambiente)
+		var no := _usar(InimigoTripo.shader_amigo() if s == MASCOTES else load(s), ambiente)
 		add_child(no)
 		for i in 2:
 			await RenderingServer.frame_post_draw
 		OS.remove_logger(escuta)
 		no.queue_free()
 		var erros := escuta.erros.values().filter(func(e: Dictionary) -> bool: return e["tipo"] != 1)
-		print("%s [shader] %s" % ["ok  " if erros.is_empty() else "FALHA", s])
-		if not erros.is_empty():
+		var avisos := (_resumo(erros).slice(0, 3) if not erros.is_empty() else []) + ([] if s == MASCOTES else _armadilhas(load(s).code))
+		print("%s [shader] %s" % ["ok  " if avisos.is_empty() else "FALHA", s])
+		if not avisos.is_empty():
 			ruins += 1
-			for linha in _resumo(erros).slice(0, 3):
+			for linha in avisos:
 				print("       ", linha)
-	print("SHADERS %s: %d de %d compilam" % ["OK" if ruins == 0 and not lista.is_empty() else "FALHOU", lista.size() - ruins, lista.size()])
+	print("SHADERS %s: %d de %d passam" % ["OK" if ruins == 0 and not lista.is_empty() else "FALHOU", lista.size() - ruins, lista.size()])
 	get_tree().quit(0 if ruins == 0 and not lista.is_empty() else 1)
+
+
+## O que compila, mas sai errado na tela.
+func _armadilhas(codigo: String) -> Array:
+	var limpo := RegEx.create_from_string("//[^\n]*").sub(codigo, "", true)
+	var l := []
+	if limpo.contains("NODE_POSITION_WORLD") and (limpo.contains("INSTANCE_ID") or limpo.contains("INSTANCE_CUSTOM")):
+		l.append("em partícula e em MultiMesh, NODE_POSITION_WORLD é o lugar de cada cópia, que anda: sorteie só pelo INSTANCE_ID")
+	if limpo.replace("abs(PROJECTION_MATRIX[1][1])", "").contains("PROJECTION_MATRIX[1][1]"):
+		l.append("PROJECTION_MATRIX[1][1] é negativo no Vulkan: use abs()")
+	return l
 
 
 ## Só as linhas que dizem o que está errado: o compilador manda junto dezenas de avisos.

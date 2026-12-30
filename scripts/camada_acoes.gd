@@ -9,6 +9,7 @@ const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const VaraPesca = preload("res://scripts/vara_pesca.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 ## "dur" = segundos (0: até alguém parar); "clipe" e "t" = [início, fim] nele (nos sem fim, vai e volta);
 ## "pernas" = false deixa as pernas no andar; "depois" = gesto que continua este; "usa" = o que vai na mão direita
@@ -102,7 +103,9 @@ func trocou() -> void:
 		_peso_pernas = 1.0
 	_nome = corpo.acao
 	var usa: String = String(a.get("usa", "arma"))
-	(corpo.punho as Node3D).visible = usa == "arma" and not corpo.morto
+	# a luva não sai da mão; o que a esquerda segura some enquanto ela faz outra coisa
+	var na_mao: bool = usa == "arma" and not corpo.morto
+	corpo.mostrar_armas(na_mao, na_mao and corpo.acao != "beber" or corpo.tipo == "manopla" and corpo.acao == "")
 	for k in _na_mao:
 		(_na_mao[k] as Node3D).visible = k == usa
 	if usa in ["martelo", "vara"]:
@@ -187,7 +190,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_peso_pernas = move_toward(_peso_pernas, 0.0 if corpo.vel > 0.6 else 1.0, dt * 8.0)
 	_do_clipe(sk, corpo.camada._clipes[a["clipe"]], tc, _peso_pernas if pernas else 0.0, a.has("usa"))
 	if t >= float(a.get("arma_em", INF)):
-		(corpo.punho as Node3D).visible = true
+		corpo.mostrar_armas(true, true)
 	match corpo.acao:
 		"beber":
 			_beber(t)
@@ -316,7 +319,7 @@ func _martelar(t: float) -> void:
 		_batidas += 1
 		var no: Node3D = _na_mao["martelo"]
 		if no.is_inside_tree():
-			Fx.burst(no.global_transform * Vector3(0, 0.42, 0) - Vector3(0, 0.12, 0), Color(0.85, 0.68, 0.42), 7, 2.2, 0.05, 0.35)
+			VfxColeta.martelada(Fx._scene(), no.global_transform * Vector3(0, 0.42, 0) - Vector3(0, 0.12, 0))
 			if corpo.dono != null and corpo.dono.get("remoto") != true:
 				Fx.play("construir", -12.0, 0.18)
 

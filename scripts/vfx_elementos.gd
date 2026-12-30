@@ -626,16 +626,24 @@ static func poca(raiz: Node, pos: Vector3, raio_m: float, el: String, op: Dictio
 	var b: Array = op.get("buracos", [])
 	for i in 4:
 		m.set_shader_parameter("buraco_%d" % i, Vector3(b[i].x, b[i].z, float(op.get("raio_buraco", 2.0))) if i < b.size() else Vector3.ZERO)
-	return _no_chao(raiz, "Poca", m, Vector2.ONE * raio_m * 1.12, pos, 0.0, float(op.get("vida", 2.5)) + float(op.get("some", 0.6)), op, -2.5)
+	return _no_chao(raiz, "Poca", m, Vector2.ONE * (raio_m + _folga_da_beira(raio_m)), pos, 0.0, float(op.get("vida", 2.5)) + float(op.get("some", 0.6)), op, -2.5)
 
 
-## O mesmo ao longo de uma faixa (reta ou curva), que nasce de `de` para `ate`.
+## O mesmo ao longo de uma faixa (reta ou curva), que nasce de `de` para `ate`. "afunila": começa estreita e acaba redonda.
 static func faixa(raiz: Node, de: Vector3, ate: Vector3, meia: float, el: String, op: Dictionary = {}) -> Node3D:
 	if not C.ok(raiz):
 		return null
 	var m := _mat_poca(el, op)
 	var r := _faixa(m, de, {"ate": ate, "meia": meia, "curva": op.get("curva", 0.0)})
+	m.set_shader_parameter("afunila", bool(op.get("afunila", false)))
+	r[0] += Vector2.ONE * _folga_da_beira(meia)
 	return _no_chao(raiz, "Faixa", m, r[0], r[1], r[2], float(op.get("vida", 2.5)) + float(op.get("some", 0.6)), op, -2.5)
+
+
+## O ruído do poca.gdshader empurra a beira para fora em até 0,34 da medida (contada até 4 m). O quadro precisa caber isso:
+## apertado, a poça sai quadrada, cortada em linha reta.
+static func _folga_da_beira(medida: float) -> float:
+	return minf(medida, 4.0) * 0.34
 
 
 static func _mat_poca(el: String, op: Dictionary) -> ShaderMaterial:
@@ -649,6 +657,8 @@ static func _mat_poca(el: String, op: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("gira_agua", bool(op.get("gira", false)))
 	m.set_shader_parameter("forca", float(op.get("forca", 1.0)))
 	m.set_shader_parameter("semente", randf())
+	if el in ["gelo", "agua", "terra"]:  # matéria sem luz própria: na cor do dia, de noite a geada vira mancha branca
+		m.set_shader_parameter("brilho", lerpf(0.6, 1.0, V.claridade()))
 	return m
 
 
@@ -1045,6 +1055,8 @@ static func _mat(sh: Shader, pal: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("cor_luz", pal["energia"])
 	m.set_shader_parameter("cor_borda", pal["borda"])
 	m.set_shader_parameter("t", 0.0)
+	if Efeitos.ponte != null:
+		Efeitos.ponte.por_no_chao(m)
 	return m
 
 
@@ -1055,14 +1067,17 @@ static func _dir(rumo: float) -> Vector3:
 ## O anfitrião manda as posições sem altura: cada máquina põe no chão dela (fora da Fenda, que fica noutra altura).
 static func _chao(main: Node, p: Vector3) -> Vector3:
 	if main.has_method("altura") and not main.masmorra.dentro(p):
-		p.y = main.altura(p)
+		p.y = Efeitos.altura_chao(main, p)
 	return p
 
 
-## Som e tremor na hora em que o golpe bate.
-static func _ao_bater(main: Node, pos: Vector3, tempo: float, som: String, vol: float, treme: float) -> void:
+## Som e tremor na hora em que o golpe bate. `de_perto`: habilidade de um jogador (Fx.play_perto).
+static func _ao_bater(main: Node, pos: Vector3, tempo: float, som: String, vol: float, treme: float, de_perto: bool = false) -> void:
 	C.depois(main, tempo, func() -> void:
-		Fx.play_em(som, pos, vol)
+		if de_perto:
+			Fx.play_perto(som, pos, vol)
+		else:
+			Fx.play_em(som, pos, vol)
 		if treme > 0.0 and is_instance_valid(main.player):
 			var longe := Util.flat_dist(main.player.global_position, pos)
 			if longe < 22.0:

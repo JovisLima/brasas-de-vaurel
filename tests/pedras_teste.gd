@@ -1,5 +1,5 @@
 ## Pedras do cenário, no mapa inteiro: (1) dá para entrar nelas? (2) alguma sai do chão no trajeto dos
-## colossos ou no meio das estradas?
+## colossos ou no meio das estradas? (3) alguma ficou com a colisão provisória, uma coluna que não se vê?
 ## (1) De quatro lados, compara onde começa a pedra que se vê (a malha) com onde a colisão segura o
 ## jogador, na altura do corpo. "Entra" = passa mais de FUNDO m para dentro da pedra.
 ## Uso: godot --headless --path . res://tests/pedras_teste.tscn -- <semente> [semente...]
@@ -98,9 +98,15 @@ func _medir(main, s: String) -> int:
 			entra += 1
 		if oco > 1.0:
 			reg[2] += 1
+	# a pedra que se colhe nasce num cilindro provisório de 3 m: todos têm de virar a forma dela ou sumir
+	var colunas := 0
+	for it in main.coleta.itens:
+		var col: CollisionShape3D = it["col"]
+		if col != null and is_instance_valid(col) and col.get_parent().name == "Rochas" and col.shape is CylinderShape3D:
+			colunas += 1
 	var nomes := conta.keys()
 	nomes.sort_custom(func(a, b): return conta[a][1] + conta[a][3] > conta[b][1] + conta[b][3])
-	print("semente %s: %d pedras medidas, em %d dá para entrar, %d no trajeto" % [s, total, entra, na_rota])
+	print("semente %s: %d pedras medidas, em %d dá para entrar, %d no trajeto, %d com coluna invisível" % [s, total, entra, na_rota, colunas])
 	for n in nomes:
 		print("   %-34s medidas %5d  entra %5d  folga %4d  trajeto %4d %s" % [n.trim_prefix("tripo/"), conta[n][0], conta[n][1], conta[n][2], conta[n][3], conta[n][4].round() if conta[n][3] > 0 else ""])
-	return int(entra > total * TOLERA) + int(na_rota > 0)
+	return int(entra > total * TOLERA) + int(na_rota > 0) + int(colunas > 0)

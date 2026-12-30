@@ -11,9 +11,9 @@ const PASSO := ["madeira", -16.0, 0.55, 1.25, 0.18]
 
 const Fios = preload("res://scripts/vfx_fios.gd")
 
-## Pontas dos fusos a partir do punho, na escala do modelo: os de cima são curtos embaixo, os de baixo são compridos.
-const PONTA := {"braco1": [0.078, -0.17], "braco2": [0.148, -0.11]}
-## Ordem em que as quatro mãos espetam na costura, com o quadro de cada uma (golpes_tecelao.py).
+## Pontas de cada garra a partir do punho, na escala do modelo: a agulha e a articulação.
+const PONTA := {"braco1": [0.241, 0.0], "braco2": [0.225, 0.0]}
+## Ordem em que as quatro garras espetam na costura, com o quadro de cada uma (golpes_tecelao.py).
 const AGULHAS := ["braco1_d", "braco2_e", "braco2_d", "braco1_e"]
 const PONTOS := 4
 ## Aviso de onde uma agulha se crava.
@@ -66,7 +66,7 @@ static func acerta(x: Cena) -> void:
 			Malhas.impacto(x.mundo, x.ponto(), x.raio(), x.pal)
 
 
-## Ponta de um fuso no mundo. `braco`: "braco1_d"…; `cima`: a outra ponta.
+## Ponta de uma garra no mundo. `braco`: "braco1_d"…; `cima`: a articulação.
 static func _ponta(x: Cena, braco: String, cima: bool = false) -> Vector3:
 	return x.osso(braco + "_c") * Vector3(0, PONTA[braco.get_slice("_", 0)][1 if cima else 0], 0)
 
@@ -503,8 +503,8 @@ static func em_furia(x: Cena) -> void:
 		var balanca := Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
 		lista.append({"de": _ponta_viva(x, b), "ate": func() -> Vector3: return _ponta(x, b) + balanca - Vector3(0, 3.4, 0), "atraso": 0.1 * i, "barriga": 0.5, "larg": 0.8})
 	Fios.fios(x.mundo, lista, x.pal, {"tiro": 0.22, "dura": 0.15, "aceso": 0.9, "vibra": 0.3, "queima": 0.5, "larg": 0.12})
-	Malhas.faiscas(x.mundo, x.osso("quadril").origin, 1.6, x.pal, {"qtd": 7, "vel": 3.0, "alto": 1.6})
-	x.po("quadril", 0.5, {"cor": _cinza(x), "tam": 1.4, "qtd": 9, "vida": 1.0, "raio": 1.4, "cai": -1.6, "alfa": 0.4})
+	Malhas.faiscas(x.mundo, x.osso("abdome").origin, 1.6, x.pal, {"qtd": 7, "vel": 3.0, "alto": 1.6})
+	x.po("abdome", 0.5, {"cor": _cinza(x), "tam": 1.4, "qtd": 9, "vida": 1.0, "raio": 1.4, "cai": -1.6, "alfa": 0.4})
 
 
 # ---------------------------------------------------------------- morte: o boneco cujos fios arrebentam, e o fogo leva o pano
@@ -534,11 +534,12 @@ static func morre(x: Cena) -> void:
 		x.treme(c, 0.35)
 		x.som("colosso_passo", c, 8.0, 1.05)
 		x.som("sombra", c, 0.0, 0.6))
-	# o fogo entra pela barra do manto e sobe
+	# o fogo entra pelas pontas das patas e fecha no casulo
 	var arde := x.quadro(66)
-	var dura := 3.3
+	var dura := 4.1
 	x.pele("come_modo", 1)
-	x.pele("come_alto", 8.0)
+	x.pele("come_largo", 7.0)
+	x.pele("come_alto", 10.0)  # o bastante para chegar ao meio do casulo e à ponta da coroa
 	x.pele("come_cor", x.pal["energia"])
 	x.pele("come_fio", x.pal["nucleo"])
 	x.pele_vai("come", 0.0, 1.0, dura, arde)
@@ -552,25 +553,25 @@ static func morre(x: Cena) -> void:
 			Malhas.linguas(x.chefe, 2.7, 3.4, x.pal, {"qtd": 12, "tam": 3.0, "dura": 2.3, "ritmo": 0.7}))
 	x.depois(arde + 1.1, func() -> void:
 		if is_instance_valid(x.chefe):
-			Malhas.linguas(x.chefe, 1.3, 3.8, x.pal, {"qtd": 9, "tam": 3.0, "dura": 1.8, "ritmo": 0.75})
+			Malhas.linguas(x.chefe, 1.3, 3.8, x.pal, {"qtd": 9, "tam": 3.0, "dura": 2.5, "ritmo": 0.75})
 		# o que sobra: chão chamuscado
 		var carvao := {"nucleo": Color(0.1, 0.09, 0.09), "energia": Color(0.055, 0.05, 0.05), "borda": Color(0.02, 0.02, 0.02), "fumaca": x.pal["fumaca"], "acento": x.pal["energia"]}
 		Malhas.clarao(x.mundo, c, 2.6, carvao, {"tinge": 1.0, "luz": 0.0, "dura": 5.0, "escurece": 0.9, "sobe": 0.03})
 		x.som("mg_chama", c, 1.0, 0.55))
 	for i in 7:
-		x.depois(arde + 0.3 + 0.42 * i, func() -> void:
+		x.depois(arde + 0.3 + 0.54 * i, func() -> void:
 			var alt := 0.6 + 0.85 * i
 			var q := c + Vector3(randf_range(-1.8, 1.8), alt, randf_range(-1.8, 1.8))
 			Malhas.faiscas(x.mundo, q, 1.8, x.pal, {"qtd": 9, "vel": 5.0, "alto": 2.4})
 			Malhas.poeira(x.mundo, x.no_chao(q), 2.6, x.pal, {"qtd": 5, "tam": 2.6, "dura": 2.0, "sobe": 5.5 + alt, "anda": 1.4, "de": 1.4, "cor": _cinza(x).darkened(0.35), "calor": 0.8, "alfa": 0.42}))
-	# os quatro fusos escapam das mãos queimadas e ficam no chão, em brasa
-	x.depois(arde + 1.0, func() -> void:
+	# os carretéis da coroa se soltam do casulo queimado e ficam no chão, em brasa
+	x.depois(arde + dura * 0.72, func() -> void:
 		var pecas: Array = []
-		for b: String in ARREBENTA:
-			var p := x.osso(b + "_c").origin
+		for i in range(1, 6):
+			var p := x.osso("fuso_%d" % i).origin
 			var chao := x.no_chao(p)
 			var fora := Vector3(p.x - c.x, 0, p.z - c.z).normalized()
-			pecas.append({"malha": "fuso", "pos": chao, "acima": maxf(0.3, p.y - chao.y - 1.2), "esc": Vector3(1.9, 3.4, 1.9), "pende": fora * 0.6, "vem": Vector3.ZERO, "atraso": 0.14 * pecas.size(), "fica": 0.02, "fim": "solta",
+			pecas.append({"malha": "fuso", "pos": chao, "acima": maxf(0.3, p.y - chao.y - 1.2), "esc": Vector3(1.9, 3.4, 1.9), "pende": fora * 0.6, "vem": Vector3.ZERO, "atraso": 0.09 * pecas.size(), "fica": 0.02, "fim": "solta", "descansa": 2.4,
 					"vel": fora * randf_range(1.2, 2.4) + Vector3.UP * 2.0})
 		Malhas.pecas(x.mundo, pecas, x.pal, {"materia": "fio", "calor": 0.8, "esfria": 2.2}))
 	C.depois(x.mundo, arde + dura + 0.8, x.chefe.queue_free)

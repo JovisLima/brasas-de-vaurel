@@ -11,6 +11,8 @@ uniform vec4 cor : source_color = vec4(1.0);
 uniform bool cor_vertice = false;
 // 0–1: fissuras (pedras, penhascos, ruínas)
 uniform float rocha = 0.0;
+// rochedo do cenário (arte_fosca.eh_rochedo): contraste e relevo mais calmos
+uniform bool calmo = false;
 // 0–1: musgo/cinza/geada/sal por cima
 uniform float cobertura = 1.0;
 // 0–1: manchas de tom pelo mundo
@@ -135,6 +137,9 @@ void fragment() {
 			discard;
 		}
 	}
+	if (calmo && !na_sombra) {
+		t.rgb = fosco_calma(t.rgb, 0.5 * dot(textureLod(textura, UV, 12.0).rgb, vec3(0.3, 0.59, 0.11)));
+	}
 	vec3 alb = t.rgb * cor.rgb;
 	if (cor_vertice) {
 		alb *= COLOR.rgb;
@@ -168,6 +173,11 @@ void fragment() {
 		// tronco: do avermelhado para o marrom-acinzentado
 		vec3 tronco = mix(vec3(lum), alb, 0.45) * vec3(0.98, 0.94, 0.9);
 		alb = mix(tronco, copa, na_copa);
+		// a normal macia ilumina a folha que está de costas para o sol, e ela recebia a própria sombra em pontilhado:
+		// na copa, a sombra é lida uns 14 cm para fora da folha
+		if (!na_sombra) {
+			LIGHT_VERTEX += normalize(NORMAL) * 0.2 * copa_macia * na_copa;
+		}
 	}
 	vec3 mundo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 nm = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -180,5 +190,6 @@ void fragment() {
 	SPECULAR = esp;
 	if (tem_normal) {
 		NORMAL_MAP = texture(normal_map, UV).rgb;
+		NORMAL_MAP_DEPTH = calmo ? fosco_oclusao_cor.a : 1.0;
 	}
 }

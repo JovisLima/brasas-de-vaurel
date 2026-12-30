@@ -117,9 +117,12 @@ func _ready() -> void:
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_logo)
 	_dica = Label.new()
-	_dica.text = "Espaço: próxima cena  ·  Esc: pular"
+	var por_dica := func(): _dica.text = Game.com_teclas("{avancar}: próxima cena  ·  {pause}: pular")
+	por_dica.call()
+	Game.teclas_mudaram.connect(por_dica)
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_dica.add_theme_font_size_override("font_size", 15)
+	_dica.add_theme_font_override("font", Tema.fonte())
+	_dica.add_theme_font_size_override("font_size", 18)
 	_dica.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8, 0.75))
 	_dica.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_dica.add_theme_constant_override("outline_size", 5)
@@ -132,7 +135,7 @@ func _ready() -> void:
 
 
 ## Caixa de narração: papel de quadrinho com contorno de tinta.
-func _papel() -> StyleBoxFlat:
+static func _papel() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(0.93, 0.86, 0.72, 0.96)
 	s.border_color = Color(0.1, 0.06, 0.04)
@@ -174,13 +177,18 @@ func vila_a_vista() -> bool:
 	return ativo and _i == CENAS.size() - 1 and _t > float(CENAS[_i]["dura"]) - VOLTA_3D
 
 
+## O ruído da névoa e da borda que queima (o mosaico.gd usa o mesmo).
+static func _fazer_ruido() -> ImageTexture:
+	var fn := FastNoiseLite.new()
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.012
+	fn.fractal_octaves = 4
+	return ImageTexture.create_from_image(fn.get_seamless_image(256, 256))
+
+
 func tocar() -> void:
 	if _ruido == null:
-		var fn := FastNoiseLite.new()
-		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		fn.frequency = 0.012
-		fn.fractal_octaves = 4
-		_ruido = ImageTexture.create_from_image(fn.get_seamless_image(256, 256))
+		_ruido = _fazer_ruido()
 		_logo.texture = load(LOGO)
 	ativo = true
 	visible = true
@@ -208,7 +216,7 @@ func _adiantar(n: int) -> void:
 				ResourceLoader.load_threaded_request(caminho)
 
 
-func _textura(caminho: String) -> Texture2D:
+static func _textura(caminho: String) -> Texture2D:
 	if not ResourceLoader.exists(caminho):
 		return null
 	if ResourceLoader.load_threaded_get_status(caminho) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -362,7 +370,7 @@ func _compor(quadros: Array, c: Dictionary, t: float, tela: Vector2, queima: flo
 
 
 ## Câmera do fundo e a da frente, que cresce em volta do pivô para as duas pinturas não se soltarem.
-func _mover(m: ShaderMaterial, cam: Vector3, dados: Dictionary, f: float) -> void:
+static func _mover(m: ShaderMaterial, cam: Vector3, dados: Dictionary, f: float) -> void:
 	var perto: Vector2 = dados["perto"]
 	var zoom := cam.z * lerpf(perto.x, perto.y, f)
 	var p: Vector2 = dados["pivo"] - Vector2(0.5, 0.5)

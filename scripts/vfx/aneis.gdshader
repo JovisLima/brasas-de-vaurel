@@ -46,8 +46,13 @@ void fragment() {
 	float falha = smoothstep(v_k * 0.95 - 0.2, v_k * 0.95 + 0.16, b * 0.6 + g * 0.4);
 	float some = smoothstep(0.0, 0.08, v_k) * (1.0 - smoothstep(0.6, 1.0, v_k));
 	float a = smoothstep(0.15, 0.95, meio + (b - 0.5) * 1.2 + (f - 0.5) * 0.5) * falha * some * corpo;
+	// com a câmera baixa a cinta fica de perfil e mostraria as pontas retas: ali ela se desfaz para os lados
+	vec3 chapa = faceta(dFdx(VERTEX), dFdy(VERTEX), VIEW);
+	float rasa = 1.0 - smoothstep(0.15, 0.5, abs((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).y));
+	float lente = longe_da_lente(VERTEX) * mix(1.0, smoothstep(0.2, 0.7, abs(dot(chapa, VIEW))), rasa);
+	a *= smoothstep(0.0, 0.22, meio) * lente;
 	// o fio corre na beira da frente, falhado
-	float fio = (1.0 - smoothstep(0.0, 0.16, abs(v_q.y - 0.3 + (g - 0.5) * 0.22))) * smoothstep(0.36, 0.62, f * 0.6 + b * 0.4) * some * (1.0 - v_k);
+	float fio = (1.0 - smoothstep(0.0, 0.16, abs(v_q.y - 0.3 + (g - 0.5) * 0.22))) * smoothstep(0.36, 0.62, f * 0.6 + b * 0.4) * some * (1.0 - v_k) * lente;
 	ALBEDO = mix(cor_borda * 0.45, cor_po, smoothstep(0.25, 0.7, b * 0.6 + f * 0.4)) * a;
 	EMISSION = mix(cor_luz, cor_miolo, fio * 0.4) * fio * 0.9 * brilho;
 	ALPHA = clamp(a + fio * 0.3, 0.0, 1.0);

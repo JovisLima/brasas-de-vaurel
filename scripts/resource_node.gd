@@ -5,6 +5,8 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArteFosca = preload("res://scripts/arte_fosca.gd")
+const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
+const Perigo = preload("res://scripts/perigo.gd")
 
 ## Modelos do Tripo (assets/modelos/tripo/): pinheiro e árvore copada, rocha redonda e rocha em pilha.
 const ARVORES := ["rec_arvore_a", "rec_arvore_b"]
@@ -32,7 +34,7 @@ const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro
 	"nat_arvore_brejo_alta": 1.25}
 
 const YIELD_PER_HIT := 2
-const REGROW_TIME := 40.0
+const REGROW_TIME := 65.0
 
 var kind := "madeira"
 ## Bioma onde nasceu: muda a árvore (pinheiro com neve na Geleira, árvore queimada nas Cinzas).
@@ -52,6 +54,11 @@ var visual: Node3D
 var shape_node: CollisionShape3D
 var main_mesh: MeshInstance3D
 var base_color := Color.WHITE
+## Arquivo do modelo sorteado: dele saem a matéria e a copa do efeito (vfx_mundo/coleta.gd).
+var modelo := ""
+## O corpo parado, e o movimento que está fazendo agora (balanço da batida, tombo, brota).
+var _repouso := Transform3D.IDENTITY
+var _mexe: Tween
 
 
 func _ready() -> void:
@@ -65,6 +72,7 @@ func _ready() -> void:
 		var nome_arv: String = _sorteio(ARVORE_BIOMA[bioma]) if ARVORE_BIOMA.has(bioma) else String(ARVORES[1])
 		var arvore := Tripo.objeto(visual, nome_arv, Vector3(0, 5.4 * porte * float(ALTURA_ARVORE.get(nome_arv, 1.0)), 0), 0.0, 4500)
 		main_mesh = Modelos.malha(arvore)
+		modelo = nome_arv
 		_vestir_arvore(nome_arv)
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.35 * clampf(porte, 0.7, 1.3)
@@ -76,6 +84,7 @@ func _ready() -> void:
 		base_color = Color(0.95, 0.82, 0.9)
 		# sal-cristal do Tripo (rec_sal.glb)
 		var sal: Array = SAL_BIOMA.get(bioma, ["rec_sal", 1.95])
+		modelo = sal[0]
 		main_mesh = Modelos.malha(Tripo.objeto(visual, sal[0], Vector3(0, float(sal[1]) * randf_range(0.92, 1.08), 0), 0.0, 1500))
 		var shape := CylinderShape3D.new()
 		shape.radius = 0.5
@@ -95,6 +104,7 @@ func _ready() -> void:
 		var tam := Vector3(0, alto * porte, 0) if alto > 0.0 and not nome in ROCHA_KIT else Vector3(2.3 * porte, 0, 0)
 		var rocha := Tripo.objeto(visual, nome, tam, 0.0, 1500)
 		main_mesh = Modelos.malha(rocha)
+		modelo = nome
 		if nome == "rec_veio_ferro":
 			# o bloco é quase uma bola: cada um tomba para um lado, achatado e meio enterrado
 			var r := RandomNumberGenerator.new()
@@ -112,6 +122,7 @@ func _ready() -> void:
 		hit_radius = 1.0 * porte
 	hits_left = max_hits
 	visual.rotation.y = randf() * TAU
+	_repouso = visual.transform
 
 
 static var _mat_arvore := {}
@@ -151,11 +162,8 @@ func take_hit(_amount: float, from: Node3D) -> void:
 		socos += 1
 		if socos < Game.GOLPES_MAOS:
 			Fx.play(kind, -8.0)
-			Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color, 3, 2.5, 0.08, 0.4)
+			_sente(from.global_position, 0.55)
 			Fx.float_text(global_position, "%d/%d" % [socos, Game.GOLPES_MAOS], Color(0.85, 0.85, 0.8))
-			var tw := visual.create_tween()
-			tw.tween_property(visual, "scale", Vector3(1.05, 0.96, 1.05), 0.05)
-			tw.tween_property(visual, "scale", Vector3.ONE, 0.1)
 			return
 		socos = 0
 		amount = 1
@@ -175,23 +183,58 @@ func take_hit(_amount: float, from: Node3D) -> void:
 		if kind == "pedra":
 			amount += from.main.tempo.pedra_extra()
 	hits_left -= 1
-	var chip := Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color
 	Fx.play(kind)
-	Fx.burst(global_position + Vector3(0, 1.0, 0), chip, 8, 4.0, 0.12, 0.6)
 	Fx.float_text(global_position, "+%d %s" % [amount, kind], Color(0.9, 0.95, 0.8))
 	Game.coletar(from, kind, amount)
 	_material_do_bioma(from)
 	if from != null and "main" in from and from.main != null and from.main.diario != null:
 		from.main.diario.anotar(from, "coleta", amount)
-	Util.flash(main_mesh, base_color)
-	var t := visual.create_tween()
-	t.tween_property(visual, "scale", Vector3(1.12, 0.9, 1.12), 0.05)
-	t.tween_property(visual, "scale", Vector3.ONE, 0.1)
+	_sente(from.global_position if from != null else null, 1.0, from)
 	if hits_left <= 0:
-		visual.visible = false
+		_cai(from.global_position if from != null else null)
 		shape_node.set_deferred("disabled", true)
 		remove_from_group("hittable")
 		regrow_left = REGROW_TIME
+
+
+## O golpe na tela: a matéria salta e o corpo sente (vfx_mundo/coleta.gd). `de`: de onde bateram (ou null).
+func _sente(de, forca: float, quem = null) -> void:
+	_quieto()
+	_mexe = VfxColeta.golpe(visual, get_parent(), global_position, modelo, kind, _medidas({"de": de, "forca": forca, "quem": quem}), _poe)
+
+
+## Acabou: a árvore tomba para longe de quem bateu, a pedra se parte. A colisão quem tira é quem chama.
+func _cai(de) -> void:
+	_quieto()
+	_mexe = VfxColeta.acaba(visual, get_parent(), global_position, modelo, kind, _medidas({"de": de}), _poe, _some)
+
+
+func _volta() -> void:
+	_quieto()
+	visual.visible = true
+	_mexe = VfxColeta.renasce(visual, get_parent(), global_position, modelo, kind, _medidas({}), _poe)
+
+
+func _medidas(op: Dictionary) -> Dictionary:
+	op["raio"] = hit_radius
+	return VfxColeta.medidas(main_mesh.global_transform * main_mesh.get_aabb(), op) if main_mesh != null else op
+
+
+## `t`: movimento em volta do pé, em eixos do mundo.
+func _poe(t: Transform3D) -> void:
+	visual.transform = t * _repouso
+
+
+func _quieto() -> void:
+	if _mexe != null:
+		_mexe.kill()
+		_mexe = null
+	visual.transform = _repouso
+
+
+func _some() -> void:
+	visual.visible = false
+	visual.transform = _repouso
 
 
 ## Colhido num bioma com material próprio (âmbar no Bosque, ferro na Pedreira...), às vezes solta um.
@@ -202,7 +245,7 @@ func _material_do_bioma(from) -> void:
 	if pl == null:
 		return
 	var mat := Game.material_do_bioma(String(pl["bioma"]), kind)
-	if mat == "" or randf() > Game.CHANCE_MATERIAL:
+	if mat == "" or randf() > Perigo.chance_material(from.main, global_position):
 		return
 	Game.coletar(from, mat, 1)
 	Fx.float_text(global_position + Vector3(0, 0.6, 0), "+1 %s" % Game.NOMES_ESTOQUE[mat], Color(1.0, 0.85, 0.5))
@@ -215,6 +258,7 @@ var engolido := false
 func engolir() -> void:
 	engolido = true
 	hits_left = 0
+	_quieto()
 	visual.visible = false
 	shape_node.set_deferred("disabled", true)
 	remove_from_group("hittable")
@@ -227,7 +271,7 @@ func _process(delta: float) -> void:
 	regrow_left -= delta
 	if regrow_left <= 0.0:
 		hits_left = max_hits
-		visual.visible = true
+		_volta()
 		shape_node.set_deferred("disabled", false)
 		add_to_group("hittable")
 
@@ -236,10 +280,18 @@ func _process(delta: float) -> void:
 func aplicar_rede(restantes: int) -> void:
 	if restantes == hits_left:
 		return
-	if restantes < hits_left and restantes >= 0:
-		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.38, 0.2) if kind == "madeira" else base_color, 8, 4.0, 0.12, 0.6)
+	var quem := VfxColeta.quem_bateu(self, global_position) if restantes < hits_left and restantes >= 0 else null
+	var caido := hits_left <= 0
 	hits_left = restantes
 	var de_pe := hits_left > 0
-	visual.visible = de_pe
+	if quem != null:  # alguém está batendo aqui: vê a batida e a queda
+		_sente(quem.global_position, 1.0, quem)
+		if not de_pe:
+			_cai(quem.global_position)
+	elif de_pe and caido:
+		_volta()
+	else:
+		_quieto()
+		visual.visible = de_pe
 	shape_node.set_deferred("disabled", not de_pe)
 	regrow_left = 9999.0

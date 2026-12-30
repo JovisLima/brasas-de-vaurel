@@ -1,200 +1,577 @@
-# Golpes da Mãe-Lodo (11,7 m por unidade, 1,5 m/s). Trilhas e classes em golpes_colossos.py.
+# Passada, golpes, fúria e morte da Mãe-Lodo: a fera do charco, de quatro patas (chefes/rig_mae_lodo.py; 15,7 m por unidade do
+# arquivo, 1,5 m/s). As patas e o formato dos golpes estão em quatro_patas.py.
 #
-# Lodo em pé: pernas curtas, barriga pesada e braços que chegam depois do corpo. Tudo nela passa do ponto e volta: o ombro
-# puxa, o cotovelo atrasa, a mão estala por último e a barriga ainda balança quando o resto já parou. É a única mole.
-V_MAE = 1.5 / 11.7
-
-BASE_MAE = {"coluna.frente": 0.08, "peito.frente": 0.05, "braco_d.abre": 0.1, "braco_e.abre": 0.1, "braco_d.cotovelo": 0.22, "braco_e.cotovelo": 0.22,
-            "braco_d.frente": 0.06, "braco_e.frente": 0.06}
-
-
-def pesos_mae_lodo(m, arm):
-    """Os antebraços e as mãos nasceram colados no quadril e nas coxas, e viravam cordas quando ela abria os braços."""
-    def peca(c):
-        vao = tr(c.z, [(0.0, 0.19, 'l'), (0.215, 0.19, 'l'), (0.235, 0.177, 'l'), (0.29, 0.173, 'l'), (0.31, 0.188, 'l')])
-        return "corpo" if abs(c.x) < vao or c.z < 0.1 else "braco_d" if c.x > 0 else "braco_e"
-    ossos = {f"braco_{l}": lambda o, l=l: o in (f"clavicula_{l}", f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}") for l in "de"}
-    ossos["corpo"] = lambda o: not o.startswith(("braco", "mao"))
-    soltar_membros(m, peca, ossos, 0.365, 0.47)
+# Peso de urso: tudo começa no quadril, o ombro puxa a pata e a cabeça chega por último. A casca e a madeira são duras; só balança
+# o que é mole de verdade: o rabo, as bolsas de seiva (que respiram, incham, estouram e enchem de novo) e o musgo, que pende
+# sempre para o chão, para onde quer que ela se vire.
+#
+# Canais: quadril/coluna/peito/pescoco/cabeca .x .y .z .lado .frente .giro (positivo: "d" para baixo, frente para baixo, frente
+# para o lado "d"); clavicula_<l>.sobe .vai; boca (rad; 0 fechada); rabo.sobe .vira; bolsas (1 = normal), bolsa_1.. (a mais).
+TRONCO_MAE = ("quadril", "coluna", "peito", "pescoco", "cabeca")
+BASE_MAE = {"quadril.z": -0.016, "peito.frente": 0.02, "pescoco.frente": 0.10, "cabeca.frente": -0.02, "boca": 0.10, "bolsas": 1.0}
+ANDAR_MAE = (60, 0.66, 0.063, 0.042)
+FASES_MAE = {"1_d": 0.0, "2_e": 0.75, "1_e": 0.5, "2_d": 0.25}   # patas do mesmo lado, uma atrás da outra, como urso
+RABO_CHAO = (0.052, 0.046, 0.038, 0.028, 0.020)                   # meia grossura do rabo no fim de cada osso
 
 
-def mole(bate, forca=1.0, outros=()):
-    """Gelatina: depois de cada pancada o tronco vai e volta, a cabeça responde atrasada e o braço livre sacode."""
-    def extra(P, f, sg=1):
-        for q0, k0 in ((bate, forca), *outros):
-            t = f - q0
-            if t <= 0:
-                continue
-            k = k0 * math.exp(-t / 8.0) * min(1.0, t / 2.0)
-            P.gira("coluna", X, 0.085 * k * math.sin(t * 0.62))
-            P.gira("coluna", Y, sg * 0.05 * k * math.sin(t * 0.5 + 0.6))
-            P.gira("peito", X, 0.07 * k * math.sin(t * 0.62 - 0.9))
-            P.gira("cabeca", X, 0.13 * k * math.sin(t * 0.62 - 1.7))
-            P.gira("cabeca", Y, sg * 0.06 * k * math.sin(t * 0.5 - 0.8))
-            for l, s_ in LADOS:
-                P.gira(f"clavicula_{l}", Y, -s_ * 0.05 * k * math.sin(t * 0.62 - 1.2))
-    return extra
+def corpo_mae(canais, f, olha=0.55):
+    """canais(f) -> {canal: valor}. A cabeça e o pescoço desfazem parte do que o tronco faz: os olhos ficam no alvo."""
+    v = canais(f)
+    q = lambda n: v.get(n, 0.0)
+    P = Pose()
+    soma = {e: sum(q(f"{o}.{e}") for o in TRONCO_MAE[:3]) for e in ("lado", "frente", "giro")}
+    for o in TRONCO_MAE:
+        if q(o + ".x") or q(o + ".y") or q(o + ".z"):
+            P.move(o, (q(o + ".x"), q(o + ".y"), q(o + ".z")))
+        k = -olha * {"pescoco": 0.45, "cabeca": 0.55}.get(o, 0.0)
+        for e, eixo in (("lado", Y), ("frente", X), ("giro", Z)):
+            P.gira(o, eixo, q(f"{o}.{e}") + k * soma[e])
+    for l, sg in LADOS:
+        P.gira(f"clavicula_{l}", X, -q(f"clavicula_{l}.vai"))
+        P.gira(f"clavicula_{l}", Y, -sg * q(f"clavicula_{l}.sobe"))
+    P.gira("mandibula", X, q("boca") - FECHA_MAE)
+    for i, x in enumerate("abcde"):
+        w = canais(max(0.0, f - 2.2 * i)) if i else v
+        P.gira(f"rabo_{x}", X, w.get("rabo.sobe", 0.0) / 5)
+        P.gira(f"rabo_{x}", Z, w.get("rabo.vira", 0.0) / 5)
+    P.bolsas = {n: q("bolsas") + q(n) for n in BOLSAS_MAE}
+    return P
 
 
-def _dois(canal, pts):
+# ---------------------------------------------------------------- o que é mole
+
+def _pendura(ancoras, solto, hz, amortece, laco):
+    """Um peso preso por mola em cada âncora, parado em âncora + `solto`: onde ele está em cada quadro (Nx3). No laço, a terceira volta."""
+    w, sub, dt = TAU * hz, 6, 1.0 / FPS / 6
+    alvo = ancoras + solto
+    n = len(alvo)
+    x, v, r = alvo[0].copy(), np.zeros(3), np.zeros_like(alvo)
+    for q in range(n * 3 if laco else n):
+        i = q % n
+        ant = alvo[(i - 1) % n] if laco else alvo[max(0, i - 1)]
+        for k in range(sub):
+            a = ant + (alvo[i] - ant) * (k + 1) / sub
+            v += ((a - x) * w * w - v * 2 * amortece * w) * dt
+            x = x + v * dt
+        r[i] = x
+    return r
+
+
+def soltos_mae(esq, bolsas):
+    """O rabo chega atrasado e deita no chão, as bolsas sacodem e o musgo pende. bolsas: por quadro, {bolsa: tamanho}."""
+    musgo = [o for o in esq.ordem if o.startswith("musgo_")]
+    rabo = [f"rabo_{x}" for x in "abcde"]
+
+    def deitar(po):
+        """Nenhum pedaço do rabo entra no chão: cada osso sobe só o que falta, um depois do outro."""
+        M = esq.fk(po)
+        for o, grossa in zip(rabo, RABO_CHAO):
+            h, p = M[o].translation, esq.ponta(M, o)
+            falta = grossa - p.z
+            quer = p.z + 0.012 * math.log1p(math.exp(max(-30.0, min(30.0, falta / 0.012))))
+            d = p - h
+            sen = max(-0.98, min(0.98, (quer - h.z) / d.length))
+            chato = Vector((d.x, d.y, 0)).normalized() * math.sqrt(1 - sen * sen) * d.length
+            esq.gira_mundo(po, M, o, d.rotation_difference(chato + Vector((0, 0, sen * d.length))))
+            for x in rabo[rabo.index(o):]:
+                M[x] = esq.matriz(po, x, M)
+
+    def soltar(poses, laco):
+        aplicar_molas(esq, poses + poses[:1] if laco else poses, [Mola(rabo[1:4:2], 1.5, 0.4, 0.8)], laco)
+        for po in poses:
+            deitar(po)
+        Ms = [esq.fk(po) for po in poses]
+        for o in BOLSAS_MAE:
+            onde = np.array([[*esq.ponta(M, o)] for M in Ms])
+            for f, x in enumerate(_pendura(onde, np.zeros(3), 2.4, 0.16, laco)):
+                h, p = Ms[f][o].translation, Vector(onde[f])
+                eixo, d = (p - h).normalized(), Vector(x) - p
+                estica = max(-0.24, min(0.30, 1.1 * d.dot(eixo) / esq.comp[o]))
+                q = (p - h).rotation_difference(p - h + (d - eixo * d.dot(eixo)) * 0.9)
+                if q.angle > 0.4:
+                    q = Quaternion(q.axis, 0.4)
+                esq.gira_mundo(poses[f], Ms[f], o, q)
+                k = bolsas[f][o]
+                poses[f][o] = [*poses[f][o][:2], Vector((k * (1 + estica) ** -0.5, k * (1 + estica), k * (1 + estica) ** -0.5))]
+        pende = np.array((0, 0, -0.20))
+        for o in musgo:
+            onde = np.array([[*M[o].translation] for M in Ms])
+            for f, x in enumerate(_pendura(onde, pende, 0.75, 0.30, laco)):
+                u = Vector(x - onde[f]).normalized()
+                foge = Vector((0, 0, -1)).rotation_difference(u)
+                if foge.angle > 0.85:
+                    u = Quaternion(foge.axis, 0.85) @ Vector((0, 0, -1))
+                duro = (Ms[f][o] @ esq.rep[o].inverted()).to_3x3() @ Vector((0, 0, -1))
+                poses[f][o][1] = Ms[f][o].to_3x3().inverted() @ ((u - duro) * FIO_MAE)
+    return soltar
+
+
+# ---------------------------------------------------------------- passada e o dia a dia
+
+def _passada_mae(m, alto=1.0):
+    """(canais, alvos) do andar. `alto` > 1: as patas da frente sobem mais e descem batendo (pisar)."""
+    c = lambda t, onde, n=1: math.cos(TAU * n * (t - onde))
+    bate = alto > 1.0
+
+    def canais(f):
+        t = f / m.quadros
+        v = dict(BASE_MAE)
+
+        def soma(**k):
+            for n, x in k.items():
+                n = n.replace("__", ".")
+                v[n] = v.get(n, 0.0) + x
+        cai = sum(math.exp(-((t - q) % 1.0) * m.quadros / 2.6) for q in (0.0, 0.5))             # 1 quando a pata da frente pisa
+        cai_t = sum(math.exp(-((t - q) % 1.0) * m.quadros / 2.6) for q in (0.25, 0.75))
+        arf = 0.5 + 0.5 * c(t, 0.40)
+        soma(quadril__x=0.012 * c(t, 0.08), quadril__z=0.004 * c(t, 0.08, 2) - 0.003 * cai_t, quadril__giro=0.085 * math.sin(TAU * t), quadril__lado=0.035 * c(t, 0.58),
+             quadril__frente=-0.020 * c(t, 0.33, 2) + (0.03 * cai if bate else 0.0),
+             coluna__giro=-0.055 * c(t, 0.125), coluna__lado=0.020 * c(t, 0.80) - 0.020 * c(t, 0.58), coluna__frente=-0.010 * c(t, 0.33, 2) + 0.010 * cai,
+             peito__giro=-0.060 * c(t, 0.135), peito__lado=0.035 * c(t, 0.83), peito__frente=0.012 * cai * (2.5 if bate else 1),
+             pescoco__frente=0.040 * c(t, 0.12, 2) + 0.03 * cai, pescoco__giro=0.050 * c(t, 0.16), pescoco__lado=-0.030 * c(t, 0.86),
+             cabeca__frente=-0.030 * c(t, 0.17, 2) + 0.022 * cai, cabeca__giro=0.035 * c(t, 0.20), cabeca__lado=-0.030 * c(t, 0.90),
+             boca=0.035 * arf + 0.05 * cai, bolsas=0.030 * c(t, 0.2, 2), rabo__vira=-0.30 * math.sin(TAU * (t - 0.06)), rabo__sobe=0.05 * c(t, 0.4, 2))
+        for l, _sg in LADOS:
+            d, _ar, u, k = m.pe("1_" + l, t)
+            carga = suave(k / 0.12) * (1 - suave((k - 0.86) / 0.14)) if u is None else 0.0
+            soma(**{f"clavicula_{l}__vai": -0.28 * d.y / m.meio, f"clavicula_{l}__sobe": 0.17 * carga - 0.07 + (0.12 * math.sin(math.pi * u) if u is not None and bate else 0.0)})
+        return v
+
+    def alvos(f):
+        t, r = f / m.quadros, {}
+        for l in Patas4.OSSOS:
+            d, _ar, u, k = m.pe(l, t)
+            frente = l[0] == "1"
+            if u is None:
+                inc = 0.46 * suave((k - 0.72) / 0.28)
+            else:
+                inc = 0.46 + 0.20 * suave(u / 0.16) - 0.82 * suave((u - 0.16) / 0.62) + 0.16 * suave((u - 0.80) / 0.20)
+                if frente and bate:
+                    d.z = m.sobe * alto * tv(u, [(0, 0), (0.55, 1), (0.68, 0.97), (1, 0, 'b')])
+                    d.y -= 0.018 * math.sin(math.pi * u)
+                elif not frente:
+                    d.z *= 0.85
+            abre = 0.0 if u is None else math.sin(math.pi * u)
+            r[l] = dict(d=d, inclina=inc, vira=0.05 * abre, rola=0.0, abre=(0.25 if frente else 0.18) * abre)
+            r[l]["d"].x += (1 if l[-1] == "d" else -1) * 0.006 * abre
+        return r
+    return canais, alvos
+
+
+def _parado_mae(quadros):
+    """Fareja, respira fundo, troca o peso de pata e rosna baixo uma vez."""
+    def canais(f):
+        t = f / quadros
+        v = dict(BASE_MAE)
+        ar = onda(t, 2, 0.02)
+        peso = curva(t, [(0, -1), (0.22, -1), (0.36, 1), (0.74, 1), (0.88, -1), (1, -1)])
+        olha = curva(t, [(0, 0), (0.05, 0), (0.17, 1), (0.36, 0.9), (0.50, -0.8), (0.70, -0.9), (0.84, 0), (1, 0)])
+        fareja = pulso(t, 0.27, 0.09) * math.sin(TAU * t * 26)
+        rosna = pulso(t, 0.60, 0.11)
+        for n, x in {"quadril.x": 0.013 * peso, "quadril.z": -0.002 * ar, "quadril.lado": 0.018 * peso, "quadril.giro": -0.012 * peso,
+                     "coluna.frente": -0.010 * ar, "coluna.lado": -0.022 * peso, "peito.frente": -0.012 * ar, "peito.lado": -0.012 * peso, "peito.giro": 0.03 * olha,
+                     "pescoco.giro": 0.24 * olha, "pescoco.lado": 0.05 * olha, "pescoco.frente": 0.02 * ar + 0.06 * abs(olha) + 0.03 * rosna,
+                     "cabeca.giro": 0.20 * olha, "cabeca.lado": 0.09 * olha, "cabeca.frente": 0.05 * abs(olha) + 0.020 * fareja - 0.06 * rosna,
+                     "boca": -0.03 * ar + 0.24 * rosna + 0.02 * rosna * math.sin(TAU * t * 41), "bolsas": 0.045 * ar, "bolsa_2": 0.02 * onda(t, 3, 0.3), "bolsa_3": 0.02 * onda(t, 3, 0.6),
+                     "rabo.vira": 0.42 * onda(t, 1, 0.10) + 0.16 * onda(t, 2, 0.3), "rabo.sobe": 0.05 * onda(t, 2)}.items():
+            v[n] = v.get(n, 0.0) + x
+        for l, sg in LADOS:
+            v[f"clavicula_{l}.sobe"] = 0.04 * ar + 0.05 * sg * peso
+        return v
+    return canais
+
+
+def _nos_dois(canal, pts):
     return {canal % "d": pts, canal % "e": pts}
 
 
-def _estremece(P, f, sg=1):
-    """Dividir: a barriga treme cada vez mais depressa até estourar, e depois o corpo inteiro vira gelatina."""
-    k = tr(f, [(8, 0), (34, 1, 'l'), (37, 0)])
-    P.gira("coluna", Y, 0.05 * k * math.sin(f * (0.9 + 0.03 * f)))
-    P.gira("quadril", Y, -0.03 * k * math.sin(f * (0.9 + 0.03 * f)))
-    P.gira("peito", X, 0.035 * k * math.sin(f * 2.3))
-    for l, s_ in LADOS:
-        P.gira(f"braco_{l}_a", X, 0.05 * k * math.sin(f * 2.1 + s_))
-    mole(37, 1.4)(P, f, sg)
+def _espelha_mae(passos):
+    """A pata "e" faz o mesmo que a "d", do outro lado."""
+    def vira(p):
+        sai, chega, (x, y), *resto = p
+        if resto and isinstance(resto[0], list):
+            resto[0] = [(q, o and (-o[0], *o[1:]), *m) for q, o, *m in resto[0]]
+        return (sai, chega, (-x, y), *resto)
+    return [vira(p) for p in passos]
 
 
-_P_BARRIGA = {"d": [(0, 22, 0.02, 0.0), (39, 78, 0.035, 0.07), (92, 116, 0.0, 0.0)], "e": [(0, 22, -0.02, 0.0), (40, 86, -0.035, 0.08), (101, 116, 0.0, 0.0)]}
+def _atrasa(passos, q):
+    return [(s_ + q, c + q, para, *[[(a + q, *b) for a, *b in r] if isinstance(r, list) else r for r in resto]) for s_, c, para, *resto in passos]
 
-MAE_LODO = {
-    # Tapa: a mão dá uma volta preguiçosa por fora, passa por cima da cabeça e estala de palma aberta; o corpo afunda atrás dela.
-    "tapa": Golpe(56, 30, {
-        "quadril.y": [(0, 0), (14, 0.05), (23, 0.05), (30, -0.07, 'b'), (43, -0.065), (56, -0.01)],
-        "quadril.x": [(0, 0), (12, 0.04), (23, 0.035), (30, -0.03), (43, -0.025), (56, 0)],
-        "quadril.z": [(0, 0), (9, -0.035), (22, 0.012), (30, -0.055, 'b'), (34, -0.08, 'f'), (43, -0.055), (56, 0)],
-        "quadril.frente": [(0, 0), (16, -0.1), (23, -0.14), (30, 0.3, 'b'), (43, 0.28), (56, 0)],
-        "quadril.lado": [(0, 0), (12, 0.1), (22, -0.12), (30, 0.1), (43, 0.08), (56, 0)],
-        "quadril.giro": [(0, 0), (14, 0.28), (21, 0.3), (28, -0.24), (43, -0.2), (56, 0)],
-        "coluna.frente": [(0, 0), (16, -0.18), (24, -0.24), (30, 0.42, 'b'), (34, 0.55, 'f'), (43, 0.46), (55, 0)],
-        "coluna.lado": [(0, 0), (12, 0.18), (23, -0.26), (30, 0.22, 'b'), (43, 0.2), (55, 0)],
-        "coluna.giro": [(0, 0), (14, 0.34), (22, 0.36), (29, -0.3), (43, -0.26), (55, 0)],
-        "peito.frente": [(0, 0), (18, -0.12), (25, -0.14), (31, 0.2, 'b'), (43, 0.18), (55, 0)],
-        "peito.giro": [(0, 0), (16, 0.2), (23, 0.22), (30, -0.22), (43, -0.18), (55, 0)],
-        "clavicula_d.sobe": [(0, 0), (16, 0.3), (24, 0.5), (30, -0.2, 'b'), (43, -0.15), (54, 0)],
-        "clavicula_d.tras": [(0, 0), (14, 0.4), (23, 0.2), (30, -0.4, 'b'), (43, -0.35), (54, 0)],
-        "braco_d.frente": [(0, 0), (9, -0.3), (16, 0.0), (22, 0.1), (26, 0.35), (30, 1.2, 'b'), (43, 1.1), (56, 0)],
-        "braco_d.abre": [(0, 0), (9, 0.7), (16, 1.5), (22, 2.15), (26, 2.3), (30, 0.0, 'b'), (56, 0)],
-        "braco_d.cotovelo": [(0, 0), (10, 0.15), (18, 0.4), (25, 0.75), (28, 0.6), (30, 0.12, 'b'), (43, 0.15), (56, 0)],
-        "braco_d.pulso": [(0, 0), (12, -0.5), (24, -0.7), (28, -0.6), (31, 0.35, 'b'), (43, 0.3), (56, 0)],
-        "braco_e.frente": [(0, 0), (16, 0.6), (24, 0.75), (31, -0.5, 'b'), (43, -0.42), (56, 0)],
-        "braco_e.abre": [(0, 0), (16, 0.35), (31, 0.75), (43, 0.62), (56, 0)],
-        "braco_e.cotovelo": [(0, 0), (16, 0.5), (31, 0.7), (43, 0.6), (56, 0)],
-    }, {"d": [(0, 56, 0.03, -0.05)], "e": [(0, 8, 0, 0.12), (26, 56, -0.02, -0.2)]},
-        {"d": ([(27, (0.16, -0.24, 0.7)), (30, (0.05, -0.36, 0.045), 'b'), (56, (0.05, -0.36, 0.045))], [(27, 0), (30, 1, 'b'), (44, 1), (51, 0)],
-               [(27, (0, -0.4, 0.9)), (30, (-0.1, -0.98, -0.12), 'b'), (56, (-0.1, -0.98, -0.12))])},
-        anda=V_MAE, sobe=0.045, lados=True, extra=mole(30, 1.3),
-        firme=({"d": [(0, 3, 0, 0), (12, 56, 0.03, 0.05)], "e": [(0, 12, 0, 0), (27, 45, -0.02, -0.1), (54, 56, 0, 0)]}, None)),
 
-    # Abraço: abre os braços até onde dá, abaixa e fecha as duas mãos rente ao chão, empurrando uma parede de lodo.
-    "abraco": Golpe(70, 36, {
-        "quadril.y": [(0, 0), (18, 0.045), (28, 0.05), (36, -0.075, 'b'), (52, -0.065), (70, 0)],
-        "quadril.z": [(0, 0), (10, -0.02), (22, 0.012), (30, -0.05), (36, -0.09), (40, -0.1, 'f'), (52, -0.075), (70, 0)],
-        "quadril.frente": [(0, 0), (20, -0.14), (27, -0.12), (36, 0.34, 'b'), (52, 0.28), (70, 0)],
-        "coluna.frente": [(0, 0), (20, -0.26), (27, -0.2), (36, 0.55, 'b'), (40, 0.62, 'f'), (52, 0.44), (69, 0)],
-        "peito.frente": [(0, 0), (20, -0.2), (27, -0.14), (36, 0.2, 'b'), (52, 0.12), (69, 0)],
-        "cabeca.frente": [(0, 0), (20, 0.05), (36, -0.2), (52, -0.15), (70, 0)],
-        **_dois("clavicula_%s.tras", [(0, 0), (20, 0.55), (27, 0.5), (36, -0.55, 'b'), (52, -0.5), (69, 0)]),
-        **_dois("clavicula_%s.sobe", [(0, 0), (18, 0.2), (30, -0.2), (52, 0.0), (69, 0)]),
-        **_dois("braco_%s.frente", [(0, 0), (12, 0.2), (22, 0.1), (30, 0.55), (36, 1.15, 'b'), (52, 1.3), (70, 0)]),
-        **_dois("braco_%s.abre", [(0, 0), (12, 0.85), (22, 1.35), (29, 1.0), (36, -0.15, 'b'), (52, -0.2), (70, 0)]),
-        **_dois("braco_%s.cotovelo", [(0, 0), (14, 0.15), (24, 0.2), (36, 0.35), (52, 0.55), (70, 0)]),
-        **_dois("braco_%s.pulso", [(0, 0), (16, -0.5), (28, -0.6), (37, 0.3), (52, 0.4), (70, 0)]),
-    }, {"d": [(0, 8, 0, 0.06), (24, 70, 0.045, -0.1)], "e": [(0, 26, -0.045, 0.0), (37, 70, -0.045, -0.17)]},
-        {"d": ([(24, (0.5, -0.02, 0.4)), (28, (0.46, -0.14, 0.3), 'l'), (31, (0.39, -0.29, 0.22), 'l'), (34, (0.25, -0.43, 0.13), 'l'), (36, (0.12, -0.48, 0.1), 'l'),
-                (42, (0.09, -0.49, 0.14), 'f'), (54, (0.12, -0.45, 0.22)), (70, (0.12, -0.45, 0.22))], [(22, 0), (28, 1), (52, 1), (62, 0)]),
-         "e": ([(24, (-0.5, -0.02, 0.4)), (28, (-0.46, -0.14, 0.3), 'l'), (31, (-0.39, -0.29, 0.22), 'l'), (34, (-0.25, -0.43, 0.13), 'l'), (36, (-0.12, -0.48, 0.1), 'l'),
-                (42, (-0.09, -0.49, 0.14), 'f'), (54, (-0.12, -0.45, 0.22)), (70, (-0.12, -0.45, 0.22))], [(22, 0), (28, 1), (52, 1), (62, 0)])},
-        anda=V_MAE, sobe=0.04, extra=mole(36, 1.1),
-        firme=({"d": [(0, 4, 0, 0), (18, 58, 0.045, 0.03), (68, 70, 0, 0)], "e": [(0, 26, -0.03, 0.0), (37, 56, -0.045, -0.08), (66, 70, 0, 0)]}, None)),
+def _sacode(v, f, sg, k, hz=4.0):
+    """Cachorro molhado: a onda do giro começa na cabeça e desce até o rabo."""
+    w, antes = TAU * hz * f / FPS, 0.0
+    for o, forca, atraso in (("quadril", 0.10, 1.9), ("coluna", 0.17, 1.35), ("peito", 0.23, 0.9), ("pescoco", 0.34, 0.45), ("cabeca", 0.46, 0.0)):
+        x = k * forca * math.sin(w - atraso)
+        v[o + ".lado"] = v.get(o + ".lado", 0.0) + sg * (x - antes)
+        antes = x
+    v["quadril.x"] = v.get("quadril.x", 0.0) + sg * k * 0.008 * math.sin(w - 1.9)
+    v["rabo.vira"] = v.get("rabo.vira", 0.0) + sg * k * 0.75 * math.sin(w - 2.6)
 
-    # Barrigada: agacha, dá um pulinho com os braços para trás e se joga de barriga; quica, sacode a cabeça e se empurra de volta.
-    "barrigada": Golpe(116, 40, {
-        "quadril.y": [(0, 0), (14, 0.04), (24, 0.0), (32, -0.12), (40, -0.25, 'l'), (74, -0.24), (88, -0.13), (102, -0.02), (116, 0)],
-        "quadril.z": [(0, 0), (14, -0.095), (20, -0.09), (27, 0.1, 'f'), (32, 0.12), (40, -0.12, 'b'), (44, -0.085, 'f'), (49, -0.12), (74, -0.12), (88, -0.09), (102, -0.03), (116, 0)],
-        "quadril.frente": [(0, 0), (14, 0.22), (24, -0.12), (30, 0.12), (40, 1.18, 'b'), (72, 1.15), (88, 0.62), (102, 0.18), (116, 0)],
-        "coluna.frente": [(0, 0), (14, 0.36), (24, -0.24), (31, -0.18), (40, 0.12, 'b'), (72, 0.05), (82, 0.12), (96, 0.24), (114, 0)],
-        "peito.frente": [(0, 0), (14, 0.18), (24, -0.22), (32, -0.18), (40, -0.02, 'b'), (72, -0.12), (96, 0.1), (114, 0)],
-        "cabeca.frente": [(0, 0), (14, -0.1), (26, 0.1), (36, 0.0), (42, 0.2, 'b'), (52, -0.35), (72, -0.3), (90, -0.1), (114, 0)],
-        "cabeca.lado": [(50, 0), (54, 0.22), (59, -0.24), (64, 0.16), (69, -0.06), (74, 0)],
-        **_dois("clavicula_%s.sobe", [(0, 0), (24, 0.35), (34, 0.5), (40, 0.55), (72, 0.5), (92, 0.1), (110, 0)]),
-        **_dois("braco_%s.frente", [(0, 0), (14, -0.75), (22, -0.1), (32, 0.25), (40, 0.6, 'b'), (72, 0.8), (88, 1.0), (104, 0.4), (116, 0)]),
-        **_dois("braco_%s.abre", [(0, 0), (14, 0.35), (24, 1.6), (34, 2.0), (40, 1.9, 'b'), (72, 1.6), (92, 0.4), (112, 0)]),
-        **_dois("braco_%s.cotovelo", [(0, 0), (14, 0.5), (24, 0.3), (34, 0.1), (40, 0.1, 'b'), (72, 0.3), (88, 0.7), (104, 0.4), (116, 0)]),
-        **_dois("braco_%s.pulso", [(0, 0), (24, -0.5), (41, 0.3, 'b'), (72, 0.2), (112, 0)]),
-    }, _P_BARRIGA,
-        {"d": ([(36, (0.4, -0.5, 0.3)), (40, (0.42, -0.62, 0.03), 'b'), (64, (0.42, -0.62, 0.03)), (74, (0.3, -0.5, 0.02)), (90, (0.27, -0.45, 0.02)), (116, (0.27, -0.45, 0.02))], [(36, 0), (40, 1, 'b'), (88, 1), (99, 0)]),
-         "e": ([(36, (-0.4, -0.5, 0.3)), (40, (-0.42, -0.62, 0.03), 'b'), (66, (-0.42, -0.62, 0.03)), (76, (-0.3, -0.5, 0.02)), (90, (-0.27, -0.45, 0.02)), (116, (-0.27, -0.45, 0.02))], [(36, 0), (40, 1, 'b'), (90, 1), (101, 0)])},
-        sobe=0.05, extra=mole(40, 1.5), olha=0.25,
-        voos={"d": [(22, (0.02, 0.0, 0.0)), (28, (0.03, 0.02, 0.09)), (34, (0.035, 0.05, 0.1)), (39, (0.035, 0.07, 0.0), 'b'), (78, (0.035, 0.07, 0.0)), (85, (0.02, 0.03, 0.05)), (92, (0, 0, 0))],
-              "e": [(22, (-0.02, 0.0, 0.0)), (28, (-0.03, 0.02, 0.08)), (34, (-0.035, 0.06, 0.11)), (40, (-0.035, 0.08, 0.0), 'b'), (86, (-0.035, 0.08, 0.0)), (94, (-0.02, 0.03, 0.05)), (101, (0, 0, 0))]}),
 
-    # Cuspe: o peito enche até ela ficar redonda e o tronco inteiro chicoteia três vezes, para um lado, para o outro e no meio.
-    "lancar": Golpe(82, 32, {
-        "quadril.y": [(0, 0), (20, 0.05), (26, 0.055), (32, -0.04, 'b'), (37, 0.015), (42, -0.04, 'b'), (47, 0.015), (52, -0.055, 'b'), (64, -0.05), (82, 0)],
-        "quadril.z": [(0, 0), (12, -0.04), (26, 0.0), (32, -0.05, 'b'), (37, -0.02), (42, -0.05, 'b'), (47, -0.02), (52, -0.065, 'b'), (64, -0.055), (82, 0)],
-        "quadril.giro": [(0, 0), (24, 0.12), (32, 0.14), (42, -0.16), (52, 0.0), (82, 0)],
-        "coluna.frente": [(0, 0), (20, -0.26), (27, -0.32), (32, 0.32, 'b'), (37, -0.08), (42, 0.32, 'b'), (47, -0.08), (52, 0.44, 'b'), (64, 0.38), (81, 0)],
-        "coluna.giro": [(0, 0), (24, 0.2), (32, 0.26), (37, 0.0), (42, -0.28), (47, -0.1), (52, 0.0), (82, 0)],
-        "peito.frente": [(0, 0), (20, -0.28), (27, -0.34), (32, 0.18, 'b'), (37, -0.16), (42, 0.18, 'b'), (47, -0.16), (52, 0.24, 'b'), (64, 0.2), (81, 0)],
-        "cabeca.frente": [(0, 0), (18, -0.3), (28, -0.42), (33, 0.22, 'b'), (38, -0.28), (43, 0.22, 'b'), (48, -0.28), (53, 0.28, 'b'), (64, 0.2), (81, 0)],
-        "cabeca.giro": [(0, 0), (30, 0.1), (42, -0.12), (52, 0.0)],
-        **_dois("clavicula_%s.tras", [(0, 0), (24, 0.5), (32, 0.1, 'b'), (37, 0.35), (42, 0.1, 'b'), (47, 0.35), (52, 0.0, 'b'), (80, 0)]),
-        **_dois("braco_%s.frente", [(0, 0), (20, -0.35), (27, -0.45), (33, -0.75, 'b'), (38, -0.45), (43, -0.75, 'b'), (48, -0.45), (53, -0.85, 'b'), (64, -0.7), (82, 0)]),
-        **_dois("braco_%s.abre", [(0, 0), (20, 0.75), (27, 0.85), (33, 0.45), (38, 0.65), (43, 0.45), (48, 0.65), (53, 0.4), (64, 0.4), (82, 0)]),
-        **_dois("braco_%s.cotovelo", [(0, 0), (20, 0.55), (52, 0.5), (82, 0)]),
-    }, {"d": [(0, 8, 0, 0.07), (25, 82, 0.03, -0.1)], "e": [(0, 26, -0.03, 0.02), (41, 82, -0.03, -0.12)]},
-        anda=V_MAE, sobe=0.035, extra=mole(53, 1.2),
-        firme=({"d": [(0, 8, 0, 0.0), (24, 70, 0.03, -0.03), (80, 82, 0, 0)], "e": [(0, 82, -0.03, 0.03)]}, None)),
+def _treme(v, f, k):
+    """Tremor curto, de quem segura a força."""
+    for o, a, b, c in (("coluna.lado", 0.010, 2.9, 0.0), ("peito.frente", 0.008, 3.7, 1.0), ("cabeca.lado", 0.022, 3.1, 0.6), ("cabeca.giro", 0.014, 4.1, 2.0), ("boca", 0.020, 3.3, 0.0)):
+        v[o] = v.get(o, 0.0) + k * a * math.sin(b * f + c)
 
-    # Gêiser: ergue os dois braços, enterra-os até o cotovelo e bombeia o chão três vezes com o peso da barriga.
-    "geiser": Golpe(126, 34, {
-        "quadril.y": [(0, 0), (16, 0.04), (26, 0.03), (34, -0.09, 'b'), (98, -0.09), (112, 0.01), (126, 0)],
-        "quadril.z": [(0, 0), (10, -0.03), (24, 0.02), (34, -0.115, 'b'), (46, -0.075), (52, -0.065), (58, -0.12, 'b'), (70, -0.075), (76, -0.065), (82, -0.125, 'b'), (94, -0.08), (106, 0.0), (126, 0)],
-        "quadril.frente": [(0, 0), (22, -0.12), (34, 0.5, 'b'), (46, 0.42), (52, 0.4), (58, 0.52, 'b'), (70, 0.42), (76, 0.4), (82, 0.54, 'b'), (94, 0.44), (108, -0.04), (126, 0)],
-        "coluna.frente": [(0, 0), (22, -0.2), (34, 0.7, 'b'), (46, 0.56), (52, 0.52), (58, 0.74, 'b'), (70, 0.56), (76, 0.52), (82, 0.78, 'b'), (94, 0.58), (108, -0.08), (125, 0)],
-        "peito.frente": [(0, 0), (22, -0.14), (34, 0.18, 'b'), (94, 0.18), (108, -0.06), (125, 0)],
-        "cabeca.frente": [(0, 0), (22, -0.1), (36, -0.15), (52, -0.4), (60, -0.15), (76, -0.4), (84, -0.15), (96, -0.3), (124, 0)],
-        "cabeca.lado": [(44, 0), (50, 0.16), (58, 0.0), (68, -0.05), (75, -0.18), (82, 0), (124, 0)],
-        **_dois("clavicula_%s.sobe", [(0, 0), (22, 0.5), (34, -0.2, 'b'), (52, 0.12), (58, -0.2, 'b'), (76, 0.12), (82, -0.2, 'b'), (96, 0.2), (122, 0)]),
-        **_dois("braco_%s.frente", [(0, 0), (14, 0.2), (24, 0.2), (34, 1.05, 'b'), (94, 1.0), (106, 0.9), (126, 0)]),
-        **_dois("braco_%s.abre", [(0, 0), (14, 1.2), (25, 2.25), (34, 0.05, 'b'), (94, 0.05), (106, 0.45), (126, 0)]),
-        **_dois("braco_%s.cotovelo", [(0, 0), (14, 0.6), (24, 0.9), (34, 0.05, 'b'), (94, 0.1), (106, 0.9), (126, 0)]),
-    }, {"d": [(0, 4, 0, 0), (18, 112, 0.05, 0.05), (123, 126, 0, 0)], "e": [(0, 18, -0.03, 0.0), (32, 106, -0.05, 0.02), (118, 126, 0, 0)]},
-        {"d": ([(30, (0.2, -0.3, 0.4)), (34, (0.2, -0.36, -0.03), 'b'), (96, (0.2, -0.36, -0.02)), (106, (0.27, -0.25, 0.3)), (126, (0.27, -0.25, 0.3))], [(28, 0), (34, 1, 'b'), (97, 1), (106, 0)]),
-         "e": ([(30, (-0.2, -0.3, 0.4)), (34, (-0.2, -0.36, -0.03), 'b'), (96, (-0.2, -0.36, -0.02)), (106, (-0.27, -0.25, 0.3)), (126, (-0.27, -0.25, 0.3))], [(28, 0), (34, 1, 'b'), (97, 1), (106, 0)])},
-        sobe=0.03, extra=mole(34, 0.7, ((58, 0.7), (82, 0.8), (108, 0.9)))),
 
-    # Onda: mergulha as mãos no lodo, ergue devagar um peso enorme acima da cabeça e o derruba para a frente.
-    "onda": Golpe(104, 54, {
-        "quadril.y": [(0, 0), (16, -0.04), (26, -0.04), (44, 0.055), (49, 0.06), (54, -0.07, 'b'), (74, -0.065), (104, 0)],
-        "quadril.z": [(0, 0), (16, -0.1), (26, -0.105), (44, 0.02), (49, 0.025), (54, -0.06, 'b'), (58, -0.085, 'f'), (74, -0.06), (104, 0)],
-        "quadril.frente": [(0, 0), (16, 0.36), (26, 0.36), (44, -0.14), (49, -0.18), (54, 0.26, 'b'), (74, 0.24), (103, 0)],
-        "coluna.frente": [(0, 0), (16, 0.52), (26, 0.5), (44, -0.16), (49, -0.24), (54, 0.36, 'b'), (59, 0.48, 'f'), (74, 0.38), (103, 0)],
-        "peito.frente": [(0, 0), (16, 0.14), (26, 0.12), (44, -0.16), (49, -0.2), (55, 0.2, 'b'), (74, 0.16), (103, 0)],
-        "cabeca.frente": [(0, 0), (16, 0.1), (26, 0.0), (44, -0.3), (54, 0.05), (74, 0.0), (103, 0)],
-        **_dois("clavicula_%s.sobe", [(0, 0), (18, -0.15), (44, 0.55), (49, 0.6), (54, 0.05, 'b'), (74, 0.05), (100, 0)]),
-        **_dois("clavicula_%s.tras", [(0, 0), (18, -0.25), (44, 0.35), (49, 0.45), (54, -0.4, 'b'), (74, -0.35), (100, 0)]),
-        **_dois("braco_%s.frente", [(0, 0), (16, 0.85), (26, 0.9), (36, 0.9), (45, 0.3), (49, 0.25), (54, 1.45, 'b'), (62, 1.15, 'f'), (74, 1.1), (104, 0)]),
-        **_dois("braco_%s.abre", [(0, 0), (16, 0.3), (30, 0.5), (38, 1.3), (45, 2.1), (49, 2.25), (54, 0.1, 'b'), (74, 0.15), (104, 0)]),
-        **_dois("braco_%s.cotovelo", [(0, 0), (16, 0.1), (30, 0.75), (45, 0.55), (49, 0.75), (54, 0.08, 'b'), (74, 0.2), (104, 0)]),
-        **_dois("braco_%s.pulso", [(0, 0), (20, 0.5), (44, 0.8), (50, 0.5), (56, -0.3, 'b'), (74, -0.2), (104, 0)]),
-    }, {"d": [(0, 4, 0, 0), (15, 104, 0.05, 0.04)], "e": [(0, 40, -0.05, 0.0), (53, 82, -0.045, -0.14), (96, 104, -0.02, 0.0)]},
-        {"d": ([(10, (0.3, -0.25, 0.25)), (17, (0.26, -0.36, 0.0)), (26, (0.24, -0.36, 0.02)), (34, (0.27, -0.33, 0.34)), (40, (0.27, -0.3, 0.5))], [(8, 0), (16, 1), (30, 1), (40, 0)]),
-         "e": ([(10, (-0.3, -0.25, 0.25)), (17, (-0.26, -0.36, 0.0)), (26, (-0.24, -0.36, 0.02)), (34, (-0.27, -0.33, 0.34)), (40, (-0.27, -0.3, 0.5))], [(8, 0), (16, 1), (30, 1), (40, 0)])},
-        sobe=0.05, extra=mole(54, 1.3)),
+# ================================================================ golpes curtos, por cima da passada (só pescoço, cabeça e boca: golpe_por_cima.gd)
 
-    # Dividir: abraça a barriga, estremece cada vez mais e abre tudo de uma vez; as bolhas saltam dela.
-    "dividir": Golpe(76, 37, {
-        "quadril.y": [(0, 0), (16, 0.03), (33, 0.045), (37, -0.045, 'b'), (54, -0.035), (76, 0)],
-        "quadril.z": [(0, 0), (14, -0.075), (33, -0.095), (37, -0.01, 'b'), (54, -0.02), (76, 0)],
-        "quadril.frente": [(0, 0), (14, 0.2), (33, 0.28), (37, -0.18, 'b'), (54, -0.14), (76, 0)],
-        "coluna.frente": [(0, 0), (14, 0.34), (33, 0.44), (37, -0.34, 'b'), (54, -0.26), (76, 0)],
-        "peito.frente": [(0, 0), (14, 0.16), (33, 0.2), (37, -0.24, 'b'), (54, -0.18), (76, 0)],
-        "cabeca.frente": [(0, 0), (14, 0.2), (33, 0.3), (38, -0.45, 'b'), (54, -0.35), (76, 0)],
-        **_dois("clavicula_%s.tras", [(0, 0), (14, -0.45), (33, -0.5), (37, 0.55, 'b'), (54, 0.45), (75, 0)]),
-        **_dois("braco_%s.frente", [(0, 0), (14, 0.85), (33, 0.9), (38, 0.1, 'b'), (54, 0.1), (76, 0)]),
-        **_dois("braco_%s.abre", [(0, 0), (8, 0.4), (15, -0.35), (33, -0.42), (38, 1.45, 'b'), (54, 1.25), (76, 0)]),
-        **_dois("braco_%s.cotovelo", [(0, 0), (14, 1.25), (33, 1.4), (38, 0.25, 'b'), (54, 0.35), (76, 0)]),
-    }, {"d": [(0, 4, 0, 0.02), (16, 76, 0.05, 0.0)], "e": [(0, 18, -0.03, 0.02), (32, 76, -0.05, -0.05)]}, anda=0.0, sobe=0.03, extra=_estremece, olha=0.35),
+def _mordida(sg):
+    return Golpe4(38, 21, {
+        "pescoco.giro": [(0, 0), (12, 0.30 * sg), (21, -0.26 * sg, 'b'), (28, -0.24 * sg), (38, 0)],
+        "pescoco.frente": [(0, 0), (12, -0.30), (15, -0.32), (21, 0.30, 'b'), (28, 0.24), (38, 0)],
+        "pescoco.lado": [(0, 0), (12, -0.16 * sg), (21, 0.18 * sg, 'b'), (30, 0.10 * sg), (38, 0)],
+        "cabeca.frente": [(0, 0), (12, -0.16), (16, -0.24), (21, 0.16, 'b'), (24, 0.10), (29, 0.16), (38, 0)],
+        "cabeca.giro": [(0, 0), (12, 0.12 * sg), (21, -0.12 * sg, 'b'), (24, -0.22 * sg), (28, -0.02 * sg), (38, 0)],
+        "boca": [(0, 0), (15, 0.60), (19, 0.62), (21.5, -0.08, 'b'), (30, -0.06), (38, 0)],
+        "peito.frente": [(0, 0), (13, -0.05), (21, 0.08, 'b'), (38, 0)], "quadril.y": [(0, 0), (13, 0.018), (21, -0.018, 'b'), (38, 0)],
+        "bolsas": [(0, 0), (14, 0.06), (22, -0.05), (38, 0)], "rabo.vira": [(0, 0), (13, -0.4 * sg), (24, 0.4 * sg), (38, 0)]}, olha=0.3)
+
+
+CURTOS_MAE = {
+    "soco_d": _mordida(1), "soco_e": _mordida(-1),
+    # chifrada: abaixa a coroa e varre de um lado ao outro
+    "varrer": Golpe4(42, 23, {
+        "pescoco.frente": [(0, 0), (12, 0.20), (18, 0.36), (28, 0.36), (42, 0)], "cabeca.frente": [(0, 0), (12, 0.20), (18, 0.34), (28, 0.30), (42, 0)],
+        "pescoco.giro": [(0, 0), (14, 0.46), (17, 0.48), (28, -0.48), (32, -0.44), (42, 0)], "cabeca.giro": [(0, 0), (15, 0.24), (19, 0.22), (29, -0.28), (42, 0)],
+        "pescoco.lado": [(0, 0), (15, 0.20), (28, -0.24), (42, 0)], "cabeca.lado": [(0, 0), (15, 0.18), (28, -0.24), (42, 0)],
+        "peito.giro": [(0, 0), (15, 0.06), (28, -0.08), (42, 0)], "boca": [(0, 0), (12, 0.0), (22, 0.24), (32, 0.16), (42, 0)],
+        "bolsas": [(0, 0), (15, 0.04), (26, -0.04), (42, 0)], "rabo.vira": [(0, 0), (15, -0.5), (30, 0.5), (42, 0)]}, olha=0.3),
+    # bote parado: recua o peso, estica o pescoço e fecha a boca com a cabeça inteira
+    "atacar": Golpe4(40, 22, {
+        "quadril.y": [(0, 0), (13, 0.045), (16, 0.045), (22, -0.055, 'b'), (30, -0.05), (40, 0)], "quadril.z": [(0, 0), (13, -0.022), (22, -0.010, 'b'), (40, 0)],
+        "quadril.frente": [(0, 0), (13, -0.05), (22, 0.06, 'b'), (40, 0)], "coluna.frente": [(0, 0), (13, -0.09), (22, 0.09, 'b'), (30, 0.07), (40, 0)],
+        "pescoco.frente": [(0, 0), (13, -0.34), (16, -0.36), (22, 0.26, 'b'), (30, 0.20), (40, 0)], "cabeca.frente": [(0, 0), (13, -0.14), (17, -0.26), (22, 0.08, 'b'), (40, 0)],
+        "cabeca.lado": [(0, 0), (22, 0.0), (26, 0.26), (30, -0.20), (34, 0.08), (40, 0)], "boca": [(0, 0), (16, 0.62), (20, 0.64), (22.5, -0.08, 'b'), (33, -0.06), (40, 0)],
+        "bolsas": [(0, 0), (14, 0.07), (23, -0.06), (40, 0)], "rabo.vira": [(0, 0), (14, 0.4), (26, -0.4), (40, 0)], "rabo.sobe": [(0, 0), (14, 0.3), (24, -0.1), (40, 0)]}, olha=0.35),
+    "dano": Golpe4(20, 3, {
+        "pescoco.frente": [(0, 0), (4, -0.24, 'f'), (10, -0.12), (20, 0)], "cabeca.frente": [(0, 0), (4, -0.18, 'f'), (10, 0.04), (20, 0)],
+        "pescoco.giro": [(0, 0), (4, 0.18, 'f'), (11, -0.05), (20, 0)], "cabeca.lado": [(0, 0), (4, 0.22, 'f'), (11, -0.08), (20, 0)],
+        "boca": [(0, 0), (5, 0.40, 'f'), (12, 0.20), (20, 0)], "coluna.frente": [(0, 0), (4, -0.05, 'f'), (20, 0)], "quadril.z": [(0, 0), (6, -0.016), (20, 0)],
+        "quadril.y": [(0, 0), (5, 0.020, 'f'), (20, 0)], "bolsas": [(0, 0), (4, -0.07, 'f'), (10, 0.05), (20, 0)]}, olha=0.2),
 }
 
-CRIATURAS["col_mae_lodo"]["pesos"] = pesos_mae_lodo
-# só o que não está preso no chão balança por mola; o resto da moleza é escrito em mole()
-GOLPES_NOVOS["col_mae_lodo"] = ({**gestos(1.2), **MAE_LODO}, BASE_MAE, [Mola(["cabeca"], 2.0, 0.42, 0.55)])
+
+# ================================================================ os golpes do kit (os `bate` são os de scripts/golpes_colossos.gd)
+
+def _dividir(v, f, sg):
+    _sacode(v, f, sg, tv(f, [(5, 0), (14, 0.55), (33, 1.0), (37, 0.15, 'b'), (46, 0.0)]))
+    k = tv(f, [(10, 0), (35, 1, 'l'), (38, 0)])
+    for i, n in enumerate(BOLSAS_MAE):
+        v[n] = v.get(n, 0.0) + 0.06 * k * math.sin(f * (0.9 + 0.022 * f) + 2.1 * i)
+
+
+def _furia(v, f, sg):
+    _treme(v, f, tv(f, [(8, 0), (43, 2.2, 'l'), (48, 0.6), (52, 1.6), (68, 1.0), (76, 0)]))
+    k = tv(f, [(6, 0), (44, 1, 'l'), (48, 0)])
+    for i, n in enumerate(BOLSAS_MAE):
+        v[n] = v.get(n, 0.0) + 0.09 * k * math.sin(f * (0.5 + 0.012 * f) + 0.5 * i)
+
+
+def _rugido(v, f, sg):
+    _treme(v, f, tv(f, [(24, 0), (32, 1.0), (50, 1.0), (58, 0)]))
+    v["cabeca.giro"] = v.get("cabeca.giro", 0.0) + 0.10 * tv(f, [(33, 0), (38, 1), (50, 1), (58, 0)]) * math.sin((f - 33) * 0.42)
+
+
+def _uivo(v, f, sg):
+    k = tv(f, [(32, 0), (39, 1), (52, 1), (60, 0)])
+    v["boca"] = v.get("boca", 0.0) + 0.05 * k * math.sin(f * 1.1)
+    v["bolsas"] = v.get("bolsas", 1.0) + 0.05 * k * math.sin(f * 0.8)
+
+
+def _abana(v, f, sg):
+    """Antes do pulo, a anca balança como a de um gato."""
+    k = tv(f, [(4, 0), (9, 1), (15, 1), (20, 0)])
+    v["quadril.x"] = v.get("quadril.x", 0.0) + 0.016 * k * math.sin(f * 0.95)
+    v["quadril.giro"] = v.get("quadril.giro", 0.0) - 0.10 * k * math.sin(f * 0.95)
+    v["quadril.lado"] = v.get("quadril.lado", 0.0) + 0.06 * k * math.sin(f * 0.95 + 0.5)
+    v["coluna.giro"] = v.get("coluna.giro", 0.0) + 0.10 * k * math.sin(f * 0.95)
+
+
+MAE_LODO = {
+    # Tapa: joga o peso para o outro lado, a pata sobe acima da cabeça e o corpo inteiro desce em cima dela, urrando.
+    "tapa": Golpe4(56, 30, {
+        "quadril.y": [(0, 0), (12, 0.026), (23, 0.030), (30, -0.052, 'b'), (43, -0.046), (56, -0.006)],
+        "quadril.x": [(0, 0), (12, -0.024), (23, -0.026), (30, -0.004), (44, 0.0), (56, 0)],
+        "quadril.z": [(0, 0), (9, -0.026), (22, 0.004), (30, -0.020, 'b'), (34, -0.030, 'f'), (44, -0.020), (56, 0)],
+        "quadril.frente": [(0, 0), (12, -0.04), (22, -0.17), (25, -0.18), (30, 0.10, 'b'), (43, 0.08), (56, 0)],
+        "quadril.lado": [(0, 0), (14, -0.08), (24, -0.10), (30, 0.06, 'b'), (44, 0.05), (56, 0)],
+        "quadril.giro": [(0, 0), (14, 0.06), (24, 0.08), (30, -0.08), (44, -0.06), (56, 0)],
+        "coluna.frente": [(0, 0), (12, -0.03), (22, -0.12), (25, -0.13), (30, 0.10, 'b'), (34, 0.14, 'f'), (44, 0.09), (56, 0)],
+        "coluna.lado": [(0, 0), (14, -0.13), (24, -0.20), (30, 0.10, 'b'), (44, 0.08), (56, 0)],
+        "coluna.giro": [(0, 0), (14, 0.12), (24, 0.15), (30, -0.12, 'b'), (44, -0.10), (56, 0)],
+        "peito.frente": [(0, 0), (14, -0.03), (24, -0.10), (30, 0.10, 'b'), (44, 0.07), (56, 0)],
+        "peito.lado": [(0, 0), (14, -0.12), (24, -0.18), (30, 0.10, 'b'), (44, 0.07), (56, 0)],
+        "peito.giro": [(0, 0), (14, 0.10), (24, 0.14), (30, -0.12, 'b'), (44, -0.09), (56, 0)],
+        "clavicula_d.sobe": [(0, 0), (14, 0.20), (24, 0.42), (30, -0.12, 'b'), (44, -0.06), (56, 0)],
+        "clavicula_d.vai": [(0, 0), (12, -0.10), (24, 0.30), (30, 0.45, 'b'), (44, 0.34), (56, 0.16)],
+        "clavicula_e.sobe": [(0, 0), (14, 0.14), (30, 0.10), (44, 0.06), (56, 0)],
+        "clavicula_e.vai": [(0, 0), (10, 0.18), (30, -0.16), (44, -0.12), (56, -0.06)],
+        "pescoco.frente": [(0, 0), (14, -0.04), (25, -0.10), (32, 0.16, 'b'), (44, 0.10), (56, 0)],
+        "pescoco.giro": [(0, 0), (16, 0.10), (25, 0.12), (32, -0.02), (56, 0)],
+        "cabeca.frente": [(0, 0), (14, 0.05), (25, -0.02), (32, -0.10, 'b'), (44, -0.08), (56, 0)],
+        "cabeca.lado": [(0, 0), (24, 0.12), (33, -0.10, 'b'), (40, 0.04), (56, 0)],
+        "boca": [(0, 0), (14, 0.10), (25, 0.36), (31, 0.60, 'b'), (40, 0.42), (50, 0.04), (56, 0)],
+        "bolsas": [(0, 0), (24, 0.05), (31, -0.10, 'b'), (38, 0.06), (56, 0)],
+        "rabo.vira": [(0, 0), (16, -0.5), (26, -0.55), (36, 0.5), (56, 0)], "rabo.sobe": [(0, 0), (20, -0.1), (32, 0.35), (56, 0)],
+        "1_d.inclina": [(9, 0), (15, 0.35), (22, -0.55), (26, -0.70), (30, 0.0, 'b')], "1_d.vira": [(9, 0), (22, 0.25), (30, -0.28, 'b'), (46, -0.28), (55, 0)],
+        "1_d.rola": [(9, 0), (22, 0.30), (30, 0.0, 'b')], "1_d.abre": [(9, 0), (20, 0.55), (30, 0.25, 'b'), (46, 0.25), (55, 0)],
+    }, {
+        "1_e": [(0, 9, (-0.012, -0.055))],
+        "1_d": [(10, 30, (-0.096, -0.093), [(14, (0.026, 0.012, 0.080)), (19, (0.072, 0.000, 0.200)), (24, (0.066, -0.052, 0.310)), (26, (0.044, -0.084, 0.318)), (30, None, 'b')]), (46, 55, (0.0, -0.062), 0.03)],
+        "2_e": [(5, 15, (0.0, -0.050))], "2_d": [(16, 26, (0.006, -0.045))],
+    }, anda=V_MAE, lados=True, olha=0.5),
+
+    # Abraço: ergue o peito com as patas abertas, urra e fecha as duas rente ao chão, empurrando uma parede de lodo.
+    "abraco": Golpe4(70, 36, {
+        "quadril.y": [(0, 0), (12, 0.020), (24, 0.026), (36, -0.075, 'b'), (52, -0.066), (70, 0)],
+        "quadril.z": [(0, 0), (10, -0.030), (24, 0.004), (36, -0.030, 'b'), (40, -0.038, 'f'), (52, -0.028), (70, 0)],
+        "quadril.frente": [(0, 0), (10, 0.03), (22, -0.42), (27, -0.45), (36, 0.12, 'b'), (52, 0.10), (70, 0)],
+        "coluna.frente": [(0, 0), (10, 0.05), (22, -0.20), (27, -0.22), (36, 0.13, 'b'), (40, 0.16, 'f'), (52, 0.10), (70, 0)],
+        "peito.frente": [(0, 0), (10, 0.03), (22, -0.14), (28, -0.15), (36, 0.10, 'b'), (52, 0.07), (70, 0)],
+        "coluna.giro": [(0, 0), (14, 0.05), (27, -0.05), (36, 0.03), (52, 0.03), (70, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (12, 0.05), (25, 0.38), (36, -0.05, 'b'), (52, 0.0), (70, 0)]),
+        **_nos_dois("clavicula_%s.vai", [(0, 0), (12, -0.10), (25, 0.0), (36, 0.50, 'b'), (52, 0.44), (70, 0)]),
+        "pescoco.frente": [(0, 0), (12, 0.10), (24, 0.04), (36, 0.12, 'b'), (52, 0.06), (70, 0)],
+        "cabeca.frente": [(0, 0), (12, 0.08), (24, -0.10), (36, -0.04, 'b'), (44, 0.06), (52, 0.02), (70, 0)],
+        "cabeca.lado": [(20, 0), (25, 0.10), (31, -0.10), (37, 0.04), (52, 0)],
+        "boca": [(0, 0), (12, 0.02), (23, 0.52), (36, 0.62), (41, 0.0, 'b'), (52, 0.02), (60, 0.16), (70, 0)],
+        "bolsas": [(0, 0), (22, 0.08), (37, -0.11, 'b'), (45, 0.05), (70, 0)],
+        "rabo.sobe": [(0, 0), (22, -0.2), (38, 0.4), (70, 0)], "rabo.vira": [(0, 0), (20, 0.3), (40, -0.3), (70, 0)],
+        **_nos_dois("1_%s.inclina", [(13, 0), (18, 0.40), (26, -0.30), (32, -0.10), (36, 0.0, 'b')]), **_nos_dois("1_%s.vira", [(13, 0), (24, 0.55), (31, 0.10), (36, -0.60, 'b'), (52, -0.55), (61, 0)]),
+        **_nos_dois("1_%s.rola", [(13, 0), (25, 0.55), (32, 0.30), (36, 0.0, 'b')]), **_nos_dois("1_%s.abre", [(13, 0), (24, 0.75), (36, 0.55), (52, 0.5), (61, 0)]),
+    }, {
+        "1_d": [(13, 36, (-0.082, -0.128), [(18, (0.056, 0.004, 0.135)), (25, (0.158, -0.014, 0.315)), (29, (0.156, -0.064, 0.235)), (33, (0.082, -0.120, 0.060)), (36, None)]), (52, 60, (0.0, -0.030), 0.03)],
+        "1_e": [(13, 36, (0.082, -0.122), [(18, (-0.056, 0.004, 0.135)), (25, (-0.158, -0.014, 0.315)), (29, (-0.156, -0.064, 0.235)), (33, (-0.082, -0.116, 0.060)), (36, None)]), (60, 69, (0.0, 0.0), 0.03)],
+        "2_d": [(1, 10, (0.012, -0.055)), (30, 37, (0.012, -0.062), 0.02)], "2_e": [(13, 22, (-0.012, -0.055))],
+    }, anda=V_MAE, olha=0.62),
+
+    # Barrigada: agacha, balança a anca, salta com as quatro patas no ar e cai de barriga. Fica no chão, tonta; depois se junta e recua.
+    "barrigada": Golpe4(116, 40, {
+        "quadril.y": [(0, 0), (14, 0.034), (20, 0.030), (30, -0.110), (40, -0.215, 'l'), (76, -0.212), (92, -0.120), (104, -0.040), (116, 0)],
+        "quadril.z": [(0, 0), (12, -0.050), (18, -0.056), (25, 0.050), (31, 0.112), (34, 0.102), (40, -0.118, 'b'), (44, -0.096, 'f'), (49, -0.119), (76, -0.117), (90, -0.050), (102, -0.012), (116, 0)],
+        "quadril.frente": [(0, 0), (12, 0.02), (17, 0.00), (24, -0.26), (32, -0.05), (40, 0.05, 'b'), (46, 0.0), (72, 0.02), (84, -0.10), (98, -0.02), (116, 0)],
+        "coluna.frente": [(0, 0), (12, 0.12), (18, 0.10), (24, -0.16), (33, -0.12), (40, 0.06, 'b'), (45, -0.02), (72, 0.02), (84, -0.10), (100, 0.0), (116, 0)],
+        "peito.frente": [(0, 0), (12, 0.10), (18, 0.06), (24, -0.14), (34, -0.12), (41, 0.05, 'b'), (72, 0.02), (84, -0.08), (100, 0.0), (116, 0)],
+        "coluna.giro": [(74, 0), (84, 0.10), (94, -0.08), (106, 0.03), (116, 0)], "quadril.giro": [(74, 0), (86, -0.08), (98, 0.07), (110, 0)],
+        "pescoco.frente": [(0, 0), (12, 0.10), (19, 0.02), (28, -0.12), (36, -0.26), (43, 0.24, 'b'), (50, 0.10, 'f'), (60, 0.16), (72, 0.14), (84, -0.02), (116, 0)],
+        "cabeca.frente": [(0, 0), (12, -0.10), (28, -0.04), (37, -0.18), (43, 0.10, 'b'), (50, 0.02, 'f'), (60, 0.10), (72, 0.10), (84, 0.0), (116, 0)],
+        "cabeca.lado": [(48, 0), (54, 0.24), (59, -0.30), (64, 0.28), (69, -0.16), (75, 0.06), (82, 0)], "pescoco.lado": [(48, 0), (53, 0.12), (58, -0.16), (63, 0.14), (68, -0.08), (76, 0)],
+        "boca": [(0, 0), (12, -0.06), (24, 0.30), (34, 0.55), (43, 0.10, 'b'), (48, 0.42), (58, 0.22), (72, 0.18), (90, 0.06), (116, 0)],
+        "bolsas": [(0, 0), (18, 0.04), (30, 0.10), (41, -0.20, 'b'), (47, 0.12), (56, 0.0), (66, 0.05), (76, -0.03), (88, 0.04), (116, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (12, 0.20), (24, 0.10), (34, 0.40), (41, 0.55, 'b'), (72, 0.50), (88, 0.18), (116, 0)]),
+        **_nos_dois("clavicula_%s.vai", [(0, 0), (12, 0.10), (28, 0.35), (40, 0.40), (72, 0.30), (92, 0.0), (116, 0)]),
+        "rabo.sobe": [(0, 0), (14, 0.4), (24, -0.1), (34, 0.45), (43, -0.2, 'b'), (60, 0.1), (116, 0)], "rabo.vira": [(0, 0), (9, 0.4), (14, -0.4), (20, 0.2), (44, 0.0), (58, 0.4), (76, -0.3), (116, 0)],
+        **_nos_dois("1_%s.inclina", [(18, 0), (22, 0.45), (30, -0.20), (40, 0.0, 'b')]), **_nos_dois("1_%s.vira", [(18, 0), (32, 0.35), (40, 0.65, 'b'), (74, 0.60), (86, 0)]),
+        **_nos_dois("1_%s.rola", [(20, 0), (34, 0.40), (40, 0.0, 'b')]), **_nos_dois("1_%s.abre", [(18, 0), (32, 0.70), (40, 1.15, 'b'), (74, 1.05), (88, 0)]),
+        **_nos_dois("2_%s.inclina", [(18, 0), (24, 0.75), (33, 1.15), (40, 0.55, 'b'), (48, 0.40), (76, 0.35), (84, 0)]), **_nos_dois("2_%s.vira", [(22, 0), (40, 0.70, 'b'), (76, 0.65), (88, 0)]),
+        **_nos_dois("2_%s.abre", [(4, 0), (12, 0.30), (24, 0.20), (40, 1.25, 'b'), (76, 1.15), (90, 0)]),
+    }, {
+        "1_d": [(19, 40, (0.110, -0.265), [(24, (0.020, -0.060, 0.120)), (31, (0.080, -0.190, 0.225)), (36, (0.105, -0.250, 0.150)), (40, None, 'b')]), (75, 82, (0.022, -0.190), 0.030), (92, 99, (0.0, -0.075), 0.028), (106, 114, (0.0, 0.0), 0.022)],
+        "1_e": [(19.5, 40.6, (-0.116, -0.255), [(24, (-0.020, -0.056, 0.110)), (31, (-0.084, -0.184, 0.215)), (36, (-0.110, -0.244, 0.150)), (40.6, None, 'b')]), (79, 87, (-0.022, -0.180), 0.030), (98, 105, (0.0, -0.055), 0.028), (110, 116, (0.0, 0.0), 0.018)],
+        "2_d": [(23.5, 40.5, (0.105, -0.070), [(28, (0.026, 0.010, 0.080)), (34, (0.074, -0.010, 0.140)), (40.5, None, 'b')]), (83, 90, (0.010, -0.120), 0.028), (96, 103, (0.0, -0.030), 0.026), (108, 115, (0.0, 0.0), 0.018)],
+        "2_e": [(23, 40, (-0.105, -0.060), [(28, (-0.026, 0.014, 0.080)), (34, (-0.074, -0.004, 0.140)), (40, None, 'b')]), (87, 94, (-0.010, -0.110), 0.028), (101, 108, (0.0, 0.0), 0.026)],
+    }, muda=_abana, olha=0.5),
+
+    # Cuspe: o pescoço recolhe em S, as bolsas incham e a cabeça chicoteia três vezes: em frente, para um lado e para o outro.
+    "lancar": Golpe4(82, 32, {
+        "quadril.y": [(0, 0), (20, 0.018), (27, 0.022), (32, -0.022, 'b'), (37, 0.004), (42, -0.022, 'b'), (47, 0.004), (52, -0.034, 'b'), (64, -0.028), (82, 0)],
+        "quadril.z": [(0, 0), (12, -0.012), (26, 0.0), (32, -0.016, 'b'), (37, -0.006), (42, -0.016, 'b'), (47, -0.006), (52, -0.024, 'b'), (64, -0.018), (82, 0)],
+        "quadril.frente": [(0, 0), (20, -0.05), (27, -0.07), (32, 0.04, 'b'), (37, -0.02), (42, 0.04, 'b'), (47, -0.02), (52, 0.06, 'b'), (82, 0)],
+        "coluna.frente": [(0, 0), (20, -0.09), (27, -0.11), (32, 0.07, 'b'), (37, -0.05), (42, 0.07, 'b'), (47, -0.05), (52, 0.10, 'b'), (64, 0.08), (82, 0)],
+        "peito.frente": [(0, 0), (20, -0.07), (27, -0.09), (32, 0.06, 'b'), (37, -0.05), (42, 0.06, 'b'), (47, -0.05), (52, 0.08, 'b'), (64, 0.06), (82, 0)],
+        "peito.giro": [(0, 0), (30, 0.0), (37, -0.06), (42, -0.10), (48, 0.05), (52, 0.10), (64, 0.08), (82, 0)],
+        "pescoco.giro": [(0, 0), (31, 0.0), (37, -0.10), (42, -0.16), (48, 0.10), (52, 0.18), (64, 0.12), (82, 0)],
+        "pescoco.frente": [(0, 0), (18, -0.30), (27, -0.50), (32, 0.16, 'b'), (37, -0.30), (42, 0.16, 'b'), (47, -0.30), (52, 0.24, 'b'), (64, 0.18), (82, 0)],
+        "cabeca.frente": [(0, 0), (18, 0.22), (27, 0.42), (32, -0.44, 'b'), (37, 0.18), (42, -0.44, 'b'), (47, 0.18), (52, -0.50, 'b'), (64, -0.30), (82, 0)],
+        "boca": [(0, 0), (20, -0.05), (28, 0.02), (32, 0.62, 'b'), (37, 0.10), (42, 0.62, 'b'), (47, 0.10), (52, 0.68, 'b'), (62, 0.34), (76, 0.04), (82, 0)],
+        "bolsas": [(0, 0), (16, 0.10), (28, 0.24), (32, -0.08, 'b'), (37, 0.12), (42, -0.10, 'b'), (47, 0.10), (52, -0.16, 'b'), (66, -0.04), (82, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (20, 0.12), (32, -0.04, 'b'), (37, 0.06), (42, -0.04, 'b'), (47, 0.06), (52, -0.06, 'b'), (82, 0)]),
+        "rabo.sobe": [(0, 0), (20, 0.2), (33, -0.1), (38, 0.2), (43, -0.1), (48, 0.2), (54, -0.1), (82, 0)], "rabo.vira": [(0, 0), (28, 0.2), (42, 0.4), (54, -0.4), (82, 0)],
+    }, {"1_e": [(0, 10, (0.0, -0.052))], "2_d": [(6, 16, (0.0, -0.050))], "1_d": [(13, 25, (0.0, -0.058))], "2_e": [(20, 30, (0.0, -0.045))]},
+        anda=V_MAE, olha=0.5),
+
+    # Gêiser: ergue as duas patas, enterra no chão e bombeia três vezes com o peso do peito; as bolsas se espremem a cada vez.
+    "geiser": Golpe4(126, 34, {
+        "quadril.y": [(0, 0), (16, 0.022), (26, 0.024), (34, -0.030, 'b'), (46, -0.012), (52, -0.008), (58, -0.034, 'b'), (70, -0.012), (76, -0.008), (82, -0.036, 'b'), (94, -0.016), (112, 0.010), (126, 0)],
+        "quadril.z": [(0, 0), (12, -0.024), (26, 0.0), (34, -0.018, 'b'), (52, -0.004), (58, -0.020, 'b'), (76, -0.004), (82, -0.024, 'b'), (98, -0.010), (126, 0)],
+        "quadril.frente": [(0, 0), (10, 0.02), (22, -0.30), (27, -0.32), (34, 0.10, 'b'), (46, 0.00), (52, -0.02), (58, 0.12, 'b'), (70, 0.00), (76, -0.02), (82, 0.13, 'b'), (96, 0.03), (126, 0)],
+        "coluna.frente": [(0, 0), (22, -0.14), (27, -0.15), (34, 0.10, 'b'), (52, -0.04), (58, 0.12, 'b'), (76, -0.04), (82, 0.13, 'b'), (96, 0.02), (126, 0)],
+        "peito.frente": [(0, 0), (22, -0.12), (27, -0.12), (34, 0.09, 'b'), (52, -0.02), (58, 0.10, 'b'), (76, -0.02), (82, 0.11, 'b'), (96, 0.02), (126, 0)],
+        "coluna.lado": [(38, 0), (50, 0.06), (58, 0), (68, -0.06), (76, -0.05), (82, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (24, 0.28), (34, 0.20, 'b'), (50, -0.04), (58, 0.28, 'b'), (74, -0.04), (82, 0.30, 'b'), (96, 0.04), (126, 0)]),
+        **_nos_dois("clavicula_%s.vai", [(0, 0), (24, 0.20), (34, 0.20), (96, 0.16), (126, 0)]),
+        "pescoco.frente": [(0, 0), (22, 0.02), (34, 0.22, 'b'), (46, 0.02), (52, -0.06), (58, 0.22, 'b'), (70, 0.02), (76, -0.06), (82, 0.24, 'b'), (96, 0.04), (126, 0)],
+        "cabeca.frente": [(0, 0), (22, -0.04), (36, 0.12, 'b'), (50, -0.10), (59, 0.12, 'b'), (74, -0.10), (83, 0.14, 'b'), (98, 0.0), (126, 0)],
+        "cabeca.giro": [(40, 0), (50, 0.16), (58, 0.0), (66, -0.04), (74, -0.18), (82, 0)],
+        "boca": [(0, 0), (22, 0.26), (34, -0.06, 'b'), (50, 0.20), (58, -0.06, 'b'), (74, 0.24), (82, -0.06, 'b'), (92, 0.40), (106, 0.10), (126, 0)],
+        "bolsas": [(0, 0), (26, 0.12), (34, -0.16, 'b'), (52, 0.16), (58, -0.20, 'b'), (76, 0.16), (82, -0.24, 'b'), (98, 0.02), (112, 0.05), (126, 0)],
+        "rabo.sobe": [(0, 0), (24, -0.2), (36, 0.5), (52, 0.1), (60, 0.5), (76, 0.1), (84, 0.5), (100, 0), (126, 0)], "rabo.vira": [(0, 0), (30, 0.3), (58, -0.3), (84, 0.3), (110, -0.1), (126, 0)],
+        **_nos_dois("1_%s.inclina", [(13, 0), (19, 0.45), (27, 0.30), (34, 0.22, 'b'), (96, 0.22), (108, 0)]), **_nos_dois("1_%s.abre", [(13, 0), (25, 0.40), (34, 0.10, 'b'), (50, 0.05), (58, 0.45, 'b'), (74, 0.05), (82, 0.50, 'b'), (96, 0.1), (120, 0)]),
+        "1_d.y": [(0, 0)],
+    }, {
+        "1_d": [(13, 34, (-0.010, -0.075), [(19, (0.004, -0.010, 0.090)), (26, (0.000, -0.050, 0.195)), (28, (0.000, -0.058, 0.195)), (34, None, 'b')]), (97, 107, (0.0, -0.010), 0.055)],
+        "1_e": [(13, 34, (0.010, -0.075), [(19, (-0.004, -0.010, 0.090)), (26, (0.000, -0.050, 0.195)), (28, (0.000, -0.058, 0.195)), (34, None, 'b')]), (107, 117, (0.0, 0.0), 0.055)],
+        "2_d": [(2, 10, (0.014, -0.014))], "2_e": [(114, 121, (0.0, 0.0), 0.012)],
+    }, olha=0.55),
+
+    # Onda: enfia as patas no lodo, arrasta para trás e empina inteira nas de trás; o corpo todo desaba e a onda sai na frente.
+    "onda": Golpe4(104, 54, {
+        "quadril.y": [(0, 0), (12, -0.018), (28, 0.040), (40, 0.004), (48, -0.004), (54, -0.036, 'b'), (72, -0.030), (104, 0)],
+        "quadril.z": [(0, 0), (12, -0.030), (26, -0.040), (42, -0.004), (48, -0.002), (54, -0.020, 'b'), (58, -0.032, 'f'), (74, -0.018), (104, 0)],
+        "quadril.frente": [(0, 0), (12, 0.08), (24, 0.06), (43, -0.66), (47, -0.69), (54, 0.12, 'b'), (74, 0.09), (104, 0)],
+        "coluna.frente": [(0, 0), (12, 0.10), (24, 0.08), (43, -0.24), (48, -0.27), (54, 0.14, 'b'), (58, 0.18, 'f'), (74, 0.12), (104, 0)],
+        "peito.frente": [(0, 0), (12, 0.06), (24, 0.04), (43, -0.14), (48, -0.18), (54, 0.12, 'b'), (74, 0.07), (104, 0)],
+        "coluna.lado": [(0, 0), (30, 0.0), (38, 0.05), (46, -0.03), (54, 0), (104, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (14, -0.05), (28, 0.10), (44, 0.42), (54, 0.0, 'b'), (74, 0.04), (104, 0)]),
+        **_nos_dois("clavicula_%s.vai", [(0, 0), (12, 0.40), (28, -0.25), (44, 0.30), (54, 0.45, 'b'), (74, 0.36), (104, 0)]),
+        "pescoco.frente": [(0, 0), (12, 0.10), (28, 0.12), (44, -0.04), (49, -0.12), (56, 0.20, 'b'), (74, 0.10), (104, 0)],
+        "cabeca.frente": [(0, 0), (12, 0.06), (28, 0.10), (44, -0.06), (49, -0.10), (56, -0.12, 'b'), (74, -0.06), (104, 0)],
+        "cabeca.lado": [(38, 0), (44, 0.10), (50, -0.06), (57, 0.08), (64, -0.06), (72, 0)],
+        "boca": [(0, 0), (20, -0.05), (34, 0.10), (46, 0.40), (54, 0.66, 'b'), (68, 0.56), (82, 0.10), (104, 0)],
+        "bolsas": [(0, 0), (28, 0.05), (46, 0.14), (55, -0.18, 'b'), (64, 0.08), (78, 0.0), (90, 0.03), (104, 0)],
+        "rabo.sobe": [(0, 0), (14, 0.3), (40, -0.3), (56, 0.6), (74, 0.1), (104, 0)], "rabo.vira": [(0, 0), (24, 0.3), (46, -0.2), (62, 0.3), (104, 0)],
+        **_nos_dois("1_%s.inclina", [(2, 0), (11, 0.30), (26, 0.40), (34, 0.75), (44, 0.10), (49, -0.35), (54, 0.0, 'b')]), **_nos_dois("1_%s.abre", [(0, 0), (12, 0.2), (28, 0.2), (44, 0.6), (54, 0.3, 'b'), (74, 0.2), (98, 0)]),
+        **_nos_dois("1_%s.vira", [(28, 0), (44, 0.35), (54, -0.10, 'b'), (80, -0.10), (98, 0)]),
+        **_nos_dois("2_%s.abre", [(24, 0), (42, 0.45), (54, 0.2), (104, 0)]),
+    }, {
+        "1_d": [(2, 10, (0.010, -0.085), 0.045), (12, 54, (-0.030, -0.110), [(18, (0.004, -0.060, 0.0)), (27, (-0.004, 0.030, 0.0)), (32, (0.0, 0.020, 0.090)), (38, (0.030, -0.010, 0.300)), (44, (0.045, -0.030, 0.460)), (48, (0.035, -0.050, 0.480)), (54, None, 'b')]),
+                (80, 89, (0.0, 0.0), 0.03)],
+        "1_e": [(5, 12, (-0.010, -0.080), 0.045), (13, 54, (0.030, -0.110), [(18, (-0.004, -0.062, 0.0)), (27, (0.004, 0.030, 0.0)), (32, (0.0, 0.020, 0.090)), (38, (-0.030, -0.010, 0.290)), (44, (-0.045, -0.030, 0.445)), (48, (-0.035, -0.050, 0.465)), (54, None, 'b')]),
+                (89, 98, (0.0, 0.0), 0.03)],
+        "2_d": [(14, 21, (0.020, 0.022), 0.022), (62, 71, (0.0, -0.005), 0.02)], "2_e": [(20, 27, (-0.020, 0.022), 0.022), (70, 79, (0.0, 0.0), 0.02)],
+    }, olha=0.62),
+
+    # Dividir: sacode-se como cachorro molhado, as bolsas incham até estourar e as três crias saltam delas.
+    "dividir": Golpe4(76, 37, {
+        "quadril.y": [(0, 0), (16, 0.014), (33, 0.020), (38, -0.020, 'b'), (54, -0.014), (76, 0)],
+        "quadril.z": [(0, 0), (12, -0.026), (33, -0.034), (38, 0.006, 'b'), (46, -0.012), (76, 0)],
+        "quadril.frente": [(0, 0), (12, 0.02), (33, 0.04), (38, -0.06, 'b'), (54, -0.03), (76, 0)],
+        "coluna.frente": [(0, 0), (12, 0.07), (33, 0.10), (38, -0.13, 'b'), (54, -0.07), (76, 0)],
+        "peito.frente": [(0, 0), (12, 0.05), (33, 0.08), (38, -0.10, 'b'), (54, -0.06), (76, 0)],
+        "pescoco.frente": [(0, 0), (12, 0.12), (33, 0.18), (39, -0.22, 'b'), (52, -0.14), (76, 0)],
+        "cabeca.frente": [(0, 0), (12, 0.08), (33, 0.10), (39, -0.14, 'b'), (52, -0.08), (76, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (14, 0.14), (33, 0.18), (38, -0.04, 'b'), (76, 0)]),
+        "boca": [(0, 0), (14, 0.0), (33, 0.10), (39, 0.60, 'b'), (52, 0.44), (68, 0.06), (76, 0)],
+        "bolsas": [(0, 0), (12, 0.08), (28, 0.24), (36, 0.40), (39, -0.42, 'b'), (46, -0.36), (62, -0.16), (76, 0)],
+        "rabo.sobe": [(0, 0), (20, 0.3), (40, 0.6), (56, 0.1), (76, 0)],
+        **_nos_dois("1_%s.abre", [(2, 0), (12, 0.3), (60, 0.3), (72, 0)]),
+    }, {"1_d": [(1, 8, (0.026, 0.004), 0.022), (60, 67, (0.0, 0.0), 0.02)], "1_e": [(5, 12, (-0.026, 0.004), 0.022), (66, 73, (0.0, 0.0), 0.02)]}, muda=_dividir, olha=0.3),
+
+    # Fúria: agacha tremendo, com as bolsas batendo como coração, e explode de pé, urrando, com as patas no ar; cai pisando.
+    "furia": Golpe4(100, 48, {
+        "quadril.y": [(0, 0), (18, 0.026), (42, 0.034), (49, 0.000, 'b'), (66, 0.002), (75, -0.026, 'b'), (100, 0)],
+        "quadril.z": [(0, 0), (18, -0.046), (42, -0.060), (49, -0.002, 'b'), (66, -0.006), (75, -0.018, 'b'), (79, -0.030, 'f'), (100, 0)],
+        "quadril.frente": [(0, 0), (18, 0.04), (42, 0.05), (49, -0.62, 'b'), (55, -0.56), (66, -0.60), (75, 0.10, 'b'), (100, 0)],
+        "coluna.frente": [(0, 0), (18, 0.12), (42, 0.17), (49, -0.26, 'b'), (66, -0.22), (75, 0.13, 'b'), (79, 0.16, 'f'), (100, 0)],
+        "peito.frente": [(0, 0), (18, 0.08), (42, 0.12), (49, -0.20, 'b'), (66, -0.16), (75, 0.10, 'b'), (100, 0)],
+        "coluna.lado": [(48, 0), (54, 0.08), (61, -0.08), (68, 0.02), (75, 0)], "coluna.giro": [(48, 0), (55, 0.08), (63, -0.10), (75, 0)],
+        "pescoco.frente": [(0, 0), (18, 0.20), (42, 0.26), (50, -0.34, 'b'), (66, -0.24), (77, 0.18, 'b'), (100, 0)],
+        "cabeca.frente": [(0, 0), (18, 0.12), (42, 0.16), (50, -0.20, 'b'), (66, -0.10), (77, -0.02), (100, 0)],
+        "cabeca.lado": [(50, 0), (55, 0.18), (61, -0.20), (67, 0.10), (75, 0)],
+        "boca": [(0, 0), (18, 0.05), (42, 0.14), (50, 0.72, 'b'), (68, 0.64), (76, 0.20), (100, 0)],
+        "bolsas": [(0, 0), (18, 0.06), (42, 0.20), (50, 0.34, 'b'), (66, 0.22), (76, -0.10, 'b'), (84, 0.08), (100, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (18, 0.24), (42, 0.30), (50, 0.40), (66, 0.36), (75, 0.0, 'b'), (100, 0)]),
+        **_nos_dois("clavicula_%s.vai", [(0, 0), (18, 0.10), (42, 0.10), (50, 0.25), (75, 0.35, 'b'), (100, 0)]),
+        "rabo.sobe": [(0, 0), (20, 0.4), (42, 0.5), (52, -0.2), (77, 0.7), (100, 0)], "rabo.vira": [(0, 0), (12, 0.3), (24, -0.4), (36, 0.4), (50, 0.0), (66, 0.4), (84, -0.2), (100, 0)],
+        "1_d.inclina": [(41, 0), (47, 0.55), (53, -0.25), (60, 0.45), (68, -0.30), (75, 0.0, 'b')], "1_e.inclina": [(41, 0), (47, 0.55), (54, 0.45), (61, -0.30), (68, -0.30), (75, 0.0, 'b')],
+        **_nos_dois("1_%s.abre", [(4, 0), (16, 0.45), (42, 0.55), (52, 0.70), (66, 0.55), (75, 0.25, 'b'), (98, 0)]), **_nos_dois("1_%s.vira", [(42, 0), (52, 0.35), (68, 0.20), (75, 0.0, 'b')]),
+        **_nos_dois("2_%s.abre", [(4, 0), (18, 0.40), (42, 0.45), (54, 0.40), (75, 0.2), (98, 0)]),
+    }, {
+        "1_d": [(3, 11, (0.024, 0.006), 0.022), (42, 75, (0.006, -0.075), [(47, (0.040, -0.030, 0.200)), (53, (0.075, -0.075, 0.430)), (60, (0.055, -0.030, 0.330)), (68, (0.040, -0.075, 0.420)), (75, None, 'b')]), (86, 94, (0.0, 0.0), 0.03)],
+        "1_e": [(8, 16, (-0.024, 0.006), 0.022), (42, 75, (-0.006, -0.070), [(47, (-0.040, -0.030, 0.200)), (54, (-0.060, -0.030, 0.340)), (61, (-0.075, -0.080, 0.430)), (68, (-0.040, -0.070, 0.400)), (75, None, 'b')]), (92, 100, (0.0, 0.0), 0.03)],
+        "2_d": [(14, 21, (0.016, 0.012), 0.018), (80, 87, (0.0, 0.0), 0.018)], "2_e": [(20, 27, (-0.016, 0.012), 0.018), (87, 94, (0.0, 0.0), 0.018)],
+    }, muda=_furia, olha=0.30),
+
+    # Rugido: puxa o ar com o peito alto, bate a pata e urra para a frente, com a cabeça baixa.
+    "rugido": Golpe4(72, 32, {
+        "quadril.y": [(0, 0), (20, 0.028), (32, -0.022, 'b'), (52, -0.018), (72, 0)], "quadril.z": [(0, 0), (20, -0.016), (32, -0.020, 'b'), (52, -0.018), (72, 0)],
+        "coluna.frente": [(0, 0), (20, -0.08), (27, -0.10), (32, 0.08, 'b'), (52, 0.07), (72, 0)], "peito.frente": [(0, 0), (20, -0.08), (27, -0.10), (32, 0.08, 'b'), (52, 0.06), (72, 0)],
+        "pescoco.frente": [(0, 0), (20, -0.34), (27, -0.38), (33, 0.16, 'b'), (52, 0.12), (72, 0)], "cabeca.frente": [(0, 0), (20, 0.02), (27, 0.06), (33, -0.24, 'b'), (52, -0.20), (72, 0)],
+        "boca": [(0, 0), (18, 0.05), (27, 0.12), (33, 0.70, 'b'), (52, 0.64), (64, 0.10), (72, 0)], "bolsas": [(0, 0), (26, 0.20), (33, -0.08, 'b'), (52, -0.02), (60, 0.04), (72, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (22, 0.16), (33, 0.05, 'b'), (72, 0)]), "clavicula_d.vai": [(0, 0), (18, -0.08), (32, 0.24, 'b'), (54, 0.20), (72, 0)],
+        "rabo.sobe": [(0, 0), (22, -0.1), (34, 0.5), (52, 0.3), (72, 0)], "rabo.vira": [(0, 0), (22, 0.4), (40, -0.4), (54, 0.3), (72, 0)],
+        "1_d.inclina": [(18, 0), (25, -0.25), (32, 0.0, 'b')],
+    }, {"1_d": [(17, 32, (0.0, -0.052), [(22, (0.004, 0.0, 0.050)), (27, (0.004, -0.034, 0.095)), (32, None, 'b')]), (58, 67, (0.0, 0.0), 0.026)]}, muda=_rugido, olha=0.4),
+
+    # Chamado: a cabeça desce até o lodo e sobe num uivo, o focinho para o céu.
+    "invocar": Golpe4(76, 36, {
+        "quadril.y": [(0, 0), (18, -0.010), (36, 0.022), (54, 0.020), (76, 0)], "quadril.z": [(0, 0), (18, -0.026), (36, -0.030), (54, -0.028), (76, 0)],
+        "quadril.frente": [(0, 0), (18, 0.05), (36, -0.10), (54, -0.09), (76, 0)],
+        "coluna.frente": [(0, 0), (18, 0.10), (36, -0.12, 'b'), (54, -0.10), (76, 0)], "peito.frente": [(0, 0), (18, 0.08), (36, -0.12, 'b'), (54, -0.10), (76, 0)],
+        "pescoco.frente": [(0, 0), (18, 0.24), (22, 0.24), (36, -0.44, 'b'), (54, -0.42), (76, 0)], "cabeca.frente": [(0, 0), (18, 0.16), (22, 0.16), (37, -0.40, 'b'), (54, -0.38), (76, 0)],
+        "cabeca.lado": [(36, 0), (43, 0.07), (51, -0.06), (60, 0)],
+        "boca": [(0, 0), (20, -0.06), (30, 0.10), (37, 0.44, 'b'), (54, 0.40), (66, 0.04), (76, 0)], "bolsas": [(0, 0), (20, 0.06), (37, 0.20), (54, 0.10), (76, 0)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (18, 0.16), (37, 0.0), (76, 0)]),
+        "rabo.sobe": [(0, 0), (18, 0.3), (38, -0.1), (76, 0)], "rabo.vira": [(0, 0), (20, 0.3), (46, -0.3), (76, 0)],
+    }, muda=_uivo, olha=0.25),
+
+    # Morte: o golpe a joga de pé nas patas de trás; ela uiva, procura o equilíbrio, pende para um lado e desaba de peito. A cabeça
+    # ainda tenta uma vez, e a coroa tomba para o lado. Depois ela escorre: o corpo afunda e as bolsas murcham.
+    "morrer": Golpe4(110, 44, {
+        "quadril.y": [(0, 0), (7, 0.024, 'f'), (18, 0.010), (30, 0.014), (44, -0.040, 'b'), (68, -0.044), (110, -0.042)],
+        "quadril.x": [(0, 0), (12, -0.018), (22, 0.012), (34, 0.030), (44, 0.024), (110, 0.022)],
+        "quadril.z": [(0, 0), (6, -0.024), (18, -0.004), (30, -0.030), (44, -0.116, 'b'), (47, -0.104, 'f'), (52, -0.118), (68, -0.120), (110, -0.142)],
+        "quadril.frente": [(0, 0), (7, -0.16, 'f'), (18, -0.48), (25, -0.52), (32, -0.46), (44, 0.03, 'b'), (68, 0.01), (110, 0.02)],
+        "quadril.lado": [(0, 0), (12, -0.07), (22, 0.03), (34, 0.16), (44, 0.10, 'b'), (68, 0.09), (110, 0.08)],
+        "coluna.frente": [(0, 0), (7, -0.16, 'f'), (18, -0.24), (26, -0.22), (34, -0.16), (44, 0.07, 'b'), (49, 0.02), (68, 0.04), (110, 0.05)],
+        "coluna.lado": [(0, 0), (12, -0.10), (22, 0.05), (34, 0.14), (44, 0.0, 'b'), (68, 0.03), (110, 0.05)],
+        "coluna.giro": [(0, 0), (14, 0.10), (26, -0.08), (36, 0.08), (44, 0.0), (110, 0.0)],
+        "peito.frente": [(0, 0), (7, -0.12, 'f'), (18, -0.18), (26, -0.14), (34, -0.06), (44, 0.05, 'b'), (68, 0.04), (110, 0.05)],
+        "pescoco.frente": [(0, 0), (7, -0.36, 'f'), (18, -0.22), (25, -0.26), (33, 0.04), (39, 0.06), (45, 0.20, 'b'), (54, -0.18), (59, -0.16), (68, 0.30, 'b'), (110, 0.34)],
+        "pescoco.lado": [(0, 0), (8, 0.14, 'f'), (18, -0.12), (28, 0.12), (36, 0.20), (45, 0.06, 'b'), (54, 0.06), (68, 0.34, 'b'), (110, 0.38)],
+        "pescoco.giro": [(0, 0), (8, 0.12, 'f'), (22, -0.12), (44, 0.0), (68, 0.14), (110, 0.16)],
+        "cabeca.frente": [(0, 0), (8, -0.28, 'f'), (18, -0.24), (26, -0.30), (34, 0.06), (46, 0.10, 'b'), (55, -0.20), (60, -0.18), (68, 0.16, 'b'), (110, 0.20)],
+        "cabeca.lado": [(0, 0), (9, 0.20, 'f'), (19, -0.18), (28, 0.14), (38, 0.20), (46, 0.04, 'b'), (55, 0.06), (68, 0.48, 'b'), (72, 0.40, 'f'), (76, 0.46), (110, 0.50)],
+        "boca": [(0, 0), (8, 0.56, 'f'), (18, 0.50), (27, 0.60), (35, 0.24), (45, 0.06, 'b'), (55, 0.44), (68, 0.16, 'b'), (110, 0.22)],
+        "bolsas": [(0, 0), (8, -0.14, 'f'), (16, 0.12), (26, 0.18), (40, 0.0), (46, -0.24, 'b'), (68, -0.34), (110, -0.62)],
+        **_nos_dois("clavicula_%s.sobe", [(0, 0), (18, 0.34), (30, 0.20), (44, 0.50, 'b'), (110, 0.55)]), **_nos_dois("clavicula_%s.vai", [(0, 0), (18, 0.10), (44, 0.35, 'b'), (110, 0.35)]),
+        "rabo.sobe": [(0, 0), (9, 0.4, 'f'), (22, -0.1), (46, 0.3), (58, -0.2), (110, -0.2)], "rabo.vira": [(0, 0), (12, -0.5), (26, 0.5), (40, -0.3), (56, 0.3), (110, 0.35)],
+        "1_d.inclina": [(5, 0), (12, 0.55), (20, -0.15), (28, 0.40), (36, -0.10), (44, 0.0, 'b')], "1_e.inclina": [(5, 0), (12, 0.55), (22, 0.35), (30, -0.15), (43.4, 0.0, 'b')],
+        **_nos_dois("1_%s.abre", [(4, 0), (16, 0.60), (30, 0.55), (44, 1.10, 'b'), (110, 1.15)]), **_nos_dois("1_%s.vira", [(5, 0), (18, 0.30), (44, 0.55, 'b'), (110, 0.60)]),
+        **_nos_dois("2_%s.abre", [(4, 0), (18, 0.35), (32, 0.45), (44, 1.05, 'b'), (110, 1.15)]), **_nos_dois("2_%s.vira", [(30, 0), (44, 0.55, 'b'), (110, 0.60)]),
+    }, {
+        "1_d": [(5, 44, (0.100, -0.150), [(11, (0.040, -0.020, 0.190)), (18, (0.075, -0.080, 0.400)), (26, (0.050, -0.030, 0.300)), (33, (0.090, -0.080, 0.300)), (39, (0.108, -0.135, 0.130)), (44, None, 'b')])],
+        "1_e": [(5, 43.4, (-0.080, -0.140), [(11, (-0.040, -0.020, 0.185)), (20, (-0.055, -0.030, 0.320)), (28, (-0.070, -0.080, 0.390)), (35, (-0.060, -0.080, 0.230)), (43.4, None, 'b')])],
+        "2_e": [(11, 18, (-0.024, 0.020), 0.030), (37, 43, (-0.070, -0.040), 0.014)], "2_d": [(22, 30, (0.044, -0.004), 0.034), (38.5, 44, (0.080, -0.050), 0.012)],
+    }, olha=0.15),
+}
+
+
+def anim_mae_lodo_novo(arm):
+    esq = Esqueleto(arm)
+    patas = Patas4(esq, Pele(arm, esq))
+
+    def gravar(nome, quadros, canais, alvos, laco, olha=0.55):
+        corpos = {}
+
+        def pose(f):
+            corpos[f] = corpo_mae(canais, f, olha)
+            return corpos[f]
+        bolsas = Lista(lambda f: corpos[f].bolsas)
+        gravar4(arm, patas, nome, quadros, pose, alvos, laco, soltos_mae(esq, bolsas))
+    no_lugar = lambda f: {l: dict(d=Vector()) for l in Patas4.OSSOS}
+    m = Marcha(*ANDAR_MAE, FASES_MAE)
+    gravar("parado", 150, _parado_mae(150), no_lugar, True)
+    gravar("andar", m.quadros, *_passada_mae(m), True)
+    gravar("pisar", m.quadros, *_passada_mae(m, 2.6), True)
+    for nome, g in {**CURTOS_MAE, **MAE_LODO}.items():
+        for fim, v in [("", g)] + ([("_p", g.plantado())] if g.anda else []):
+            for n, x in ([(f"{nome}_d{fim}", v), (f"{nome}_e{fim}", v.espelho())] if g.lados else [(nome + fim, v)]):
+                canais = lambda f, x=x: x.valores(BASE_MAE, f)
+                gravar(n, x.quadros, canais, lambda f, x=x, c=canais: x.alvos(c(f), f), False, x.olha)
+    guardar_velocidade("col_mae_lodo", m)
+
+
+class Lista:
+    """O que cada quadro guarda, pedido pelo número dele."""
+    def __init__(self, fn):
+        self.fn = fn
+
+    def __getitem__(self, f):
+        return self.fn(f)
+
+
+CRIATURAS["col_mae_lodo"]["anim"] = anim_mae_lodo_novo

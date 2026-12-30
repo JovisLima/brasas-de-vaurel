@@ -13,11 +13,15 @@ extends CanvasLayer
 const Tema = preload("res://scripts/tema.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const DiarioScript = preload("res://scripts/diario.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 ## Segundos até a barra começar a encher.
 const INICIO_BARRA := 0.9
 ## Intervalo entre os itens que aparecem depois da barra.
 const ENTRE_ITENS := 0.22
+## Quanto cada toque para cima ou para baixo rola a tela, quando ela não cabe inteira.
+const PASSO_ROLAGEM := 70
 
 var main
 ## Diário (para o texto completo).
@@ -29,7 +33,10 @@ var aberta := false
 var _pacote: Dictionary = {}
 var _meu: Dictionary = {}
 var _voltar: Callable
+var _chegou := false
 var _t := 0.0
+## Até quando (ms) tudo o que se aperta só pula a animação: a tela abre sozinha, e ainda pode ser um golpe da luta.
+var _calma_ate := 0
 var _fim_anim := 0.0
 var _dur_barra := 1.0
 var _nivel_mostrado := 0
@@ -54,6 +61,10 @@ var grupo_caixa: VBoxContainer
 var grupo: GridContainer
 var botoes: HBoxContainer
 var dica: Label
+var _fechou := -10  # quadro em que fechou
+## O miolo da tela rola quando não cabe; o título e os botões ficam sempre à vista (encaixe.gd).
+var rolagem: ScrollContainer
+var encaixe: Encaixe
 
 
 func _ready() -> void:
@@ -79,6 +90,8 @@ func tirar_foto() -> void:
 		"lascas": int(Save.account.get("lascas", 0)),
 		"conquistas": Array(Save.account.get("conquistas", [])).duplicate(),
 		"mascotes": Array(Save.account.get("mascotes", [])).duplicate(),
+		"essencias": Dictionary(Save.account.get("essencias", {})).duplicate(),
+		"montarias": Array(Save.account.get("montarias", [])).duplicate(),
 		"classes": Array(Save.account.get("classes", [])).duplicate(),
 	}
 
@@ -93,7 +106,7 @@ func resumo_agora() -> Dictionary:
 		"renome_ini": int(inicio.get("renome", Save.renome())), "renome_fim": Save.renome(),
 		"titulo_ini": int(inicio.get("titulo", Save.nivel_renome())), "titulo_fim": Save.nivel_renome(),
 		"lascas": int(Save.account.get("lascas", 0)) - int(inicio.get("lascas", Save.account.get("lascas", 0))),
-		"conquistas": [], "mascotes": [], "classes": [],
+		"conquistas": [], "mascotes": [], "classes": [], "essencias": {}, "montarias": [],
 	}
 	for c in Save.account.get("classes", []):
 		if not Array(inicio.get("classes", [])).has(c):
@@ -104,26 +117,46 @@ func resumo_agora() -> Dictionary:
 	for m in Save.account.get("mascotes", []):
 		if not Array(inicio.get("mascotes", [])).has(m):
 			r["mascotes"].append(String(m))
+	var tinha: Dictionary = inicio.get("essencias", {})
+	for id in Dictionary(Save.account.get("essencias", {})):
+		var agora := int(Save.account["essencias"][id])
+		if agora > int(tinha.get(id, 0)):
+			r["essencias"][id] = [agora - int(tinha.get(id, 0)), agora]
+	for esp in Save.account.get("montarias", []):
+		if not Array(inicio.get("montarias", [])).has(esp):
+			r["montarias"].append(String(esp))
 	return r
 
 
 # ---------------------------------------------------------------- abrir e fechar
 
-## Abre a tela. `voltar` válido = veio do lobby (só revendo, sem animação longa).
-func abrir(pacote: Dictionary, voltar: Callable = Callable()) -> void:
+## Põe no pacote o resumo deste jogador e guarda na conta. Só na partida: é ela que sabe como a conta estava no começo.
+func guardar_meu(pacote: Dictionary) -> void:
+	if pacote.has("meu") or inicio.is_empty():
+		return
+	pacote["meu"] = resumo_agora()
+	Save.account["ultimo_diario"] = pacote
+	Save.save_account()
+
+
+## Abre a tela. `voltar` válido = no lobby: só revendo, sem animação longa, ou `chegou` agora da partida que acabou.
+func abrir(pacote: Dictionary, voltar: Callable = Callable(), chegou: bool = false) -> void:
 	_pacote = pacote
 	_voltar = voltar
-	if not voltar.is_valid() and not pacote.has("meu") and not inicio.is_empty():
-		pacote["meu"] = resumo_agora()
-		Save.account["ultimo_diario"] = pacote
-		Save.save_account()
+	_chegou = chegou
+	if not voltar.is_valid():
+		guardar_meu(pacote)
 	_meu = Dictionary(pacote.get("meu", {}))
 	_preencher()
 	aberta = true
 	raiz.visible = true
-	_t = 0.0 if not voltar.is_valid() else 0.35
+	var animada := chegou or not voltar.is_valid()
+	_t = 0.0 if animada else 0.35
+	_calma_ate = Time.get_ticks_msec() + 1000 if animada else 0
 	_nivel_mostrado = Progressao.nivel_de_xp(int(_meu.get("xp_ini", 0)))
 	painel.modulate.a = 0.0
+	rolagem.scroll_vertical = 0
+	encaixe.ajustar()
 	Fx.play("sino", 0.0 if bool(pacote.get("venceu", false)) else -6.0, 0.0, 1.0 if bool(pacote.get("venceu", false)) else 0.8)
 	_animar(0.0)
 	_focar.call_deferred()
@@ -137,6 +170,12 @@ func _focar() -> void:
 func fechar() -> void:
 	aberta = false
 	raiz.visible = false
+	_fechou = Engine.get_process_frames()
+
+
+## Aberta, ou fechada agora mesmo: a tecla que a fechou não vale também para o jogo atrás dela (o Enter recomeça a partida).
+func na_frente() -> bool:
+	return aberta or Engine.get_process_frames() - _fechou <= 2
 
 
 func pular() -> void:
@@ -152,12 +191,16 @@ func _input(event: InputEvent) -> void:
 		return
 	var apertou: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) \
 		or (event is InputEventJoypadButton and event.pressed)
-	if apertou and animando():
+	if apertou and (animando() or Time.get_ticks_msec() < _calma_ate):
 		pular()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_acao_voltar()
+	elif event.is_action_pressed("ui_down", true) or event.is_action_pressed("ui_up", true):
+		# os botões ficam lado a lado: para cima e para baixo servem para rolar
+		rolagem.scroll_vertical += PASSO_ROLAGEM if event.is_action("ui_down") else -PASSO_ROLAGEM
+		get_viewport().set_input_as_handled()
 
 
 func _acao_voltar() -> void:
@@ -179,10 +222,10 @@ func _ao_lobby() -> void:
 func _diario_completo() -> void:
 	raiz.visible = false
 	aberta = false
-	main.menu.open("Diário da Temporada", DiarioScript.texto(_pacote), [main._opt("Voltar", true, _reabrir)], false)
+	main.menu.open("Diário da Temporada", DiarioScript.texto(_pacote), [main._opt("Voltar", true, reabrir)], false)
 
 
-func _reabrir() -> void:
+func reabrir() -> void:
 	aberta = true
 	raiz.visible = true
 	_t = _fim_anim
@@ -229,6 +272,8 @@ func _preencher() -> void:
 	_limpar(conquistado)
 	_limpar(liberado)
 	var conq := conquistas_da_temporada(_pacote, _meu)
+	if String(_pacote.get("linha", "")) != "":
+		conq.append(["★", String(_pacote["linha"]), Tema.BRASA_CLARA])
 	for it in conq:
 		_add_item(conquistado, it)
 	if conq.is_empty():
@@ -242,15 +287,14 @@ func _preencher() -> void:
 	grupo_caixa.visible = jog.size() > 1
 	if jog.size() > 1:
 		for txt in ["Jogador", "Classe", "XP", "Abates", "Dano", "Coleta"]:
-			grupo.add_child(_rotulo(txt, 14, Tema.TEXTO_APAGADO))
+			_celula(txt, 14, Tema.TEXTO_APAGADO)
 		for j in jog:
 			var e: Dictionary = j.get("est", {})
-			grupo.add_child(_rotulo(String(j.get("nome", "?")), 16, Tema.TEXTO))
-			grupo.add_child(_rotulo(String(Game.OFICIOS.get(String(j.get("oficio", "")), {"nome": "?"})["nome"]), 16, Tema.TEXTO_SUAVE))
-			grupo.add_child(_rotulo("+%d" % int(j.get("xp", 0)), 16, Tema.BRASA_CLARA))
-			grupo.add_child(_rotulo(str(int(e.get("abates", 0))), 16, Tema.TEXTO_SUAVE))
-			grupo.add_child(_rotulo(str(int(e.get("dano", 0))), 16, Tema.TEXTO_SUAVE))
-			grupo.add_child(_rotulo(str(int(e.get("coleta", 0))), 16, Tema.TEXTO_SUAVE))
+			_celula(String(j.get("nome", "?")), 16, Tema.TEXTO)
+			_celula(String(Game.OFICIOS.get(String(j.get("oficio", "")), {"nome": "?"})["nome"]), 16, Tema.TEXTO_SUAVE)
+			_celula("+%d" % int(j.get("xp", 0)), 16, Tema.BRASA_CLARA)
+			for k in ["abates", "dano", "coleta"]:
+				_celula(str(int(e.get(k, 0))), 16, Tema.TEXTO_SUAVE)
 
 	# quando cada item aparece
 	var t0 := INICIO_BARRA + _dur_barra + 0.3
@@ -269,10 +313,11 @@ func _preencher() -> void:
 		i += 1
 	_fim_anim = t0 + i * ENTRE_ITENS + 0.3
 
+	dica.text = Game.com_teclas("{qualquer} para pular")  # agora, e não ao montar: o jogador pode ter pegado o controle depois
 	# botões
 	_limpar(botoes)
 	if _voltar.is_valid():
-		_botao("Voltar", _acao_voltar)
+		_botao("Continuar" if _chegou else "Voltar", _acao_voltar)
 		_botao("Diário completo", _diario_completo)
 	else:
 		if not Rede.cliente() and main.state != "playing":
@@ -285,8 +330,9 @@ func _preencher() -> void:
 
 func _meu_jogador() -> Dictionary:
 	var jog: Array = _pacote.get("jogadores", [])
+	var eu := int(_pacote.get("meu_peer", Rede.meu_id()))
 	for j in jog:
-		if int(j.get("peer", -1)) == Rede.meu_id():
+		if int(j.get("peer", -1)) == eu:
 			return j
 	return jog[0] if jog.size() > 0 else {}
 
@@ -327,10 +373,19 @@ static func conquistas_da_temporada(pacote: Dictionary, meu: Dictionary) -> Arra
 			var nome_c := String(ConqScript.LISTA[id][0])
 			var tit_c := String(ConqScript.LISTA[id][2])
 			r.append(["escudo", ("Conquista e título: %s" % nome_c) if nome_c == tit_c else ("Conquista: %s (título \"%s\")" % [nome_c, tit_c]), Tema.BRASA_CLARA])
+		for v in Visuais.premios(id):
+			r.append(["armadura", "Visual novo: %s" % Visuais.item(v)["nome"], Tema.BRASA_CLARA])
 	var MascScript = load("res://scripts/mascotes.gd")
 	for id in meu.get("mascotes", []):
 		if MascScript.MASCOTES.has(id):
 			r.append(["coracao", "Mascote raro: %s!" % MascScript.MASCOTES[id]["nome"], Color(0.8, 0.75, 1.0)])
+	for id in Dictionary(meu.get("essencias", {})):
+		if MascScript.MASCOTES.has(id):
+			var e: Array = meu["essencias"][id]
+			r.append(["coracao", "Essências de %s: +%d (%d de %d)" % [MascScript.MASCOTES[id]["nome"], int(e[0]), int(e[1]), MascScript.COMPLETO], Color(0.8, 0.75, 1.0)])
+	for esp in meu.get("montarias", []):
+		if MascScript.Montarias.especie_de_montaria(esp):
+			r.append(["coracao", "Montaria nova na conta: %s" % MascScript.Montarias.BichoScript.ESPECIES[esp]["nome"], Color(0.8, 0.75, 1.0)])
 	if int(meu.get("titulo_fim", 0)) > int(meu.get("titulo_ini", 0)):
 		var t: Dictionary = Save.RENOME[int(meu["titulo_fim"]) - 1]
 		var novo := "Novo título de renome: %s" % t["titulo"]
@@ -367,9 +422,9 @@ static func liberados(meu: Dictionary) -> Array:
 	var ti := int(meu.get("titulo_ini", 0))
 	var tf := int(meu.get("titulo_fim", ti))
 	if tf > ti:
-		for d in [Game.CAPAS, Game.PINTURAS]:
+		for d in [Game.CAPAS, Game.PINTURAS, Visuais.CONJUNTOS, Visuais.ARMAS]:
 			for id in d:
-				var tr := int(d[id]["renome"])
+				var tr := int(d[id].get("renome", 0))  # sem "renome": prêmio de conquista, não se vende
 				if tr > ti and tr <= tf:
 					r.append(["armadura", "Na loja: %s" % d[id]["nome"], Tema.TEXTO])
 	# próximos desbloqueios: a classe mais perto de sair e a próxima recompensa do renome
@@ -419,6 +474,8 @@ func _animar(delta: float) -> void:
 		var a := clampf((_t - float(it[1])) / 0.25, 0.0, 1.0)
 		if a > 0.0 and c.modulate.a <= 0.0 and delta > 0.0 and _t < _fim_anim + 0.3:
 			Fx.play("clique", -14.0, 0.05, 1.3)
+			if _t < _fim_anim:
+				rolagem.ensure_control_visible(c)  # quem pula a animação fica no começo da lista
 		c.modulate.a = a
 	dica.modulate.a = 1.0 if animando() else 0.0
 
@@ -491,9 +548,13 @@ func _montar() -> void:
 	vb.add_child(sub)
 	vb.add_child(_divisor())
 
+	rolagem = ScrollContainer.new()
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(rolagem)
 	var colunas := HBoxContainer.new()
+	colunas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	colunas.add_theme_constant_override("separation", 36)
-	vb.add_child(colunas)
+	rolagem.add_child(colunas)
 
 	# coluna do personagem
 	var esq := VBoxContainer.new()
@@ -535,6 +596,16 @@ func _montar() -> void:
 	fontes = VBoxContainer.new()
 	fontes.add_theme_constant_override("separation", 2)
 	esq.add_child(fontes)
+	# o grupo (coop) fica embaixo, no espaço que sobra ao lado das conquistas
+	grupo_caixa = VBoxContainer.new()
+	grupo_caixa.add_theme_constant_override("separation", 4)
+	esq.add_child(grupo_caixa)
+	grupo_caixa.add_child(_cabecalho("O GRUPO"))
+	grupo = GridContainer.new()
+	grupo.columns = 6
+	grupo.add_theme_constant_override("h_separation", 12)
+	grupo.add_theme_constant_override("v_separation", 2)
+	grupo_caixa.add_child(grupo)
 
 	# coluna do que ganhou
 	var dir := VBoxContainer.new()
@@ -554,26 +625,15 @@ func _montar() -> void:
 	liberado.add_theme_constant_override("separation", 4)
 	dir.add_child(liberado)
 
-	# grupo (coop)
-	grupo_caixa = VBoxContainer.new()
-	grupo_caixa.add_theme_constant_override("separation", 4)
-	vb.add_child(grupo_caixa)
-	grupo_caixa.add_child(_divisor())
-	grupo_caixa.add_child(_cabecalho("O GRUPO"))
-	grupo = GridContainer.new()
-	grupo.columns = 6
-	grupo.add_theme_constant_override("h_separation", 28)
-	grupo.add_theme_constant_override("v_separation", 2)
-	grupo_caixa.add_child(grupo)
-
 	vb.add_child(_divisor())
 	botoes = HBoxContainer.new()
 	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
 	botoes.add_theme_constant_override("separation", 16)
 	vb.add_child(botoes)
-	dica = _rotulo("Clique ou aperte qualquer tecla para pular", 13, Tema.TEXTO_APAGADO)
+	dica = _rotulo("", 13, Tema.TEXTO_APAGADO)
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(dica)
+	encaixe = Encaixe.new(self, raiz, painel, rolagem)
 
 
 ## Tira os filhos já (para a lista nova não contar os velhos) e solta da memória.
@@ -589,6 +649,16 @@ func _rotulo(texto: String, tam: int, cor: Color) -> Label:
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", cor)
 	return l
+
+
+## Casa da tabela do grupo: o nome e a classe à esquerda, os números à direita.
+func _celula(texto: String, tam: int, cor: Color) -> void:
+	var l := _rotulo(texto, tam, cor)
+	if grupo.get_child_count() % grupo.columns >= 2:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elif grupo.get_child_count() % grupo.columns == 0:
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grupo.add_child(l)
 
 
 func _cabecalho(texto: String) -> Label:

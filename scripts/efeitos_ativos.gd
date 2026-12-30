@@ -7,8 +7,6 @@ extends RefCounted
 const Util = preload("res://scripts/util.gd")
 const Elementos = preload("res://scripts/elementos.gd")
 
-## Ícone de cada refeição (as outras usam a tigela).
-const ICONE_COMIDA := {"espeto": "icones/carne", "torta": "icones/peixe", "refresco": "icones/gelo"}
 ## Bênçãos do Sino que valem para o personagem (as das torres, dos vigias e do Sino ficam de fora).
 const ICONE_BENCAO := {
 	"vigor": "icones/arvore/combate_c9", "passo_leve": "icones/arvore/galho_andarilho",
@@ -55,7 +53,11 @@ static func _males(l: Array, main, p) -> void:
 	if p.confused_left > 0.0:
 		_por(l, "confuso", false, "Desorientado", "O sino desafinado troca os lados: você anda para o contrário.", "icones/arvore/sineiro_o6", p.confused_left)
 	if p.slow_left > 0.0 and p.armor_id != "capa_charco":
-		_por(l, "lento", false, "Lentidão", "Você anda 50% mais devagar.", "icones/arvore/batedor_o9", p.slow_left)
+		_por(l, "lento", false, "Lentidão", "Você anda %d%% mais devagar." % _pct(1.0 - p.vel_lento()), "icones/arvore/batedor_o9", p.slow_left)
+	if p.calado_left > 0.0:
+		_por(l, "calado", false, "Calado", "A Irmã Calada levou a sua voz: nenhuma habilidade sai.", "icones/arvore/sineiro_o6", p.calado_left)
+	if main.ordem.silencio_em(pos):
+		_por(l, "abafado", false, "Abafado", "No círculo do Abafador as habilidades demoram mais que o dobro para voltar. Saia dele, ou atordoe o Abafador para quebrá-lo.", "icones/arvore/sineiro_o6")
 	# o que os ataques dos colossos elementais deixam (estados_elementais.gd)
 	for el in p.males:
 		var texto: Array = MAL_DO_ELEMENTO.get(el, [])
@@ -65,7 +67,9 @@ static func _males(l: Array, main, p) -> void:
 	if p.mist_left <= 0.0:
 		var clima: String = main.clima_em(pos)
 		var do_tempo: String = main.tempo.clima_em(pos) if not na_fenda else ""
-		if clima != "" and not main.protegido(p, clima):
+		if main.pets.tem(p, "carapacu") and main.pets.no_calor(p) and main.pets.folego(p) > 0.0:
+			_por(l, "carapacinho", true, "Fôlego do Carapacinho", "Ele segura o calor por você: nada queima até o tempo acabar. O fôlego dele volta fora do calor.", "icones/gelo", main.pets.folego(p))
+		elif clima != "" and not main.protegido(p, clima):
 			var perde := int(round(main.dano_clima(pos) * (1.0 - main.resistencia_clima(p))))
 			var desc := "Você perde %d de vida por segundo e não se cura. O Traje de Geada protege." if clima == "frio" \
 				else "Você perde %d de vida por segundo e não se cura. O Traje de Brasa protege."
@@ -83,10 +87,14 @@ static func _males(l: Array, main, p) -> void:
 				"icones/arvore/fundidor_o4", -1.0, "Enquanto encostar no fogo", "-%d/s" % int(main.incendios.DANO))
 	if main.tempo.atual == "nevasca":
 		_por(l, "nevasca", false, "Nevasca", "A neve deixa todos %d%% mais lentos." % _pct(1.0 - main.tempo.vel()), "icones/arvore/vila_v4", -1.0, "Até o tempo mudar")
+	var pesado := Game.fator_peso(p)
+	if pesado > 0.0:
+		_por(l, "carga", false, "Carga pesada", "Com %d kg na mochila, você anda %d%% mais devagar e rola mais lento. Montado, o peso não atrapalha, e {buscar} manda o seu pet levar uma parte ao Baú da Vila." % [roundi(Game.peso(p)), maxi(1, _pct(pesado * Game.PESO_LENTO))],
+			"mapa/bau", -1.0, "Até ficar com menos de %d kg" % int(Game.peso_leve(p)))
 	if p._esgotado:
 		_por(l, "sem_folego", false, "Sem fôlego", "Você esgotou a estamina e só volta a correr com 25% dela.", "icones/arvore/vila_v6", -1.0, "Até recuperar o fôlego")
 	if main.desafio.tem("colheita_magra"):
-		_por(l, "colheita_magra", false, "Colheita Magra", "Cada golpe de coleta rende metade.", "icones/madeira", -1.0, "Enquanto durar o Desafio da Semana")
+		_por(l, "colheita_magra", false, "Colheita Magra", "Cada golpe de coleta rende metade.", "icones/machado", -1.0, "Enquanto durar o Desafio da Semana")
 
 
 static func _clima(l: Array, clima: String, desc: String, quando: String, canto: String) -> void:
@@ -115,6 +123,10 @@ static func _ajudas(l: Array, main, p) -> void:
 		_por(l, "hino", true, "Hino de Vaurel", "Você causa %d%% mais dano." % 20, "icones/arvore/bardo_o10", _resta_da_cancao(p))
 	if p.refrao_guerra_left > 0.0:
 		_por(l, "refrao", true, "Refrão de Guerra", "Você causa %d%% mais dano." % 15, "icones/arvore/bardo_o9", p.refrao_guerra_left)
+	if p.bardo.ataque_left > 0.0:
+		_por(l, "harmonia_ataque", true, "Harmonia de Ataque", "Você causa %d%% mais dano." % _pct(p.bardo.ATAQUE), "icones/espada", p.bardo.ataque_left)
+	if p.bardo.defesa_left > 0.0:
+		_por(l, "harmonia_defesa", true, "Harmonia de Defesa", "Você leva %d%% menos dano. Soma com outras proteções." % _pct(p.bardo.DEFESA), "icones/arvore/bardo_o3", p.bardo.defesa_left)
 	if p.revide_left > 0.0 and p.talento("revide") > 0.0:
 		_por(l, "revide", true, "Rolar e Revidar", "Você causa %d%% mais dano." % _pct(p.talento("revide")), "icones/arvore/baluarte_c7" if p.oficio == "baluarte" else "icones/arvore/combate_c7", p.revide_left)
 	if p.baluarte.contra_left > 0.0:
@@ -127,7 +139,7 @@ static func _ajudas(l: Array, main, p) -> void:
 		_por(l, "pouso", true, "Pouso Firme", "Você causa %d%% mais dano." % _pct(p.talento("pouso_dano")), "icones/arvore/andarilho_o9", p.pouso_left)
 	if main.pesca.RECEITAS.has(p.refeicao):
 		var r: Dictionary = main.pesca.RECEITAS[p.refeicao]
-		_por(l, "refeicao", true, String(r["nome"]), String(r["desc"]), ICONE_COMIDA.get(p.refeicao, "icones/arvore/vila_v5"), p.refeicao_left)
+		_por(l, "refeicao", true, String(r["nome"]), String(r["desc"]), "icones/comida_" + String(p.refeicao), p.refeicao_left)
 	# áreas de cura em que o jogador está (player.na_area)
 	if p.areas.has("sal"):
 		_por(l, "sal", true, "Círculo de Sal", _cura(p.areas["sal"][1]), "icones/arvore/curandeira_o6", -1.0, "Enquanto estiver no círculo")
@@ -160,6 +172,8 @@ static func _duradouras(l: Array, main, p) -> void:
 		_por(l, "defensor", true, "Defensor da Vila", "Você causa %d%% mais dano e leva %d%% menos." % [_pct(p.talento("defensor")), _pct(p.talento("defensor"))], "icones/arvore/vila_v9", -1.0, "Dentro da muralha")
 	if p.montado:
 		_montaria(l, main, p)
+	if main.pets.volta_em(p) > 0.0:
+		_por(l, "buscar", true, "Pet a caminho", "%s foi levar a sua carga ao Baú da Vila. Enquanto não volta, ele não ajuda você." % main.pets.nome_do_pet(p, main.pets.viagens[p.peer_id]["qual"]), "mapa/bau", main.pets.volta_em(p))
 	if Game.TRAJES.has(p.traje):
 		var clima: String = main.clima_em(pos)
 		if clima == "" and not main.masmorra.dentro(pos):

@@ -2,8 +2,8 @@
 ## afundam e somem aos poucos, material levantando ao correr, e as marcas grandes dos colossos.
 ## Roda em todo computador (anfitrião e convidados) olhando os bonecos que já estão na cena: nada vai pela rede.
 ## - O momento do passo vem do osso do pé (Skeleton3D.skeleton_updated, já com o corpo por código e o IK dos
-##   pés por cima): a marca nasce quando o pé encosta, no lugar em que encostou. Sem pés no esqueleto
-##   (caranguejo, aranha, montaria), sai uma marca a cada tantos metros.
+##   pés por cima): a marca nasce quando o pé encosta, no lugar em que encostou. Quem crava as patas no mapa
+##   (Carapaçu, patas_vivas.gd) avisa cada toque. Sem nada disso (aranha, montaria), sai uma marca a cada tantos metros.
 ## - Pegadas pequenas: um MultiMesh só (uma chamada de desenho), em anel: a mais velha dá lugar à nova.
 ##   A idade é contada no shader (pegada.gdshader); a CPU só escreve quando alguém pisa.
 ## - Marcas de colosso: uma malha por marca, que segue o relevo.
@@ -14,6 +14,7 @@ const Qualidade = preload("res://scripts/qualidade.gd")
 const PaisagemSonora = preload("res://scripts/paisagem_sonora.gd")
 const ChaoScript = preload("res://scripts/chao.gd")
 const VfxGolpes = preload("res://scripts/vfx_golpes/base.gd")
+const Malhas = preload("res://scripts/vfx_malhas.gd")
 const SHADER := preload("res://scripts/pegada.gdshader")
 const RELEVO := preload("res://assets/efeitos/fx_pegadas.png")
 
@@ -47,12 +48,15 @@ const CORRENDO := 5.4
 ## do lado]. O Silêncio flutua e não deixa marca.
 const COLOSSOS := {
 	"eco": [PE_COLOSSO, Vector2(0.62, 0.78), 0.75, 0.22],
-	"arauto": [PE_COLOSSO, Vector2(0.52, 0.7), 0.75, 0.2],
-	"sentinela": [PE_COLOSSO, Vector2(0.55, 0.72), 0.75, 0.2],
-	"mae_lodo": [ARRASTO, Vector2(0.95, 0.95), 0.6, 0.25],
+	"arauto": [BOTA, Vector2(0.52, 0.6), 0.75, 0.2],
+	"sentinela": [PE_COLOSSO, Vector2(0.64, 0.72), 0.75, 0.29],
+	"mae_lodo": [PATA, Vector2(0.45, 0.45), 0.6, 0.25],
 	"carapacu": [FUROS, Vector2(0.75, 0.75), 0.4, 0.5],
 	"tecelao": [FUROS, Vector2(0.7, 0.7), 0.4, 0.45],
 }
+## Furo de uma pata cravada (m) e fundura dele (vezes a da pegada).
+const FURO_TAM := 1.3
+const FURO_FUNDO := 2.4
 
 ## Cor do que sobe do chão, por tipo: [torrões, poeira].
 const CORES := [
@@ -104,6 +108,10 @@ class Pes extends RefCounted:
 	var vel := 0.0
 	var lado := 0
 	var cb: Callable
+	var patas: Node              # patas_vivas.gd ou pes_vivos.gd: avisa cada toque
+	var pancada := -9.0          # quando soou a última pancada, o último toque leve e a última poeira das patas
+	var toque := -9.0
+	var poeira := -9.0
 
 
 func _ready() -> void:
@@ -183,8 +191,10 @@ func _aplicar_nivel() -> void:
 	_poeiras.clear()
 	_prox_p = 0
 	for i in int(_n["emissores"]):
-		_torroes.append(_emissor(false))
-		_poeiras.append(_emissor(true))
+		_torroes.append(emissor(false, float(_n["particulas"])))
+		_poeiras.append(emissor(true, float(_n["particulas"])))
+		add_child(_torroes[-1])
+		add_child(_poeiras[-1])
 
 
 func _vazia(i: int) -> void:
@@ -225,7 +235,7 @@ func _process(delta: float) -> void:
 func _procurar() -> void:
 	for j in get_tree().get_nodes_in_group("players"):
 		_seguir(j, "")
-	for e in get_tree().get_nodes_in_group("enemies"):
+	for e in Util.inimigos_a_vista(main):
 		if e.get("is_colossus") == true and COLOSSOS.has(String(e.kind)):
 			_seguir(e, String(e.kind))
 
@@ -246,6 +256,11 @@ func _seguir(quem: Node3D, colosso: String) -> void:
 		p.s = float(quem.KINDS[colosso]["escala"])
 	_pes[id] = p
 	if not (modelo is Node3D):
+		return
+	if modelo.get("patas") != null:
+		p.patas = modelo.patas
+		p.cb = (_pe if p.patas.has_method("aponta") else _pata).bind(id)
+		p.patas.pisou.connect(p.cb)
 		return
 	var pares := [["LeftFoot", "LeftToeBase"], ["RightFoot", "RightToeBase"]] if colosso == "" else [["pe_e", ""], ["pe_d", ""]]
 	for sk in (modelo as Node3D).find_children("*", "Skeleton3D", true, false):
@@ -274,6 +289,8 @@ func _soltar(id: int) -> void:
 	var p: Pes = _pes[id]
 	if p.sk != null and is_instance_valid(p.sk) and p.sk.skeleton_updated.is_connected(p.cb):
 		p.sk.skeleton_updated.disconnect(p.cb)
+	if p.patas != null and is_instance_valid(p.patas) and p.patas.pisou.is_connected(p.cb):
+		p.patas.pisou.disconnect(p.cb)
 	_pes.erase(id)
 
 
@@ -293,7 +310,13 @@ func _vale(p: Pes) -> bool:
 	var longe := float(_n["longe"]) * (2.0 if p.colosso != "" else 1.0)
 	if cam != null and cam.global_position.distance_to(q.global_position) > longe + 10.0:
 		return false
-	return absf(q.global_position.y - float(main.altura(q.global_position))) < 0.6
+	return absf(q.global_position.y - float(main.altura(q.global_position))) < 0.6 or _ponte(p, q.global_position) != null
+
+
+## A ponte de magia (ponte_magica.gd) em que este colosso está pisando em `pos`, ou null.
+func _ponte(p: Pes, pos: Vector3) -> Node3D:
+	var ponte = p.quem.get("_ponte") if p.colosso != "" else null
+	return ponte if ponte != null and is_instance_valid(ponte) and ponte.altura_em(pos) > float(main.altura(pos)) else null
 
 
 ## Velocidade e metros andados. Sem pés no esqueleto (ou se o passo se perdeu num quadro lento),
@@ -311,9 +334,13 @@ func _andar(p: Pes, delta: float) -> void:
 	if delta > 0.0:
 		p.vel = lerpf(p.vel, d / delta, minf(1.0, delta * 10.0))
 	p.desde += d
+	if p.patas != null:
+		return
 	var montado: bool = p.colosso == "" and p.quem.montado
 	var passo := 2.6 * p.s
 	if montado:
+		if main.montarias.voando(p.quem.peer_id):
+			return
 		passo = 0.75
 	elif p.sk == null:
 		passo = 0.8 if p.colosso == "" else float(COLOSSOS[p.colosso][2]) * p.s
@@ -386,6 +413,47 @@ func _pisar(id: int) -> void:
 			_marcar(p, onde, frente, i, BOTA if p.colosso == "" else int(COLOSSOS[p.colosso][0]))
 
 
+## Uma pata cravou: cada ponta fura o chão no lugar dela. São seis, quase sempre aos trios, e no trote de quem vira depressa
+## passam de quinze por segundo: a pancada funda sai uma vez por trio, as outras só estalam, e a poeira tem descanso.
+func _pata(onde: Vector3, qual: int, id: int) -> void:
+	var p: Pes = _pes.get(id)
+	if p == null or not is_instance_valid(p.quem) or not _vale(p):
+		return
+	var forte := _t - p.pancada > 0.55
+	if forte:
+		p.pancada = _t
+		VfxGolpes.passo(main, p.colosso, onde)
+	elif _t - p.toque > 0.09:
+		p.toque = _t
+		VfxGolpes.toque(main, p.colosso, onde)
+	var ponte := _ponte(p, onde)
+	if ponte != null:
+		ponte.pisada(onde, 1.0 if forte else 0.5)  # na laje não fica marca: ela acende
+		return
+	var tipo := tipo_em(onde, true)
+	if tipo < 0:
+		return
+	ultimo_tipo = tipo
+	_marca(onde, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), qual % 2, ARRASTO, tipo, Vector2.ONE * FURO_TAM * randf_range(0.88, 1.12), FURO_FUNDO)
+	if _t - p.poeira > 0.1 or p.vel > 0.5 and qual % 3 == 0:
+		p.poeira = _t
+		_levantar(onde, _frente(p), tipo, 2.4, 0.7)
+
+
+## Um pé de colosso (pes_vivos.gd) ou uma pata da fera (quatro_patas.gd) pousou. Virando depressa ele troca os pés sem parar: a pancada funda tem
+## descanso, a marca não.
+func _pe(onde: Vector3, qual: int, id: int) -> void:
+	var p: Pes = _pes.get(id)
+	if p == null or not is_instance_valid(p.quem) or not _vale(p):
+		return
+	var forte := _t - p.pancada > 0.45
+	if forte:
+		p.pancada = _t
+	else:
+		VfxGolpes.toque(main, p.colosso, onde)
+	_marcar(p, onde, p.patas.aponta(qual), qual % 2, int(COLOSSOS[p.colosso][0]), forte)
+
+
 # ---------------------------------------------------------------- o chão
 
 ## Tipo de chão que guarda marca neste ponto, ou -1 (pedra, grama, madeira, água, estrada calçada ou de gelo).
@@ -408,10 +476,15 @@ func tipo_em(pos: Vector3, colosso: bool = false) -> int:
 	return TERRA if colosso else -1
 
 
-func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int) -> void:
+func _marcar(p: Pes, pos: Vector3, frente: Vector3, lado: int, desenho: int, forte: bool = true) -> void:
 	var colosso := p.colosso != ""
 	if colosso:
-		VfxGolpes.passo(main, p.colosso, pos)
+		if forte:
+			VfxGolpes.passo(main, p.colosso, pos)
+		var ponte := _ponte(p, pos)
+		if ponte != null:
+			ponte.pisada(pos)  # na laje não fica marca: ela acende
+			return
 	var tipo := tipo_em(pos, colosso)
 	if tipo < 0:
 		return
@@ -513,8 +586,9 @@ func _marca_grande(pos: Vector3, frente: Vector3, lado: int, desenho: int, tipo:
 
 # ---------------------------------------------------------------- o que sobe do chão
 
-## Emissor que fica pronto e é disparado de novo a cada passo (sem criar nó por passo).
-func _emissor(poeira: bool) -> CPUParticles3D:
+## Emissor que fica pronto e é disparado de novo a cada passo (sem criar nó por passo): o pó é o tufo que recebe a luz da
+## cena (vfx/po_solto.gdshader) e os torrões são pedrinhas de verdade. `quanto`: parte das partículas (qualidade).
+static func emissor(poeira: bool, quanto: float = 1.0) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.emitting = false
@@ -524,76 +598,74 @@ func _emissor(poeira: bool) -> CPUParticles3D:
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.angle_min = -180.0
 	p.angle_max = 180.0
-	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.metallic_specular = 0.0
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var q := QuadMesh.new()
 	var some := Gradient.new()
 	var cresce := Curve.new()
 	cresce.max_value = 2.0
 	if poeira:
-		p.amount = maxi(1, int(round(5 * float(_n["particulas"]))))
+		p.amount = maxi(1, int(round(5 * quanto)))
 		p.lifetime = 0.9
+		p.lifetime_randomness = 0.3
 		p.gravity = Vector3(0, -0.35, 0)
 		p.damping_min = 1.2
 		p.damping_max = 2.0
-		m.albedo_texture = load("res://assets/efeitos/fx_fumaca.png")
-		q.size = Vector2(0.6, 0.6)
-		some.set_color(0, Color(1, 1, 1, 0.9))
-		cresce.add_point(Vector2(0, 0.5))
-		cresce.add_point(Vector2(1, 1.7))
+		p.anim_speed_min = 1.0
+		p.anim_speed_max = 1.0
+		p.mesh = Malhas.tufo(0.85)
+		some.set_color(0, Color(1, 1, 1, 0.95))
+		cresce.add_point(Vector2(0, 0.45))
+		cresce.add_point(Vector2(1, 1.5))
 	else:
-		p.amount = maxi(2, int(round(14 * float(_n["particulas"]))))
+		p.amount = maxi(2, int(round(12 * quanto)))
 		p.lifetime = 0.55
 		p.gravity = Vector3(0, -9.0, 0)
-		m.albedo_texture = _torrao()
-		q.size = Vector2(0.07, 0.07)
+		p.mesh = _torrao()
+		p.particle_flag_rotate_y = true
+		p.angular_velocity_min = -400.0
+		p.angular_velocity_max = 400.0
 		some.set_color(0, Color.WHITE)
-		some.add_point(0.7, Color.WHITE)
+		some.add_point(0.8, Color.WHITE)
 		cresce.add_point(Vector2(0, 1.0))
-		cresce.add_point(Vector2(1, 0.6))
-	some.set_color(some.get_point_count() - 1, Color(1, 1, 1, 0))
+		cresce.add_point(Vector2(0.75, 0.9))
+		cresce.add_point(Vector2(1, 0.0))
+	some.set_color(some.get_point_count() - 1, Color(1, 1, 1, 0.0 if poeira else 1.0))
 	p.color_ramp = some
 	p.scale_amount_curve = cresce
-	q.material = m
-	p.mesh = q
-	add_child(p)
 	return p
 
 
-static var _torrao_tex: GradientTexture2D
-static func _torrao() -> Texture2D:
-	if _torrao_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color.WHITE)
-		g.add_point(0.6, Color.WHITE)
-		g.set_color(2, Color(1, 1, 1, 0))
-		_torrao_tex = GradientTexture2D.new()
-		_torrao_tex.gradient = g
-		_torrao_tex.fill = GradientTexture2D.FILL_RADIAL
-		_torrao_tex.fill_from = Vector2(0.5, 0.5)
-		_torrao_tex.fill_to = Vector2(0.5, 0.0)
-		_torrao_tex.width = 32
-		_torrao_tex.height = 32
-	return _torrao_tex
+## Torrão de terra ou de neve: caco torto de oito faces, fosco, da cor do chão.
+static var _malha_torrao: ArrayMesh
+static func _torrao() -> Mesh:
+	if _malha_torrao == null:
+		var alto := Vector3(0.008, 0.03, -0.006)
+		var baixo := Vector3(-0.007, -0.026, 0.008)
+		var roda := [Vector3(0.042, 0.006, 0.012), Vector3(-0.004, -0.007, 0.038), Vector3(-0.036, 0.009, -0.007), Vector3(0.01, -0.004, -0.043)]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 4:
+			for f in [[alto, roda[(k + 1) % 4], roda[k]], [baixo, roda[k], roda[(k + 1) % 4]]]:
+				st.set_normal((f[2] - f[0]).cross(f[1] - f[0]).normalized())
+				for v in f:
+					st.add_vertex(v)
+		_malha_torrao = st.commit()
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_malha_torrao.surface_set_material(0, m)
+	return _malha_torrao
 
 
-func _levantar(pos: Vector3, frente: Vector3, tipo: int, s: float, forca: float) -> void:
-	if _torroes.is_empty():
-		return
-	_prox_p = (_prox_p + 1) % _torroes.size()
-	var y := float(_plano(pos)[0])
-	for par in [[_torroes[_prox_p], CORES[tipo][0], 3.2, 45.0], [_poeiras[_prox_p], CORES[tipo][1], 1.0, 60.0]]:
+## Solta os dois emissores num passo em `pos` (o chão). `s`: tamanho de quem pisa (1 = gente); `forca` 0 a 1.
+static func dispara(torroes: CPUParticles3D, po: CPUParticles3D, tipo: int, pos: Vector3, frente: Vector3, s: float, forca: float) -> void:
+	for par in [[torroes, CORES[tipo][0], 3.2, 45.0], [po, CORES[tipo][1], 1.0, 60.0]]:
 		var p: CPUParticles3D = par[0]
 		var cor: Color = par[1]
 		if cor.a <= 0.0:
 			continue
 		var k := sqrt(s)
-		p.global_position = Vector3(pos.x, y + 0.06 * s, pos.z)
+		p.global_position = pos + Vector3(0, 0.06 * s, 0)
 		# o pé empurra o chão para trás e para cima
 		p.direction = (Vector3.UP * 1.1 - frente * (0.9 if s <= 1.0 else 0.0)).normalized()
 		p.spread = float(par[3]) if s <= 1.0 else 85.0
@@ -604,3 +676,10 @@ func _levantar(pos: Vector3, frente: Vector3, tipo: int, s: float, forca: float)
 		p.scale_amount_max = 1.3 * (1.0 if s <= 1.0 else s)
 		p.color = Color(cor, cor.a * lerpf(0.5, 1.0, forca))
 		p.restart()
+
+
+func _levantar(pos: Vector3, frente: Vector3, tipo: int, s: float, forca: float) -> void:
+	if _torroes.is_empty():
+		return
+	_prox_p = (_prox_p + 1) % _torroes.size()
+	dispara(_torroes[_prox_p], _poeiras[_prox_p], tipo, Vector3(pos.x, float(_plano(pos)[0]), pos.z), frente, s, forca)

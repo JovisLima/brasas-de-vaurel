@@ -14,6 +14,8 @@ const INTERVALO_MS := 120
 ## Quadros do jogo desenhados por trás antes de a tela sumir.
 const QUADROS_AQUECER := 4
 const SUMIR_S := 0.55
+const SUMIR_CLARAO_S := 1.5
+const COR_CLARAO := Color(1.0, 0.975, 0.92)
 
 const DICAS := [
 	"O Sino-Brasa atrai os Enfumados. De noite, fique perto dele.",
@@ -41,6 +43,8 @@ var _ultimo_ms := 0
 var _pronto := false
 var _quadros := 0
 var _sumindo := 0.0
+## O clarão do Sino-Brasa (queda_sino.gd) no lugar da arte: a tela já estava branca e continua, até o lobby aparecer.
+var _clarao := false
 
 
 ## Cria a tela para `main` (chame no começo do _ready). Devolve null quando não é o jogo de verdade.
@@ -54,6 +58,8 @@ static func abrir(main: Node) -> CanvasLayer:
 
 func _ready() -> void:
 	layer = 100
+	_clarao = Game.clarao
+	Game.clarao = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_textura = load(FUNDO)
 	_fundo = RenderingServer.canvas_item_create()
@@ -99,6 +105,7 @@ func passo(fracao: float, texto: String = "") -> void:
 
 ## O mundo está de pé, mas falta alguém da sala: a tela continua, com quem falta e o que dá para fazer.
 func esperar(texto: String, dica: String = "") -> void:
+	dica = Game.com_teclas(dica)
 	if _pronto or texto + dica == _espera:
 		return
 	_espera = texto + dica
@@ -136,7 +143,7 @@ func _process(delta: float) -> void:
 		return
 	# o primeiro quadro depois da montagem traz um delta enorme: limita para o sumiço aparecer
 	_sumindo += minf(delta, 0.05)
-	var a := 1.0 - smoothstep(0.0, SUMIR_S, _sumindo)
+	var a := 1.0 - smoothstep(0.0, SUMIR_CLARAO_S if _clarao else SUMIR_S, _sumindo)
 	for ci in [_fundo, _frente]:
 		RenderingServer.canvas_item_set_modulate(ci, Color(1, 1, 1, a))
 	if a <= 0.0:
@@ -146,6 +153,9 @@ func _process(delta: float) -> void:
 func _desenhar() -> void:
 	var tela := get_viewport().get_visible_rect().size
 	RenderingServer.canvas_item_clear(_fundo)
+	if _clarao:
+		RenderingServer.canvas_item_add_rect(_fundo, Rect2(Vector2.ZERO, tela), COR_CLARAO)
+		return
 	RenderingServer.canvas_item_add_rect(_fundo, Rect2(Vector2.ZERO, tela), COR_FUNDO)
 	if _textura != null:
 		# cobre a tela toda sem deformar (igual à imagem de abertura da Godot)

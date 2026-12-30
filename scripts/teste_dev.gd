@@ -6,6 +6,7 @@ extends Node
 
 const BossScript = preload("res://scripts/boss.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const CHEFES := ["carapacu", "tecelao", "eco", "mae_lodo", "arauto", "silencio"]
 const VELOCIDADES := [1.0, 2.0, 4.0, 8.0]
 
@@ -38,6 +39,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if main.menu.is_open:
 			main.menu.close()
 		else:
+			main.fechar_telas()
 			abrir()
 
 
@@ -121,7 +123,9 @@ func _pular_fase() -> void:
 		_tirar_colosso()
 		main._start_day()
 	else:
-		main._start_night()
+		main._anoitecer()
+		if main.ordem.cena.correndo:
+			return  # o mosaico da Irmã Calada está na tela
 	abrir.call_deferred()
 
 
@@ -136,7 +140,8 @@ func _ir_para_noite() -> void:
 	_limpar_noite()
 	main.is_night = false
 	main.day = alvo
-	main._start_night()
+	main.ordem.cena.passou = false
+	main._anoitecer()
 	main.hud.toast("Pulou para a noite %d." % alvo)
 
 
@@ -234,6 +239,9 @@ func _menu_mascotes() -> void:
 	for id in main.mascotes.MASCOTES:
 		var m: Dictionary = main.mascotes.MASCOTES[id]
 		o.append(_opt(String(m["nome"]), _mascote.bind(id)))
+	var com: String = main.mascotes.ativo()
+	o.append(_opt("Mais 3 essências para o mascote que está com você", _essencias, com != ""))
+	o.append(_opt("Chamar O Silêncio na forma da prova final", _prova, not is_instance_valid(main.colossus)))
 	o.append(_opt("Voltar", abrir))
 	main.menu.open("Ganhar um mascote", "Ele passa a acompanhar você e fica guardado na conta, como se tivesse vindo na sorte.", o)
 
@@ -243,6 +251,16 @@ func _mascote(id: String) -> void:
 		main.mascotes.escolher(id)
 	else:
 		main.mascotes.ganhar(id)
+
+
+func _essencias() -> void:
+	main.mascotes.dar_essencias(main.mascotes.ativo(), 3)
+
+
+## Pula a espera e a dificuldade: ganha a montaria quem já tem as 10 essências.
+func _prova() -> void:
+	main.mascotes.prova = "silencio"
+	_chamar("silencio")
 
 
 ## Tira as defesas (carapaça, fios, escudo, divisões) e derruba: o colosso cai com todas as recompensas.
@@ -315,16 +333,20 @@ func _liberar_oficinas() -> void:
 func _menu_armas() -> void:
 	var o: Array = []
 	for id in Game.WEAPONS:
+		if id == "maos" or (ArmasDeClasse.eh(id) and id != main.player.arma_da_classe()):
+			continue  # a de outra classe ninguém segura
 		var w: Dictionary = Game.WEAPONS[id]
 		var rar: String = w.get("raridade", "comum")
 		o.append(_opt("%s%s" % [w["nome"], ("  ·  " + Game.NOME_RARIDADE[rar]) if Game.NOME_RARIDADE[rar] != "" else ""], _pegar_arma.bind(id)))
 	o.append(_opt("Voltar", abrir))
-	main.menu.open("Pegar arma", "A arma vai direto para a sua mão.", o)
+	main.menu.open("Pegar arma", "Ela vira a sua secundária e já vem para a mão.", o)
 
 
 func _pegar_arma(id: String) -> void:
 	Game.unlocks["arma:" + id] = true
 	main.player.equipar(id)
+	if main.player.arma_b == id:
+		main.player.equipar(id)  # ficou nas costas: aqui quem pede quer ver a arma
 	main.hud.toast("Na mão: %s." % Game.WEAPONS[id]["nome"])
 
 
@@ -404,6 +426,8 @@ func _tempo_do_dia(id: String) -> void:
 
 func _evento(id: String) -> void:
 	main.definir_evento(id)
+	if id == "caravana" and not main.caravana.aqui():
+		main.caravana.iniciar()  # no painel de teste ele vem mesmo sem barca consertada
 	main.hud.toast("Evento: %s." % Game.EVENTOS[id]["nome"])
 
 

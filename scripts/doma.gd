@@ -8,6 +8,7 @@ extends Node
 
 const Tema = preload("res://scripts/tema.gd")
 const Util = preload("res://scripts/util.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 ## "forca": quanto o bicho puxa; "zona": meia largura da faixa boa (0–1); "tempo": segundos na faixa para
 ## encher a confiança; "empina": intervalo entre empinadas (s); "vel": quanto ele corre pelo lugar (m/s).
@@ -62,7 +63,8 @@ var _painel: Painel
 func _ready() -> void:
 	_painel = Painel.new()
 	_painel.doma = self
-	main.hud.raiz.add_child(_painel)
+	main.hud.baixo.add_child(_painel)
+	main.hud.doma_box = _painel
 	_painel.montar()
 
 
@@ -157,11 +159,11 @@ func _sinal(qual: String) -> void:
 			Fx.entrada.vibrar(0.3)
 		"acalmou":
 			Fx.play("sal", -4.0)
-			Fx.burst(bicho.global_position + Vector3(0, 1.6, 0), Color(1.0, 0.85, 0.5), 10, 2.5, 0.08)
+			Bichos.acalma(bicho, bicho.global_position + Vector3(0, 1.35, 0), 1.0)
 		"tranco":
 			Fx.play("golpe", -4.0)
 			Fx.shake(0.2)
-			Fx.smoke(bicho.global_position + Vector3(0, 0.2, 0), 0.6)
+			Bichos.tranco(main, bicho.global_position)
 	_painel.sinal(qual)
 
 
@@ -258,8 +260,7 @@ class Painel extends PanelContainer:
 		add_theme_stylebox_override("panel", Tema.caixa(Color(0.05, 0.04, 0.06, 0.8), Color(Tema.BORDA, 0.7), 1, 12, Vector2(18, 8)))
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
 		grow_horizontal = Control.GROW_DIRECTION_BOTH
-		grow_vertical = Control.GROW_DIRECTION_BEGIN
-		offset_bottom = -138.0
+		grow_vertical = Control.GROW_DIRECTION_BEGIN  # a altura na tela quem dá é a HUD (_empilhar_avisos)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 4)

@@ -17,12 +17,15 @@ from mathutils.bvhtree import BVHTree
 
 # modelo, tamanho do bloco com que ele quebra (m no jogo) e altura dele no jogo
 QUEM = {
-    "eco": ("col_eco", 1.9),
-    "sentinela": ("che_sentinela", 2.2),
+    "eco": ("col_eco", 1.5),
+    "sentinela": ("col_sentinela", 1.2),
     "carapacu": ("col_carapacu", 1.5),
 }
-ALTURA = {"eco": 13.0, "sentinela": 12.0, "carapacu": 10.0}
-MAXIMO = 130
+ALTURA = {"eco": 13.8, "sentinela": 10.1, "carapacu": 10.8}
+MAXIMO = {"eco": 330, "sentinela": 330, "carapacu": 130}
+# corpo de cascas que se cruzam (bola de junta e miolo de ombro por dentro da pedra): dentro é estar dentro de qualquer uma, e a
+# procura é mais fina, porque sobra pouco lugar longe das paredes
+CASCAS = ("sentinela",)
 
 
 def ler_glb(caminho):
@@ -63,19 +66,20 @@ def ler_glb(caminho):
     return nomes, ibm, np.concatenate(pos), np.concatenate(tri), np.concatenate(ju), np.concatenate(pe)
 
 
-def dentro(arv, p):
-    """Conta quantas vezes três raios saem do corpo; a maioria decide."""
+def dentro(arv, p, cascas):
+    """Conta quantas vezes três raios saem do corpo; a maioria decide. cascas: conta de quantas ele está dentro."""
     votos = 0
     for d in (Vector((0.31, 0.93, 0.2)), Vector((-0.87, 0.2, 0.45)), Vector((0.2, -0.35, -0.91))):
         d = d.normalized()
-        o, n = Vector(p), 0
+        o, n, fora = Vector(p), 0, 0
         while n < 60:
-            bate, _nor, _i, _dist = arv.ray_cast(o, d)
+            bate, nor, _i, _dist = arv.ray_cast(o, d)
             if bate is None:
                 break
             n += 1
+            fora += 1 if nor.dot(d) > 0 else -1
             o = bate + d * 1e-4
-        votos += n % 2
+        votos += fora > 0 if cascas else n % 2
     return votos >= 2
 
 
@@ -85,7 +89,8 @@ def pontos(quem):
     esc = ALTURA[quem] / (pos[:, 1].max() - pos[:, 1].min())  # metros do jogo por unidade do modelo
     arv = BVHTree.FromPolygons([Vector(v) for v in pos], tri.tolist())
     sorte = np.random.default_rng(7)
-    passo = 0.42 / esc
+    passo, longe = (0.27, 0.17) if quem in CASCAS else (0.42, 0.22)
+    passo /= esc
     lo, hi = pos.min(0), pos.max(0)
     eixos = [np.arange(lo[i] + passo * 0.5, hi[i], passo) for i in range(3)]
     grade = np.stack(np.meshgrid(*eixos, indexing="ij"), -1).reshape(-1, 3)
@@ -93,7 +98,7 @@ def pontos(quem):
     cand = []
     for p in grade:
         perto, _n, i, d = arv.find_nearest(Vector(p))
-        if perto is None or d * esc < 0.22 or not dentro(arv, p):
+        if perto is None or d * esc < longe or not dentro(arv, p, quem in CASCAS):
             continue
         # o osso que mais pesa no triângulo mais perto
         w = np.zeros(len(nomes))
@@ -105,7 +110,7 @@ def pontos(quem):
     fica = []
     for folga in (0.95, 0.75, 0.6):
         for r, p, o in cand:
-            if len(fica) >= MAXIMO:
+            if len(fica) >= MAXIMO[quem]:
                 break
             if all(np.linalg.norm(p - q) * esc > folga * (r + s) for s, q, _o in fica):
                 fica.append((r, p, o))

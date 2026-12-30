@@ -1,7 +1,8 @@
 ## Confere que nenhuma arma aparece de ponta-cabeça: todas elas nos corpos do jogador e na prévia dos menus, parado,
 ## andando, correndo, mirando, bebendo, carregando o golpe e montado. A câmera do jogo olha de cima, então a arma muito
 ## deitada para o lado dela aparece com a cabeça abaixo da mão, mesmo com a ponta para cima. Confere também se o fio do
-## machado olha para a frente (menos carregando o golpe, com a arma erguida).
+## machado olha para a frente (menos carregando o golpe, com a arma erguida) e se a arma guardada nas costas (a do cinto)
+## não entra na cabeça nem no tronco de quem a leva nem fica longe das costas, com e sem armadura.
 ##   godot --headless --path . --fixed-fps 30 res://tests/armas_na_mao.tscn
 ## Com tela e uma pasta, grava fotos (linhas: armas; colunas: o jogador virado para 8 lados):
 ##   godot --path . --rendering-driver opengl3 --resolution 300x300 --fixed-fps 30 res://tests/armas_na_mao.tscn -- <pasta>
@@ -11,6 +12,7 @@ const VJ = preload("res://scripts/visual_jogador.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const Equipamento = preload("res://scripts/equipamento.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Main = preload("res://scripts/main.gd")
 
 const ALTURA := 1.85
@@ -19,6 +21,11 @@ const CORPOS := ["m", "f", "ofc_fundidor", "menu"]
 ## Estado -> velocidade (m/s).
 const ESTADOS := {"parado": 0.0, "andando": 2.2, "correndo": 5.0, "mirando": 0.0, "bebendo": 0.0, "carregando": 0.0,
 	"montado": 0.0, "montado_andando": 9.0}
+## Onde a arma das costas não pode entrar: [osso, meio a partir dele, meia largura, altura e fundura] (m), medidos nos corpos.
+## No tronco, quem mede é o relevo das costas (_confere_vao; com o corpo em movimento, tests/medir_costas.tscn -- confere).
+const DE_CARNE := {"cabeça": ["Head", Vector3(0, 0.13, -0.01), Vector3(0.12, 0.14, 0.145)]}
+const FUNDO_MAX := 0.05
+const VAO_MAX := 0.11  # entre a arma e as costas, em média ao longo do cabo (m); os maiores são os martelos, de cabeça grossa
 const FOTOGRAFA := ["machado_pedra", "lamina_sino", "badalo_arauto", "martelo_pedra", "lanca_sal", "lanca_mare"]
 const CELA := 300
 
@@ -58,7 +65,62 @@ func _boneco(corpo: String, id: String, onde: Vector3) -> void:
 	var c = Corpo.montar(m, raiz, punho)
 	Corpo.golpes_novos = true
 	c.set_arma(id)
-	bonecos.append({"corpo": corpo, "id": id, "raiz": raiz, "visual": visual, "modelo": m, "punho": punho, "c": c, "fio": _lado_do_fio(punho)})
+	var b := {"corpo": corpo, "id": id, "raiz": raiz, "visual": visual, "modelo": m, "punho": punho, "c": c, "fio": _lado_do_fio(punho)}
+	if corpo in ["m", "f"]:
+		var guardada = Equipamento.nas_costas(c, id)
+		if guardada != null:  # a harpa vai para as costas pela camada dela (camada_harpa.gd)
+			b["guardada"] = guardada
+			_confere_vao(c, id)
+			b["pontos"] = _amostra(guardada)
+			b["carne"] = DE_CARNE.values().map(func(q): return Equipamento.anexo(m, q[0]))
+	bonecos.append(b)
+
+
+## A arma das costas encosta nelas: na roupa e por cima de uma armadura.
+func _confere_vao(c, id: String) -> void:
+	var no := Costas.de(c)
+	for veste in ["nenhuma", "couraca_ferro", "armadura_eco"]:
+		c.modelo.set_meta("armadura", veste)
+		no.reassentar()
+		var costas: PackedFloat32Array = Costas.relevo(String(c.modelo.get_meta("personagem", "m")).left(1), veste)
+		for g: Node3D in no.guardadas():
+			var fundo := 0.0
+			for p: Node3D in g.get_children():
+				for v in p.transform * Costas._pontos(p, id):
+					var k := Costas._casa(v)
+					if k >= 0 and costas[k] != Costas.NADA:
+						fundo = maxf(fundo, costas[k] + v.z)
+			if fundo > 0.02:
+				check(false, "%s, com %s: %s não entra no tronco (%.0f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, fundo * 100])
+			var vao := float(g.get_meta("vao"))
+			if vao > VAO_MAX:
+				check(false, "%s, com %s: %s fica encostada nas costas (vão de %.0f cm)" % [c.modelo.get_meta("personagem", "?"), veste, id, vao * 100])
+	c.modelo.set_meta("armadura", "")
+	no.reassentar()
+
+
+## Uns 400 pontos espalhados pela arma das costas (espaço do anexo dela).
+func _amostra(guardada: Node3D) -> PackedVector3Array:
+	var todos := PackedVector3Array()
+	for mi: MeshInstance3D in guardada.find_children("*", "MeshInstance3D", true, false):
+		todos.append_array(Tripo._ate_raiz(mi, guardada) * mi.mesh.get_faces())
+	var r := PackedVector3Array()
+	for i in range(0, todos.size(), maxi(1, todos.size() / 400)):
+		r.append(todos[i])
+	return r
+
+
+## Quanto a arma das costas entra em cada parte do corpo agora (m).
+func _entra(b: Dictionary) -> Array:
+	var r := []
+	for i in DE_CARNE.size():
+		var q: Array = DE_CARNE.values()[i]
+		var ate: Transform3D = (b["carne"][i] as Node3D).global_transform.affine_inverse() * (b["guardada"] as Node3D).global_transform
+		var perto := 1.0
+		for p in ate * (b["pontos"] as PackedVector3Array):
+			perto = minf(perto, ((p - q[1]) / q[2]).length())
+		r.append((1.0 - perto) * (q[2] as Vector3).z)
+	return r
 
 
 ## Para que lado da mão o fio do machado olha (espaço do punho), pela malha: na beirada da cabeça da arma, o lado do
@@ -96,6 +158,7 @@ func _run() -> void:
 		for b in bonecos:
 			b["pior"] = 9.0
 			b["frente"] = 9.0
+			b["dentro"] = [0.0, 0.0]
 			b["c"].montado = estado.begins_with("montado")
 			b["c"].mira = estado == "mirando"
 			b["c"].carga = 1.0 if estado == "carregando" else 0.0
@@ -117,7 +180,8 @@ func _run() -> void:
 			var frente := 9.0
 			for b in bonecos:
 				if b["corpo"] == corpo:
-					if b["pior"] < pior:
+					# a manopla veste a mão e o arco fica na esquerda: não há cabo em pé na direita para conferir
+					if b["pior"] < pior and not b["c"].pulso_reto():
 						pior = b["pior"]
 						qual = b["id"]
 					if b["c"].tipo == "machado":
@@ -125,8 +189,30 @@ func _run() -> void:
 			check(pior > 0.0, "%s, %s: a arma aparece em pé para qualquer lado (pior: %s, %+.2f)" % [corpo, estado, qual, pior])
 			if estado != "carregando":
 				check(frente > 0.5, "%s, %s: o fio do machado olha para a frente (%+.2f)" % [corpo, estado, frente])
+			if corpo in ["m", "f"]:
+				_confere_costas(corpo, estado)
+	if pasta == "":  # roda também o pes_combo.gd: ninguém flutua nos combos
+		for b in bonecos:
+			(b["raiz"] as Node3D).queue_free()
+		bonecos.clear()
+		var pes = load("res://tests/pes_combo.tscn").instantiate()
+		pes.sozinho = false
+		add_child(pes)
+		check(await pes.acabou == 0, "nos combos há sempre um pé no chão, menos nos pulos que o golpe pede")
 	print("ARMAS NA MÃO OK" if falhas == 0 else "ARMAS NA MÃO: %d FALHAS" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
+
+
+func _confere_costas(corpo: String, estado: String) -> void:
+	for i in DE_CARNE.size():
+		var fundo := 0.0
+		var qual := ""
+		for b in bonecos:
+			if b["corpo"] == corpo and b["dentro"][i] > fundo:
+				fundo = b["dentro"][i]
+				qual = b["id"]
+		check(fundo < FUNDO_MAX, "%s, %s: a arma das costas não entra n%s (%s)" % [corpo, estado, ["a cabeça"][i],
+				"pior: %s, %.0f cm" % [qual, fundo * 100.0] if qual != "" else "nenhuma encosta"])
 
 
 ## Deixa o tempo correr, andando para a frente; com `mede`, guarda o pior quadro de cada arma.
@@ -146,6 +232,10 @@ func _passa(segundos: float, mede: bool = false) -> void:
 			# o pior lado para onde o jogador pode virar é o que deita a arma para a câmera
 			b["pior"] = minf(b["pior"], bs.y.y * Vector2(olho.x, olho.z).length() - Vector2(bs.y.x, bs.y.z).length() * olho.y)
 			b["frente"] = minf(b["frente"], (bs * (b["fio"] as Vector3)).z)
+			if b.has("guardada") and Engine.get_process_frames() % 5 == 0:
+				var agora := _entra(b)
+				for i in agora.size():
+					b["dentro"][i] = maxf(b["dentro"][i], agora[i])
 	RenderingServer.render_loop_enabled = true
 
 

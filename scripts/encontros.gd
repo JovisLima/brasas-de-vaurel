@@ -8,6 +8,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const Tripo = preload("res://scripts/tripo.gd")
+const Pedras = preload("res://scripts/pedras.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
 
@@ -109,6 +110,10 @@ func _montar_companhia() -> void:
 	var ocupados: Array = main.exploracao.pontos_ocupados() + main.ruinas.pontos_ocupados() + main.travessia.pontos_ocupados()
 	for r in main.regioes:
 		ocupados.append(r["centro"])
+	var pedras := {}  # lugar (grade de 8 m) -> pedras do cenário
+	for c in Pedras.copias(main):
+		var o: Vector3 = c["t"].origin
+		(pedras.get_or_add(Vector2i(floori(o.x / 8.0), floori(o.z / 8.0)), []) as Array).append(c)
 	var bons: Array = []
 	# embaralha com o sorteio próprio e fica com lugares afastados entre si
 	for i in range(candidatos.size() - 1, 0, -1):
@@ -123,7 +128,7 @@ func _montar_companhia() -> void:
 			var em: Array = main.relevo.ponto_trilha(c[0], c[1])
 			var lado := Vector3(-em[1].z, 0, em[1].x) * float(c[2])
 			var p: Vector3 = em[0] + lado * float(c[3])
-			if _serve(p, ocupados, bons, afast):
+			if _serve(p, ocupados, bons, afast) and not _com_pedra(p, pedras):
 				bons.append({"pos": p, "para": -lado})
 	bons.sort_custom(func(a, b): return a["pos"].length() < b["pos"].length())
 	for i in bons.size():
@@ -152,6 +157,23 @@ func _serve(p: Vector3, ocupados: Array, bons: Array, afast: float) -> bool:
 	return true
 
 
+## Há pedra em cima do lugar? As lajes dos desníveis não entram nas marcas do mapa (main._livre) e saíam por dentro da tenda.
+func _com_pedra(p: Vector3, pedras: Dictionary) -> bool:
+	var chao: Array = []
+	for ix in range(-4, 5):
+		for iz in range(-4, 5):
+			var q := p + Vector3(ix, 0, iz) * 0.9
+			if Util.flat_dist(p, q) <= 3.8:
+				chao.append(Vector3(q.x, main.altura(q), q.z))
+	var grade: Dictionary = Pedras._grade(chao)
+	for kx in range(-2, 3):
+		for kz in range(-2, 3):
+			for c in pedras.get(Vector2i(floori(p.x / 8.0) + kx, floori(p.z / 8.0) + kz), []):
+				if Pedras.cobre(c, grade) > 0.4:
+					return true
+	return false
+
+
 ## Um acampamento vazio, cada um com o que o bilhete conta. -Z local olha para a trilha.
 func _pouso(i: int, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> Node3D:
 	var raiz := Node3D.new()
@@ -168,7 +190,7 @@ func _pouso(i: int, pos: Vector3, giro: float, rng: RandomNumberGenerator) -> No
 		Tripo.peca(no, arquivo, alt)
 		return no
 	# fogueira apagada, com cinza em volta, e um banco de tronco
-	Util.buraco(raiz, 0.95, Color(0.17, 0.15, 0.14), Vector3(0, main.altura(pos) + 0.03, 0))
+	Util.moldar(Util.buraco(raiz, 0.95, Color(0.17, 0.15, 0.14), Vector3(0, main.altura(pos), 0)), main.relevo.altura_malha)
 	poe.call("pr_fogueira", 0.4, 0.0, 0.0, rng.randf() * TAU, 0.05)
 	var bz := main.altura(raiz.to_global(Vector3(-1.7, 0, 0.3))) as float
 	var banco := Node3D.new()
@@ -239,6 +261,7 @@ func _sortear_viajantes() -> void:
 		if is_instance_valid(v["no"]):
 			v["no"].queue_free()
 	viajantes.clear()
+	_a_caminho.clear()
 	_dia = int(main.day)
 	if _trilhas.is_empty():
 		return
@@ -252,16 +275,25 @@ func _sortear_viajantes() -> void:
 		# não entra no acampamento dos guardas, no fim da trilha
 		d1 = minf(d1, float(tr[0]["comp"]) - 24.0)
 		var d0 := minf(rng.randf_range(16.0, 26.0), d1 - 15.0)
-		var dados: Array = VIAJANTES[qi]
-		var no := Ponto.new()
-		no.name = "Viajante%d" % k
-		no.set_meta("viajante", k)
-		add_child(no)
-		var modelo := Tripo.personagem(no, String(dados[0]), 1.78)
-		var placa := Util.sign_label(no, String(dados[1]), Vector3(0, 2.15, 0))
-		placa.pixel_size = 0.0065
-		viajantes.append({"no": no, "modelo": modelo, "quem": qi, "trilha": tr[0], "d0": d0, "d1": d1, "fase": rng.randf() * 60.0,
-			"lado": rng.randf_range(-0.9, 0.9), "anim": "", "novo": true, "fala": rng.randi() % (dados[3] as Array).size()})
+		_a_caminho.append({"quem": qi, "trilha": tr[0], "d0": d0, "d1": d1, "fase": rng.randf() * 60.0,
+			"lado": rng.randf_range(-0.9, 0.9), "anim": "", "novo": true, "fala": rng.randi() % (VIAJANTES[qi][3] as Array).size()})
+
+
+## Os sorteados que ainda não têm corpo: um por quadro (cada um custa uns 15 ms, e o amanhecer já tem muito o que montar).
+var _a_caminho: Array = []
+
+
+func _por_viajante(v: Dictionary) -> void:
+	var dados: Array = VIAJANTES[int(v["quem"])]
+	var no := Ponto.new()
+	no.name = "Viajante%d" % viajantes.size()
+	no.set_meta("viajante", viajantes.size())
+	add_child(no)
+	v["no"] = no
+	v["modelo"] = Tripo.personagem(no, String(dados[0]), 1.78)
+	var placa := Util.sign_label(no, String(dados[1]), Vector3(0, 2.15, 0))
+	placa.pixel_size = 0.0065
+	viajantes.append(v)
 
 
 ## Metros andados na trilha aos `t` segundos do dia: vai e volta entre d0 e d1, com paradas nas pontas.
@@ -304,6 +336,8 @@ func _process(delta: float) -> void:
 		return
 	if _dia != int(main.day):
 		_sortear_viajantes()
+	elif not _a_caminho.is_empty():
+		_por_viajante(_a_caminho.pop_front())
 	var dur: float = main.duracao_dia()
 	for v in viajantes:
 		var no: Node3D = v["no"]
@@ -400,11 +434,13 @@ func _conversar(who, k: int) -> void:
 	var fala := String(falas[(int(v["fala"]) + (1 if Game.unlocks.has(chave) else 0)) % falas.size()])
 	var opcoes: Array = []
 	if not Game.unlocks.has(chave):
-		opcoes.append(main._opt("Aceitar a lembrança: %s" % Game.cost_str(d[2]), true, func():
+		var aceitar := func():
 			if Game.unlocks.has(chave):
 				return
 			Game.unlocks[chave] = true
-			_dar(who, d[2])))
+			_dar(who, d[2])
+		opcoes.append(main._cartao("Aceitar a lembrança: %s" % Game.cost_str(d[2]), true, aceitar, main.icone_de(d[2]), {"nome": "Uma lembrança", "verbo": "Aceitar", "estado": "de graça", "recebe": d[2],
+			"ficha": {"titulo": "Uma lembrança", "tipo": "Presente de %s, só uma vez por dia" % d[1]}}))
 	opcoes.append(main._opt("Boa viagem.", true, Callable()))
 	main.menu.open(String(d[1]), "\"%s\"" % fala, opcoes)
 
@@ -447,9 +483,7 @@ func povoar_lobos() -> void:
 		for j in LOBOS:
 			var pos := p + Vector3(j * 1.6, 0, 0)
 			pos.y = main.altura(pos) + 0.3
-			var e = main._make_enemy("lobo", pos)
-			e.is_guard = true
-			e.home = pos
+			var e = main.novo_guarda("lobo", pos)
 			e.set_meta("origem", p)
 			main.guards.append({"area": "ronda", "tipo": "lobo", "no": e})
 		return

@@ -4,10 +4,14 @@ extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
+const Costas = preload("res://scripts/costas.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const ArmaduraPele = preload("res://scripts/armadura_pele.gd")
 const MaoFechada = preload("res://scripts/mao_fechada.gd")
 const Roupas = preload("res://scripts/roupas.gd")
+const Adornos = preload("res://scripts/adornos.gd")
+const PanoVivo = preload("res://scripts/pano_vivo.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 ## Pegada nas mãos com dedos (ver _punho_na_palma): onde o cabo passa, entre o pulso (0) e o nó do dedo médio (1);
 ## quanto entra para o lado da palma (fração do comprimento da palma); quanto o cabo se inclina para o pulso.
 const PEGADA_AO_LONGO := 0.92
@@ -125,28 +129,52 @@ static func punho(modelo: Node3D) -> Node3D:
 				p.transform = Transform3D(rest.basis.orthonormalized().inverse() * desejo, Vector3(0, 0.08, 0.02))
 			MaoFechada.prender(sk)
 		mao.add_child(p)
+	p.set_meta("modelo", modelo)
+	return p
+
+
+## Empunhadura na mão esquerda, com os mesmos eixos da direita: só existe para as armas que usam as duas mãos separadas
+## (NA_ESQ). null nos corpos sem dedos.
+static func punho_esq(modelo: Node3D) -> Node3D:
+	var mao := anexo(modelo, "LeftHand")
+	if mao == null:
+		return null
+	var p := mao.get_node_or_null("PunhoEsq") as Node3D
+	if p == null:
+		var ba := mao.get_parent() as BoneAttachment3D
+		var sk := ba.get_parent() as Skeleton3D if ba != null else null
+		if sk == null or String(ba.bone_name) == "LeftHand":
+			return null
+		var feito := _punho_na_palma(modelo, sk, String(ba.bone_name))
+		if feito == Transform3D():
+			return null
+		p = Node3D.new()
+		p.name = "PunhoEsq"
+		p.transform = feito
+		mao.add_child(p)
 	return p
 
 
 ## Punho dentro da mão fechada, pelos ossos dos dedos (corpos com mão de dedos, como os do Meshy): o cabo passa
 ## pela palma, logo abaixo dos nós dos dedos, de través (do mindinho para o indicador, a lâmina sai do lado do
 ## polegar), um pouco inclinado para o pulso como numa pegada de verdade; o fio fica para o lado dos nós.
-## Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
+## Vale para a mão do osso dado (direita ou esquerda). Devolve Transform3D() se o esqueleto não tem os ossos dos dedos.
 static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) -> Transform3D:
-	var pre := osso_mao.trim_suffix("RightHand")
+	var lado := "Left" if osso_mao.ends_with("LeftHand") else "Right"
+	var pre := osso_mao.trim_suffix(lado + "Hand")
 	var ids := {}
-	for o in ["RightHand", "RightHandMiddle1", "RightHandIndex1", "RightHandPinky1", "Hips"]:
+	for o in [lado + "Hand", lado + "HandMiddle1", lado + "HandIndex1", lado + "HandPinky1", "Hips"]:
 		var i := sk.find_bone(pre + o)
 		if i < 0:
 			return Transform3D()
 		ids[o] = i
 	var em := func(o: String) -> Vector3: return sk.get_bone_global_rest(ids[o]).origin
-	var mao: Vector3 = em.call("RightHand")
-	var meio: Vector3 = em.call("RightHandMiddle1")
+	var mao: Vector3 = em.call(lado + "Hand")
+	var meio: Vector3 = em.call(lado + "HandMiddle1")
 	var dedos: Vector3 = (meio - mao).normalized()
-	var palma := MaoFechada.palma(sk, pre, "Right")
+	var palma := MaoFechada.palma(sk, pre, lado)
 	# cabo: do mindinho para o indicador, de través na mão, puxado um pouco para o pulso
-	var cabo: Vector3 = (em.call("RightHandIndex1") as Vector3) - (em.call("RightHandPinky1") as Vector3)
+	var cabo: Vector3 = (em.call(lado + "HandIndex1") as Vector3) - (em.call(lado + "HandPinky1") as Vector3)
 	cabo = (cabo - dedos * cabo.dot(dedos)).normalized()
 	cabo = (cabo - dedos * PEGADA_INCLINA).normalized()
 	var fio := (dedos - cabo * dedos.dot(cabo)).normalized()
@@ -160,7 +188,7 @@ static func _punho_na_palma(modelo: Node3D, sk: Skeleton3D, osso_mao: String) ->
 		if n is Node3D:
 			esc *= (n as Node3D).scale.x
 		n = n.get_parent()
-	var r := sk.get_bone_global_rest(ids["RightHand"]).basis.orthonormalized().inverse()
+	var r := sk.get_bone_global_rest(ids[lado + "Hand"]).basis.orthonormalized().inverse()
 	return Transform3D(r * desejo, r * (centro - mao) * esc)
 
 
@@ -177,35 +205,9 @@ static func _brilho(parent: Node3D, m: Mesh, cor: Color, pos: Vector3, forca: fl
 	return Util.mesh(parent, m, cor, pos, forca)
 
 
-## Faíscas da cor da raridade, girando em volta da arma.
+## Fagulhas da cor da raridade, subindo devagar em volta da arma (as de quatro pontas, dos portais e das orbes).
 static func faiscas(parent: Node3D, pos: Vector3, cor: Color, raio: float = 0.25, qtd: int = 10) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = qtd
-	p.lifetime = 1.2
-	p.local_coords = false
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # faísca acesa não faz sombra
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = raio
-	p.direction = Vector3.UP
-	p.spread = 40.0
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.6
-	p.gravity = Vector3(0, 0.4, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.025
-	mesh.height = 0.05
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.emission_enabled = true
-	m.emission = cor
-	m.emission_energy_multiplier = 4.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = m
-	p.mesh = mesh
+	var p: CPUParticles3D = load("res://scripts/vfx_basico.gd").fagulhas_sempre(cor, qtd, raio, 1.05)
 	p.position = pos
 	parent.add_child(p)
 	return p
@@ -255,9 +257,25 @@ const ARMA_TRIPO := {
 	"fuso_cinza": [1.56, 0.37, 0.0],
 	"badalo_arauto": [0.82, 0.11, 0.0],
 	"maca_fonte": [0.82, 0.11, 0.0],
+	"cajado_aprendiz": [1.6, 0.77, 0.0],  # tools/separar_kit_cajados.py; a mão pega no couro, e o orbe da ponta é do jogo (vfx_mago.gd)
+	"cajado_triade": [1.68, 0.96, 0.0],
 	"lanca_vigia": [1.80, 0.49, 0.0],
 	"lanca_vigia_brasa": [1.80, 0.49, 0.0],
 	"cetro_brasa_negra": [1.56, 0.37, 0.0],  # malha própria (tools/gerar_cetro.gd); couro em 0,27–0,475 m do arquivo
+	# elementais (tools/separar_kits_elementais.py); o quarto número é onde o cabo está, em x, a partir do meio da peça (m)
+	"montante_caldeira": [1.62, 0.31, 0.0, 0.0],
+	"foice_nevoa": [1.78, 0.52, 0.0, -0.064],
+	"ancora_mare": [1.5, 0.6, 0.0, 0.0],
+	"presas_eco": [0.86, 0.11, 0.0, -0.02],
+	"punhos_rocha": [0.36, 0.24, 0.0, 0.0],
+	"arco_sentinela": [1.42, 0.625, 0.0, -0.115],
+	# de classe (tools/separar_kits_classe.py)
+	"marreta_fornalha": [1.11, 0.25, 0.0, 0.013],
+	"bastao_andarilho": [1.62, 0.42, 0.0, -0.045],
+	"machado_gancho": [0.82, 0.11, 0.0, -0.046],
+	"cetro_sal": [0.82, 0.12, 0.0, 0.0],
+	"maca_sino": [0.84, 0.12, 0.0, 0.0],
+	"arco_caca": [1.36, 0.676, -0.358, 0.07],
 }
 ## Cor do brilho das lendárias e raras do Tripo (faíscas e luz por cima do modelo, que já vem pintado).
 const BRILHO_TRIPO := {
@@ -265,45 +283,131 @@ const BRILHO_TRIPO := {
 	"lamina_sino": Color(1.0, 0.55, 0.15), "tenaz_carapacu": Color(1.0, 0.6, 0.25), "malho_lodo": Color(1.0, 0.55, 0.15),
 	"fuso_cinza": Color(0.75, 0.55, 1.0), "badalo_arauto": Color(1.0, 0.85, 0.4), "maca_fonte": Color(0.45, 1.0, 0.8),
 	"lanca_vigia_brasa": Color(1.0, 0.6, 0.2), "cetro_brasa_negra": Color(0.6, 0.3, 0.88),
+	"montante_caldeira": Color(1.0, 0.42, 0.12), "foice_nevoa": Color(0.62, 0.36, 0.95), "ancora_mare": Color(0.3, 0.85, 0.95),
+	"presas_eco": Color(0.55, 0.75, 1.0), "punhos_rocha": Color(1.0, 0.66, 0.25),
 }
-## Armas sem modelo próprio ainda: usam o modelo do Tripo de outra, tingido. [id do modelo, tinta do albedo].
-const MODELO_EMPRESTADO := {}
 
 
-## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`).
+## Armas que ocupam a mão esquerda também: "par" = uma lâmina em cada mão; "luva" = veste as duas mãos; "arco" = só na
+## esquerda (a direita puxa a corda, ver arco_jogador.gd); "harpa" = a do Bardo, que a camada_harpa.gd põe na mão e nas costas.
+const NA_ESQ := {"presas_eco": "par", "punhos_rocha": "luva", "arco_sentinela": "arco", "arco_caca": "arco", "harpa_bardo": "harpa"}
+## Luva na mão, nos eixos da empunhadura: quanto o meio do punho de pedra fica à frente de onde a mão seguraria (m).
+const LUVA_FRENTE := 0.02
+const LUVA_FORRO := 0.06
+
+
+## Monta a arma `id` dentro de `p` (uma empunhadura de `punho()`, ou um nó solto para mostrar a arma sozinha).
 static func arma(p: Node3D, id: String) -> void:
 	limpar(p)
 	MaoFechada.segurar(p, id != "maos" and id != "")
+	var modelo = p.get_meta("modelo") if p.has_meta("modelo") else null
+	var na_mao: bool = modelo != null and is_instance_valid(modelo)
+	var jeito := String(NA_ESQ.get(id, ""))
+	var esq: Node3D = null
+	if na_mao:
+		if jeito != "":
+			esq = punho_esq(modelo)
+		else:
+			for velho in (modelo as Node3D).find_children("PunhoEsq", "Node3D", true, false):
+				limpar(velho)
+		limpar(esq)
 	if id == "maos":
+		return
+	match jeito:
+		"par":
+			_uma_arma(p, id)
+			if esq != null:
+				_uma_arma(esq, id)
+			elif not na_mao:
+				_uma_arma(_solto(p, Transform3D(Basis(Vector3.BACK, 0.62), Vector3(-0.1, 0.05, 0.06))), id)
+		"luva":
+			_uma_arma(_solto(p, _luva_na_mao(1.0) if na_mao else Transform3D(Basis.IDENTITY, Vector3(0.17, 0, 0))), id)
+			if na_mao:
+				_forro(p)
+			if esq != null:
+				_uma_arma(_solto(esq, _luva_na_mao(-1.0)), id)
+				_forro(esq)
+			elif not na_mao:
+				_uma_arma(_solto(p, Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3(-0.17, 0, 0))), id)
+		"arco":
+			var a = load("res://scripts/arco_jogador.gd").new()
+			(esq if esq != null else p).add_child(a)
+			a.montar(id, p if esq != null else null)
+		"harpa":
+			if not na_mao:
+				load("res://scripts/camada_harpa.gd").sozinha(p)
+		_:
+			_uma_arma(p, id)
+
+
+static func _solto(p: Node3D, t: Transform3D) -> Node3D:
+	var n := Node3D.new()
+	n.transform = t
+	p.add_child(n)
+	return n
+
+
+## Da empunhadura para a luva: no arquivo os nós dos dedos olham para +Y, as costas da mão para +Z e o polegar para +X.
+## `s` = 1 na direita, -1 na esquerda (espelhada).
+static func _luva_na_mao(s: float) -> Transform3D:
+	return Transform3D(Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, s)), Vector3(LUVA_FRENTE, 0, 0))
+
+
+## O escuro de dentro da luva: sem ele, com a palma para a câmera, os dedos do personagem apareciam no fundo.
+static func _forro(p: Node3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Forro"
+	var bola := SphereMesh.new()
+	bola.radius = LUVA_FORRO
+	bola.height = LUVA_FORRO * 2.0
+	bola.radial_segments = 12
+	bola.rings = 6
+	mi.mesh = bola
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.035, 0.028)
+	mat.roughness = 1.0
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+
+
+## Uma peça só, com o brilho dela.
+static func _uma_arma(p: Node3D, id: String) -> void:
+	if id == "funda_batedor":
+		var f = load("res://scripts/funda_viva.gd").new()
+		var de_quem = p.get_meta("modelo") if p.has_meta("modelo") else null
+		f.montar(p if is_instance_valid(de_quem) else null)
+		p.add_child(f)
 		return
 	var raridade: String = Game.WEAPONS[id].get("raridade", "comum") if Game.WEAPONS.has(id) else "comum"
 	var cor_r: Color = COR_RARIDADE[raridade]
-	var emp: Array = MODELO_EMPRESTADO.get(id, [id, Color.WHITE])
-	var mod := String(emp[0])
-	if ARMA_TRIPO.has(mod) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % mod):
-		var t: Array = ARMA_TRIPO[mod]
+	if ARMA_TRIPO.has(id) and ResourceLoader.exists(Tripo.RAIZ + "tripo/arm_%s.glb" % id):
+		var t: Array = ARMA_TRIPO[id]
 		var comp: float = t[0]
-		var m := Tripo.objeto(p, "arm_" + mod, Vector3(0, comp, 0), float(t[2]))
+		var m := Tripo.objeto(p, "arm_" + id, Vector3(0, comp, 0), float(t[2]))
 		m.position.y -= float(t[1])
+		if t.size() > 3:
+			m.position.x -= float(t[3])
 		# na mão, a arma fica quase sempre de lado para a luz e escurecia: um pouco da própria cor acesa
 		# deixa a pintura legível de cima, sem brilhar
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
 			var mat := (mi as MeshInstance3D).material_override as StandardMaterial3D
 			if mat != null and mat.albedo_texture != null:
 				mat.emission_enabled = true
-				mat.emission = Color.WHITE
+				mat.emission = Color.BLACK  # esta cor se soma à da textura: branca, ela desbotava a arma inteira
 				mat.emission_texture = mat.albedo_texture
-				mat.emission_energy_multiplier = 0.05
-				if mod != id:
-					mat.albedo_color = emp[1]
-					mat.emission = emp[1]
+				mat.emission_energy_multiplier = 0.2
 		if BRILHO_TRIPO.has(id):
 			var cor: Color = BRILHO_TRIPO[id]
 			# a cabeça da arma fica no último quarto do comprimento
 			var topo := Vector3(0, comp * 0.82 - float(t[1]), 0)
-			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, 10 if raridade == "lendario" else 6)
+			# uma em cada mão: metade para cada, e o par não brilha o dobro das outras
+			var meia := 0.5 if String(NA_ESQ.get(id, "")) in ["par", "luva"] else 1.0
+			faiscas(p, topo, cor, 0.12 + 0.1 * comp * 0.5, int((10 if raridade == "lendario" else 6) * meia))
 			if raridade == "lendario":
-				_luz(p, cor, topo, 2.2, 0.7)
+				_luz(p, cor, topo, 2.2, 0.7 * meia)
+		if id.begins_with("cajado_"):
+			load("res://scripts/vfx_mago.gd").orbe(p, id)
 		return
 	match id:
 		"machado_madeira":
@@ -389,6 +493,28 @@ static func arma(p: Node3D, id: String) -> void:
 			_brilho(p, Util.sphere(0.05), Color(0.7, 1.0, 0.9), Vector3(0, 0.9, 0), 3.0)
 			faiscas(p, Vector3(0, 0.7, 0), Color(0.45, 1.0, 0.8), 0.25, 12)
 			_luz(p, Color(0.4, 1.0, 0.8), Vector3(0, 0.7, 0))
+		"montante_caldeira":
+			_cabo(p, 0.44, Color(0.2, 0.13, 0.1), 0.026, -0.31)
+			Util.mesh(p, Util.box(Vector3(0.42, 0.06, 0.09)), Color(0.2, 0.18, 0.18), Vector3(0, 0.15, 0))
+			Util.mesh(p, Util.box(Vector3(0.2, 1.05, 0.045)), Color(0.16, 0.14, 0.15), Vector3(0, 0.7, 0))
+			_brilho(p, Util.box(Vector3(0.05, 0.95, 0.05)), Color(1.0, 0.42, 0.1), Vector3(0, 0.68, 0), 3.0)
+		"foice_nevoa":
+			_cabo(p, 1.75, Color(0.18, 0.14, 0.16), 0.026, -0.52)
+			for i in 6:
+				var f := Util.mesh(p, Util.box(Vector3(0.17, 0.13 - 0.018 * i, 0.03)), Color(0.24, 0.16, 0.32), Vector3(0.09 + 0.13 * i, 1.2 - 0.03 * i * i * 0.6, 0))
+				f.rotation.z = -0.12 * i
+		"ancora_mare":
+			_cabo(p, 1.3, Color(0.3, 0.42, 0.4), 0.04, -0.33)
+			for s: float in [-1.0, 1.0]:
+				var g := Util.mesh(p, Util.box(Vector3(0.36, 0.09, 0.09)), Color(0.25, 0.5, 0.48), Vector3(0.16 * s, 0.93, 0))
+				g.rotation.z = -0.5 * s
+		"presas_eco":
+			_cabo(p, 0.22, Color(0.2, 0.15, 0.13), 0.024, -0.11)
+			var fio := _brilho(p, Util.box(Vector3(0.07, 0.6, 0.025)), Color(0.5, 0.72, 1.0), Vector3(0.02, 0.42, 0), 0.8)
+			fio.rotation.z = -0.12
+		"punhos_rocha":
+			Util.mesh(p, Util.box(Vector3(0.2, 0.17, 0.19)), Color(0.42, 0.36, 0.3), Vector3(0, 0.05, 0))
+			Util.mesh(p, Util.cyl(0.085, 0.11, 0.26, 8), Color(0.36, 0.31, 0.27), Vector3(0, -0.16, 0))
 		"lanca_vigia":
 			_cabo(p, 1.9, Color(0.45, 0.32, 0.2), 0.03, -0.6)
 			Util.mesh(p, Util.cyl(0.0, 0.07, 0.3, 6), Color(0.75, 0.75, 0.8), Vector3(0, 1.45, 0))
@@ -400,41 +526,128 @@ static func arma(p: Node3D, id: String) -> void:
 			_cabo(p, 1.0)
 
 
-## Arma do cinto, presa às costas de chapa contra elas e sem luz nem faíscas. As curtas ficam com o cabo no ombro
-## direito e a cabeça no quadril esquerdo, onde a mão pega; as de haste, com a ponta para cima.
-static func nas_costas(corpo, id: String, pintura: String = "") -> Node3D:
+## Lugar dela no plano das costas, no ombro direito: para onde a ponta vai (graus a partir do prumo, para o lado dele),
+## um ponto a partir do mesmo osso (m, +X esquerda, +Y cima) e que parte da arma fica nele (0 = pé do cabo, 1 = ponta).
+const COSTAS_CABO := [211.0, Vector2(-0.31, 0.35), 0.15]  # as espadas: o cabo por cima do ombro
+const COSTAS_CABECA := [35.0, Vector2(-0.3, 0.36), 0.85]  # as outras: a cabeça da arma por cima dele, longe do quadril
+const COSTAS_HASTE := [29.0, Vector2(-0.12, 0.03), 0.5]
+## Tipos com lugar próprio; os outros vão por COSTAS_HASTE (mais de 1,3 m) ou COSTAS_CABECA.
+const COSTAS_DO_TIPO := {
+	"lamina": COSTAS_CABO, "montante": COSTAS_CABO, "gemeas": COSTAS_CABO,
+	"ancora": [211.0, Vector2(-0.31, 0.35), 0.1],  # os braços da âncora no quadril: em cima, bateriam na cabeça
+	"arco": [29.0, Vector2(0.0, 0.0), 0.5],
+	"funda": [206.0, Vector2(-0.18, 0.25), 0.12],  # as tiras por cima do ombro e a bolsa pendurada
+	"manopla": [180.0, Vector2(-0.12, 0.14), 0.0],  # lado a lado, dedos para baixo; no cinto, a capa as atravessava
+}
+## Vão viradas um quarto de volta: o pino do cabo da lança de sal, contra as costas, a segurava longe delas.
+const COSTAS_DE_LADO := ["lanca_sal"]
+
+
+## Arma presa às costas, de chapa contra elas e assentada na roupa ou na armadura (costas.gd): no lobby (`vitrine`), a
+## única, no ombro direito e por cima da capa; na partida, a do cinto, no esquerdo, porque o direito é da arma da mão,
+## que passa por ele em quase todo golpe (e o martelo descansa nele). `espelha`: no outro ombro, cruzando por cima da que já estiver ali (a da mão, na escalada).
+## Das que são um par (lâminas gêmeas, luvas) vai uma de cada lado, a segunda por cima da primeira.
+static func nas_costas(corpo, id: String, pintura: String = "", espelha: bool = false, vitrine: bool = false) -> Node3D:
 	var sk: Skeleton3D = corpo._sk
-	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos":
+	if sk == null or corpo.punho == null or not Game.WEAPONS.has(id) or id == "maos" or NA_ESQ.get(id, "") == "harpa":
 		return null
-	var ba := BoneAttachment3D.new()
-	ba.name = "ArmaDoCinto"
-	ba.bone_name = sk.get_bone_name(corpo._o["Spine2"])
-	sk.add_child(ba)
-	var p := Node3D.new()
-	ba.add_child(p)
-	arma(p, id)
-	pintar(p, pintura)
-	for n in p.find_children("*", "", true, false):
-		if n is CPUParticles3D or n is Light3D:
-			n.queue_free()
+	var tipo := String(corpo.TIPO_ARMA.get(id, "machado"))
+	var par: bool = NA_ESQ.get(id, "") in ["par", "luva"]
 	var t: Array = ARMA_TRIPO.get(id, [1.0, 0.12, 0.0])
-	var haste := float(t[0]) > 1.3
-	var y := Vector3(-0.42, 0.9, 0.0).normalized() if haste else Vector3(0.52, -0.85, 0.0).normalized()
-	var z := Vector3(0, 0, -1)
-	var meio := Vector3(0.0, -0.04 if haste else -0.1, -0.2)
-	var no_modelo := Transform3D(Basis(y.cross(z), y, z), (corpo._p("Spine2") as Vector3) + meio - y * (float(t[0]) * 0.5 - float(t[1])))
-	var tr := Transform3D(corpo._b("Spine2"), corpo._p("Spine2")).affine_inverse() * no_modelo
-	# o osso está na unidade do esqueleto; o punho, em metros vezes a escala do modelo
-	p.transform = Transform3D(tr.basis * Basis.from_scale((corpo.punho as Node3D).basis.get_scale()), tr.origin / corpo._k)
+	var de_haste: bool = not COSTAS_DO_TIPO.has(tipo) and float(t[0]) > 1.3  # lança, foice, cetro, cajado
+	var lugar: Array = COSTAS_DO_TIPO.get(tipo, COSTAS_HASTE if de_haste else COSTAS_CABECA)
+	var ba := Node3D.new()
+	ba.name = "ArmaGuardada"
+	var lado := -1.0 if espelha == vitrine else 1.0  # -1 = ombro esquerdo
+	ba.set_meta("arma", id)
+	ba.set_meta("lado", lado)
+	# as luvas são grossas por inteiro, não só na ponta: o que vai por cima (escudo, harpa) fica mais para fora
+	ba.set_meta("grossa", tipo == "manopla")
+	for n_da_vez in (2 if par else 1):
+		var p := Node3D.new()
+		if par:
+			_uma_arma(p, id)
+		else:
+			arma(p, id)  # antes de entrar no esqueleto: a mão direita não se fecha por causa dela
+		pintar(p, pintura)
+		if not vitrine:
+			for n in p.find_children("*", "", true, false):
+				if n is CPUParticles3D or n is Light3D:
+					n.queue_free()
+		if n_da_vez == 1:
+			lado = -lado
+		var y := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(lugar[0]) * lado)
+		# o fio do machado e da foice e a curva do arco olham para fora: para dentro, a foice encostava na cabeça
+		var z := Vector3(0, 0, 1 if tipo in ["machado", "foice", "arco"] and lado < 0.0 else -1)
+		if id in COSTAS_DE_LADO:
+			z = z.cross(y)
+		var b := Basis(y.cross(z), y, z)
+		if par and lado < 0.0:
+			b.x = -b.x  # espelhada: o fio (ou o polegar) das duas olha para o mesmo lado do corpo
+		p.set_meta("vira", b)
+		p.set_meta("meio", Vector3(lugar[1].x * lado, lugar[1].y, 0))
+		p.set_meta("cabo", float(t[0]) * float(lugar[2]) - float(t[1]))  # que ponto do cabo fica ali
+		ba.add_child(p)
+	Costas.de(corpo).guardar(ba)
 	return ba
 
 
-## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois).
+## As armas presas às costas deste esqueleto, da mais antiga para a mais nova. Com `escondidas`, também a do Bardo, que
+## fica ali sem aparecer enquanto é a harpa que está guardada.
+static func guardadas(sk: Skeleton3D, escondidas: bool = false) -> Array:
+	var costas := sk.get_node_or_null(Costas.NOME)
+	return costas.guardadas(escondidas) if costas != null else []
+
+
+## Lugar, no nó das costas (Costas.de), de uma peça que vai por cima das armas guardadas (escudo, harpa): virada para
+## trás, deitada como a mais de fora, a `onde` do cabo dela (m), tombada `giro` rad e do lado oposto ao da primeira, menos
+## com um martelo, um espadão ou a âncora na mão, que descansam no ombro direito. Sem arma ali, fica em `sozinha`.
+static func sobre_a_arma(corpo, onde: Vector3, giro: float, sozinha: Transform3D) -> Transform3D:
+	var armas: Array = guardadas(corpo._sk) if corpo != null else []
+	if armas.is_empty():
+		return sozinha
+	var lado: float = 1.0 if corpo.familia() == "martelo" else armas[0].get_meta("lado")
+	var aqui := onde * Vector3(lado, 1, 0)
+	var deita := Basis.IDENTITY
+	for g in armas:
+		var n: Vector3 = (g.get_meta("deita") as Basis).z
+		var de: Vector3 = g.get_meta("onde")
+		var z := de.z - (n.x * (aqui.x - de.x) + n.y * (aqui.y - de.y)) / n.z - (0.06 if g.get_meta("grossa") else 0.0)
+		if z < aqui.z:
+			aqui.z = z
+			deita = g.get_meta("deita")
+	return Transform3D(deita * Basis(Vector3.UP, PI) * Basis(Vector3.BACK, giro * lado), aqui + deita.z * onde.z)
+
+
+## Caixa das malhas de `no`, nos eixos dele.
+static func caixa(no: Node3D) -> AABB:
+	var c := AABB()
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.visible:
+			continue
+		var a: AABB = Tripo._ate_raiz(mi, no) * (mi as MeshInstance3D).mesh.get_aabb()
+		c = a if c.size == Vector3.ZERO else c.merge(a)
+	return c
+
+
+## Peças de armadura. `modelo` é o personagem; devolve os nós criados (para limpar depois). `id` também pode ser um
+## conjunto visual (visuais.gd), que só o personagem criado veste: os outros corpos ficam com a armadura do peitoral dele.
 static func armadura(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
+	if Visuais.CONJUNTOS.has(id) and not modelo.has_meta("corpo"):
+		id = Visuais.CONJUNTOS[id]["pecas"].get("peitoral", "nenhuma")
+	modelo.set_meta("armadura", id)
+	_uma_capa_so(modelo)
 	Roupas.vestir(modelo, id)  # a roupa de baixo da armadura (ou a inicial)
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
 		(c as Node3D).visible = true  # o elmo do kit na pele esconde de novo
+		if c.has_meta("sem_chapeu"):
+			(c as MeshInstance3D).mesh = c.get_meta("sem_chapeu")
+			c.remove_meta("sem_chapeu")
+	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("malha_inteira"):  # e a bota e a luva, os pés e as mãos
+			mi.mesh = mi.get_meta("malha_inteira")
+	Adornos.com_armadura(modelo, false, "")
 	var peito := _grupo(modelo, "Chest", feitas)
 	var costas := _grupo(modelo, "UpperChest", feitas)
 	var cabeca := _grupo(modelo, "Head", feitas)
@@ -557,16 +770,22 @@ const KIT_PADRAO := {
 }
 ## Trocas por armadura (só o que muda em relação ao KIT_PADRAO). Cada kit traz a luva numa pose:
 ## "dedos" e "palma" dizem para onde apontam no arquivo, e a luva é girada para ficar de dedos para baixo
-## e palma virada para a coxa.
+## e palma virada para a coxa ("trocar" false: este kit traz a luva esquerda). "cobre": a roupa e a pele furavam as faces
+## grandes da peça; "mangas": o peitoral tem mangas, que acompanham o braço (_fazer_kit_na_pele).
 const KIT_TRIPO := {
-	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0)}},
+	"gibao_casca": {"luva": {"dedos": Vector3(-0.42, 0, 0.91), "palma": Vector3(0, -1, 0), "trocar": false}, "peitoral": {"cobre": true}},
 	"gibao_la": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}},
+	"couraca_ferro": {"peitoral": {"cobre": true}},
 	"couraca_pedra": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95}},
-	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9}},
-	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
-	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}},
-	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}},
+	"capa_charco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, 1)}, "peitoral": {"tam": 0.95, "cobre": true, "mangas": true}, "elmo": {"cobre": true}},
+	# "queixo": o fecho do capuz ficava em cima da boca (_fazer_kit_na_pele)
+	"manto_sal": {"luva": {"dedos": Vector3(0, 1, -1), "palma": Vector3(0, -1, -1)}, "peitoral": {"tam": 0.9, "cobre": true, "mangas": true},
+		"cinto": {"cobre": true}, "bota": {"cobre": true}, "elmo": {"queixo": 0.075}},
+	"armadura_eco": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
+	"carapaca": {"luva": {"dedos": Vector3(0, -0.53, 0.85), "palma": Vector3(0, -0.85, -0.53)}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
+	"couraca_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}},
+	"traje_geada": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}},
+	"traje_brasa": {"luva": {"dedos": Vector3(0, 1, 0), "palma": Vector3(0, 0, -1), "trocar": false}, "peitoral": {"cobre": true}, "cinto": {"cobre": true}},
 }
 
 
@@ -583,11 +802,36 @@ const NA_PELE := {
 	"luva": ["LeftHand", "LeftForeArm"],
 	"bota": ["LeftFoot", "LeftToeBase", "LeftToe_End", "LeftLeg"],
 }
+## Os ossos vizinhos cuja pele a borda da peça também tampa ("cobre" em KIT_TRIPO).
+const PELE_DA_BORDA := {"peitoral": ["LeftArm", "RightArm"], "cinto": ["LeftUpLeg", "RightUpLeg"]}
+## Quanto a pele pode sair da face para a peça ir atrás dela (m): mais que isso, o pano solto virava aba.
+const FURO_DA_PECA := 0.015
+
+
+## O fio de fumaça e as fagulhas que saem dos ombros de alguns trajes. Só visual, pouca coisa, e fica para trás quando ele corre.
+static func _ar_do_traje(modelo: Node3D, ar: Dictionary, feitas: Array) -> void:
+	if ar.is_empty():
+		return
+	var basico = load("res://scripts/vfx_basico.gd")
+	var no := _grupo(modelo, "UpperChest", feitas)
+	if ar.has("fumo"):
+		var cor: Color = ar["fumo"]
+		var f: CPUParticles3D = basico.nuvem_sempre(cor, 7, 0.16, 0.15, 1.3, 0.35, cor.a, Vector3(0.26, 0.10, 0.10))
+		f.position = Vector3(0, 0.05, -0.10)
+		no.add_child(f)
+	if ar.has("fagulha"):
+		var g: CPUParticles3D = basico.fagulhas_sempre(ar["fagulha"], 7, 0.36, 0.16, 0.32, 1.6, ar.get("brasa", false))
+		no.add_child(g)
 
 
 ## Veste a armadura `id` com as peças do kit, se o personagem for do Tripo e o kit existir.
 static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	var arquivo := Tripo.RAIZ + "tripo/kit_%s.glb" % id
+	if Visuais.CONJUNTOS.has(id):
+		if not _kit_na_pele(modelo, id, "", feitas):
+			return false
+		_ar_do_traje(modelo, Visuais.CONJUNTOS[id].get("ar", {}), feitas)
+		return true
 	if not ResourceLoader.exists(arquivo):
 		return false
 	if modelo.has_meta("clipes") or (modelo.has_meta("personagem") and Tripo.tem_clipes(modelo)):
@@ -672,6 +916,26 @@ static func _kit_tripo(modelo: Node3D, id: String, feitas: Array) -> bool:
 	return true
 
 
+## Uma peça solta do kit de uma armadura ("peitoral", "bota"...) com `tam` metros na maior medida e o pé em `pos`, para
+## o mostruário das bancas da vila (npc.gd). A frente da peça é o +Z.
+static func peca_do_kit(pai: Node3D, id: String, nome: String, tam: float, pos: Vector3, giro: float = 0.0) -> MeshInstance3D:
+	var kit: Node3D = load(Tripo.RAIZ + "tripo/kit_%s.glb" % id).instantiate()
+	var fonte := Modelos.malha(kit.find_child(nome, true, false))
+	var caixa := fonte.mesh.get_aabb()
+	var s := tam / maxf(caixa.size.x, maxf(caixa.size.y, caixa.size.z))
+	var m := (fonte.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	Tripo.ArteFosca.foscar(m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = fonte.mesh
+	mi.material_override = m
+	mi.scale = Vector3.ONE * s
+	mi.rotation.y = giro
+	mi.position = pos - Vector3(0, caixa.position.y * s, 0)
+	pai.add_child(mi)
+	kit.free()
+	return mi
+
+
 ## Veste o kit na pele do personagem criado: todas as peças (e os espelhos) numa malha só com os ossos do
 ## corpo, uma superfície por peça ("<peça>|<lado>"). A malha vem pronta de assets/modelos/tripo/pele/
 ## (tests/assar_armaduras.tscn) ou é feita na hora (lento: ~10 s por armadura) e guardada na memória.
@@ -682,18 +946,23 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	var sk: Skeleton3D = achados[0]
 	var corpo_mi: MeshInstance3D = null
 	for c in sk.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa")):
+		if c is MeshInstance3D and (c as MeshInstance3D).skin != null and not (String(c.name).begins_with("Pele") or String(c.name).begins_with("Roupa") or String(c.name).begins_with("Adorno")):
 			corpo_mi = c
 			break
 	if corpo_mi == null:
 		return false
 	var corpo := String(modelo.get_meta("corpo", "corpo%d" % corpo_mi.mesh.get_rid().get_id()))
-	var kit: Node3D = load(arquivo).instantiate()
+	var visual := arquivo == ""  # conjunto visual: a malha vem sempre pronta e a pintura é a dele
 	var malha := ArmaduraPele.malha_do_kit(corpo, id)
+	if malha == null and visual:
+		return false
+	var kit: Node3D = Node3D.new() if visual else load(arquivo).instantiate()
 	if malha == null:
 		malha = _fazer_kit_na_pele(modelo, sk, corpo_mi, id, kit)
 		ArmaduraPele.guardar(corpo + "|" + id, malha)
-	var mi := MeshInstance3D.new()
+	if Adornos.esconde_elmo(modelo):
+		malha = _sem_elmo(malha)
+	var mi: MeshInstance3D = PanoVivo.new() if malha.has_meta("balanco") else MeshInstance3D.new()
 	mi.name = "Pele_" + id
 	mi.mesh = malha
 	sk.add_child(mi)
@@ -701,21 +970,68 @@ static func _kit_na_pele(modelo: Node3D, id: String, arquivo: String, feitas: Ar
 	mi.skin = corpo_mi.skin
 	mi.skeleton = mi.get_path_to(sk)
 	var tem_elmo := false
+	var tem_peitoral := false
+	var tampam: Array = Visuais.CONJUNTOS[id].get("tampa", []).duplicate() if visual else []  # as peças que escondem a pele de baixo
 	for s in malha.get_surface_count():
 		var peca := malha.surface_get_name(s).get_slice("|", 0)
+		if peca in ArmaduraPele.SOB_A_PECA and not peca in tampam:
+			tampam.append(peca)
 		tem_elmo = tem_elmo or peca == "elmo"
-		var fonte := Modelos.malha(kit.find_child(peca, true, false))
+		tem_peitoral = tem_peitoral or peca == "peitoral"
+		var fonte := Modelos.malha(kit.find_child(peca, true, false)) if not visual else null
 		var base_mat := fonte.get_active_material(0) if fonte != null else null
 		if base_mat is StandardMaterial3D:
 			var m := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 			m.roughness = 0.85
 			mi.set_surface_override_material(s, m)
+		elif visual:
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = Visuais.textura_da_peca(id, peca)
+			m.roughness = 0.85
+			var pano: bool = Visuais.CONJUNTOS[id].get("panos", false) and not Visuais.CONJUNTOS[id]["pecas"].has(peca)
+			if peca == "tabardo" or pano:
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.vertex_color_use_as_albedo = pano  # o claro-escuro das pregas
+			m.vertex_color_is_srgb = true
+			var brilho := Visuais.brilho_do_traje(id) if pano else null
+			if brilho != null:  # a cor `emission` soma à textura: preta, só acende o que está pintado
+				m.emission_enabled = true
+				m.emission = Color.BLACK
+				m.emission_texture = brilho
+				m.emission_energy_multiplier = Visuais.LUZ_DO_TRAJE
+			mi.set_surface_override_material(s, m)
+	if mi is PanoVivo:
+		mi.preparar(sk)
 	feitas.append(mi)
 	kit.free()
-	# cabelo some debaixo do elmo
+	# cabelo some debaixo do elmo, e os pés e as mãos dentro da bota e da luva
+	var corte: Array = Visuais.CONJUNTOS[id].get("corte", []) if visual else []
 	for c in modelo.find_children("Cabelo", "Node3D", true, false):
-		(c as Node3D).visible = not tem_elmo
+		(c as Node3D).visible = not tem_elmo or not corte.is_empty()
+		if tem_elmo and not corte.is_empty() and c is MeshInstance3D:
+			c.set_meta("sem_chapeu", c.mesh)
+			c.mesh = ArmaduraPele.cabelo_sob(c.mesh, corte, Transform3D(_giro_esqueleto(modelo, sk), Vector3.ZERO) * (c as MeshInstance3D).transform)
+	if not tampam.is_empty():
+		corpo_mi.set_meta("malha_inteira", corpo_mi.mesh)
+		corpo_mi.mesh = ArmaduraPele.sem_pele(corpo_mi.mesh, corpo_mi.skin, tampam)
+	var panos: bool = visual and Visuais.CONJUNTOS[id].get("panos", false)
+	Adornos.com_armadura(modelo, tem_elmo, id if tem_peitoral or panos else "")
 	return true
+
+
+static var _sem_elmos := {}
+
+
+## A armadura sem o elmo, para quem prefere mostrar o rosto e os adornos (aba Personagem).
+static func _sem_elmo(malha: ArrayMesh) -> ArrayMesh:
+	var chave := malha.get_rid()
+	if not _sem_elmos.has(chave):
+		var nova := malha.duplicate() as ArrayMesh
+		for s in range(nova.get_surface_count() - 1, -1, -1):
+			if nova.surface_get_name(s).begins_with("elmo"):
+				nova.surface_remove(s)
+		_sem_elmos[chave] = nova
+	return _sem_elmos[chave]
 
 
 static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshInstance3D, id: String, kit: Node3D) -> ArrayMesh:
@@ -736,6 +1052,20 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 		if fonte == null:
 			continue
 		var local := _encaixe(nome, dd, fonte.mesh, d, osso)
+		var molda := Callable()
+		var cobre := PackedInt32Array()
+		if nome == "elmo":
+			var cab := ArmaduraPele.caixa(d, ArmaduraPele.regiao(d, ["Head"]))
+			if dd.has("cobre"):
+				# o crânio, as têmporas e as orelhas ficam dentro do elmo; o rosto não, que aparece na abertura
+				for i in ArmaduraPele.regiao(d, ["Head", "HeadTop_End"]):
+					var p: Vector3 = ((d["pos"] as PackedVector3Array)[i] - cab.get_center()) / (cab.size * 0.5)
+					if p.y > 0.4 or p.z < 0.3:
+						cobre.append(i)
+			if dd.has("queixo"):
+				# estica para baixo o que fica abaixo do meio da cabeça: tantos metros na altura do queixo
+				molda = func(p: Vector3) -> Vector3:
+					return p - Vector3(0, float(dd["queixo"]) * maxf((cab.get_center().y - p.y) / (cab.size.y * 0.5), 0.0), 0)
 		var lados := ["Left", "Right"] if dd.get("par", false) else [""]
 		for lado in lados:
 			var pele: Array = NA_PELE[nome].duplicate()
@@ -746,7 +1076,13 @@ static func _fazer_kit_na_pele(modelo: Node3D, sk: Skeleton3D, corpo_mi: MeshIns
 			if lado == "Right":
 				t = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * local
 				pele = pele.map(func(o): return String(o).replace("Left", "Right"))
-			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo)
+			if dd.has("mangas"):
+				pele += ["LeftArm", "RightArm"]
+			var furo := ArmaduraPele.FURO_MAX
+			if dd.has("cobre") and nome != "elmo":
+				cobre = ArmaduraPele.regiao(d, pele + PELE_DA_BORDA.get(nome, []))
+				furo = FURO_DA_PECA
+			var m := ArmaduraPele.vestir(fonte.mesh, t, d, pele, de_corpo, ArmaduraPele.FOLGA, 0.06, Callable(), molda, cobre, furo)
 			if m == null:
 				continue
 			for s in m.get_surface_count():
@@ -882,6 +1218,20 @@ static func _caixa_de(pontos: PackedVector3Array, giro: Basis) -> AABB:
 
 ## Capa cosmética (Game.CAPAS) presa às costas. Devolve os nós feitos (para apagar na troca).
 static func capa(modelo: Node3D, id: String) -> Array:
+	var feitas := _fazer_capa(modelo, id)
+	modelo.set_meta("capa_da_conta", feitas)
+	_uma_capa_so(modelo)
+	return feitas
+
+
+## O traje que já vem com a capa esconde a que o jogador escolheu.
+static func _uma_capa_so(modelo: Node3D) -> void:
+	for n in modelo.get_meta("capa_da_conta", []):
+		if is_instance_valid(n):
+			n.visible = not Costas.COM_CAPA.has(String(modelo.get_meta("armadura", "")))
+
+
+static func _fazer_capa(modelo: Node3D, id: String) -> Array:
 	var feitas: Array = []
 	if not Game.CAPAS.has(id):
 		return feitas
@@ -927,14 +1277,23 @@ static func capa(modelo: Node3D, id: String) -> Array:
 	return feitas
 
 
-## Pintura cosmética (Game.PINTURAS) em todas as peças da arma em `p`.
+## Pintura cosmética (Game.PINTURAS) ou visual das armas (Visuais.ARMAS) em todas as peças da arma em `p`.
 static func pintar(p: Node3D, id: String) -> void:
-	if not Game.PINTURAS.has(id):
+	if not (Game.PINTURAS.has(id) or Visuais.ARMAS.has(id)):
 		return
-	var c: Dictionary = Game.PINTURAS[id]
-	var cor: Color = c["cor"]
-	for n in p.find_children("*", "MeshInstance3D", true, false):
+	var c: Dictionary = Game.PINTURAS.get(id, {})
+	var malhas := p.find_children("*", "MeshInstance3D", true, false)
+	# a arma da mão esquerda (NA_ESQ) fica noutro osso e leva a mesma pintura
+	if p.has_meta("modelo") and is_instance_valid(p.get_meta("modelo")):
+		for esq in (p.get_meta("modelo") as Node3D).find_children("PunhoEsq", "Node3D", true, false):
+			malhas.append_array(esq.find_children("*", "MeshInstance3D", true, false))
+	if c.is_empty():
+		Visuais.pintar_arma(malhas, id)
+		return
+	for n in malhas:
 		var mi := n as MeshInstance3D
+		if mi.name == "Forro":
+			continue
 		if mi.material_override is StandardMaterial3D:
 			mi.material_override = _pintado(mi.material_override, c)
 		elif mi.mesh != null:
@@ -950,8 +1309,10 @@ static func _pintado(m: BaseMaterial3D, c: Dictionary) -> BaseMaterial3D:
 	nova.albedo_color = m.albedo_color.lerp(cor, 0.65)
 	if float(c["brilho"]) > 0.0:
 		nova.emission_enabled = true
-		nova.emission = cor
-		nova.emission_energy_multiplier = maxf(m.emission_energy_multiplier if m.emission_enabled else 0.0, float(c["brilho"]) * 0.5)
+		nova.emission = cor * cor  # mais viva: o brilho se soma ao que a luz mostra, e a cor clara desbotava a arma
+		nova.emission_texture = null
+		var ja := m.emission_energy_multiplier if m.emission_enabled and m.emission_texture == null else 0.0  # peça que já brilhava
+		nova.emission_energy_multiplier = maxf(ja, float(c["brilho"]) * 0.2)
 	return nova
 
 

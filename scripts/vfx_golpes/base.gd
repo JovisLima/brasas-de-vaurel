@@ -71,8 +71,13 @@ class Cena extends RefCounted:
 		if esq != null:
 			var i := esq.find_bone(nome)
 			if i >= 0:
-				return esq.global_transform * esq.get_bone_global_pose(i)
+				return esq.global_transform * _postura() * esq.get_bone_global_pose(i)
 		return Transform3D(Basis.IDENTITY, onde() + Vector3(0, altura() * 0.5, 0))
+
+	## Quanto o corpo está deitado na ladeira (patas_vivas.gd): fora do modificador, o esqueleto só conta a pose do clipe.
+	func _postura() -> Transform3D:
+		var patas = chefe.modelo.get("patas")
+		return patas.postura if patas != null else Transform3D.IDENTITY
 
 	func esqueleto() -> Skeleton3D:
 		if not is_instance_valid(chefe) or chefe.modelo == null or chefe.modelo.get("malha") == null:
@@ -129,9 +134,12 @@ class Cena extends RefCounted:
 
 	## Pó (ou neve, cinza, gotas…) que um osso deixa no ar por `por` s: braço que desce, pé que cai.
 	## op: "tam" (1,6 m), "qtd" (18), "vida" (0,55), "cor" (Color), "tex" (sem isso, o tufo que recebe a luz da cena), "cai" (3 m/s²), "raio" (0,7),
-	##   "casca" (false; true = só da superfície da bola de `raio`: o que nasce dentro do corpo ninguém vê).
+	##   "casca" (false; true = só da superfície da bola de `raio`: o que nasce dentro do corpo ninguém vê), "ao_longo" (0; quanto
+	##   anda pelo osso, na medida do modelo: o meio da pinça em vez do pulso).
 	func po(osso_dele: String, por: float, op: Dictionary = {}) -> CPUParticles3D:
 		var no := nas_maos(osso_dele, "", 0.0)
+		no.ao_longo = float(op.get("ao_longo", 0.0))
+		no.segue()
 		var tex := String(op.get("tex", "brasa"))
 		var vida := float(op.get("vida", 0.55))
 		var p := C.emissor(no, tex, bool(op.get("aditivo", false)), float(op.get("tam", 1.6)), C.n(int(op.get("qtd", 18))), vida)
@@ -244,22 +252,23 @@ class Cena extends RefCounted:
 		t.tween_method(func(v: float) -> void: pele(nome, v), de, ate, dura).set_trans(jeito).set_ease(Tween.EASE_IN_OUT)
 
 	## O corpo racha a partir de `t` s e vira blocos de `tam` m. `op`: os uniforms quebra_* sem o prefixo ("de", "corre",
-	## "racha", "acaso", "vai", "tomba", "some", "calor", "esfria", "cor", "grosso"), "dentro" (Color do avesso da casca) e
-	## "miolo" (Dictionary: "cor_a"/"cor_b" das pedras de dentro, "materia"; {} = as da paleta). Sem "miolo", é oco.
+	## "racha", "acaso", "vai", "tomba", "some", "calor", "esfria", "cor", "grosso", "mingua"), "dentro" (Color do avesso da
+	## casca) e "miolo" (Dictionary: "cor_a"/"cor_b" das pedras de dentro, "materia", "achata" = quanto elas são baixas; {} = as
+	## da paleta). Sem "miolo", é oco.
 	func quebra(t: float, tam: float, op: Dictionary = {}) -> void:
+		var some := float(op.get("some", 3.2))
 		if op.has("miolo"):
-			_miolos(t, op["miolo"])
+			_miolos(t, op["miolo"], some + 2.6)
 		for n in op:
 			if n != "miolo":
 				pele("dentro_cor" if n == "dentro" else "quebra_" + String(n), op[n])
-		var some := float(op.get("some", 3.2))
 		depois(t, func() -> void:
 			pele("quebra_tam", tam)
 			some_o_resto()
 			pele_vai("quebra_t", 0.0, some + 2.4, some + 2.4))
 
 	## As pedras de dentro (miolos.gd), cada uma no seu osso, prontas para cair com os blocos.
-	func _miolos(t: float, op: Dictionary) -> void:
+	func _miolos(t: float, op: Dictionary, vida: float) -> void:
 		var dado: Dictionary = Miolos.TUDO.get(kind(), {})
 		if dado.is_empty():
 			return
@@ -277,17 +286,19 @@ class Cena extends RefCounted:
 			var n := pts.size() / 5
 			var mm := Malhas._multi(Malhas._malha("pedregulho"), maxi(40, n / 2) if C.baixa() else n)
 			var esc := esq.global_transform.basis.get_scale().x
+			var chato := float(op.get("achata", 1.0))
 			for i in mm.instance_count:
 				var o := esq.find_bone(dado["ossos"][int(pts[i * 5])])
 				var p := esq.global_transform * esq.get_bone_global_pose(o) * Vector3(pts[i * 5 + 1], pts[i * 5 + 2], pts[i * 5 + 3])
 				var r := float(pts[i * 5 + 4]) * esc
 				var giro := Basis(Quaternion.from_euler(Vector3(randf() * TAU, randf() * TAU, randf() * TAU)))
-				mm.set_instance_transform(i, Transform3D(giro * Basis.from_scale(Vector3(randf_range(0.85, 1.2), randf_range(0.85, 1.1), randf_range(0.85, 1.2)) * r), p))
+				mm.set_instance_transform(i, Transform3D(giro * Basis.from_scale(Vector3(randf_range(0.85, 1.2), randf_range(0.85, 1.1) * chato, randf_range(0.85, 1.2)) * r), p))
 				mm.set_instance_custom_data(i, Color(randf(), 0, 0))
 			var no := Malhas._no_multi(mundo, mm, m, AABB(chefe.global_position - Vector3(25, 10, 25), Vector3(50, 40, 50)))
 			no.name = "Miolos"
 			if not C.baixa():
-				no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+				no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			C.depois(no, vida, no.queue_free))
 
 	## O corpo emperra (geada, ferrugem): de `t` s em diante a animação desacelera e, `dura` s depois, trava na pose em que estiver.
 	func congela(t: float, dura: float) -> void:
@@ -368,6 +379,7 @@ class EntreMaos extends Node3D:
 	var um := ""
 	var outro := ""
 	var acima := 0.0
+	var ao_longo := 0.0
 
 	func _process(_delta: float) -> void:
 		segue()
@@ -377,7 +389,10 @@ class EntreMaos extends Node3D:
 			queue_free()
 			return
 		var a := cena.osso(um)
-		var p := a.origin if outro == "" else (a.origin + cena.osso(outro).origin) * 0.5
+		var p := a.origin + a.basis.y * ao_longo
+		if outro != "":
+			var b := cena.osso(outro)
+			p = (p + b.origin + b.basis.y * ao_longo) * 0.5
 		global_position = p + Vector3(0, acima, 0)
 		rotation.y = cena.chefe.visual.rotation.y
 
@@ -454,6 +469,13 @@ static func passo(main: Node, kind: String, onde: Vector3) -> void:
 	Fx.play_colosso("colosso_passo", onde, -8.0, 0.08, float(como[3]))
 	Fx.play_colosso(String(como[0]), onde, float(como[1]), 0.1, float(como[2]))
 	Cena.treme_em(main, onde, float(como[4]), 24.0)
+
+
+## Um toque leve entre uma pancada e outra, de quem anda com muitas patas (rastros.gd).
+static func toque(main: Node, kind: String, onde: Vector3) -> void:
+	var m := _modulo(kind)
+	if m != null and C.ok(main):
+		Fx.play_colosso(String(m.PASSO[0]), onde, float(m.PASSO[1]) - 2.0, 0.14, float(m.PASSO[2]) * 1.3)
 
 
 ## A fúria que fica: de tempos em tempos escapa do corpo um pouco do que ele é (no módulo, `em_furia(x)`), até ele morrer.
@@ -540,9 +562,14 @@ static func _despir(visual: Node3D, x: Cena) -> void:
 				continue
 			var fim := src.duplicate() as ShaderMaterial
 			fim.shader = src.get_meta("morte") if src.has_meta("morte") else SH_MORTE
-			for par in [["ruidos", Malhas._tex("vfx_ruidos")], ["pe_mundo", pe], ["chao_plano", plano], ["brilho", 0.0], ["preparo", 0.0],
+			for par in [["pe_mundo", pe], ["chao_plano", plano], ["brilho", 0.0], ["preparo", 0.0],
 					["derrete_alto", x.altura()], ["toma_alto", x.altura()], ["come_alto", x.altura()]]:
 				fim.set_shader_parameter(par[0], par[1])
+			if fim.get_shader_parameter("ruidos") == null:  # quem já tem veios próprios morre com o mesmo desenho
+				fim.set_shader_parameter("ruidos", Malhas._tex("vfx_ruidos"))
+			var est = fim.get_shader_parameter("est")
+			if est is Vector3:  # morto no estouro da concha: as fendas não ficam presas no clarão
+				fim.set_shader_parameter("est", Vector3(est.x, est.y, minf(est.z, 1.0)))
 			g.material_override = fim
 			g.set_instance_shader_parameter("progresso", 0.0)
 			# os pedaços voam para fora da caixa da malha

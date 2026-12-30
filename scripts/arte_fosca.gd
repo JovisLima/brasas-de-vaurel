@@ -6,7 +6,7 @@
 ## - Biomas: um item por bioma (rugosidade, especular, cor e força da cobertura, variação, claridade).
 ## - Composição: folgas das trilhas e dos pontos de interesse, quanto as miudezas se agrupam.
 ##
-## Na montagem do mapa, `assar_mapa(main)` grava duas texturas que os shaders leem por world_pos.xz
+## Na montagem do mapa, `aplicar_mapa(conta_do_mapa(main))` grava duas texturas que os shaders leem por world_pos.xz
 ## (variáveis globais de shader, ver [shader_globals] em project.godot):
 ## - fosco_altura: R = altura do chão na grade do relevo (2 m), para a oclusão na base; G = Campo de Cinzas;
 ## - fosco_bioma: RGB = cor da cobertura do bioma, A = força; fosco_acabamento: R = rugosidade,
@@ -40,6 +40,11 @@ const CAMINHO := "res://assets/arte/arte_fosca.tres"
 @export_range(0.0, 0.5, 0.01) var fissura_forca := 0.14
 ## Tamanho das fissuras (1/metros).
 @export_range(0.05, 2.0, 0.01) var fissura_escala := 0.45
+
+## Rochedos e paredões: quanto do claro e escuro pintado da textura fica (1 = tudo). Menos = a pedra vira fundo.
+@export_range(0.2, 1.0, 0.01) var rochedo_contraste := 0.6
+## Rochedos e paredões: força do relevo (normal). 1 = o do arquivo.
+@export_range(0.0, 1.5, 0.01) var rochedo_relevo := 0.55
 
 @export_group("Oclusão na base")
 ## Liga o escurecimento de contato onde pedras, troncos e construções encostam no chão.
@@ -109,8 +114,8 @@ static func ruido() -> NoiseTexture2D:
 static func aplicar_globais() -> void:
 	var c = atual()
 	RenderingServer.global_shader_parameter_set("fosco_global", Vector4(c.rugosidade, c.especular, c.variacao_escala, c.fissura_forca))
-	RenderingServer.global_shader_parameter_set("fosco_oclusao", Vector4(c.oclusao_altura, c.oclusao_forca if c.oclusao_ativa else 0.0, c.fissura_escala, 0.0))
-	RenderingServer.global_shader_parameter_set("fosco_oclusao_cor", Vector4(c.oclusao_cor.r, c.oclusao_cor.g, c.oclusao_cor.b, 1.0))
+	RenderingServer.global_shader_parameter_set("fosco_oclusao", Vector4(c.oclusao_altura, c.oclusao_forca if c.oclusao_ativa else 0.0, c.fissura_escala, c.rochedo_contraste))
+	RenderingServer.global_shader_parameter_set("fosco_oclusao_cor", Vector4(c.oclusao_cor.r, c.oclusao_cor.g, c.oclusao_cor.b, c.rochedo_relevo))
 	RenderingServer.global_shader_parameter_set("fosco_ruido", ruido())
 
 
@@ -123,12 +128,23 @@ static func limpar_mapa() -> void:
 ## Grava as texturas de altura e de bioma do mapa montado (relevo pronto) nos globais dos shaders.
 ## A altura é a grade do relevo inteira (sem laço); o bioma é lido de 3 em 3 células (6 m), o que
 ## basta porque as divisas já são misturadas em ~9 m.
-static func assar_mapa(main) -> void:
+static func aplicar_mapa(conta: Dictionary) -> void:
 	aplicar_globais()
-	var rv = main.relevo
-	if rv == null or not rv.pronto or rv.lado <= 0:
+	if conta.is_empty():
 		limpar_mapa()
 		return
+	RenderingServer.global_shader_parameter_set("fosco_altura", ImageTexture.create_from_image(conta["altura"]))
+	RenderingServer.global_shader_parameter_set("fosco_area_altura", conta["area_altura"])
+	RenderingServer.global_shader_parameter_set("fosco_bioma", ImageTexture.create_from_image(conta["bioma"]))
+	RenderingServer.global_shader_parameter_set("fosco_acabamento", ImageTexture.create_from_image(conta["acabamento"]))
+	RenderingServer.global_shader_parameter_set("fosco_area_bioma", conta["area_bioma"])
+
+
+## As imagens de aplicar_mapa. Só conta: costuma rodar noutra linha de execução (main.planejar).
+static func conta_do_mapa(main) -> Dictionary:
+	var rv = main.relevo
+	if rv == null or not rv.pronto or rv.lado <= 0:
+		return {}
 	var c = atual()
 	var lado: int = rv.lado
 	var passo: float = rv.PASSO
@@ -151,9 +167,6 @@ static func assar_mapa(main) -> void:
 				perto_cz = minf(perto_cz, dk)
 		alt_lava[cel * 2 + 1] = clampf(1.0 - (perto_cz - perto) / 14.0, 0.0, 1.0)
 	var img_alt := Image.create_from_data(lado, lado, false, Image.FORMAT_RGF, alt_lava.to_byte_array())
-	var tex_alt := ImageTexture.create_from_image(img_alt)
-	RenderingServer.global_shader_parameter_set("fosco_altura", tex_alt)
-	RenderingServer.global_shader_parameter_set("fosco_area_altura", Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0))
 	# bioma: mistura dos valores de cada bioma pelos mesmos pesos do chão (chao.gd)
 	var Chao = load("res://scripts/chao.gd")
 	var por_camada := []  # um bioma (ArteFoscaBioma ou null) por região
@@ -209,10 +222,9 @@ static func assar_mapa(main) -> void:
 			img_b.set_pixel(jx, jz, cob)
 			# R = rugosidade, G = especular / 0,5, B = variação / 0,6, A = claridade / 2
 			img_a.set_pixel(jx, jz, Color(acab.x, clampf(acab.y / 0.5, 0.0, 1.0), clampf(acab.z / 0.6, 0.0, 1.0), clampf(clar * 0.5, 0.0, 1.0)))
-	RenderingServer.global_shader_parameter_set("fosco_bioma", ImageTexture.create_from_image(img_b))
-	RenderingServer.global_shader_parameter_set("fosco_acabamento", ImageTexture.create_from_image(img_a))
 	var tam := m * salto * passo
-	RenderingServer.global_shader_parameter_set("fosco_area_bioma", Vector4(x0 - salto * passo * 0.5, x0 - salto * passo * 0.5, 1.0 / tam, 1.0))
+	return {"altura": img_alt, "area_altura": Vector4(x0 - passo * 0.5, x0 - passo * 0.5, 1.0 / (lado * passo), 1.0),
+		"bioma": img_b, "acabamento": img_a, "area_bioma": Vector4(x0 - salto * passo * 0.5, x0 - salto * passo * 0.5, 1.0 / tam, 1.0)}
 
 
 ## Deixa um StandardMaterial3D fosco (rugosidade alta, especular baixo, luz Burley), sem tirar a textura.
@@ -234,9 +246,16 @@ static func foscar(m: BaseMaterial3D, personagem := false) -> void:
 
 const _ROCHA := ["rocha", "seixos", "pedra", "pai_", "rel_", "penhasco", "obsidiana", "coluna", "laje", "veio", "ru_", "muralha", "muro",
 	"torre", "portao", "base", "ruina", "forja", "pilar", "estatua", "marco", "meio_fio", "calcamento", "borda"]
+## Pedra solta do cenário (sem ruína, muralha nem recurso de minério): fica com o contraste e o relevo mais calmos.
+const _ROCHEDO := ["rocha", "pedra", "pai_", "penhasco", "cliff_", "pen_", "laje"]
 const _MEIA_ROCHA := ["sal", "bloco_gelo", "enxofre", "cristal", "minerio", "casa", "vil_", "acp_", "are_"]
 const _MIUDO := ["grama", "flores", "arbusto", "junco", "cogumelo", "pinheirinho", "cacto", "musgo", "capim", "agave", "galhos"]
 const _SEM_BASE := ["vitoria_regia", "folha", "nenufar"]
+
+## Construção com a pintura do Tripo: telha, tábua e junta já vêm desenhadas, e a fissura sorteada por cima parecia
+## rabisco e sujava o desenho (usuário, 29/12/2026: construções desfocadas). O relevo delas entra mais forte.
+const _CONSTRUIDO := ["vil_", "acp_", "ag_", "cz_", "est_", "trv_", "pr_"]
+const RELEVO_CONSTRUIDO := 1.5
 
 static var _shaders := {}
 static var _camada: Shader = null
@@ -254,11 +273,15 @@ static func perfil(caminho: String) -> Vector4:
 	var nome := caminho.get_file().get_basename()
 	var rocha := 1.0 if _tem(nome, _ROCHA) else (0.4 if _tem(nome, _MEIA_ROCHA) else 0.0)
 	var cobertura := 1.0 if rocha >= 1.0 else 0.6
+	if construido(caminho):
+		rocha = 0.0
 	var variacao := 1.0
 	var base := 1.0
 	if _tem(nome, _MIUDO):
 		cobertura = 0.25
 		base = 0.45
+	elif nome.contains("pedrinha"):
+		base = 0.45  # tem 20 cm: inteira no escuro do pé, virava um caroço de carvão
 	if nome.contains("arvore") or nome.contains("pinheiro") or nome.contains("carvalho") or nome.contains("salgueiro") \
 			or nome.contains("mangue") or nome.contains("macieira") or nome.contains("acacia") or nome.contains("zimbro"):
 		cobertura = 0.55
@@ -269,6 +292,15 @@ static func perfil(caminho: String) -> Vector4:
 		base = 0.0
 		cobertura = 0.0
 	return Vector4(rocha, cobertura, variacao, base)
+
+
+static func construido(caminho: String) -> bool:
+	var nome := caminho.get_file().get_basename()
+	return _CONSTRUIDO.any(func(c): return nome.begins_with(c))
+
+
+static func eh_rochedo(caminho: String) -> bool:
+	return _tem(caminho.get_file().get_basename(), _ROCHEDO)
 
 
 static func _shader(duplo: bool) -> Shader:
@@ -310,6 +342,7 @@ static func material_enfeite(m: StandardMaterial3D, caminho: String) -> Material
 		s.set_shader_parameter("some_ate", m.distance_fade_max_distance)
 	var p := perfil(caminho)
 	s.set_shader_parameter("rocha", p.x)
+	s.set_shader_parameter("calmo", eh_rochedo(caminho))
 	s.set_shader_parameter("cobertura", p.y)
 	s.set_shader_parameter("variacao", p.z)
 	s.set_shader_parameter("base", p.w)

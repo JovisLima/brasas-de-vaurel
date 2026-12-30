@@ -5,7 +5,7 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 ## Protótipo 0.1 (fase 2 do plano)
 
 - Uma chapada com o **Sino-Brasa** no centro, árvores e rochas.
-- **Coleta:** bata em árvores (madeira) e rochas (pedra). Elas voltam a crescer depois de 40 s.
+- **Coleta:** bata em árvores (madeira) e rochas (pedra). Elas voltam a crescer depois de 65 s.
 - **Combate:** os **Enfumados** sobem da névoa à noite e atacam você, as construções e o sino. Cada um derrubado vale 1 brasa.
 - **Construção:** muro (4 madeira) bloqueia o caminho; torre-brasa (6 pedra + 2 brasa) atira sozinha.
 - **Dia e noite:** dia de 75 s, noite de 55 s, ondas maiores a cada noite. Perto do sino, de dia, você se cura.
@@ -53,7 +53,7 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 
 ## Protótipo 0.7: temporada completa
 
-Uma temporada tem 20 noites (cerca de 2 horas). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
+Uma temporada tem 20 noites (cerca de 3 horas). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
 
 | Noite | Colosso | Como vencer | Recompensa |
 | --- | --- | --- | --- |
@@ -76,9 +76,13 @@ A névoa também sobe um pouco a cada noite.
 ## Protótipo 0.9: história
 
 - **Mestra Ilda Ferroa**, a guardiã do sino, fica na vila. Ela apresenta a temporada e, a cada fragmento do sino recuperado, conta um pedaço do que aconteceu com Vaurel.
-- **Caravana do Sal** (Tobias, o mercador de pernas de pau): aparece perto da ponte do Bosque nos dias pares. Faz trocas de material e oferece um contrato por visita.
+- **Caravana do Sal** (Tobias, o mercador de pernas de pau): chega de barca nos dias pares, desce no Cais do Sal e vai a pé até a vila. Entra pelo portão, dorme na vila e vai embora pelo mar na manhã seguinte. Faz trocas de material e oferece um contrato por visita.
 - **A Voz do Poço**, nas ruínas do Sino Velho: fala por enigmas sobre o próximo colosso e dá uma bênção por dia (+25% de dano até o amanhecer).
-- **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você.
+- **Ordem do Pavio Apagado**: a partir da noite 6 surgem os Pavios, que ignoram a vila e vão direto apagar as torres por 15 segundos. As torres não os enxergam; quem tem que pará-los é você. Cada leva traz um Pavio a mais para cada duas torres de pé, no lugar de Enfumados comuns.
+  Junto da segunda leva vêm também o Sabotador (chega escondido, sobe o muro e arranca a tranca do portão por dentro; um golpe o
+  interrompe), o Abafador (no círculo dele as habilidades demoram mais para voltar) e o Portador de Cinza (cura e fortalece os outros).
+- **A Irmã Calada**: na noite 19 a líder da Ordem vem para um duelo sem som nenhum. Vencida, ela faz uma proposta, e o grupo vota:
+  tocar o sino ou calar o sino. A escolha muda a última noite e a cena final.
 
 ## Protótipo 0.10: modelos 3D
 
@@ -92,7 +96,7 @@ A névoa também sobe um pouco a cada noite.
 ## Protótipo 0.11: monstros e colossos
 
 - **Inimigos com modelos animados**: os monstros vêm do Quaternius (Cute Animated Monsters e Animated Monster Pack), com licença CC0. Os animais selvagens (carneiro, potro, javali, lhama, lobo) usam o Farm Animals Pack e o Animal Pack Vol.2 do Quaternius (CC0, do OpenGameArt).
-- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de balsa ou pela Pedra-Portal. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
+- **Cinco terras separadas pelo mar** (scripts/relevo.gd, main.TERRAS): Terra do Sino (vila e Campina) e as ilhas do Bosque, das Cinzas, da Geleira e do Charco, no máximo dois biomas cada; só se atravessa de barca ou pela Pedra-Portal. A barca se chama pelo sino do cais; todos embarcam (com a montaria), andam pelo convés e o barqueiro leva em 9 a 15 segundos. Cada bioma tem um material próprio para as armaduras (Game.MATERIAIS_BIOMA).
 - **Exploração** (scripts/exploracao.gd): em cada terra, sorteados por partida, 3 Pilares de Brasa (mostram no minimapa onde procurar as peças), 3 peças do artefato, o Portal do Guardião com 3 encaixes que leva à Arena do chefe da terra, 3 acampamentos de monstros e bandos de animais. Tudo volta ao amanhecer.
   - Enfumado é um fantasma.
   - Rastejante é um caranguejo.
@@ -296,7 +300,7 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 ## Protótipo 0.55: acessibilidade e controle
 
 - **Teclas remapeáveis:** Opções → **Controles e teclas**. Escolha a ação e aperte a tecla nova (Esc cancela). Se outra ação usava a tecla, as duas trocam. Há um botão para voltar ao padrão. Fica salvo.
-- **Controle (gamepad):** A ataca · X interage · Y habilidade · RT rola · LT monta · RB muro · LB torre · B armadilha · Start pausa · Select bestiário · setas: marca e emotes. Os menus andam com o direcional e o A.
+- **Controle (gamepad):** toda ação tem o seu botão (tabela em [Controles](#controles)); com LB ou RB segurado, os outros ganham uma segunda ação. Nos menus, o direcional anda, o A escolhe, o B fecha e LB e RB trocam de aba.
 - Os avisos e a lista de controles (H) mostram a **tecla de verdade**: a trocada ou o botão do controle, se é ele que está em uso.
 - **Tamanho do texto e da interface:** 100%, 115%, 130% ou 150% (Opções).
 
@@ -348,7 +352,7 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 
 - O menu da **Muralha da vila** agora melhora também as torres e as produtoras, todas de uma vez:
   - **Torres-brasa**: Torre de pedra (nível 2, depois do 1º colosso: +50% de dano, +70% de vida, alcance maior) e Torre brasa-viva (nível 3, depois do 2º colosso: dano dobrado, vida 2,4×, alcance 30% maior e queima mais longa). Cada nível muda a torre: anel de pedra e bandeirinha, depois estandarte, fagulhas e chama maior.
-  - **Serraria e Pedreira**: Bancada de mestre (90 madeira e 90 pedra) rende 5 a cada 20 s em vez de 3 a cada 25 s.
+  - **Serraria e Pedreira**: Bancada de mestre (90 madeira e 90 pedra) rende 5 a cada 32 s em vez de 3 a cada 40 s.
 - Os **muros que os jogadores erguem** ficam mais fortes junto com a muralha da vila (×1,6 e ×2,3 de vida), com base de pedra e depois friso de brasa.
 - É aqui que a madeira e a pedra que sobram das produtoras viram defesa. No coop, os níveis vão para todos e ficam no salvamento.
 
@@ -381,15 +385,15 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 
 ## Protótipo 0.44: noites em levas
 
-- A noite agora vem em **3 levas**: a primeira (45% dos inimigos) chega ao anoitecer, a segunda (35%) a um terço da noite e a última (20%) perto do fim. Cada leva nova toca um aviso para todos.
+- A noite agora vem em **4 levas** (eram 3): a primeira (35% dos inimigos) chega ao anoitecer, a segunda (27%) a um quarto da noite, a terceira (22%) na metade e a última (16%) faltando 50 s para o amanhecer. Cada leva nova toca um aviso para todos. Nas noites sem colosso vêm 30% mais inimigos do que na época das 3 levas.
 - A partir da noite 3, nas noites sem colosso, a última leva traz o **Bruto Brasa-Negra**: um Bruto maior, com brasa por dentro, 520 de vida, golpe forte e 10 de brasa ao cair. Ele ganhou página no bestiário.
 - Nas noites de colosso as levas continuam chegando enquanto ele estiver de pé.
 
-## Protótipo 0.43: temporada de cerca de 2 horas
+## Protótipo 0.43: temporada de cerca de 3 horas
 
-- **Dia de 4 min e noite de 1 min 30 s** (antes 2 min 30 s e 55 s). Um ciclo leva 5 min 30 s, e as 20 noites somam cerca de 1 h 50 min, mais as lutas dos colossos: perto de 2 h, na faixa do gênero.
-- A Fenda na névoa fica aberta por 2 min 50 s (antes 1 min 50 s), acompanhando o dia mais longo.
-- Os ritmos por minuto continuam iguais (Serraria e Pedreira, árvores e rochas que voltam, ondas da noite). O desafio "Dias Curtos" continua cortando 30% do dia (2 min 48 s).
+- **Dia de 6 min e noite de 3 min** desde 29/12/2026, para dar tempo de explorar (antes 4 min e 1 min 30 s). Um ciclo leva 9 min, e as 20 noites somam 3 h, mais o que as lutas dos colossos passarem da noite.
+- A Fenda na névoa fica aberta por 4 min 15 s (antes 2 min 50 s), acompanhando o dia mais longo.
+- O que rende ou volta sozinho (Serraria e Pedreira, árvores, rochas, bichos) ficou mais lento na mesma proporção: por dia, a vila ganha o mesmo de antes. As refeições duram o dobro, para continuar cobrindo uma noite. O desafio "Dias Curtos" continua cortando 30% do dia (4 min 12 s).
 
 ## Protótipo 0.42: balanceamento e progressão
 
@@ -412,8 +416,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 ## Protótipo 0.41: Serraria e Pedreira
 
 - **Duas construções que produzem sozinhas.** Desde 23/12 têm lugar fixo na vila (uma de cada lado do poço) e começam paradas: chegue perto e aperte E para ativar com materiais. Ficam trancadas até o Sino-Brasa subir de nível.
-  - **Serraria**: custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 25 s.
-  - **Pedreira**: custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 25 s.
+  - **Serraria**: custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 40 s.
+  - **Pedreira**: custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 40 s.
   - É uma de cada por vila. Partidas salvas com as antigas em outro ponto: elas vão para o lugar fixo, e a repetida volta em materiais para o Baú da Vila.
 - Produzem durante o dia e a noite da partida, mas não no hub de preparação. Cada entrega aparece como número flutuante (+3 madeira, +3 pedra).
 - O menu do Sino avisa o que o próximo nível libera, e o aviso de melhoria diz o que já dá para ativar.
@@ -558,8 +562,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 
 Para o grupo se entender no coop sem voz:
 
-- **1 a 4:** balão sobre o personagem: "Aqui!", "Socorro!", "Vamos!", "Valeu!". No controle, use o direcional para a esquerda, para baixo e para a direita.
-- **V ou botão do meio do mouse:** marca o chão onde está o cursor, até 60 m. No controle, use o direcional para cima, e a marca cai à frente do personagem.
+- **1 a 4:** balão sobre o personagem: "Aqui!", "Socorro!", "Vamos!", "Valeu!". No controle, segure RB e use o direcional.
+- **N ou botão do meio do mouse:** marca o chão onde está o cursor, até 60 m. No controle, use o direcional para cima, e a marca cai à frente do personagem.
 - A marca mostra quem marcou e dura 7 s. Se houver Enfumado a menos de 7 m, ela vira "Perigo!" em vermelho. Senão, fica "Venham aqui!" em amarelo.
 - As marcas também piscam no minimapa.
 - No coop, quem pede manda para o anfitrião, que repassa para todos.
@@ -597,9 +601,9 @@ No menu principal: **Desafio da Semana**. No coop, o anfitrião começa pelo men
 
 | Receita | Ingredientes | Efeito | Tempo |
 | --- | --- | --- | --- |
-| Caldo de Névoa | 2 peixe, 2 madeira | recupera 3 de vida por segundo | 90 s |
-| Espeto Salgado | 2 peixe, 2 sal-cristal | +20% de dano | 90 s |
-| Torta de Enguia-Brasa | 1 enguia, 1 peixe, 2 brasa | +25% de vida máxima e +15% de velocidade | 120 s |
+| Caldo de Névoa | 2 peixe, 2 madeira | recupera 3 de vida por segundo | 180 s |
+| Espeto Salgado | 2 peixe, 2 sal-cristal | +20% de dano | 180 s |
+| Torta de Enguia-Brasa | 1 enguia, 1 peixe, 2 brasa | +25% de vida máxima e +15% de velocidade | 240 s |
 
 No coop, cada um pesca no próprio computador e o peixe vai para o estoque comum. O banquete vale para todos.
 
@@ -663,8 +667,8 @@ Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica sa
 
 ## Protótipo 0.24: escolta da Caravana do Sal
 
-- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele surge numa chapada de fora que a névoa ainda não engoliu e caminha pelas pontes até a vila.
-- Os Enfumados fazem uma emboscada no começo do caminho e outra perto da ponte, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
+- Nos dias de caravana (dias pares ou o evento Caravana Fora de Hora), Tobias não aparece mais pronto na vila. Ele chega de barca ao Cais do Sal e caminha pela trilha até a vila; o portão se abre quando ele está chegando.
+- Os Enfumados fazem uma emboscada no começo do caminho e outra no meio da trilha, e vão atrás do Tobias. Se houver Enfumado perto, ele se encolhe e espera a escolta. A vida dele aparece no HUD, e o minimapa mostra onde ele está.
 - **Se ele chegar**: abre as trocas e o contrato, e vende **2 itens raros** sorteados entre:
   - Machado Racha-Névoa;
   - Lança Maré-de-Sal;
@@ -673,6 +677,7 @@ Escolha no Sino-Brasa, na preparação: opção "Dificuldade". A escolha fica sa
   - Sal Antigo (+200 de vida ao sino).
   
   Os itens raros não dependem do nível da oficina.
+- **Se ele chegar**, fica até a manhã seguinte e volta a pé para a barca, que some no mar aberto.
 - **Se ele cair**: foge para a névoa e não há caravana nesse dia.
 - No coop, todos veem o Tobias andando e a vida dele.
 
@@ -791,7 +796,7 @@ A partir do dia 2, cada dia (45% de chance) e cada noite sem colosso (35%) pode 
   - Lagoa Seca
 - **Ninhos**: cada um se liga por ponte a uma das chapadas de dentro e tem recursos, acampamento com guardas mais fortes e um baú melhor.
 - **Pontes**: ficaram mais largas (5 m).
-- **Dia**: dura 4 min, para dar tempo de explorar (a noite dura 1 min 30 s).
+- **Dia**: dura 6 min, para dar tempo de explorar (a noite dura 3 min).
 - **Colossos**: sobem da névoa num ninho sorteado e caminham ponte por ponte até o portão e o Sino-Brasa. Assim dá para ir ao encontro deles e lutar antes que cheguem.
   - O aviso da noite diz em que ninho o colosso subiu e em que direção.
   - Um facho vermelho mostra de longe onde ele está.
@@ -844,23 +849,35 @@ Ainda não tem: coop online e música.
 
 ## Controles
 
-| Ação | Tecla |
-| --- | --- |
-| Mover | WASD ou setas |
-| Atacar e coletar | Espaço, J ou clique (segure para o golpe carregado) |
-| Rolar (esquiva) | Shift |
-| Habilidade do ofício | Q |
-| Usar forja, altar ou sino | E (perto deles) |
-| Muro | B |
-| Torre-brasa | T |
-| Armadilha (Armadilheiro) | G |
-| Montar e desmontar | F |
-| Emotes | 1, 2, 3 e 4 |
-| Marcar no mapa | V ou botão do meio |
-| Bestiário | L |
-| Mostrar os controles | H |
-| Pausa | Esc |
-| Reiniciar | R |
+As teclas se trocam em Opções > Controles; os botões do controle são fixos.
+
+| Ação | Teclado e mouse | Controle |
+| --- | --- | --- |
+| Mover | WASD ou setas | Analógico esquerdo |
+| Mirar | Mouse | Analógico direito |
+| Combo da arma | Botão direito, Espaço ou J | A |
+| Ataque pesado (segurar carrega) | Botão esquerdo ou U | Segurar A |
+| Trocar de arma | Tab | L3 |
+| Rolar (segurar corre) | Shift | RT |
+| Habilidade e segunda habilidade | E e R | Y e Select |
+| Especial e Suprema da arma lendária | Q e C | direcional → e ← |
+| Acorde da harpa (Bardo) | Botão do meio | B |
+| Frasco de Brasa (cura) | Ctrl | direcional ↓ |
+| Falar e interagir | F | X |
+| Melhorar (torre, portão, vigia, Ivo, Nena, Sino) | V | LB + X |
+| Montar | X | LT |
+| Muro, torre-brasa e armadilha (Armadilheiro) | B, T e G | RB, LB e B |
+| Árvore de habilidades | K | LB + Y |
+| Inventário | I | LB + → |
+| Bestiário | L | LB + ← |
+| Minimapa: perto, longe, inteiro | M | LB + ↑ |
+| Voltar para a vila (emergência) | Y | LB + ↓ |
+| Marcar no mapa | N ou botão do meio | direcional ↑ |
+| Emotes | 1, 2, 3 e 4 | RB + direcional |
+| O que está ajudando ou atrapalhando você | mouse em cima do ícone | R3 |
+| Mostrar os controles | H | LB + Select |
+| Modo foto | P | LB + Start |
+| Pausa | Esc | Start |
 
 ## Como rodar
 
@@ -893,7 +910,8 @@ Ainda não tem: coop online e música.
 - `scripts/tripo.gd` coloca personagens do Tripo no jogo e reaproveita as animações que já existem (parado, andar, correr, atacar, soco, morrer): copia a rotação de cada osso do esqueleto da Kenney para o esqueleto "mixamorig" do Tripo e endireita braços e pernas, porque o Tripo vem em A-pose. Para um personagem novo do Tripo, basta `Tripo.personagem(no, "nome_do_arquivo", altura)`.
 - Guia de estilo e os 186 prompts: `arte-tripo/` nos arquivos do projeto.
 - Fotos: `tests/fotos_tripo.tscn`.
-- O Enfumado comum usa o modelo do Tripo (`assets/modelos/tripo/ini_enfumado.glb`, sem esqueleto). Ele flutua sobre a cauda de fumaça, balança, ondula e golpeia com as garras por código: o movimento fica em `scripts/enfumado.gdshader` e o estado (parado, andar, atacar, dano) em `scripts/enfumado_visual.gd`, que responde a `Modelos.tocar_monstro()` e por isso funciona igual no coop. Solta fumaça pela base.
+- Monstros da noite (Enfumado, Vulto, Rastejante, Cuspidor, Bruto, Bruto Brasa-Negra, Pavio e Asa-Fuligem), Brumeiro, Lodinho e Sapinho-Badalo: corpos do Tripo com esqueleto e animações próprias (`tools/separar_noite.py` e `tools/blender/noite.py`). Quem é de fumaça (`"nevoa"` em `scripts/inimigo_tripo.gd`) tem só o que é sólido na malha; a fumaça é feita na hora por `scripts/nevoa_corpo.gd`.
+- Carneiro, Potro, Javali, Lhama, Lobo, Urso Cinzento, Brasalisco, Lagosta e Casquinha (`eremita`) no mesmo estilo: `tools/separar_padrao.py` e `tools/blender/padrao.py`. O Urso anda nas quatro patas e ataca de pé, com uma patada. O Capitão do acampamento (gancho de direita, capa de pele que balança) e a Ruína Andante com a Ruininha (casa de pedra inteira, sino solto no arco) também.
 - A casa que o jogador ergue (antes "Cabana de Tábuas", agora "Casa Pequena") usa o modelo do Tripo `assets/modelos/tripo/vil_casa_pequena.glb`. O arquivo original tinha 10,8 MB com texturas 4K; ficou com 3 MB (texturas 2K, sem a textura de metal/rugosidade, que deixava o visual menos pintado). A malha tem 53,6 mil triângulos e a Godot gera versões mais leves para longe (LOD) ao importar.
 - Lote de NPCs do Tripo: Ivo (refeito), Nena, Mestra Ilda, Pipa, Tobias (corpo + pernas-de-pau), vigias (recruta nos níveis 1 e 2, Guarda do Sino no 3, com a lança presa na mão do esqueleto do Tripo) e a Voz do Poço (poço + criança de névoa flutuando). Alturas: Ivo 2,15 m, Tobias 1,9 m sobre pernas de 2,2 m, vigias 1,8 m, Nena 1,75 m, Ilda 1,65 m, Pipa 1,35 m, criança 1,0 m. `Tripo.personagem` centraliza o modelo na base. Pipa veio sem esqueleto e fica parada.
 - Segundo lote de NPCs do Tripo: vigia veterano (nível 2 da torre), os resgatados Fia (1,6 m), Quim (1,85 m), Tito (1,6 m) e Bia (1,7 m), e os 6 moradores com rotina, que andam com as animações reaproveitadas: Odete 1,6 m, Bento 1,8 m, Lia 1,65 m, Zeca 1,85 m, Rosa 1,7 m e Joca (criança) 1,25 m.

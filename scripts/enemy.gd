@@ -10,8 +10,8 @@ const Util = preload("res://scripts/util.gd")
 const Efeitos = preload("res://scripts/efeitos.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Combate = preload("res://scripts/combate.gd")
-const EnfumadoVisual = preload("res://scripts/enfumado_visual.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const Vista = preload("res://scripts/vista.gd")
 const MagiaProfana = preload("res://scripts/magia_profana.gd")
 const VfxColossos = preload("res://scripts/vfx_colossos.gd")
 const VfxImpacto = preload("res://scripts/vfx_impacto.gd")
@@ -19,6 +19,8 @@ const VfxCortes = preload("res://scripts/vfx_cortes.gd")
 const EstadosElementais = preload("res://scripts/estados_elementais.gd")
 const PassoRelevo = preload("res://scripts/passo_relevo.gd")
 const Elementos = preload("res://scripts/elementos.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
+const Perigo = preload("res://scripts/perigo.gd")
 
 const GRAVITY := 22.0
 const LEASH := 16.0
@@ -57,98 +59,125 @@ const MODELOS := {
 	"urso_cinza": ["Yeti", "Yeti", 1.7, 1.67, Color(0.62, 0.58, 0.56)],
 }
 
+## Tamanho: "escala" vezes a altura do modelo (inimigo_tripo.TIPOS). Quem muda a "escala" acerta junto "raio" e "alcance",
+## os dois na mesma conta: assim o corpo cresce e a luta continua à mesma distância da pele dele. Ao lado do personagem, todos
+## em tests/fotos_tamanhos.tscn.
 const KINDS := {
-	"enfumado": {"vida": 60.0, "vel": Vector2(3.0, 3.8), "dano": 8.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.25, "aggro": 8.0, "escala": 1.0, "cor": Color(0.2, 0.18, 0.23), "brasa": 1},
-	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 0.7, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
+	"enfumado": {"vida": 60.0, "vel": Vector2(3.0, 3.8), "dano": 8.0, "alcance": 1.3, "raio": 0.7, "intervalo": 1.1, "preparo": 0.25, "aggro": 8.0, "escala": 1.2, "cor": Color(0.2, 0.18, 0.23), "brasa": 1},
+	"rastejante": {"vida": 30.0, "vel": Vector2(5.0, 5.8), "dano": 5.0, "alcance": 1.25, "raio": 0.7, "intervalo": 0.8, "preparo": 0.15, "aggro": 10.0, "escala": 1.1, "cor": Color(0.26, 0.2, 0.17), "brasa": 1},
 	"cuspidor": {"vida": 45.0, "vel": Vector2(2.6, 3.0), "dano": 10.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.18, 0.26), "brasa": 2},
 	"bruto": {"vida": 170.0, "vel": Vector2(2.2, 2.6), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.6, "preparo": 0.45, "aggro": 7.0, "escala": 1.5, "cor": Color(0.16, 0.15, 0.15), "brasa": 3},
 	# chefinho da última leva da noite: um Bruto com brasa por dentro
-	"bruto_elite": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.9, "cor": Color(0.3, 0.12, 0.08), "brasa": 10},
+	"bruto_elite": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 2.05, "raio": 1.25, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 2.15, "cor": Color(0.3, 0.12, 0.08), "brasa": 10},
 	# boneco de treino (cenas de teste): não anda, não bate e não cai
 	"boneco": {"vida": 1000.0, "vel": Vector2(0.0, 0.0), "dano": 0.0, "alcance": 0.0, "raio": 0.5, "intervalo": 99.0, "preparo": 0.0, "aggro": 0.0, "escala": 1.0, "cor": Color(0.8, 0.68, 0.38), "brasa": 0},
 	"pavio": {"vida": 50.0, "vel": Vector2(3.6, 4.0), "dano": 6.0, "alcance": 1.2, "raio": 0.5, "intervalo": 1.2, "preparo": 0.3, "aggro": 5.0, "escala": 0.95, "cor": Color(0.55, 0.5, 0.45), "brasa": 2},
+	# Ordem do Pavio Apagado: cada um tem o seu script em scripts/ordem/ (ver ordem.gd)
+	"sabotador": {"vida": 95.0, "vel": Vector2(3.5, 3.8), "dano": 9.0, "alcance": 1.3, "raio": 0.55, "intervalo": 1.2, "preparo": 0.4, "aggro": 5.0, "escala": 1.0, "cor": Color(0.3, 0.27, 0.25), "brasa": 3},
+	"abafador": {"vida": 230.0, "vel": Vector2(1.9, 2.1), "dano": 19.0, "alcance": 1.9, "raio": 0.85, "intervalo": 2.2, "preparo": 0.75, "aggro": 9.0, "escala": 1.0, "cor": Color(0.34, 0.33, 0.36), "brasa": 5},
+	"portador_cinza": {"vida": 120.0, "vel": Vector2(2.7, 3.0), "dano": 9.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.8, "preparo": 0.6, "aggro": 11.0, "escala": 1.0, "cor": Color(0.45, 0.42, 0.4), "brasa": 4, "cuspe": Color(0.62, 0.58, 0.55)},
+	"irma_calada": {"vida": 800.0, "vel": Vector2(3.3, 3.3), "dano": 15.0, "alcance": 3.0, "raio": 0.8, "intervalo": 2.1, "preparo": 0.7, "aggro": 26.0, "escala": 1.0, "cor": Color(0.36, 0.35, 0.4), "brasa": 0},
 	# Vulto: some na névoa e reaparece atrás de quem ele caça (a partir da noite 5)
-	"vulto": {"vida": 55.0, "vel": Vector2(3.0, 3.4), "dano": 12.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.3, "preparo": 0.3, "aggro": 13.0, "escala": 1.0, "cor": Color(0.2, 0.17, 0.3), "brasa": 2},
+	"vulto": {"vida": 55.0, "vel": Vector2(3.0, 3.4), "dano": 12.0, "alcance": 1.3, "raio": 0.7, "intervalo": 1.3, "preparo": 0.3, "aggro": 13.0, "escala": 1.15, "cor": Color(0.2, 0.17, 0.3), "brasa": 2},
 	# Asa-Fuligem: voa por cima da muralha e dos portões, direto para quem estiver perto ou para o Sino (noite 7)
-	"asa": {"vida": 28.0, "vel": Vector2(5.0, 5.6), "dano": 6.0, "alcance": 1.3, "raio": 0.5, "intervalo": 1.0, "preparo": 0.2, "aggro": 16.0, "escala": 0.9, "cor": Color(0.24, 0.22, 0.22), "brasa": 1},
-	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.1, "raio": 0.55, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 0.8, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
+	"asa": {"vida": 28.0, "vel": Vector2(5.0, 5.6), "dano": 6.0, "alcance": 1.6, "raio": 0.8, "intervalo": 1.0, "preparo": 0.2, "aggro": 16.0, "escala": 1.5, "cor": Color(0.24, 0.22, 0.22), "brasa": 1},
+	"lodinho": {"vida": 70.0, "vel": Vector2(3.0, 3.6), "dano": 7.0, "alcance": 1.35, "raio": 0.8, "intervalo": 1.0, "preparo": 0.2, "aggro": 9.0, "escala": 1.25, "cor": Color(0.3, 0.26, 0.16), "brasa": 1},
 	# Guardião da Fenda: chefe menor das masmorras na névoa (ver masmorra.gd)
-	"guardiao": {"vida": 650.0, "vel": Vector2(3.0, 3.4), "dano": 22.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.6, "preparo": 0.5, "aggro": 14.0, "escala": 2.2, "cor": Color(0.3, 0.22, 0.4), "brasa": 10},
+	"guardiao": {"vida": 650.0, "vel": Vector2(3.0, 3.4), "dano": 22.0, "alcance": 2.6, "raio": 1.8, "intervalo": 1.6, "preparo": 0.5, "aggro": 14.0, "escala": 3.0, "cor": Color(0.3, 0.22, 0.4), "brasa": 10},
 	# chefes da Fenda nas outras terras (o Guardião fica na Terra do Sino): mesma força, jeitos diferentes
-	"besouro_raiz": {"vida": 760.0, "vel": Vector2(2.6, 3.0), "dano": 20.0, "alcance": 2.0, "raio": 1.3, "intervalo": 1.7, "preparo": 0.55, "aggro": 14.0, "escala": 2.1, "cor": Color(0.35, 0.28, 0.2), "brasa": 10},
-	"escoria": {"vida": 680.0, "vel": Vector2(2.6, 3.0), "dano": 26.0, "alcance": 2.1, "raio": 1.3, "intervalo": 1.8, "preparo": 0.6, "aggro": 14.0, "escala": 2.0, "cor": Color(0.2, 0.15, 0.12), "brasa": 10},
-	"escorpiao_sal": {"vida": 600.0, "vel": Vector2(3.4, 3.8), "dano": 20.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.3, "preparo": 0.4, "aggro": 14.0, "escala": 2.0, "cor": Color(0.75, 0.8, 0.9), "brasa": 10},
-	"sapo_badalo": {"vida": 700.0, "vel": Vector2(2.8, 3.2), "dano": 22.0, "alcance": 2.2, "raio": 1.4, "intervalo": 1.7, "preparo": 0.5, "aggro": 14.0, "escala": 1.8, "cor": Color(0.35, 0.42, 0.28), "brasa": 10},
+	"besouro_raiz": {"vida": 760.0, "vel": Vector2(2.6, 3.0), "dano": 20.0, "alcance": 2.5, "raio": 1.8, "intervalo": 1.7, "preparo": 0.55, "aggro": 14.0, "escala": 2.6, "cor": Color(0.35, 0.28, 0.2), "brasa": 10},
+	"escoria": {"vida": 680.0, "vel": Vector2(2.6, 3.0), "dano": 26.0, "alcance": 2.9, "raio": 2.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 14.0, "escala": 2.8, "cor": Color(0.2, 0.15, 0.12), "brasa": 10},
+	"escorpiao_sal": {"vida": 600.0, "vel": Vector2(3.4, 3.8), "dano": 20.0, "alcance": 2.9, "raio": 2.1, "intervalo": 1.3, "preparo": 0.4, "aggro": 14.0, "escala": 3.0, "cor": Color(0.75, 0.8, 0.9), "brasa": 10},
+	"sapo_badalo": {"vida": 700.0, "vel": Vector2(2.8, 3.2), "dano": 22.0, "alcance": 3.0, "raio": 2.2, "intervalo": 1.7, "preparo": 0.5, "aggro": 14.0, "escala": 2.7, "cor": Color(0.35, 0.42, 0.28), "brasa": 10},
 	# Capitão do acampamento: o elite de todo acampamento (panela na cabeça, tábua no peito)
-	"capitao": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 1.9, "raio": 1.1, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.45, "cor": Color(0.4, 0.45, 0.55), "brasa": 10},
+	"capitao": {"vida": 520.0, "vel": Vector2(2.4, 2.8), "dano": 30.0, "alcance": 2.05, "raio": 1.25, "intervalo": 1.5, "preparo": 0.5, "aggro": 9.0, "escala": 1.65, "cor": Color(0.4, 0.45, 0.55), "brasa": 10},
 	# colossos (chefes): ver boss.gd
 	# colossos: 10 a 14 m de altura (o dobro do que eram até 22/12). Vida, dano e velocidade não mudaram; "raio" e
 	# "alcance" cresceram só o que o corpo cresceu, para a luta continuar à mesma distância da pele dele.
-	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 4.0, "raio": 3.4, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 6.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true},
+	"carapacu": {"vida": 1500.0, "vel": Vector2(1.7, 1.7), "dano": 45.0, "alcance": 4.0, "raio": 3.4, "intervalo": 2.6, "preparo": 0.8, "aggro": 5.0, "escala": 6.0, "cor": Color(0.33, 0.27, 0.2), "brasa": 12, "chefe": true, "giro": 1.7},
 	"mae_lodo": {"vida": 1300.0, "vel": Vector2(1.5, 1.5), "dano": 30.0, "alcance": 3.6, "raio": 3.7, "intervalo": 2.2, "preparo": 0.6, "aggro": 5.0, "escala": 6.4, "cor": Color(0.32, 0.27, 0.15), "brasa": 14, "chefe": true},
-	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 4.3, "raio": 3.3, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.8, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true},
+	"tecelao": {"vida": 1600.0, "vel": Vector2(1.4, 1.4), "dano": 35.0, "alcance": 4.3, "raio": 3.3, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.8, "cor": Color(0.42, 0.42, 0.46), "brasa": 16, "chefe": true, "giro": 2.2},
 	"eco": {"vida": 1800.0, "vel": Vector2(1.6, 1.6), "dano": 40.0, "alcance": 4.3, "raio": 3.4, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.4, "cor": Color(0.42, 0.36, 0.3), "brasa": 16, "chefe": true},
 	# animais selvagens: "bicho" diz o jeito (foge, revida, lobo = caça em bando à noite); "drop" o que deixam
 	"carneiro": {"vida": 35.0, "vel": Vector2(2.4, 2.8), "dano": 0.0, "alcance": 1.0, "raio": 0.6, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.9, 0.9, 0.88), "brasa": 0, "bicho": "foge", "drop": {"la": 2, "carne": 1}},
 	"potro": {"vida": 60.0, "vel": Vector2(3.4, 4.0), "dano": 0.0, "alcance": 1.0, "raio": 0.8, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.33, 0.22), "brasa": 0, "bicho": "foge", "drop": {"carne": 2}},
 	"javali": {"vida": 90.0, "vel": Vector2(3.6, 4.2), "dano": 11.0, "alcance": 1.2, "raio": 0.7, "intervalo": 1.3, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.4, 0.28, 0.2), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 1}},
 	"lhama": {"vida": 55.0, "vel": Vector2(3.0, 3.6), "dano": 0.0, "alcance": 1.0, "raio": 0.7, "intervalo": 2.0, "preparo": 0.3, "aggro": 0.0, "escala": 1.0, "cor": Color(0.5, 0.36, 0.26), "brasa": 0, "bicho": "foge", "drop": {"pele_neve": 2, "carne": 1}},
-	"lobo": {"vida": 70.0, "vel": Vector2(4.6, 5.2), "dano": 10.0, "alcance": 1.2, "raio": 0.6, "intervalo": 1.1, "preparo": 0.2, "aggro": 13.0, "escala": 1.0, "cor": Color(0.75, 0.76, 0.8), "brasa": 0, "bicho": "lobo", "drop": {"couro": 1, "carne": 1}},
+	"lobo": {"vida": 70.0, "vel": Vector2(4.6, 5.2), "dano": 10.0, "alcance": 1.35, "raio": 0.75, "intervalo": 1.1, "preparo": 0.2, "aggro": 13.0, "escala": 1.15, "cor": Color(0.75, 0.76, 0.8), "brasa": 0, "bicho": "lobo", "drop": {"couro": 1, "carne": 1}},
 	"urso_cinza": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 24.0, "alcance": 1.7, "raio": 1.0, "intervalo": 1.6, "preparo": 0.45, "aggro": 0.0, "escala": 1.3, "cor": Color(0.3, 0.28, 0.28), "brasa": 0, "bicho": "revida", "drop": {"carne": 3, "enxofre": 1}},
 	# comuns de cada bioma (ver LOCAIS_DA_TERRA): crias dos chefes da Fenda e variantes da terra.
 	# "lento": segundos de lentidão que o golpe deixa em quem leva; "cuspe": cor da bola (atira de longe).
-	"besourinho": {"vida": 38.0, "vel": Vector2(4.4, 5.0), "dano": 6.0, "alcance": 1.0, "raio": 0.5, "intervalo": 0.9, "preparo": 0.2, "aggro": 10.0, "escala": 0.7, "cor": Color(0.35, 0.28, 0.2), "brasa": 1, "lento": 1.2},
-	"escorinha": {"vida": 120.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.75, "intervalo": 1.5, "preparo": 0.45, "aggro": 8.0, "escala": 0.85, "cor": Color(0.2, 0.15, 0.12), "brasa": 2},
-	"ferrao_sal": {"vida": 42.0, "vel": Vector2(4.0, 4.6), "dano": 8.0, "alcance": 1.2, "raio": 0.55, "intervalo": 1.0, "preparo": 0.25, "aggro": 11.0, "escala": 0.6, "cor": Color(0.75, 0.8, 0.9), "brasa": 1, "lento": 2.0},
-	"sapinho": {"vida": 50.0, "vel": Vector2(2.8, 3.3), "dano": 8.0, "alcance": 7.0, "raio": 0.55, "intervalo": 2.2, "preparo": 0.5, "aggro": 11.0, "escala": 0.55, "cor": Color(0.35, 0.42, 0.28), "brasa": 2, "cuspe": Color(0.45, 0.6, 0.25), "lento": 1.5},
-	"rastejante_geada": {"vida": 40.0, "vel": Vector2(4.6, 5.4), "dano": 6.0, "alcance": 1.0, "raio": 0.45, "intervalo": 0.85, "preparo": 0.15, "aggro": 10.0, "escala": 0.75, "cor": Color(0.6, 0.75, 0.85), "brasa": 1, "lento": 1.5},
+	"besourinho": {"vida": 38.0, "vel": Vector2(4.4, 5.0), "dano": 6.0, "alcance": 1.2, "raio": 0.7, "intervalo": 0.9, "preparo": 0.2, "aggro": 10.0, "escala": 0.85, "cor": Color(0.35, 0.28, 0.2), "brasa": 1, "lento": 1.2},
+	"escorinha": {"vida": 120.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.6, "raio": 0.95, "intervalo": 1.5, "preparo": 0.45, "aggro": 8.0, "escala": 1.25, "cor": Color(0.2, 0.15, 0.12), "brasa": 2},
+	"ferrao_sal": {"vida": 42.0, "vel": Vector2(4.0, 4.6), "dano": 8.0, "alcance": 1.4, "raio": 0.75, "intervalo": 1.0, "preparo": 0.25, "aggro": 11.0, "escala": 1.0, "cor": Color(0.75, 0.8, 0.9), "brasa": 1, "lento": 2.0},
+	"sapinho": {"vida": 50.0, "vel": Vector2(2.8, 3.3), "dano": 8.0, "alcance": 7.0, "raio": 0.8, "intervalo": 2.2, "preparo": 0.5, "aggro": 11.0, "escala": 0.9, "cor": Color(0.35, 0.42, 0.28), "brasa": 2, "cuspe": Color(0.45, 0.6, 0.25), "lento": 1.5},
+	"rastejante_geada": {"vida": 40.0, "vel": Vector2(4.6, 5.4), "dano": 6.0, "alcance": 1.25, "raio": 0.7, "intervalo": 0.85, "preparo": 0.15, "aggro": 10.0, "escala": 1.15, "cor": Color(0.6, 0.75, 0.85), "brasa": 1, "lento": 1.5},
 	"cuspidor_geada": {"vida": 55.0, "vel": Vector2(2.4, 2.8), "dano": 9.0, "alcance": 8.0, "raio": 0.6, "intervalo": 2.4, "preparo": 0.55, "aggro": 12.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "cuspe": Color(0.6, 0.85, 1.0), "lento": 2.0},
-	"armadura_oca": {"vida": 150.0, "vel": Vector2(2.0, 2.4), "dano": 16.0, "alcance": 1.5, "raio": 0.8, "intervalo": 1.6, "preparo": 0.5, "aggro": 8.0, "escala": 0.72, "cor": Color(0.45, 0.4, 0.34), "brasa": 2},
+	"armadura_oca": {"vida": 150.0, "vel": Vector2(2.0, 2.4), "dano": 16.0, "alcance": 1.65, "raio": 0.95, "intervalo": 1.6, "preparo": 0.5, "aggro": 8.0, "escala": 1.2, "cor": Color(0.45, 0.4, 0.34), "brasa": 2},
 	"bruto_pedra": {"vida": 210.0, "vel": Vector2(2.0, 2.4), "dano": 20.0, "alcance": 1.6, "raio": 0.9, "intervalo": 1.7, "preparo": 0.5, "aggro": 7.0, "escala": 1.5, "cor": Color(0.4, 0.37, 0.33), "brasa": 3},
 	# feras dos kits do usuário: andam em bando pelo mapa (exploracao.BANDOS) e em volta dos centros das
 	# regiões. As de gelo deixam lento; entes e o Gigante-Vulcão andam sozinhos e rendem mais brasa.
-	"lobo_gelo": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.2, "raio": 0.65, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 1, "lento": 1.0, "drop": {"couro": 1}},
+	"lobo_gelo": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.35, "raio": 0.8, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.15, "cor": Color(0.55, 0.7, 0.85), "brasa": 1, "lento": 1.0, "drop": {"couro": 1}},
 	"javali_gelo": {"vida": 110.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 1.0, "drop": {"carne": 1}},
-	"besouro_gelo": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 1.2},
+	"besouro_gelo": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.7, "raio": 1.25, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.3, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 1.2},
 	"ente_gelo": {"vida": 380.0, "vel": Vector2(1.9, 2.2), "dano": 26.0, "alcance": 2.0, "raio": 1.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 9.0, "escala": 1.5, "cor": Color(0.55, 0.7, 0.85), "brasa": 6, "lento": 1.5},
 	"cervo_gelo": {"vida": 110.0, "vel": Vector2(3.6, 4.4), "dano": 14.0, "alcance": 1.4, "raio": 0.85, "intervalo": 1.4, "preparo": 0.35, "aggro": 0.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 2}},
-	"lobo_brasa": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.2, "raio": 0.65, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 1, "drop": {"couro": 1}},
+	"lobo_brasa": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.35, "raio": 0.8, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.15, "cor": Color(0.3, 0.2, 0.16), "brasa": 1, "drop": {"couro": 1}},
 	"javali_brasa": {"vida": 110.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 2, "drop": {"carne": 1}},
-	"besouro_brasa": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 2},
+	"besouro_brasa": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.7, "raio": 1.25, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.3, "cor": Color(0.3, 0.2, 0.16), "brasa": 2},
 	"ente_brasa": {"vida": 380.0, "vel": Vector2(1.9, 2.2), "dano": 26.0, "alcance": 2.0, "raio": 1.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 9.0, "escala": 1.5, "cor": Color(0.3, 0.2, 0.16), "brasa": 6},
 	"cervo_brasa": {"vida": 110.0, "vel": Vector2(3.6, 4.4), "dano": 14.0, "alcance": 1.4, "raio": 0.85, "intervalo": 1.4, "preparo": 0.35, "aggro": 0.0, "escala": 1.0, "cor": Color(0.3, 0.2, 0.16), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 2}},
-	"lobo_musgo": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.2, "raio": 0.65, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 1, "drop": {"couro": 1}},
+	"lobo_musgo": {"vida": 62.0, "vel": Vector2(4.4, 5.0), "dano": 9.0, "alcance": 1.35, "raio": 0.8, "intervalo": 1.1, "preparo": 0.25, "aggro": 13.0, "escala": 1.15, "cor": Color(0.35, 0.38, 0.22), "brasa": 1, "drop": {"couro": 1}},
 	"javali_musgo": {"vida": 110.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 2, "drop": {"carne": 1}},
-	"besouro_musgo": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 2},
+	"besouro_musgo": {"vida": 140.0, "vel": Vector2(2.4, 2.8), "dano": 15.0, "alcance": 1.7, "raio": 1.25, "intervalo": 1.6, "preparo": 0.45, "aggro": 9.0, "escala": 1.3, "cor": Color(0.35, 0.38, 0.22), "brasa": 2},
 	"ente_musgo": {"vida": 380.0, "vel": Vector2(1.9, 2.2), "dano": 26.0, "alcance": 2.0, "raio": 1.1, "intervalo": 1.8, "preparo": 0.6, "aggro": 9.0, "escala": 1.5, "cor": Color(0.35, 0.38, 0.22), "brasa": 6},
 	"cervo_musgo": {"vida": 110.0, "vel": Vector2(3.6, 4.4), "dano": 14.0, "alcance": 1.4, "raio": 0.85, "intervalo": 1.4, "preparo": 0.35, "aggro": 0.0, "escala": 1.0, "cor": Color(0.35, 0.38, 0.22), "brasa": 0, "bicho": "revida", "drop": {"couro": 2, "carne": 2}},
 	"fungo_gelo": {"vida": 95.0, "vel": Vector2(2.4, 2.8), "dano": 12.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.55, 0.7, 0.85), "brasa": 2, "lento": 2.0},
 	"fungo_musgo": {"vida": 95.0, "vel": Vector2(2.4, 2.8), "dano": 12.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.6, 0.52, 0.4), "brasa": 2, "lento": 1.2},
 	"vulcao": {"vida": 460.0, "vel": Vector2(1.8, 2.1), "dano": 30.0, "alcance": 2.1, "raio": 1.3, "intervalo": 1.9, "preparo": 0.65, "aggro": 9.0, "escala": 1.6, "cor": Color(0.3, 0.2, 0.16), "brasa": 8},
-	"caranguejo": {"vida": 80.0, "vel": Vector2(3.2, 3.8), "dano": 11.0, "alcance": 1.3, "raio": 0.9, "intervalo": 1.3, "preparo": 0.35, "aggro": 9.0, "escala": 1.0, "cor": Color(0.4, 0.42, 0.45), "brasa": 1},
-	"lagosta": {"vida": 90.0, "vel": Vector2(2.8, 3.2), "dano": 13.0, "alcance": 1.3, "raio": 0.85, "intervalo": 1.4, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.75, 0.2, 0.15), "brasa": 2, "drop": {"carne": 1}},
+	"caranguejo": {"vida": 80.0, "vel": Vector2(3.2, 3.8), "dano": 11.0, "alcance": 1.5, "raio": 1.1, "intervalo": 1.3, "preparo": 0.35, "aggro": 9.0, "escala": 1.2, "cor": Color(0.4, 0.42, 0.45), "brasa": 1},
+	"lagosta": {"vida": 90.0, "vel": Vector2(2.8, 3.2), "dano": 13.0, "alcance": 1.6, "raio": 1.15, "intervalo": 1.4, "preparo": 0.4, "aggro": 9.0, "escala": 1.35, "cor": Color(0.75, 0.2, 0.15), "brasa": 2, "drop": {"carne": 1}},
 	"casco_coral": {"vida": 160.0, "vel": Vector2(2.0, 2.4), "dano": 15.0, "alcance": 1.5, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 8.0, "escala": 1.0, "cor": Color(0.45, 0.43, 0.42), "brasa": 2},
 	"peixe_homem": {"vida": 100.0, "vel": Vector2(3.6, 4.2), "dano": 13.0, "alcance": 1.3, "raio": 0.7, "intervalo": 1.2, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.25, 0.42, 0.4), "brasa": 2},
-	"brumeiro": {"vida": 55.0, "vel": Vector2(3.2, 3.8), "dano": 9.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.3, "aggro": 12.0, "escala": 1.0, "cor": Color(0.55, 0.8, 0.82), "brasa": 1, "lento": 1.2},
+	"brumeiro": {"vida": 55.0, "vel": Vector2(3.2, 3.8), "dano": 9.0, "alcance": 1.4, "raio": 0.7, "intervalo": 1.3, "preparo": 0.3, "aggro": 12.0, "escala": 1.15, "cor": Color(0.55, 0.8, 0.82), "brasa": 1, "lento": 1.2},
 	# caçadores de cada bioma (kits do Tripo de dezembro). "voa": altura do voo em metros (passa por cima de
 	# tudo, como a Asa-Fuligem); "bote": de quão longe salta ou investe em linha reta depois do preparo;
 	# velocidade zero = plantado no lugar.
-	"aranha_musgo": {"vida": 85.0, "vel": Vector2(3.4, 4.0), "dano": 11.0, "alcance": 1.3, "raio": 0.9, "intervalo": 1.5, "preparo": 0.4, "aggro": 11.0, "escala": 1.0, "cor": Color(0.32, 0.36, 0.2), "brasa": 2, "lento": 1.8, "bote": 6.0},
+	"aranha_musgo": {"vida": 85.0, "vel": Vector2(3.4, 4.0), "dano": 11.0, "alcance": 1.5, "raio": 1.1, "intervalo": 1.5, "preparo": 0.4, "aggro": 11.0, "escala": 1.25, "cor": Color(0.32, 0.36, 0.2), "brasa": 2, "lento": 1.8, "bote": 6.0},
 	"planta_boca": {"vida": 120.0, "vel": Vector2(0.0, 0.0), "dano": 12.0, "alcance": 8.0, "raio": 0.8, "intervalo": 2.3, "preparo": 0.6, "aggro": 9.5, "escala": 1.0, "cor": Color(0.3, 0.42, 0.18), "brasa": 2, "cuspe": Color(0.6, 0.85, 0.25), "lento": 1.2},
 	"espantalho": {"vida": 105.0, "vel": Vector2(3.0, 3.5), "dano": 14.0, "alcance": 1.6, "raio": 0.7, "intervalo": 1.4, "preparo": 0.45, "aggro": 9.0, "escala": 1.0, "cor": Color(0.55, 0.42, 0.24), "brasa": 2},
-	"vespa": {"vida": 40.0, "vel": Vector2(4.6, 5.2), "dano": 8.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.4, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.7, 0.45, 0.12), "brasa": 1, "voa": 1.3, "bote": 5.0},
+	"vespa": {"vida": 40.0, "vel": Vector2(4.6, 5.2), "dano": 8.0, "alcance": 1.45, "raio": 0.75, "intervalo": 1.4, "preparo": 0.35, "aggro": 12.0, "escala": 1.25, "cor": Color(0.7, 0.45, 0.12), "brasa": 1, "voa": 1.3, "bote": 5.0},
 	"lagarto_gola": {"vida": 90.0, "vel": Vector2(3.8, 4.4), "dano": 12.0, "alcance": 1.3, "raio": 0.8, "intervalo": 1.3, "preparo": 0.35, "aggro": 11.0, "escala": 1.0, "cor": Color(0.7, 0.4, 0.22), "brasa": 2, "drop": {"couro": 1}},
 	"abutre": {"vida": 60.0, "vel": Vector2(4.4, 5.0), "dano": 11.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.5, "preparo": 0.45, "aggro": 13.0, "escala": 1.0, "cor": Color(0.32, 0.22, 0.18), "brasa": 1, "voa": 1.5, "bote": 6.0},
-	"tatu_rocha": {"vida": 170.0, "vel": Vector2(2.6, 3.0), "dano": 17.0, "alcance": 1.4, "raio": 0.95, "intervalo": 1.8, "preparo": 0.6, "aggro": 10.0, "escala": 1.0, "cor": Color(0.42, 0.4, 0.38), "brasa": 3, "bote": 8.0, "drop": {"pedra": 2}},
+	"tatu_rocha": {"vida": 170.0, "vel": Vector2(2.6, 3.0), "dano": 17.0, "alcance": 1.65, "raio": 1.2, "intervalo": 1.8, "preparo": 0.6, "aggro": 10.0, "escala": 1.2, "cor": Color(0.42, 0.4, 0.38), "brasa": 3, "bote": 8.0, "drop": {"pedra": 2}},
 	"golem_minerio": {"vida": 390.0, "vel": Vector2(1.8, 2.1), "dano": 28.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.9, "preparo": 0.65, "aggro": 9.0, "escala": 1.4, "cor": Color(0.35, 0.36, 0.38), "brasa": 6, "drop": {"pedra": 5}},
-	"salamandra": {"vida": 100.0, "vel": Vector2(2.8, 3.2), "dano": 13.0, "alcance": 7.0, "raio": 0.85, "intervalo": 2.2, "preparo": 0.5, "aggro": 11.0, "escala": 1.0, "cor": Color(0.2, 0.13, 0.1), "brasa": 3, "cuspe": Color(1.0, 0.45, 0.12)},
-	"morcego_cinza": {"vida": 38.0, "vel": Vector2(4.8, 5.4), "dano": 8.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.2, "preparo": 0.35, "aggro": 13.0, "escala": 1.0, "cor": Color(0.25, 0.23, 0.23), "brasa": 1, "voa": 1.6},
-	"serpente_sal": {"vida": 75.0, "vel": Vector2(3.2, 3.7), "dano": 13.0, "alcance": 1.7, "raio": 0.7, "intervalo": 1.5, "preparo": 0.4, "aggro": 10.0, "escala": 1.0, "cor": Color(0.88, 0.78, 0.76), "brasa": 2, "lento": 1.5, "bote": 4.5, "drop": {"sal": 1}},
+	"salamandra": {"vida": 100.0, "vel": Vector2(2.8, 3.2), "dano": 13.0, "alcance": 7.0, "raio": 1.0, "intervalo": 2.2, "preparo": 0.5, "aggro": 11.0, "escala": 1.2, "cor": Color(0.2, 0.13, 0.1), "brasa": 3, "cuspe": Color(1.0, 0.45, 0.12)},
+	"morcego_cinza": {"vida": 38.0, "vel": Vector2(4.8, 5.4), "dano": 8.0, "alcance": 1.5, "raio": 0.8, "intervalo": 1.2, "preparo": 0.35, "aggro": 13.0, "escala": 1.3, "cor": Color(0.25, 0.23, 0.23), "brasa": 1, "voa": 1.6},
+	"serpente_sal": {"vida": 75.0, "vel": Vector2(3.2, 3.7), "dano": 13.0, "alcance": 1.95, "raio": 0.95, "intervalo": 1.5, "preparo": 0.4, "aggro": 10.0, "escala": 1.25, "cor": Color(0.88, 0.78, 0.76), "brasa": 2, "lento": 1.5, "bote": 4.5, "drop": {"sal": 1}},
 	"marujo_sal": {"vida": 130.0, "vel": Vector2(2.4, 2.8), "dano": 17.0, "alcance": 1.7, "raio": 0.75, "intervalo": 1.6, "preparo": 0.5, "aggro": 9.0, "escala": 1.0, "cor": Color(0.8, 0.82, 0.8), "brasa": 2, "drop": {"sal": 2}},
 	"ieti": {"vida": 390.0, "vel": Vector2(2.4, 2.8), "dano": 27.0, "alcance": 2.0, "raio": 1.2, "intervalo": 1.7, "preparo": 0.6, "aggro": 10.0, "escala": 1.4, "cor": Color(0.8, 0.88, 0.95), "brasa": 6, "lento": 1.5, "drop": {"pele_neve": 2}},
-	"tigre_gelo": {"vida": 130.0, "vel": Vector2(4.4, 5.0), "dano": 16.0, "alcance": 1.4, "raio": 0.9, "intervalo": 1.5, "preparo": 0.45, "aggro": 13.0, "escala": 1.0, "cor": Color(0.68, 0.78, 0.88), "brasa": 3, "bote": 7.0, "drop": {"pele_neve": 1, "carne": 1}},
-	"jacare_lodo": {"vida": 180.0, "vel": Vector2(2.8, 3.2), "dano": 19.0, "alcance": 1.6, "raio": 1.0, "intervalo": 1.7, "preparo": 0.5, "aggro": 9.0, "escala": 1.0, "cor": Color(0.3, 0.34, 0.2), "brasa": 3, "bote": 5.0, "drop": {"couro": 2, "carne": 1}},
-	"mosquito": {"vida": 36.0, "vel": Vector2(4.4, 5.0), "dano": 7.0, "alcance": 1.3, "raio": 0.6, "intervalo": 1.3, "preparo": 0.35, "aggro": 12.0, "escala": 1.0, "cor": Color(0.3, 0.26, 0.3), "brasa": 1, "voa": 1.4, "lento": 1.0},
+	"tigre_gelo": {"vida": 130.0, "vel": Vector2(4.4, 5.0), "dano": 16.0, "alcance": 1.65, "raio": 1.15, "intervalo": 1.5, "preparo": 0.45, "aggro": 13.0, "escala": 1.2, "cor": Color(0.68, 0.78, 0.88), "brasa": 3, "bote": 7.0, "drop": {"pele_neve": 1, "carne": 1}},
+	"jacare_lodo": {"vida": 180.0, "vel": Vector2(2.8, 3.2), "dano": 19.0, "alcance": 1.85, "raio": 1.25, "intervalo": 1.7, "preparo": 0.5, "aggro": 9.0, "escala": 1.15, "cor": Color(0.3, 0.34, 0.2), "brasa": 3, "bote": 5.0, "drop": {"couro": 2, "carne": 1}},
+	"mosquito": {"vida": 36.0, "vel": Vector2(4.4, 5.0), "dano": 7.0, "alcance": 1.45, "raio": 0.75, "intervalo": 1.3, "preparo": 0.35, "aggro": 12.0, "escala": 1.3, "cor": Color(0.3, 0.26, 0.3), "brasa": 1, "voa": 1.4, "lento": 1.0},
+	# Fendas Profundas (DLC 1): só nascem lá (fendas_profundas.gd), do primeiro andar para o último
+	"sineiro_afundado": {"vida": 90.0, "vel": Vector2(3.0, 3.6), "dano": 12.0, "alcance": 1.7, "raio": 0.65, "intervalo": 1.4, "preparo": 0.4, "aggro": 12.0, "escala": 1.0, "cor": Color(0.24, 0.25, 0.32), "brasa": 2},
+	"arrasta_corrente": {"vida": 150.0, "vel": Vector2(2.6, 3.0), "dano": 14.0, "alcance": 1.8, "raio": 1.0, "intervalo": 1.8, "preparo": 0.5, "aggro": 12.0, "escala": 1.0, "cor": Color(0.62, 0.58, 0.5), "brasa": 3},
+	"isca_palida": {"vida": 130.0, "vel": Vector2(3.8, 4.4), "dano": 18.0, "alcance": 1.6, "raio": 0.75, "intervalo": 1.5, "preparo": 0.4, "aggro": 9.0, "escala": 1.0, "cor": Color(0.22, 0.25, 0.34), "brasa": 3, "bote": 6.0},
+	"porteiro_bronze": {"vida": 420.0, "vel": Vector2(1.8, 2.1), "dano": 28.0, "alcance": 2.0, "raio": 1.2, "intervalo": 2.0, "preparo": 0.65, "aggro": 10.0, "escala": 1.4, "cor": Color(0.36, 0.38, 0.32), "brasa": 6},
+	"cicatriz": {"vida": 160.0, "vel": Vector2(4.6, 5.4), "dano": 17.0, "alcance": 1.4, "raio": 0.8, "intervalo": 1.2, "preparo": 0.3, "aggro": 14.0, "escala": 1.0, "cor": Color(0.75, 0.72, 0.66), "brasa": 3},
+	"cicatriz_filhote": {"vida": 55.0, "vel": Vector2(5.0, 5.8), "dano": 10.0, "alcance": 1.2, "raio": 0.55, "intervalo": 1.1, "preparo": 0.3, "aggro": 14.0, "escala": 0.62, "cor": Color(0.75, 0.72, 0.66), "brasa": 1},
+	"coro_fundo": {"vida": 240.0, "vel": Vector2(2.4, 2.8), "dano": 20.0, "alcance": 6.5, "raio": 0.8, "intervalo": 2.0, "preparo": 0.5, "aggro": 13.0, "escala": 1.1, "cor": Color(0.2, 0.24, 0.34), "brasa": 6},
+	"vaza_bronze": {"vida": 330.0, "vel": Vector2(1.9, 2.2), "dano": 24.0, "alcance": 2.1, "raio": 1.1, "intervalo": 2.2, "preparo": 0.65, "aggro": 11.0, "escala": 1.35, "cor": Color(0.34, 0.33, 0.24), "brasa": 5},
+	"sineta": {"vida": 45.0, "vel": Vector2(4.4, 5.6), "dano": 6.0, "alcance": 1.3, "raio": 0.5, "intervalo": 1.6, "preparo": 0.35, "aggro": 13.0, "escala": 0.8, "cor": Color(0.26, 0.3, 0.33), "brasa": 2},
+	"enguia": {"vida": 210.0, "vel": Vector2(3.0, 3.4), "dano": 23.0, "alcance": 2.4, "raio": 0.95, "intervalo": 1.8, "preparo": 0.5, "aggro": 13.0, "escala": 1.3, "cor": Color(0.2, 0.28, 0.38), "brasa": 4},
+	"revoada": {"vida": 38.0, "vel": Vector2(4.8, 5.6), "dano": 8.0, "alcance": 1.3, "raio": 0.55, "intervalo": 1.3, "preparo": 0.35, "aggro": 14.0, "escala": 0.9, "cor": Color(0.3, 0.36, 0.32), "brasa": 1, "voa": 1.3},
+	"carcereiro": {"vida": 230.0, "vel": Vector2(2.5, 2.9), "dano": 18.0, "alcance": 2.2, "raio": 0.8, "intervalo": 1.8, "preparo": 0.5, "aggro": 12.0, "escala": 1.2, "cor": Color(0.3, 0.33, 0.32), "brasa": 4},
+	"vidreiro": {"vida": 190.0, "vel": Vector2(2.2, 2.6), "dano": 17.0, "alcance": 8.0, "raio": 0.75, "intervalo": 2.4, "preparo": 0.55, "aggro": 14.0, "escala": 1.2, "cor": Color(0.24, 0.34, 0.5), "brasa": 6, "cuspe": Color(1.0, 0.56, 0.24)},
+	# chefes dos andares 1 a 4 (o do 5 é o da terra onde a Fenda abriu)
+	"sineiro_mor": {"vida": 1100.0, "vel": Vector2(2.6, 2.8), "dano": 26.0, "alcance": 2.8, "raio": 1.4, "intervalo": 1.9, "preparo": 0.65, "aggro": 20.0, "escala": 3.0, "cor": Color(0.24, 0.25, 0.32), "brasa": 14},
+	"isca_mae": {"vida": 1300.0, "vel": Vector2(3.4, 3.7), "dano": 28.0, "alcance": 2.6, "raio": 1.5, "intervalo": 1.8, "preparo": 0.6, "aggro": 20.0, "escala": 2.7, "cor": Color(0.22, 0.25, 0.34), "brasa": 16, "bote": 9.0},
+	"porteiro_rei": {"vida": 1500.0, "vel": Vector2(2.0, 2.2), "dano": 34.0, "alcance": 3.0, "raio": 1.9, "intervalo": 2.2, "preparo": 0.75, "aggro": 20.0, "escala": 2.5, "cor": Color(0.36, 0.38, 0.32), "brasa": 18, "bote": 10.0},
+	"cicatriz_velha": {"vida": 1650.0, "vel": Vector2(4.0, 4.4), "dano": 32.0, "alcance": 2.6, "raio": 1.7, "intervalo": 1.6, "preparo": 0.55, "aggro": 20.0, "escala": 2.8, "cor": Color(0.75, 0.72, 0.66), "brasa": 20, "bote": 10.0},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 4.3, "raio": 3.1, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 5.6, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 4.3, "raio": 3.2, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},
@@ -205,7 +234,22 @@ var hit_radius := 0.6
 var attack_interval := 1.1
 var windup_time := 0.25
 var aggro_range := 8.0
+## De quem é a carne ou o couro que ele larga (drops.gd): "+1 carne de lobo".
+const NOME_DO_BICHO := {"carneiro": "carneiro", "potro": "potro", "lhama": "lhama", "urso_cinza": "urso",
+	"lobo": "lobo", "lobo_gelo": "lobo", "lobo_brasa": "lobo", "lobo_musgo": "lobo",
+	"javali": "javali", "javali_gelo": "javali", "javali_brasa": "javali", "javali_musgo": "javali",
+	"cervo_gelo": "cervo", "cervo_brasa": "cervo", "cervo_musgo": "cervo",
+	"lagosta": "lagosta", "lagarto_gola": "lagarto", "ieti": "ieti", "tigre_gelo": "tigre", "jacare_lodo": "jacaré"}
+
 var ember_drop := 1
+## Morador de uma terra (perigo.gd): o grau dela, quanto rende o XP, o material a mais e o elemento do golpe que ele usa.
+var grau := 0
+var xp_vezes := 1.0
+var tesouro := ""
+var golpe_terra := ""
+var _golpe_cd := 3.0
+## Veterano: o elemento da aura ("" = não é). Decidido antes de entrar na árvore; vai na foto do coop.
+var veterano := ""
 ## Brasa antes do corte da brasa dos comuns (main.BRASA_COMUNS): o orbe de XP segue o valor cheio.
 var xp_brasa := -1
 ## Animal selvagem: "" (monstro), "foge", "revida" ou "lobo" (caça em bando à noite).
@@ -232,8 +276,10 @@ var knockback := Vector3.ZERO
 ## Passo atual (sem o empurrão): chega na velocidade pedida em 1/ARRANCADA s, em vez de sair e parar de uma vez.
 var _anda := Vector3.ZERO
 const ARRANCADA := 8.0
-## Rapidez com que o colosso volta a olhar para onde anda (1/s).
+## Rapidez com que o colosso volta a olhar para onde anda (1/s). Quem tem "giro" no KINDS (rad/s) nunca passa dele, e entra
+## na volta aos poucos: seis patas de pedra não acompanham um pião.
 const GIRO_COLOSSO := 2.6
+var _girando := 0.0
 ## Depois do golpe o inimigo comum espera o corpo terminar; ao levar dano, freia (fração da velocidade que sobra).
 const GOLPE_FIM := 0.3
 const DANO_TEMPO := 0.45
@@ -241,7 +287,7 @@ const DANO_FOLGA := 0.9  # apanhando sem parar, freia só de novo depois disso
 const FREIO_DANO := 0.15
 var golpe_fim_left := 0.0
 var _preparava := false
-var dano_left := 0.0
+var dano_left := 0.0  # sentindo o golpe (reagir); no convidado quem desconta é main._process_convidado
 var stuck_time := 0.0
 var sidestep_left := 0.0
 var sidestep_sign := 1.0
@@ -261,6 +307,8 @@ var body_mesh: MeshInstance3D
 var base_color := Color(0.2, 0.18, 0.23)
 var modelo: Node3D
 var acao_left := 0.0
+## Estado que muda a figura dele, em toda máquina (scripts/ordem/): vai na foto do coop. 0 = o de sempre.
+var modo := 0
 ## Guarda parado no acampamento (pula a física até alguém chegar).
 var _dormindo := false
 ## Vulto: tempo até poder sumir e reaparecer de novo.
@@ -278,6 +326,10 @@ var bote_cd := 0.0
 var bote_left := 0.0
 var _bote_dir := Vector3.ZERO
 var _bote_pegou := []
+
+
+## Folga entre o alto do corpo e a barra de vida (m).
+const ACIMA_DA_CABECA := 0.7
 
 
 func _ready() -> void:
@@ -321,7 +373,7 @@ func _ready() -> void:
 	attack_cd = randf_range(0.0, attack_interval)
 	_realcar.call_deferred()
 
-	var s: float = k["escala"]
+	var s: float = k["escala"] * (Perigo.VETERANO_TAM if veterano != "" else 1.0)
 	var shape := CapsuleShape3D.new()
 	shape.radius = (0.4 if is_colossus else 0.45) * s
 	shape.height = 1.6 * s
@@ -329,17 +381,14 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
-	if kind == "enfumado":
-		# modelo do Tripo, sem esqueleto: flutua e golpeia por código (scripts/enfumado_visual.gd)
-		modelo = EnfumadoVisual.criar(visual, float(MODELOS[kind][2]) * s)
-		body_mesh = modelo.malha
-		return
+	if veterano != "":
+		Inimigos.veterano(self, veterano, s)
 	if InimigoTripo.tem(kind):
-		# modelos do Tripo sem esqueleto, animados por código (scripts/inimigo_tripo.gd)
+		# modelos do Tripo (scripts/inimigo_tripo.gd)
 		modelo = InimigoTripo.criar(visual, kind, s, windup_time)
 		body_mesh = modelo.malha
 		if kind == "bruto_elite":
-			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
+			Inimigos.brasas_de_chefe(visual, s)
 		return
 	if MODELOS.has(kind):
 		var md: Array = MODELOS[kind]
@@ -348,7 +397,7 @@ func _ready() -> void:
 		if kind == "silencio":
 			modelo.position.y = 1.45 * float(md[2]) * s / float(md[3])  # o dragão tem os pés abaixo da origem
 		elif kind == "bruto_elite":
-			Fx.embers(visual, Vector3(0, 1.4 * s, 0), 0.7 * s, 18)
+			Inimigos.brasas_de_chefe(visual, s)
 		return
 	if kind == "boneco":
 		# boneco de palha num poste
@@ -393,6 +442,8 @@ func _process(delta: float) -> void:
 	if _vida_vista >= 0.0 and health < _vida_vista - 0.01 and health > 0.0:
 		_mostrar_barra()
 	_vida_vista = health
+	if _de_onde_dura > 0.0:
+		_deslizar(delta)
 	_tempo_barra(delta)
 
 
@@ -404,6 +455,11 @@ func _physics_process(delta: float) -> void:
 		if _vez_longe != 0:
 			return
 		delta = _tempo_longe
+	elif not is_colossus and _espera_a_vez(delta):
+		return
+	else:
+		delta += _tempo_junto
+		_tempo_junto = 0.0
 	_tempo_longe = 0.0
 	if main != null and main.relevo != null and not main.masmorra.dentro(global_position) and Vector2(global_position.x, global_position.z).length() < main.MAPA_RAIO - 0.5:
 		var h_chao: float = main.altura(global_position)
@@ -412,6 +468,10 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 	if estados != null:
 		estados.passo(delta)
+		if health <= 0.0:
+			return
+	if queima_left > 0.0:
+		_queimar(delta)
 		if health <= 0.0:
 			return
 	if kind == "boneco":
@@ -458,7 +518,7 @@ func _physics_process(delta: float) -> void:
 		_perto_de_alguem = _ha_jogador_perto()
 		var antes = target
 		target = _pick_target()
-		if target != antes and target != null and target.is_in_group("players"):
+		if target != antes and target != null and target.is_in_group("players") and not _desafiar():
 			rugir()
 
 	attack_cd -= delta
@@ -481,6 +541,8 @@ func _physics_process(delta: float) -> void:
 	if bote_left > 0.0:
 		_no_bote(delta)
 		return
+	if golpe_terra != "":
+		_tentar_golpe_da_terra(delta)
 
 	if windup_left > 0.0:
 		windup_left -= delta
@@ -518,9 +580,18 @@ func _physics_process(delta: float) -> void:
 		if dist > 0.05:
 			var quer := Util.yaw_for(to.normalized())
 			if is_colossus:
-				# pesado: vira devagar e só anda para onde já está olhando, em vez de deslizar de lado
-				move *= smoothstep(-0.1, 0.75, cos(wrapf(quer - visual.rotation.y, -PI, PI)))
-				if parado_left <= 0.0:
+				# pesado: vira devagar e só anda para onde já está olhando, em vez de deslizar de lado. Quem crava as patas
+				# no chão (KINDS "giro") pode sair de lado, como caranguejo.
+				var olha := cos(wrapf(quer - visual.rotation.y, -PI, PI))
+				move *= smoothstep(-0.7, 0.45, olha) if KINDS[kind].has("giro") else smoothstep(-0.1, 0.75, olha)
+				if parado_left > 0.0:
+					_girando = 0.0
+				elif KINDS[kind].has("giro"):
+					var ate := float(KINDS[kind]["giro"])
+					var falta := angle_difference(visual.rotation.y, quer)
+					_girando = move_toward(_girando, clampf(falta * GIRO_COLOSSO, -ate, ate), ate * 4.0 * delta)
+					visual.rotation.y += _girando * delta
+				else:
 					visual.rotation.y = lerp_angle(visual.rotation.y, quer, 1.0 - exp(-GIRO_COLOSSO * delta))
 			else:
 				visual.rotation.y = lerp_angle(visual.rotation.y, quer, 10.0 * delta)
@@ -538,7 +609,7 @@ func _physics_process(delta: float) -> void:
 		home.y = main.altura(home) if main != null and main.relevo != null else home.y
 	elif is_guard:
 		# volta para o acampamento
-		var back := home - global_position
+		var back := _para_casa() - global_position
 		back.y = 0.0
 		if back.length() > 1.5:
 			move = back.normalized() * speed * (0.7 if ronda == Vector3.INF or back.length() > RONDA_RAIO * 2.0 else 0.4)
@@ -554,6 +625,7 @@ func _physics_process(delta: float) -> void:
 
 	if parado_left > 0.0:
 		parado_left -= delta
+		_rugindo = _rugindo and parado_left > 0.0
 		move = Vector3.ZERO
 	# freia enquanto o golpe termina e enquanto sente o dano: sem isso o corpo deslizava no meio da animação
 	dano_left -= delta
@@ -576,7 +648,7 @@ func _physics_process(delta: float) -> void:
 		Modelos.tocar_monstro(modelo, "andar" if move.length() > 0.1 else "parado")
 
 	# desvia de árvores e pedras quando fica preso
-	var real := get_real_velocity()
+	var real := _andou
 	real.y = 0.0
 	if _perto_de_alguem and move.length() > 0.1 and real.length() < speed * 0.25 and sidestep_left <= 0.0:
 		stuck_time += delta
@@ -589,6 +661,39 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < _chao() - 14.0 and not (main != null and main.masmorra.dentro(global_position)):
 		_remove()
+
+
+## Veteranos e grandes das terras distantes: de tempos em tempos plantam os pés e soltam o golpe da terra (golpes_terra.gd).
+func _tentar_golpe_da_terra(delta: float) -> void:
+	_golpe_cd -= delta
+	if _golpe_cd > 0.0 or windup_left > 0.0 or parado_left > 0.0 or not _alive(target) or not target.is_in_group("players"):
+		return
+	var planta: float = main.golpes_terra.usar(self, target)
+	if planta <= 0.0:
+		_golpe_cd = 0.4  # longe demais ou é a vez de outro
+		return
+	_golpe_cd = randf_range(main.golpes_terra.DESCANSO[0], main.golpes_terra.DESCANSO[1])
+	parado_left = maxf(parado_left, planta)
+	attack_cd = maxf(attack_cd, planta + 0.3)
+	acao_left = maxf(acao_left, planta)
+	gesto_da_terra(planta)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["gesto_terra", global_position, [get_instance_id(), planta]])
+
+
+## O corpo no golpe da terra, aqui e nos convidados (impactos.gd): quem sabe rugir ruge; os outros batem no chão.
+func gesto_da_terra(tempo: float) -> void:
+	Combate.brilho_preparo(body_mesh, tempo * 0.7, 0.35, Elementos.cor(golpe_terra if golpe_terra != "" else veterano))
+	var tw := create_tween()
+	tw.tween_interval(tempo)
+	tw.tween_callback(func() -> void:
+		if windup_left <= 0.0:
+			Combate.apagar_preparo(body_mesh))
+	if veterano == "" and modelo != null and modelo.has_method("especial") and modelo.especial("rugido", tempo, tempo * 0.85):
+		Fx.play_em(voz(), global_position + Vector3(0, 1.6, 0), 1.0, 0.05, 0.62)
+	else:
+		Modelos.tocar_monstro(modelo, "atacar")
+		rugir()
 
 
 ## Salto/investida em andamento: segue reto, fere uma vez cada jogador que encostar e para no obstáculo.
@@ -636,7 +741,7 @@ func _alvo_do_bicho() -> Node3D:
 		return null
 	var best: Node3D = null
 	var best_d := 16.0 if bravo_left > 0.0 else aggro_range
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if p.dead or Util.flat_dist(p.global_position, home) > LEASH + 10.0:
 			continue
 		var d := Util.flat_dist(p.global_position, global_position)
@@ -686,7 +791,7 @@ func _saciar(tempo: float) -> void:
 func mordido(de: Node3D) -> void:
 	health = maxf(health - 8.0, max_health * 0.3)
 	Util.flash(body_mesh, base_color)
-	Fx.burst(global_position + Vector3(0, 0.8, 0), base_color, 7, 2.6, 0.08, 0.7, -4.0)
+	Inimigos.pelo(main, global_position + Vector3(0, 0.8, 0), base_color)
 	var sai := global_position - de.global_position
 	sai.y = 0.0
 	knockback = sai.normalized() * 6.0
@@ -729,7 +834,7 @@ func _pick_target() -> Node3D:
 	var best_d := aggro_range
 	if main != null and main.tempo != null and not main.is_night:
 		best_d *= main.tempo.aggro()  # na neblina eles enxergam pouco
-	for p in get_tree().get_nodes_in_group("players"):
+	for p in Util.no_andar(global_position, get_tree().get_nodes_in_group("players")):
 		if p.dead:
 			continue
 		if is_guard and Util.flat_dist(p.global_position, home) > LEASH:
@@ -780,6 +885,24 @@ func _pick_target() -> Node3D:
 	return null
 
 
+## Anfitrião: passa para o estado `n` (os convidados recebem pela foto e chamam mostrar_modo).
+func mudar_modo(n: int) -> void:
+	if n != modo:
+		var antes := modo
+		modo = n
+		mostrar_modo(antes)
+
+
+## A figura acompanha o `modo` (`antes`: o de que ele vem). Só visual: roda em cada máquina.
+func mostrar_modo(_antes: int) -> void:
+	pass
+
+
+## Torres e vigias não veem quem anda escondido (o Pavio, da torre; o Sabotador, dos dois).
+func escondido() -> bool:
+	return false
+
+
 ## Vulto: quando a presa está a meia distância, some numa nuvem e reaparece atrás dela.
 func _piscar(delta: float) -> void:
 	piscar_cd -= delta
@@ -797,12 +920,17 @@ func _piscar(delta: float) -> void:
 	destino.y = global_position.y
 	if main != null and (main.em_lago(destino, 0.5) or _dentro_da_vila(destino) != _dentro_da_vila(global_position)):
 		return
-	Fx.smoke(global_position + Vector3(0, 1.0, 0), 0.9)
+	desenhar_piscar(global_position, destino)
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["piscar", global_position, [destino]])
 	global_position = destino
 	velocity = Vector3.ZERO
-	Fx.smoke(destino + Vector3(0, 1.0, 0), 0.9)
-	Fx.play_em("sombra", destino, -4.0)
 	attack_cd = minf(attack_cd, 0.35)
+
+
+static func desenhar_piscar(de: Vector3, ate: Vector3) -> void:
+	Inimigos.pisca(Fx._scene(), de, ate)
+	Fx.play_em("sombra", ate, -4.0)
 
 
 ## Muro (trecho da muralha ou muro erguido pelos jogadores): os monstros não batem neles.
@@ -844,13 +972,83 @@ func _ha_jogador_perto() -> bool:
 	return false
 
 
+## Bando grande (o aperto da noite no portão ou no sino): cada monstro anda um passo em cada RODIZIO, com o tempo somado, e os
+## vizinhos se revezam. O passo da física é a conta mais cara do ataque: com 60 Enfumados ele tomava 10 dos 16 ms de cada
+## passo e, com o quadro atrasado, a Godot repetia tudo até 8 vezes por quadro (9 FPS na noite 9, 29/12). Por isso também
+## ninguém anda duas vezes no mesmo quadro da tela. A velocidade, os tempos e o dano não mudam: só quantas vezes a conta é
+## feita. Quem está no bote, levando tranco ou é colosso anda sempre por inteiro.
+const RODIZIO := 2
+const RODIZIO_PRESO := 3  # empurrando os da frente sem sair do lugar, ou fora da tela
+const BANDO := 14  # até tantos andando perto, todo mundo anda por inteiro
+const MULTIDAO := 55  # a cada tantos no bando, um passo a mais de espera: a conta para de crescer com a multidão
+const JUNTO_MAX := 0.1  # s: num quadro muito lento, anda de novo para não atravessar nada de um salto
+static var rodizio := true  # os testes desligam, para comparar
+static var _bando := 0
+static var _bando_conta := 0
+static var _bando_quadro := -1
+var _tempo_junto := 0.0
+var _quadro_andou := -1
+var _de_onde := Vector3.ZERO  # quanto o desenho ainda está atrás do corpo
+var _de_onde_t := 0.0
+var _de_onde_dura := 0.0
+var _modelo_pos := Vector3.INF
+
+
+## Verdadeiro no passo em que este monstro espera a vez dele (o tempo fica somado para o próximo).
+func _espera_a_vez(delta: float) -> bool:
+	var agora := Engine.get_physics_frames()
+	if agora != _bando_quadro:
+		_bando_quadro = agora
+		_bando = _bando_conta
+		Vista.bando = _bando if rodizio else 0
+		_bando_conta = 0
+	if not _dormindo:
+		_bando_conta += 1
+	if not rodizio or _bando <= BANDO or bote_left > 0.0 or knockback != Vector3.ZERO or main == null:
+		return false
+	var cada := RODIZIO + _bando / MULTIDAO
+	if stuck_time > 0.0 or (modelo != null and modelo.get("_na_tela") == false):
+		cada += RODIZIO_PRESO - RODIZIO
+	var junto := _tempo_junto + delta
+	if junto < JUNTO_MAX and ((agora + _vez_longe) % cada != 0 and junto < delta * (cada - 0.5) or _quadro_andou == Engine.get_process_frames()):
+		_tempo_junto = junto
+		return true
+	_quadro_andou = Engine.get_process_frames()
+	return false
+
+
+## Entre um passo e outro do rodízio o desenho desliza até o corpo, em vez de andar aos pulinhos.
+func _deslizar(delta: float) -> void:
+	_de_onde_t += delta
+	var falta := 1.0 - _de_onde_t / _de_onde_dura
+	if falta <= 0.0:
+		_de_onde_dura = 0.0
+		modelo.position = _modelo_pos
+		return
+	modelo.position = _modelo_pos + visual.basis.inverse() * (_de_onde * falta)
+
+
 func _mover(delta: float) -> void:
 	if (_perto_de_alguem and _solto_left <= 0.0) or main == null or main.relevo == null:
+		var passo_fis := get_physics_process_delta_time()
+		var vezes := delta / passo_fis if delta > passo_fis * 1.5 and _perto_de_alguem and not is_colossus else 1.0
+		var antes := global_position
+		velocity *= vezes  # a física conta um passo só: o tempo somado entra na velocidade
 		if voo > 0.0:
 			move_and_slide()
 		else:
 			_passo.andar(main)
+		velocity /= vezes
+		_andou = get_real_velocity() / vezes
+		if vezes > 1.0 and modelo != null and modelo.get("_na_tela") != false:
+			if _modelo_pos == Vector3.INF:
+				_modelo_pos = modelo.position
+			_de_onde = antes - global_position
+			_de_onde_t = 0.0
+			_de_onde_dura = delta
+			modelo.position = _modelo_pos + visual.basis.inverse() * _de_onde
 		return
+	_andou = Vector3.ZERO
 	var passo := Vector3(velocity.x, 0.0, velocity.z) * delta
 	var novo := global_position + passo
 	# não entra no mar nem nos lagos andando sem física
@@ -873,6 +1071,7 @@ const PRESO_SOLTO := 1.6
 const FILA_LONGE := 18.0
 const FILA_LADO := 2.8
 var _solto_left := 0.0
+var _andou := Vector3.ZERO  # a velocidade de verdade no último passo
 var _marca := Vector3.INF
 var _marca_t := 0.0
 
@@ -887,6 +1086,8 @@ func _soltar_preso(delta: float, andando: bool) -> void:
 	_marca = global_position
 	if not parou or target.is_in_group("players") or _na_fila() or main == null or main.relevo == null:
 		return
+	if main.masmorra != null and main.masmorra.dentro(global_position):
+		return  # na Fenda e nas Arenas não há relevo para seguir: solto, ele subia para a superfície
 	if _perto_de_alguem:
 		_solto_left = PRESO_SOLTO
 	else:
@@ -898,6 +1099,11 @@ func _na_fila() -> bool:
 		return false
 	var d: Vector3 = global_position - target.global_position
 	return d.dot(target.dir) < FILA_LONGE and absf(d.dot(target.dir.cross(Vector3.UP))) < FILA_LADO
+
+
+## Por onde o guarda volta para casa (nas Fendas Profundas há abismo no meio: bicho_fundo.gd).
+func _para_casa() -> Vector3:
+	return home
 
 
 func _subida(dest: Vector3) -> Vector3:
@@ -965,7 +1171,7 @@ func _rota(dest: Vector3) -> Vector3:
 		return dest
 	var eu_dentro := _dentro_da_vila(global_position)
 	if eu_dentro == _dentro_da_vila(dest):
-		return dest
+		return dest if eu_dentro else _volta_da_mureta(dest)
 	var g = _portao_perto()
 	if g == null:
 		return dest
@@ -979,6 +1185,16 @@ func _rota(dest: Vector3) -> Vector3:
 	if lateral < meio and absf(radial - main.MURO_RAIO) < 4.0 and global_position.dot(dir) > 0.0:
 		return dir * (main.MURO_RAIO - 3.0 * sinal)
 	return dir * (main.MURO_RAIO + 3.0 * sinal)
+
+
+## O jogador passou para o outro lado do muro baixo da estrada: por cima dele só o golpe alcança; para chegar lá, pelo vão ao
+## lado do portão (vila_arte.pelo_vao).
+func _volta_da_mureta(dest: Vector3) -> Vector3:
+	if main.vila_arte == null or main.relevo == null or Util.flat_dist(global_position, dest) <= reach + float(target.hit_radius):
+		return dest
+	if not main.relevo.no_alto(global_position) or not main.relevo.no_alto(dest):
+		return dest
+	return main.vila_arte.pelo_vao(global_position, dest)
 
 
 ## A portaria desabou na minha frente: espero o entulho assentar antes de entrar. Cada um no seu tempo, para o
@@ -1001,12 +1217,21 @@ func _passo_no_preparo() -> Vector3:
 
 
 func _telegraph() -> void:
-	Modelos.tocar_monstro(modelo, "atacar")
 	acao_left = windup_time + 0.4
+	mostrar_preparo()
+
+
+var _tw_preparo: Tween
+
+## O gesto e o brilho que avisam o golpe (o convidado chama pela foto, main._aplicar_inimigos).
+func mostrar_preparo() -> void:
+	Modelos.tocar_monstro(modelo, "atacar")
 	Combate.brilho_preparo(body_mesh, windup_time, 0.35)
+	Inimigos.prepara(self, windup_time)
 	if not (modelo != null and modelo.has_method("animado") and modelo.animado()):
 		# só quem não tem animação de golpe se encolhe; pedra e casco não amassam
-		visual.create_tween().tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
+		_tw_preparo = visual.create_tween()
+		_tw_preparo.tween_property(visual, "scale", Vector3(1.15, 0.85, 1.15), windup_time)
 
 
 func _strike() -> void:
@@ -1015,7 +1240,7 @@ func _strike() -> void:
 	tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
 	if kind == "cuspidor" or KINDS[kind].has("cuspe"):
 		if _alive(target):
-			_spit(target.global_position)
+			_spit(_ate_onde_cospe(target))
 		return
 	if bote > 0.0 and _alive(target) and target.is_in_group("players"):
 		var ate: Vector3 = target.global_position - global_position
@@ -1026,6 +1251,7 @@ func _strike() -> void:
 			bote_left = minf(ate.length() + 1.0, bote + 1.0) / BOTE_VEL
 			visual.rotation.y = Util.yaw_for(_bote_dir)
 			return
+	Inimigos.garra(self)
 	var lunge := visual.position + Vector3(0, 0, -0.4).rotated(Vector3.UP, visual.rotation.y)
 	tw.parallel().tween_property(visual, "position", lunge, 0.06)
 	tw.tween_property(visual, "position", Vector3.ZERO, 0.12)
@@ -1034,7 +1260,10 @@ func _strike() -> void:
 		if "portao" in target and target.portao:
 			onde = target.ponto_de_ataque(global_position)
 		var d: float = Util.flat_dist(onde, global_position) - float(target.hit_radius)
-		if d < reach + 0.6:
+		if d < reach + 0.6 and absf(onde.y - global_position.y) < Util.ANDAR:
+			Inimigos.pegou(self, onde, d)
+			if Rede.host():
+				Rede.a_todos(&"efeito", ["pegou", onde, [get_instance_id(), d]])
 			if kind == "pavio" and "extinguished_left" in target and target.kind == "torre":
 				target.extinguish(15.0)
 				retarget_cd = 0.0
@@ -1060,34 +1289,42 @@ func kind_fx() -> String:
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
+## Quanto o alvo pode ter recuado durante o preparo e ainda assim o cuspe ir até ele.
+const FOLGA_DO_CUSPE := 4.0
+
+## Onde o cuspe cai. O alvo pode mudar no meio do preparo: ele mirava no portão, o vigia abriu para sair e o alvo passou a
+## ser o Sino, a 30 m. Fora do alcance, a bola cai no fim dele.
+func _ate_onde_cospe(alvo: Node3D) -> Vector3:
+	var de := global_position
+	var ate := alvo.global_position
+	var maximo := reach + float(alvo.hit_radius) + FOLGA_DO_CUSPE
+	return de.lerp(ate, minf(1.0, maximo / maxf(Util.flat_dist(de, ate), 0.01)))
+
+
 func _spit(at: Vector3) -> void:
-	Fx.play("cuspe", -4.0)
-	var cor_bola: Color = KINDS[kind].get("cuspe", Color(1.0, 0.45, 0.15))
-	# caroço pequeno na cor da criatura, com halo e rastro (a esfera acesa estourava numa bola branca)
-	var ball := Util.mesh(main, Util.sphere(0.15), cor_bola, Vector3.ZERO, 0.9)
-	Fx.rastro_cuspe(ball, cor_bola)
 	var from := global_position + Vector3(0, 1.1, 0)
-	ball.global_position = from
 	var land := at + Vector3(0, 0.3, 0)
-	var peak := (from + land) / 2.0 + Vector3(0, 3.0, 0)
-	var tw := ball.create_tween()
-	tw.tween_property(ball, "global_position", peak, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(ball, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(_spit_land.bind(ball, land, damage, cor_bola, float(KINDS[kind].get("lento", 0.0))))
+	var cor: Color = KINDS[kind].get("cuspe", Color(1.0, 0.45, 0.15))
+	desenhar_cuspe(main, from, land, cor, _spit_land.bind(land, damage, float(KINDS[kind].get("lento", 0.0))))
+	if Rede.host():
+		Rede.a_todos(&"efeito", ["cuspe", from, [land, cor]])
 
 
-func _spit_land(ball: Node3D, land: Vector3, dmg: float, cor: Color = Color(1.0, 0.45, 0.15), lento: float = 0.0) -> void:
-	if is_instance_valid(ball):
-		var root: Node3D = ball.get_parent()
-		Util.ring(root, land, cor, 1.2)
-		ball.queue_free()
-		for group in ["players", "village"]:
-			for n in ball.get_tree().get_nodes_in_group(group):
-				var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
-				if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
-					n.take_damage(dmg, self if n.is_in_group("players") else null)
-					if lento > 0.0 and n.is_in_group("players") and "slow_left" in n:
-						n.slow_left = maxf(float(n.slow_left), lento)
+## A bola em arco, com rastro e som, em cada máquina. Ela mesma estoura no chão e some, mesmo que quem cuspiu já tenha
+## morrido. `ao_cair`: o dano (só no anfitrião).
+static func desenhar_cuspe(raiz: Node, from: Vector3, land: Vector3, cor: Color, ao_cair := Callable()) -> void:
+	Fx.play_em("cuspe", from, 0.0)
+	Inimigos.cuspe(raiz, from, land, cor, ao_cair)
+
+
+func _spit_land(land: Vector3, dmg: float, lento: float = 0.0) -> void:
+	for group in ["players", "village"]:
+		for n in Util.no_andar(land, get_tree().get_nodes_in_group(group)):
+			var d: float = Util.flat_dist(n.global_position, land) - float(n.hit_radius)
+			if d < 1.2 and float(n.health) > 0.0 and not _so_muro(n):
+				n.take_damage(dmg, self if n.is_in_group("players") else null)
+				if lento > 0.0 and n.is_in_group("players") and "slow_left" in n:
+					n.slow_left = maxf(float(n.slow_left), lento)
 
 
 ## Fogo (torres, pulso do sino, Martelo-Brasa). Só importa para alguns colossos.
@@ -1096,8 +1333,50 @@ func lentidao(seconds: float, fator: float = 0.7) -> void:
 	lento_left = maxf(lento_left, seconds)
 
 
-func burn(_seconds: float) -> void:
-	pass
+## Vida por segundo do fogo que a arma, a torre ou o sino deixa. É pouco: a queimadura forte é a da medida de fogo
+## (estados_elementais.gd). Quem é de fogo não queima.
+const QUEIMA_PASSIVA := 3.0
+var queima_left := 0.0
+var _queima_tique := 0.0
+var _queima_de: WeakRef = null
+
+
+## `de`: o jogador que pôs fogo (o abate conta para ele).
+func burn(seconds: float, de = null) -> void:
+	if health <= 0.0 or elemento == "fogo":
+		return
+	if queima_left <= 0.0:
+		_queima_tique = 1.0
+	queima_left = maxf(queima_left, seconds)
+	_queima_de = weakref(de) if de != null else _queima_de
+
+
+func _queimar(delta: float) -> void:
+	queima_left -= delta
+	_queima_tique -= delta
+	if _queima_tique <= 0.0:
+		_queima_tique += 1.0
+		var de = _queima_de.get_ref() if _queima_de != null else null
+		arder(QUEIMA_PASSIVA, de if health <= QUEIMA_PASSIVA else null)
+	if queima_left <= 0.0:
+		_queima_de = null
+
+
+## Quanto da vida dele o fogo já levou: vai na foto, para o convidado não confundir a queimadura com um golpe.
+var ardido := 0.0
+var _ardendo := false
+
+## Queimadura: leva a vida e mostra o número, sem o freio, o tranco e o impacto da arma de quem está por perto.
+func arder(dano: float, de: Node3D = null) -> void:
+	var antes := health
+	_ardendo = true
+	take_hit(dano, de, Elementos.NEUTRO)
+	_ardendo = false
+	ardido += maxf(0.0, antes - maxf(health, 0.0))
+
+
+func mostrar_ardor(dano: float) -> void:
+	Fx.numero(global_position + Vector3(0, 3.0 if is_colossus else 1.0, 0), dano)
 
 
 ## Atordoa o Enfumado (o colosso sofre só metade do tempo).
@@ -1108,9 +1387,30 @@ func stun(seconds: float, origem: String = "") -> void:
 	bote_left = 0.0
 	var t := seconds * (0.5 if is_colossus else 1.0)
 	stun_left = maxf(stun_left, t)
+	if not is_colossus:
+		Inimigos.tonto(self, stun_left)
+		if Rede.host() and stun_left >= Inimigos.TONTO_MINIMO:
+			Rede.a_todos(&"efeito", ["tonto", global_position, [get_instance_id(), stun_left]])
 	windup_left = 0.0
+	if _rugindo:
+		_rugindo = false
+		parado_left = 0.0
+		modelo.largar_gesto("rugido")
 	visual.position = Vector3.ZERO
+	_fim_do_preparo()
+
+
+## Tonto ou interrompido no preparo: o corpo volta ao tamanho, o brilho apaga e o gesto do golpe para onde está.
+func _fim_do_preparo() -> void:
+	if _tw_preparo != null and _tw_preparo.is_valid():
+		_tw_preparo.kill()
 	visual.scale = Vector3.ONE
+	Combate.apagar_preparo(body_mesh)
+	if not is_colossus and acao_left > 0.0:
+		acao_left = 0.0
+		if modelo != null and modelo.has_method("largar_gesto"):
+			modelo.largar_gesto("atacar")
+		Modelos.tocar_monstro(modelo, "parado")
 
 
 ## Colosso ou chefe (chefinho da noite, guardiões e os grandes de cada terra).
@@ -1135,7 +1435,7 @@ func combo_para(oficio: String) -> String:
 			"tonto_armadilha":
 				ok = stun_left > 0.0 and tonto_de in ["armadilha", "laco"]
 			"tonto":
-				ok = stun_left > 0.0 and tonto_de in ["fundidor", "sineiro", "baluarte"]
+				ok = stun_left > 0.0 and tonto_de != oficio and tonto_de in ["fundidor", "sineiro", "baluarte", "mago"]
 			"marcado":
 				ok = mark_left > 0.0
 			"sal":
@@ -1154,7 +1454,7 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 		main.combos_feitos += 1
 	match id:
 		"sal_na_ferida":
-			from.health = minf(from.max_health, from.health + 12.0)
+			from.receber_cura(12.0)
 		"badalada":
 			Util.ring(main, global_position, Color(1.0, 0.75, 0.3), 4.0)
 			for e in get_tree().get_nodes_in_group("enemies"):
@@ -1165,7 +1465,7 @@ func _aplicar_combo(id: String, from: Node3D) -> float:
 		"contraponto":
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.dead and Util.flat_dist(p.global_position, from.global_position) < 6.0:
-					p.health = minf(p.max_health, p.health + 6.0)
+					p.receber_cura(6.0)
 	return float(c["mult"])
 
 
@@ -1201,11 +1501,18 @@ func _clarao(forte: bool, el: String = "") -> void:
 		VfxCortes.contorno(visual, pal, 0.15, 1.0 if forte else 0.65)
 	_contorno.set_shader_parameter("cor", quente)
 	_contorno.set_shader_parameter("espessura", esp)
-	_clarao_tw = create_tween()
+	# o Tween é do corpo e nada nele chama este nó: no golpe que mata o inimigo sai do mundo na hora, e quem apaga o clarão é o
+	# corpo que ficou caindo
+	var casco := _contorno
+	var malhas := _contornadas
+	_clarao_tw = visual.create_tween()
 	_clarao_tw.tween_interval(0.05 if forte else 0.035)
-	_clarao_tw.tween_callback(func(): _contorno.set_shader_parameter("cor", viva))
-	_clarao_tw.tween_method(func(k: float): _contorno.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
-	_clarao_tw.tween_callback(_por_contorno.bind(null))
+	_clarao_tw.tween_callback(casco.set_shader_parameter.bind("cor", viva))
+	_clarao_tw.tween_method(func(k: float): casco.set_shader_parameter("espessura", k), esp, 0.004, 0.11)
+	_clarao_tw.tween_callback(func():
+		for mi in malhas:
+			if is_instance_valid(mi) and mi.material_overlay == casco:
+				mi.material_overlay = null)
 
 
 ## O contorno só fica nas malhas enquanto o clarão aparece. Parado ele tinha espessura zero, não se via, e mesmo assim
@@ -1226,6 +1533,12 @@ func _realcar() -> void:
 	_por_contorno(null)
 
 
+## Até onde o corpo dele sobe, em metros: a barra de vida e a caveira do veterano ficam logo acima, no lobo e no Bruto.
+func altura_do_corpo() -> float:
+	var s: float = float(KINDS[kind]["escala"]) * (Perigo.VETERANO_TAM if veterano != "" else 1.0)
+	return s * (float(InimigoTripo.dados(kind)["altura"]) if InimigoTripo.tem(kind) else 1.7)
+
+
 func _mostrar_barra() -> void:
 	if is_colossus or kind == "boneco" or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return  # colossos têm a barra grande da HUD (e sem tela não há o que desenhar)
@@ -1240,12 +1553,13 @@ func _mostrar_barra() -> void:
 		_barra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_barra)
 		var s: float = KINDS[kind]["escala"]
-		_barra.position = Vector3(0, 2.15 * s + 0.25, 0)
+		_barra.position = Vector3(0, altura_do_corpo() + ACIMA_DA_CABECA, 0)
 		_barra.scale = Vector3.ONE * clampf(0.7 + 0.25 * s, 0.8, 1.4)
-		if elemento != "":
-			# o elemento dele, do lado da vida: diz que arma usar
+		var selo := Elementos.icone_da_vida(kind, elemento)
+		if selo != "":
+			# o elemento dele, do lado da vida: diz que arma usar (chefe sem elemento mostra o rosto)
 			_selo = Sprite3D.new()
-			_selo.texture = load("res://assets/interface/icones/%s.png" % Elementos.icone(elemento))
+			_selo.texture = load("res://assets/interface/icones/%s.png" % selo)
 			_selo.pixel_size = 0.3 / 64.0
 			_selo.offset = Vector2(-138, 0)
 			_selo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1305,15 +1619,11 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			main.diario.anotar(from, "abates", 1)
 	health -= amount
 	if health <= 0.0 and de_jogador and bicho == "":
-		from.derrubou(self)
+		from.derrubou(self, el)
 	if from != null and is_instance_valid(from):
 		ultimo_golpe_de = from.global_position
 	Util.flash(body_mesh, base_color)
-	if modelo != null and modelo.has_method("acao"):
-		modelo.acao("dano")
-	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
-		dano_left = DANO_TEMPO
-	Fx.burst(global_position + Vector3(0, 1.0 * (3.0 if is_colossus else 1.0), 0), Elementos.cor(el) if el != "" else Color(1.0, 0.6, 0.25), 6, 4.0, 0.08, 0.35)
+	Inimigos.fere(self, from.global_position if from != null and is_instance_valid(from) else global_position, el)
 	reagir(amount, from.global_position if from != null and is_instance_valid(from) else global_position, amount >= 60.0, el)
 	_interromper_preparo(from, amount)
 	if from != null and is_instance_valid(from) and not is_colossus:
@@ -1323,6 +1633,8 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			knockback = away.normalized() * (4.0 if kind in Combate.PESADOS else 8.0)
 		if "health" in from and not (is_guard and from.is_in_group("village")):
 			target = from
+			if not _desafiou and health > 0.0 and from.is_in_group("players"):
+				_desafiar()  # puxado de longe antes de ver alguém: ruge agora, e não no meio da luta
 			retarget_cd = 1.5
 			if bicho == "revida" or bicho == "lobo":
 				bravo_left = 8.0
@@ -1352,6 +1664,9 @@ var _reacao_tw: Tween
 func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> void:
 	if not is_inside_tree() or visual == null:
 		return
+	if _ardendo:
+		mostrar_ardor(dano)
+		return
 	var alto := 3.0 if is_colossus else 1.0
 	# só golpe corpo a corpo (habilidades em área e a magia do cetro têm o efeito delas)
 	var quem = _jogador_em(de) if Util.flat_dist(global_position, de) < 4.5 + float(hit_radius) else null
@@ -1362,13 +1677,17 @@ func reagir(dano: float, de: Vector3, forte: bool = false, el: String = "?") -> 
 	if quem != null:
 		# impacto pela arma de quem bateu (vfx_impacto.gd): estrela, risco ou anel, faíscas, lascas e poeira
 		VfxImpacto.golpe(main if main != null else get_parent(), global_position + Vector3(0, 0.9 * alto, 0), de,
-				global_position, String(quem.weapon_id), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0)
+				global_position, quem.arma_dos_golpes(), forte, kind in Combate.PESADOS or is_colossus, 1.6 if is_colossus else 1.0, el)
 	else:
 		Fx.faiscas(global_position + Vector3(0, 0.9 * alto, 0), de, Color(1.0, 0.8, 0.45) if el == "" else Elementos.paleta(el)["energia"], forte)
-	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
+	if not is_colossus and dano_left < DANO_TEMPO - DANO_FOLGA:
+		dano_left = DANO_TEMPO
+	if modelo != null and modelo.has_method("acao"):
+		modelo.acao("dano" if dano_left > 0.0 else "dano_andando")
 	_clarao(forte, el)
 	if is_colossus:
-		return
+		return  # sem a pausa do acerto: ela prendia as pernas e atrasava o golpe dele em relação ao dano
+	Fx.pausa_acerto([modelo], 0.1 if forte else 0.06)
 	if _reacao_tw != null and _reacao_tw.is_valid():
 		_reacao_tw.kill()
 	visual.rotation.x = 0.0
@@ -1399,19 +1718,60 @@ func rugir() -> void:
 		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -6.0, 0.12)
 
 
+## Chefe humanoide que vê o primeiro jogador: planta os pés e ruge para ele antes de vir (clipe "rugido" no modelo:
+## tools/gesto_nos_brutos.py). Só para o primeiro (visto, ou que acertou de longe), e nunca com ele já em cima. Os colossos
+## têm o deles (boss.gd).
+const DESAFIO := 1.5
+const DESAFIO_FIRME := DESAFIO * 0.85  # até aqui os pés ficam plantados; daí ele já sai andando, com o fim do clipe ou não
+const DESAFIO_PERTO := 3.5
+var _desafiou := false
+## Está parado por causa do rugido: a tontura corta (stun).
+var _rugindo := false
+
+
+func _desafiar() -> bool:
+	if _desafiou:
+		return false
+	_desafiou = true
+	if is_colossus or windup_left > 0.0 or stun_left > 0.0 or not mostrar_desafio(Util.flat_dist(target.global_position, global_position)):
+		return false
+	_rugindo = true
+	parado_left = maxf(parado_left, DESAFIO_FIRME)
+	attack_cd = maxf(attack_cd, DESAFIO)
+	if main != null and Rede.host():
+		Rede.a_todos(&"efeito", ["chefe_ruge", global_position, [get_instance_id()]])
+	return true
+
+
+## O gesto e a voz, aqui e nos convidados (impactos.gd). false se o modelo não tiver o clipe ou se o alvo estiver perto demais.
+func mostrar_desafio(dist: float = INF) -> bool:
+	if dist < DESAFIO_PERTO or modelo == null or not modelo.has_method("especial") or not modelo.especial("rugido", DESAFIO, DESAFIO_FIRME):
+		return false
+	_rugido_cd = Time.get_ticks_msec() / 1000.0 + randf_range(4.0, 7.0)
+	var boca := global_position + Vector3(0, 1.6, 0)
+	var tw := create_tween()  # a boca abre um instante depois de ele recolher os braços
+	tw.tween_interval(DESAFIO * 0.17)
+	tw.tween_callback(func() -> void:
+		Fx.play_em(voz(), boca, 3.0, 0.05, 0.62)
+		Fx.play_em(voz(), boca, -3.0, 0.05, 0.45)
+		if main != null and is_instance_valid(main.player) and Util.flat_dist(main.player.global_position, boca) < 14.0:
+			Fx.shake(0.22))
+	return true
+
+
 func voz() -> String:
 	if is_colossus:
 		return kind + "_voz" if Fx.gravados.has(kind + "_voz") else "colosso"
 	match kind:
 		"bruto", "bruto_elite", "capitao", "escoria", "besouro_raiz", "escorinha", "armadura_oca", "bruto_pedra", \
 		"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral", \
-		"golem_minerio", "tatu_rocha", "ieti", "jacare_lodo":
+		"golem_minerio", "tatu_rocha", "ieti", "jacare_lodo", "abafador":
 			return "bruto"
 		"sapo_badalo", "sapinho", "peixe_homem", "fungo_gelo", "fungo_musgo", "planta_boca", "salamandra":
 			return "lodo"
 		"cuspidor", "cuspidor_geada":
 			return "lodo"
-		"pavio", "brumeiro", "espantalho", "marujo_sal":
+		"pavio", "brumeiro", "espantalho", "marujo_sal", "sabotador", "portador_cinza":
 			return "sombra"
 	return "monstro"
 
@@ -1433,9 +1793,9 @@ func _interromper_preparo(from: Node3D, amount: float) -> void:
 		return
 	windup_left = 0.0
 	attack_cd = maxf(attack_cd, attack_interval * 0.6)
-	acao_left = 0.0
-	Combate.apagar_preparo(body_mesh)
-	visual.scale = Vector3.ONE
+	_fim_do_preparo()
+	if modelo != null and modelo.has_method("acao"):
+		modelo.acao("dano")
 	Fx.float_text(global_position + Vector3(0, 1.8 * (1.6 if pesado else 1.0), 0), "Interrompido!", Color(0.75, 0.9, 1.0))
 
 
@@ -1443,33 +1803,35 @@ func _die() -> void:
 	if not is_colossus:  # o colosso tem a morte dele (vfx_golpes/<colosso>.gd, `morre`)
 		Fx.play_em(voz(), global_position + Vector3(0, 1, 0), -2.0, 0.1, 0.8)
 	var no_chao: bool = main != null and main.drops != null and not Rede.cliente()
+	if no_chao and tesouro != "":
+		Perigo.premio(main, self)
 	var drop: Dictionary = KINDS[kind].get("drop", {})
 	if not drop.is_empty():
 		# animais: o material também fica no chão até alguém pegar (sem orbe extra)
 		for k in drop:
 			if no_chao and not is_colossus:
-				main.drops.largar(k, int(drop[k]), global_position)
+				main.drops.largar(k, int(drop[k]), global_position, String(NOME_DO_BICHO.get(kind, "")))
 			else:
 				Game.add(k, int(drop[k]))
 		if not no_chao:
 			Fx.float_text(global_position + Vector3(0, 0.5, 0), "+%s" % Game.cost_str(drop), Color(1.0, 0.85, 0.6))
 	if ember_drop <= 0:
 		if no_chao and not drop.is_empty():
-			main.drops.largar("xp", 4, global_position)
+			main.drops.largar("xp", int(4 * xp_vezes), global_position)
 		elif no_chao and xp_brasa > 0:
-			main.drops.largar("xp", 4 + 2 * xp_brasa, global_position)
-		Fx.smoke(global_position + Vector3(0, 0.6, 0), 0.8)
+			main.drops.largar("xp", int((4 + 2 * xp_brasa) * xp_vezes), global_position)
+		Inimigos.fim(self)
 		_remove()
 		return
 	if not is_colossus and no_chao:
 		# a brasa e o orbe de XP ficam no chão até alguém pegar (ver drops.gd)
-		main.drops.inimigo_caiu(global_position, ember_drop, 4 + 2 * (xp_brasa if xp_brasa > 0 else ember_drop))
+		main.drops.inimigo_caiu(global_position, ember_drop, int((4 + 2 * (xp_brasa if xp_brasa > 0 else ember_drop)) * xp_vezes))
 	else:
 		Game.add("brasa", ember_drop)
 		Fx.float_text(global_position, "+%d brasa" % ember_drop, Color(1.0, 0.65, 0.3))
 	if not is_colossus:  # o colosso tem o som e a poeira da morte dele (VfxColossos.morte)
 		Fx.play("morte")
-		Fx.smoke(global_position + Vector3(0, 0.8, 0), 1.0)
+		Inimigos.fim(self)
 	_remove()
 
 
@@ -1489,4 +1851,5 @@ func _remove() -> void:
 			VfxColossos.morte(visual, kind_fx(), main)
 		else:
 			Combate.cadaver(visual, ultimo_golpe_de, is_colossus, main.altura(global_position) if main != null and voo > 0.0 else INF)
+			Inimigos.desfaz(self)
 	queue_free()

@@ -6,7 +6,7 @@ vídeo): são uns 6,7 GB de memória de vídeo. Este script pede compressão e l
 cache só o que mudou; depois é preciso importar de novo (godot --headless --path . --import).
 
 Os colossos (col_*) ficam de fora do limite: tamanho cheio e compressão de alta qualidade (BC7), porque a tela
-da luta é deles. Chão, runas, teias e fissuras não passam por aqui (ficam em assets/texturas e assets/efeitos).
+da luta é deles. Chão, runas, teias e fissuras não passam por aqui (ficam em assets/texturas e assets/efeitos). As construções (NITIDAS) ficam em até 2048.
 
 Uso: python3 tools/texturas_do_build.py [--conferir]
 """
@@ -18,6 +18,9 @@ import sys
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LIMITE = 1024
 CHEIAS = ("col_",)
+# Construção: 2048. A 1024 telhado, torre e muro ficavam desfocados na câmera do jogo (usuário, 29/12/2026). Cada
+# pintura passa de 0,7 para 2,7 MB de memória de vídeo.
+NITIDAS = ("vil_", "acp_", "ag_", "cz_", "are_", "ru_", "ruined_", "broken_", "lg_pier", "lg_coluna", "mar_", "trv_barca")
 
 
 def quer(nome: str) -> dict:
@@ -25,7 +28,7 @@ def quer(nome: str) -> dict:
     return {
         "compress/mode": "2",
         "compress/high_quality": "true" if cheia else "false",
-        "process/size_limit": "0" if cheia else str(LIMITE),
+        "process/size_limit": "0" if cheia else str(2048 if nome.startswith(NITIDAS) else LIMITE),
     }
 
 
@@ -36,7 +39,10 @@ def main() -> int:
         nome = os.path.basename(caminho)[: -len(".import")]
         texto = open(caminho, encoding="utf-8").read()
         novo = texto
-        for chave, valor in quer(nome).items():
+        pedidos = quer(nome)
+        if "/conjuntos/" in caminho:  # visuais.gd: soltas, não vêm de um .glb, então ninguém pede os mipmaps delas
+            pedidos["mipmaps/generate"] = "true"
+        for chave, valor in pedidos.items():
             novo = re.sub(r"(?m)^%s=.*$" % re.escape(chave), "%s=%s" % (chave, valor), novo)
         if novo == texto:
             continue

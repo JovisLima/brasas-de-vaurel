@@ -83,6 +83,9 @@ func _run() -> void:
 	_fila(["lamina_sino", "tenaz_carapacu", "malho_lodo", "fuso_cinza", "badalo_arauto"], "arma")
 	await get_tree().create_timer(1.0).timeout
 	await _shot(out_dir, "vitrine_lendarias")
+	_fila(["montante_caldeira", "punhos_rocha", "foice_nevoa", "ancora_mare", "presas_eco", "arco_sentinela"], "arma")
+	await get_tree().create_timer(1.0).timeout
+	await _shot(out_dir, "vitrine_elementais")
 	# golpe congelado no meio, para ver a arma em movimento
 	for b in bonecos:
 		var ap: AnimationPlayer = b.modelo.get_node("Anim")

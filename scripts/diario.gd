@@ -21,6 +21,8 @@ var main
 var ultimo: Dictionary = {}
 ## Tela do fim da temporada.
 var tela
+## A tela deste fim já apareceu (daí em diante é a pausa que a traz de volta)?
+var mostrou := false
 
 
 func _ready() -> void:
@@ -63,7 +65,7 @@ func fechar(venceu: bool, noites: int, colossos: int) -> void:
 		jog.append({"nome": String(p.nome_lobby), "oficio": String(p.oficio), "peer": int(p.peer_id) if p != main.player else Rede.meu_id(), "est": d,
 			"xp": int(p.get_meta("xp_temporada", 0)), "nivel": int(p.nivel)})
 	var pacote := {"venceu": venceu, "noites": noites, "colossos": colossos, "dia": main.day, "jogadores": jog,
-		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
+		"dificuldade": String(main.dificuldade), "sem_fim": bool(main.sem_fim), "chefes_sem_fim": int(main.sem_fim_chefes), "bonus_fim": int(main.progressao.bonus_fim) if main.progressao != null else 0}
 	if Rede.host():
 		Rede.a_todos(&"sinal", ["diario", 1, [pacote]])
 	receber(pacote)
@@ -72,24 +74,71 @@ func fechar(venceu: bool, noites: int, colossos: int) -> void:
 ## Guarda na conta e abre o diário (no anfitrião e em cada convidado).
 func receber(pacote: Dictionary) -> void:
 	ultimo = pacote.duplicate(true)
+	ultimo["meu_peer"] = Rede.meu_id()  # fora da sala o número muda: guarda qual linha é a deste jogador
 	Save.account["ultimo_diario"] = ultimo
 	Save.save_account()
+	mostrou = false
+	if Rede.cliente():
+		# o anfitrião conta a temporada na conta dele (main.gd); aqui, na do convidado, sem apagar a partida solo dele
+		var venceu := bool(pacote.get("venceu", false))
+		var noites := int(pacote.get("noites", 0)) - (0 if venceu else 1)
+		if bool(pacote.get("sem_fim", false)) and not venceu:
+			Save.fim_sem_fim(noites, false)
+		else:
+			Save.end_season(venceu, noites, false)
 	if main != null and main.conquistas != null:
 		main.conquistas.conferir_temporada(ultimo, Rede.meu_id())
 	if main != null and main.loja != null:
 		main.loja.ganhar_da_temporada(ultimo)
 	if is_inside_tree():
-		get_tree().create_timer(3.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+		_abrir_daqui_a(3.0)
+
+
+## Só vale para o fim de agora: a espera de uma vitória que seguiu no Modo Sem Fim não abre a tela do fim seguinte antes da hora.
+func _abrir_daqui_a(s: float) -> void:
+	var deste := ultimo
+	get_tree().create_timer(s).timeout.connect(func() -> void:
+		if is_same(deste, ultimo):
+			_abrir_no_fim(), CONNECT_ONE_SHOT)
 
 
 func _abrir_no_fim() -> void:
-	if main.state == "playing":
+	if main.state == "playing" or mostrou or main.queda.ativa:  # o Sino quebrou: o resumo abre no lobby
 		return
 	# espera a cena final, a votação ou outro menu terminar
 	if main.menu.is_open or (main.cenas != null and main.cenas.ativo):
-		get_tree().create_timer(1.0).timeout.connect(_abrir_no_fim, CONNECT_ONE_SHOT)
+		_abrir_daqui_a(1.0)
 		return
+	mostrou = true
+	main.fechar_telas()  # no coop o inventário podia estar aberto, na frente desta tela
 	abrir()
+
+
+## O Sino quebrou e daqui se vai ao lobby: guarda o resumo deste jogador, que só esta cena sabe fazer, e deixa para abrir lá.
+func levar_ao_lobby() -> void:
+	if ultimo.is_empty() or mostrou:
+		return
+	mostrou = true
+	if main.linha_do_fim != "":
+		ultimo["linha"] = main.linha_do_fim
+	tela.guardar_meu(ultimo)
+	Game.fim_no_lobby = ultimo
+
+
+## No lobby: a temporada que acabou de cair abre com a animação inteira, como abriria na partida.
+func mostrar_no_lobby() -> void:
+	ultimo = Game.fim_no_lobby
+	Game.fim_no_lobby = {}
+	mostrou = true
+	tela.abrir(ultimo, func(): pass, true)
+
+
+## Pausa com a temporada acabada: é nesta tela que se joga de novo ou se volta ao lobby.
+func reabrir() -> void:
+	if mostrou:
+		tela.reabrir()
+	elif not ultimo.is_empty():
+		_abrir_no_fim()
 
 
 func tem_ultimo() -> bool:

@@ -38,7 +38,9 @@ const ICONE_EFEITO := {"q2": "sino", "dano": "espada", "vida": "coracao", "defes
 	"lacos": "fio", "rede_raio": "fio", "laco_tempo": "fio", "rede_dano": "espada", "presa": "espada",
 	"critico": "espada", "arco_cheio": "espada", "contragolpe": "escudo", "roubo": "coracao", "danca": "espada",
 	"bloqueio": "escudo", "investida_longe": "escudo", "muralha_raio": "escudo", "investida_provoca": "sino",
-	"espinhos": "escudo", "muralha_tempo": "escudo"}
+	"espinhos": "escudo", "muralha_tempo": "escudo", "bola_raio": "brasa", "atravessa": "espada", "raio_saltos": "elem_raio",
+	"chao_fogo": "elem_fogo", "estouro": "brasa", "eco": "brasa", "gelo_tempo": "elem_gelo", "empurra": "elem_fogo", "raio_tonto": "elem_raio",
+	"conj_raio": "brasa", "gelo_largo": "elem_gelo", "conj_puxa": "brasa"}
 
 
 ## Ícone pintado de uma chave da árvore (null se ela ainda não tem).
@@ -46,9 +48,13 @@ static func icone(chave: String) -> Texture2D:
 	return Tema.icone("arvore/" + chave)
 
 
-## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela.
-static func icone_habilidade(oficio: String, segunda: bool) -> Texture2D:
-	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_PRIMEIRA.get(oficio, "o1"))])
+## No Mago a primeira habilidade muda a cada uso: o nó que mostra o poder de cada elemento da Roda (mago.gd).
+const NO_DA_VEZ := {"fogo": "c2", "gelo": "o8", "raio": "c4"}
+
+
+## Ícone de uma das duas habilidades da classe, para a HUD e a ficha dela. `vez`: o elemento da vez, na HUD do Mago.
+static func icone_habilidade(oficio: String, segunda: bool, vez: String = "") -> Texture2D:
+	return icone("%s_%s" % [oficio, "o3" if segunda else String(NO_DA_VEZ.get(vez, NO_DA_PRIMEIRA.get(oficio, "o1")))])
 
 
 ## Emblema da classe (o do galho dela), para os cartões e telas de escolha.
@@ -195,7 +201,7 @@ static func criar(P, oficio: String, arv: Array, nv: int, xp: int, aprender: Cal
 	baixo.add_theme_constant_override("separation", 12)
 	raiz.add_child(baixo)
 	var legenda := Label.new()
-	legenda.text = "Clique num nó aceso para aprender. Cada nível dá 1 ponto."
+	legenda.text = Game.com_teclas("{clicar} num nó aceso para aprender. Cada nível dá 1 ponto.")
 	legenda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	legenda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	legenda.add_theme_font_size_override("font_size", 14)
@@ -228,7 +234,7 @@ static func _texto_dica(P, oficio: String, g: String, nn: Dictionary, arv: Array
 		"aprendido":
 			situacao = "Aprendido"
 		"livre":
-			situacao = "Clique para aprender"
+			situacao = Game.com_teclas("{clicar} para aprender")
 		"falta_ponto":
 			var falta: int = P.custo_no(nn["id"]) - (P.pontos_do_nivel(nv) - P.gastos(arv))
 			situacao = "Falta%s %d ponto%s (suba de nível)" % ["m" if falta > 1 else "", falta, "s" if falta > 1 else ""]
@@ -236,7 +242,7 @@ static func _texto_dica(P, oficio: String, g: String, nn: Dictionary, arv: Array
 			situacao = "Aprenda antes: " + " e ".join(pede)
 	var tipo := "Habilidade nova (tecla %s)" % Game.tecla("skill2") if nn.get("q2", false) else ("Nó final" if k == P.galhos(oficio)[g].size() else "Passiva")
 	# traduzida antes de ganhar a maiúscula e o ponto (o en.po tem a frase como está na tabela)
-	var desc := Idioma.t(String(nn["desc"]))
+	var desc := Idioma.t(Game.com_teclas(String(nn["desc"])))
 	return {"nome": nn["nome"], "linha": "%s  ·  %s  ·  %d ponto%s" % [P.nome_galho(oficio, g), tipo, P.custo_no(nn["id"]), "" if P.custo_no(nn["id"]) == 1 else "s"],
 		"desc": desc.substr(0, 1).to_upper() + desc.substr(1) + ".", "situacao": situacao, "estado": estado}
 

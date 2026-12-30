@@ -7,9 +7,10 @@ extends Node
 const Classes = preload("res://scripts/classes.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const VisualJogador = preload("res://scripts/visual_jogador.gd")
+const Visuais = preload("res://scripts/visuais.gd")
 
 ## Muda quando os recados entre os computadores mudam: versões diferentes do jogo não se entendem.
-const PROTOCOLO := 2
+const PROTOCOLO := 18
 const NOME_PADRAO := "Viajante"
 const MAX_NOME := 18
 const MAX_FALA := 120
@@ -24,7 +25,7 @@ signal recusado(motivo: String)
 
 ## id de rede -> cartão (ver `limpar`). O anfitrião, e quem está sozinho, é o 1.
 var membros := {}
-## O que vai ser jogado, para todos verem: {"tipo", "dia", "dificuldade", "itens", "semana"}.
+## O que vai ser jogado, para todos verem: {"tipo", "dia", "dificuldade", "itens", "semana", "semente"}.
 var escolha := {}
 var _enviado := {}
 
@@ -58,7 +59,9 @@ func cartao_da_conta() -> Dictionary:
 		"cor": c.get("cor", ""),
 		"capa": c.get("capa", ""),
 		"pintura": c.get("pintura", ""),
+		"conjunto": Visuais.da_conta(of),
 		"mascote": cena.mascotes.ativo() if cena != null and cena.mascotes != null else "",
+		"mascote_fase": cena.mascotes.fase(cena.mascotes.ativo()) if cena != null and cena.mascotes != null else 0,
 		"arma": Game.OFICIOS[of].get("arma", "maos"),
 	})
 
@@ -125,12 +128,14 @@ static func limpar(c: Dictionary) -> Dictionary:
 		"titulo": String(c.get("titulo", "")).substr(0, 32),
 		"renome": clampi(int(c.get("renome", 0)), 0, 999),
 		"oficio": oficio if Game.OFICIOS.has(oficio) else Classes.PADRAO,
-		"personagem": String(c.get("personagem", "")).substr(0, 80),
+		"personagem": String(c.get("personagem", "")).substr(0, 200),
 		"pele": String(c.get("pele", "adventurer")).substr(0, 32),
 		"cor": String(c.get("cor", "")).substr(0, 32),
 		"capa": String(c.get("capa", "")).substr(0, 32),
 		"pintura": String(c.get("pintura", "")).substr(0, 32),
+		"conjunto": String(c.get("conjunto", "")).substr(0, 32),
 		"mascote": String(c.get("mascote", "")).substr(0, 32),
+		"mascote_fase": clampi(int(c.get("mascote_fase", 0)), 0, 2),
 		"arma": arma if Game.WEAPONS.has(arma) else "maos",
 		"armadura": armadura if Game.ARMORS.has(armadura) else "nenhuma",
 		"pronto": bool(c.get("pronto", false)),

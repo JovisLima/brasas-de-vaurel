@@ -31,6 +31,8 @@ class Pessoa:
 	var raio := CORPO
 	var pos := Vector2.ZERO
 	var vel := Vector2.ZERO
+	## Onde estava no quadro anterior: é daqui que sai `vel` (quem anda já chega com `pos` no lugar novo).
+	var antes := Vector2.ZERO
 	## Está à vista (não está em casa, na Fenda nem longe).
 	var aqui := false
 	## Não cede lugar (trabalhando, sentado, jogador): quem passa é que desvia.
@@ -100,12 +102,8 @@ func medir() -> void:
 		_caixa(main.missoes.quadro.global_transform, Vector2(2.1, 0.7))
 	if main.quadro != null:
 		_caixa(main.quadro.global_transform, Vector2(2.1, 0.7))
-	for par in [[main.nena, "vil_curtume", Vector2(2.9, 2.4)], [main.resgates.nos.get("fia"), "vil_banca", Vector2(2.2, 1.7)]]:
-		if par[0] == null:
-			continue
-		for f in par[0].visual.get_children():
-			if String(f.name).begins_with(par[1]):
-				_caixa(_no_lugar(par[0]) * (f as Node3D).transform, par[2])
+	for b in bancas():
+		_caixa(b[0], b[1])
 	for b in get_tree().get_nodes_in_group("bases_torre"):
 		_caixa(b.global_transform, Vector2(2.4, 2.4))
 	# estandartes e postes que aparecem com o renome da conta: contam sempre, para o caminho ser igual em todos
@@ -122,6 +120,24 @@ func medir() -> void:
 	_tapar_becos()
 
 
+## O que fica em volta de quem atende e não tem colisão: o curtume e o mostruário da Nena (npc.gd; conta desde o
+## nível 1, para o caminho não mudar quando a oficina sobe) e a banca da Dona Fia. [onde, tamanho no chão]
+func bancas() -> Array:
+	var r: Array = [[_no_lugar(main.nena).translated_local(Vector3(2.5, 0, 1.2)), Vector2(1.9, 1.9)]]
+	for par in [[main.nena, "vil_curtume", Vector2(2.9, 2.4)], [main.resgates.nos["fia"], "vil_banca", Vector2(2.2, 1.7)]]:
+		for f in par[0].visual.get_children():
+			if String(f.name).begins_with(par[1]):
+				r.append([_no_lugar(par[0]) * (f as Node3D).transform.orthonormalized(), par[2]])
+	return r
+
+
+## O ponto cai em cima de uma delas, com `folga` de sobra?
+func na_banca(p: Vector3, folga: float) -> bool:
+	return bancas().any(func(b):
+		var q: Vector3 = (b[0] as Transform3D).affine_inverse() * p
+		return absf(q.x) < b[1].x * 0.5 + folga and absf(q.z) < b[1].y * 0.5 + folga)
+
+
 func _gente_de_lugar_certo() -> Array:
 	return [main.ivo, main.nena, main.ilda, main.pipa] + main.resgates.nos.values()
 
@@ -130,8 +146,8 @@ func _gente_de_lugar_certo() -> Array:
 func _no_lugar(n: Node3D) -> Transform3D:
 	var id := String(n.kind)
 	if main.resgates.PESSOAS.has(id):
-		var p: Dictionary = main.resgates.PESSOAS[id]
-		return Transform3D(Basis(Vector3.UP, float(p["giro"])), p["pos"])
+		var pos: Vector3 = main.resgates.PESSOAS[id]["pos"]
+		return Transform3D(Basis(Vector3.UP, main.PlantaVila.giro_de_quem_atende(pos)), pos)
 	return n.global_transform
 
 
@@ -375,6 +391,7 @@ func entrar(no: Node3D, raio: float = CORPO) -> Pessoa:
 	p.no = no
 	p.raio = raio
 	p.pos = Vector2(no.global_position.x, no.global_position.z)
+	p.antes = p.pos
 	pessoas.append(p)
 	return p
 
@@ -452,9 +469,10 @@ func _process(delta: float) -> void:
 		p.aqui = p.no.visible and not p.fora
 		var g: Vector3 = p.no.global_position
 		var q := Vector2(g.x, g.z)
-		var v := (q - p.pos) / d
+		var v := (q - p.antes) / d
 		p.vel = p.vel.lerp(v if v.length_squared() < 100.0 else Vector2.ZERO, k)
 		p.pos = q
+		p.antes = q
 
 
 ## Alguém parado já ocupa este lugar?
@@ -585,6 +603,7 @@ func largar(p: Pessoa, pos: Vector3) -> void:
 	var q := _afastar(p, Vector2(pos.x, pos.z), Vector2(pos.x, pos.z))
 	p.no.global_position = Vector3(q.x, pos.y, q.y)
 	p.pos = q
+	p.antes = q
 	p.vel = Vector2.ZERO
 	p.desvio = Vector2.ZERO
 	p.trilha.clear()

@@ -17,14 +17,17 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Save.account_path = "user://teste_coop_conta_cliente.json"
 	Save.account["pele"] = "skater-feminine"
-	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4"}
+	Save.account["personagem"] = {"sexo": "f", "cabelo": "cabelo_09", "cor": "loiro", "pele": "pele4", "barba": "barba_06", "bigode": "bigode_08", "marca": "marca_06",
+		"rosto": "rosto_08", "cabeca": "cabeca_07", "olhos": "olhos_05", "orelhas": "orelhas_06", "pescoco": "pescoco_04", "tinta": "ametista", "metal": "bronze"}
 	if Rede.semente == 0:
 		Save.account.erase("casa")
 		Save.account.erase("bestiario")
+		Save.account.erase("pedacos_sino")
 	Save.account["conquistas"] = ["veterano"]
 	Save.account["compras"] = ["capa_vinho", "pintura_cobre"]
 	Save.account["capa"] = "capa_vinho"
 	Save.account["pintura"] = "pintura_cobre"
+	Save.account["conjunto"] = "rastreador"
 	Save.account["lascas"] = 0
 	Save.account["titulo"] = "veterano"
 	# o personagem do convidado vem da conta dele: Batedor. O nível é o desta partida, em que ele já esteve
@@ -144,6 +147,34 @@ func apertar(trecho: String) -> bool:
 	return false
 
 
+## O convidado embarca montado, fala com o barqueiro e atravessa até a Geleira em cima da barca, que é o anfitrião quem leva.
+func _barca(p) -> void:
+	var trv = main.travessia
+	check(await ate(func(): return trv.balsa_pronta("gelo"), 15.0), "a barca consertada pelo anfitrião aparece no convidado")
+	var c: Dictionary = trv.ilhas["gelo"]
+	var b: Node3D = c["barca"]
+	var montado: bool = p.montado
+	p.ir_para(trv.entrada(c["cais_c"]))
+	await wait(1.0)
+	p.global_position = b.to_global(Vector3(0.9, 0.6, -2.7))
+	p.velocity = Vector3.ZERO
+	check(await ate(func(): return trv.bordo_de(p) == "gelo", 5.0), "o convidado sobe na barca")
+	await wait(1.0)
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Barqueiro", 10.0), "o barqueiro atende o convidado")
+	check(apertar("Zarpar"), "o convidado manda zarpar")
+	main.menu.close()
+	check(await ate(func(): return c["viaja"], 25.0), "a barca parte também na tela do convidado")
+	var no_conves: Vector3 = b.to_local(p.global_position)
+	check(await ate(func(): return not c["viaja"] and int(c["lado"]) == 1, 60.0), "a barca chega à Geleira na tela do convidado")
+	check(trv.bordo_de(p) == "gelo" and b.to_local(p.global_position).distance_to(no_conves) < 1.0 and p.montado == montado, "ele fez a viagem no lugar dele do convés, com o bicho (%s)" % b.to_local(p.global_position))
+	await wait(1.0)
+	p.ir_para(trv.entrada(c["cais_i"]))
+	await wait(1.0)
+	check(main.relevo.ilha_de(p.global_position) != null and trv.bordo_de(p) == "", "o convidado desembarca na Geleira")
+	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.veterano == "gelo"), 10.0), "o veterano da Geleira chega ao convidado com a marca dele")
+
+
 func _run() -> void:
 	var p = main.player
 	check(Rede.cliente() and main.semente == Rede.semente, "convidado monta o mundo com a semente do anfitrião")
@@ -158,7 +189,7 @@ func _run() -> void:
 	check(await ate(func():
 		var pes_h = main.rastros._pes.get(main.remotos[1].get_instance_id())
 		return pes_h != null and pes_h.sk != null and pes_h.ossos.size() == 2, 5.0), "as pegadas do anfitrião saem também na tela do convidado")
-	check(p.personagem == "f;cabelo_09;loiro;pele4", "o convidado continua com o próprio personagem")
+	check(p.personagem == "f;cabelo_09;loiro;pele4;barba_06;bigode_08;marca_06;rosto_08;cabeca_07;olhos_05;orelhas_06;pescoco_04;ametista;bronze", "o convidado continua com o próprio personagem")
 	# anda um pouco para o anfitrião ver
 	p.global_position += Vector3(3, 0, 0)
 	p.facing = Vector3(1, 0, 0)
@@ -214,8 +245,10 @@ func _run() -> void:
 		await wait(0.3)
 	p._interagir()
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text.contains("Ivo"), 30.0), "menu do Ivo chega do anfitrião")
+	var quadros: Array = main.menu.list.get_children().filter(func(b): return String(b.get_meta("forma", "")) == "quadro")
+	check(quadros.size() > 10 and quadros.all(func(b): return b.get_meta("opt").has("ficha") and b.get_meta("opt").has("imagem")) and main.menu.conversa.ficha.visible, "a loja chega em vitrine, com a foto e a ficha de cada arma")
 	check(apertar("Machado de Pedra"), "comprar Machado de Pedra")
-	check(await ate(func(): return p.weapon_id == "machado_pedra", 20.0), "arma nova aparece na mão do convidado")
+	check(await ate(func(): return p.arma_b == "machado_pedra", 20.0) and p.weapon_id == "funda_batedor" and is_instance_valid(p._nas_costas), "arma nova aparece nas costas do convidado, e a da classe segue na mão")
 	main.menu.close()
 	# constrói um muro
 	p.global_position = Vector3(10, 0.5, 8)
@@ -303,6 +336,29 @@ func _run() -> void:
 		check(await ate(func(): return bra.dono == Rede.meu_id() and bra.domando == 0, 10.0), "Brasalisco domado aparece como do convidado")
 		check(p.montado, "o convidado já sai montado")
 		check(main.montarias.de(p.peer_id, true) == bra, "o convidado usa a velocidade e a sela da própria montaria")
+		check(await ate(func(): return main.montarias.da_conta().has("brasalisco") and main.montarias.ativa_da_conta() == "brasalisco", 10.0), "o Brasalisco fica guardado na conta do convidado")
+		check(await ate(func(): return Game.espacos_alforje(p) == 6, 10.0), "a bolsa do Brasalisco chega à tela do convidado")
+		var leva: Array = Game.mochila(p).keys()
+		if not leva.is_empty():
+			var k: String = leva[0]
+			var tinha := int(Game.mochila(p)[k]) + int(Game.alforje(p).get(k, 0))
+			main.inventario.abrir("inventario")
+			main.inventario._pedir("montaria", k, -1)
+			check(await ate(func(): return int(Game.alforje(p).get(k, 0)) == tinha and not Game.mochila(p).has(k), 10.0), "o convidado passa material da mochila para a montaria")
+			main.inventario.fechar()
+		# troca no meio da partida, montado: a carga vai junto
+		var antes := str(Game.carregado(p))
+		Save.account["montarias"] = ["brasalisco", "tartaruga"]
+		await wait(1.5)
+		for troca in [["Cascudo", "tartaruga", 12], ["Brasalisco", "brasalisco", 6]]:
+			p._pedir_montaria("trocar_montaria")
+			check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Suas montarias", 10.0), "o convidado abre a troca de montaria")
+			check(apertar(troca[0]), "e escolhe %s" % troca[0])
+			main.menu.close()
+			check(await ate(func():
+				var minha = main.montarias.de(p.peer_id, true)
+				return minha != null and minha.especie == troca[1] and p.montado and Game.espacos_alforje(p) == troca[2] and main.montarias.ativa_da_conta() == troca[1], 10.0), "o convidado troca para %s sem descer" % troca[0])
+		check(str(Game.carregado(p)) == antes, "e a carga dele continua inteira")
 	# emotes e ping
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_emote(2)
@@ -310,6 +366,7 @@ func _run() -> void:
 	main.comunicacao._espera = 0.0
 	main.comunicacao.pedir_ping(p.global_position + Vector3(3, 0, 0))
 	check(await ate(func(): return main.comunicacao.pings.any(func(pg): return pg["quem"] == 1), 15.0), "marca do anfitrião aparece no convidado")
+	await _barca(p)
 	# casa do convidado
 	if main.casas.ATIVO:
 		main.casas.pedir("casa", ["barraca", Vector3(0, 0, 28), 0.0])
@@ -333,11 +390,32 @@ func _run() -> void:
 	check(await ate(func(): return main.tempo.atual == "nevasca", 10.0), "a nevasca do anfitrião chega no convidado")
 	check(await ate(func(): return main.clima.neve > 0.1, 20.0), "a neve se acumula no mapa do convidado")
 	check(await ate(func(): return main.mascotes.tem("arauto") and main.mascotes.nos.has(-1), 10.0), "o convidado ganha o mascote que o anfitrião sorteou")
+	check(await ate(func(): return main.mascotes.essencias("arauto") == 3 and main.mascotes.nos[-1].fase == 1, 10.0), "as essências ficam na conta do convidado e o mascote cresce")
+	Save.account["mascotes"].append("silencio")
+	# a Ruína Andante, tocada adiante, dá a Ruininha em 3% das vezes, e ela tomaria o lugar do Badalinho: esta conta já a tem
+	Save.account["mascotes"].append("ruina")
+	Save.account["essencias"]["silencio"] = 10
 	main.lobby.definir_nome("Convidado Teste")
 	check(await ate(func(): return main.player.nome_lobby == "Convidado Teste", 10.0), "o nome do convidado vai ao anfitrião e volta")
 	check(await ate(func(): return get_tree().get_nodes_in_group("structures").any(func(s_t): return s_t.kind == "torre" and s_t.nivel_torre == 2), 10.0), "o nível da torre chega no convidado")
-	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele)
-	check(await ate(func(): return int(Game.mochila(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
+	# munição: o convidado vê o que há na torre e põe outra pela tela dela
+	var tor_c = get_tree().get_nodes_in_group("structures").filter(func(s_t): return s_t.kind == "torre")[0]
+	check(await ate(func(): return tor_c.mun_tipo == "raio" and tor_c.municao == 7, 10.0), "a munição da torre chega no convidado")
+	p.global_position = tor_c.global_position + Vector3(-1.0, 0.5, -1.0)  # do outro lado há uma pedra que também atende ao F
+	await wait(0.8)
+	check(main._nearest_station(p) == tor_c, "a torre é o que está mais perto do convidado")
+	p._interagir()
+	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Torre-brasa", 10.0), "a tela da torre abre no convidado")
+	check(apertar("Carregar: Munição de gelo"), "o convidado põe munição de gelo")
+	check(await ate(func(): return tor_c.mun_tipo == "gelo" and tor_c.municao == 12 and int(Game.stock.get("mun_raio", 0)) == 7, 10.0), "a torre troca de munição e a de raio volta para o baú")
+	main.menu.close()
+	# o anfitrião pôs 5 de sal na mochila do convidado (parte pode já ter sido gasta em compras dele, ou ido para a montaria)
+	check(await ate(func(): return int(Game.carregado(null).get("sal", 0)) >= 1, 10.0), "a mochila do convidado chega na tela dele")
+	# Buscar: o mascote do convidado leva a carga dele ao Baú; quem decide é o anfitrião, e a viagem volta na fotografia
+	var kg_pet: float = Game.peso(null)
+	main.pets.pedir_buscar()
+	check(await ate(func(): return Game.peso(null) < kg_pet and main.pets.estado(p.peer_id, "mascote") == "fora" and not main.mascotes.nos[-1].visible, 10.0), "o mascote do convidado leva a carga e some (%.1f kg)" % kg_pet)
+	check(main.pets.volta_em(p) > 20.0 and not main.pets.tem(p, "arauto"), "o convidado sabe quanto falta para ele voltar")
 	check(await ate(func(): return main.ruinas.ruinas["cinzas"]["acesos"][1] and main.ruinas.ruinas["cinzas"]["lumes"][1].get_node("Chama").visible, 10.0), "o lume aceso pelo anfitrião aparece no convidado")
 	check(await ate(func(): return main.missoes.ativo() and main.missoes.texto().contains("/50") and main.missoes.atual["quem"] == "Ivo Malho", 10.0), "o pedido do Quadro chega no convidado")
 	# frio e calor: a Geleira tira vida do convidado (o anfitrião calcula); o Ivo forja o traje
@@ -391,6 +469,10 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind in ["guardiao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo"]), 10.0), "chefe da Fenda aparece no convidado")
 	await _foto("coop_convidado")
 	check(await ate(func(): return main.is_night, 20.0), "noite chega do anfitrião")
+	var voltou: bool = await ate(func(): return not main.pets.leva.is_empty() and main.mascotes.nos[-1].visible, 10.0)
+	if not voltou:
+		print("  (leva %s, viagens %s, mascote %s, some %s, noite a %.1f s do fim)" % [main.pets.leva, main.pets.viagens, p.mascote, not main.mascotes.nos[-1].visible, main.phase_left])
+	check(voltou, "o Badalinho do convidado volta e diz a ele de que lado vem a leva")
 	check(await ate(func(): return p.skill2_cd < 520.0, 10.0), "a habilidade R adiantada por um abate chega ao convidado")
 	check(await ate(func(): return not main.masmorra.dentro(p.global_position) and not main.masmorra.aberta(), 10.0), "anoitecer fecha a Fenda e tira o convidado")
 	check(await ate(func(): return not ra.ativa and not ra.visible, 10.0), "a Ruína Andante vai embora no convidado ao anoitecer")
@@ -398,7 +480,8 @@ func _run() -> void:
 	check(await ate(func(): return is_equal_approx(main.raio_nevoa, main.OUTER_DIST + 60.0), 10.0), "névoa que sobe chega ao convidado")
 	check(await ate(func(): return main.dificuldade == "sino_rachado", 10.0), "dificuldade chega ao convidado")
 	check(await ate(func(): return main.desafio.ativo and main.desafio.semana == "2026-S49" and main.desafio.regras == main.DesafioScript.regras_de("2026-S49"), 10.0), "Desafio da Semana do anfitrião chega ao convidado")
-	check(await ate(func(): return main.caravana.a_caminho() and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "escolta da Caravana aparece no convidado")
+	check(await ate(func(): return main.caravana.estado == "chegando" and main.tobias.visible and Vector2(main.tobias.global_position.x, main.tobias.global_position.z).length() > 60.0, 10.0), "a barca do Tobias aparece no mar para o convidado")
+	check(await ate(func(): return main.pistas.na_conta(), 15.0), "o pedaço de bronze que o anfitrião comprou fica também na conta do convidado")
 	check(await ate(func(): return main.menu.is_open and main.menu.title_label.text == "Bênção do Sino", 15.0), "votação de bênção chega ao convidado")
 	var botoes: Array = main.menu.list.get_children().filter(func(b): return b is Button)
 	if botoes.size() > 1:
@@ -413,6 +496,7 @@ func _run() -> void:
 	check(await ate(func(): return main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.is_colossus and e.fase == 2 and e.visual.has_node("AuraFase2")), 20.0), "a fúria do Carapaçu chega ao convidado")
 	check(await ate(func(): return main.has_node("ColossoCaido"), 15.0), "o convidado vê o Carapaçu morrer do jeito dele")
 	check(await ate(func(): return not main.vila_sob_ataque(), 15.0), "o fim do ataque chega ao convidado")
+	check(await ate(func(): return "tenaz_carapacu" in [p.weapon_id, p.arma_b], 15.0), "a arma do chefe sorteada para o convidado aparece com ele")
 	check(await ate(func(): return main.colosso_da_vez() != null and main.colosso_da_vez().kind == "sentinela" and main.hud.boss_box.visible and main.hud.boss_nome.text.begins_with("Sentinela"), 15.0), "na Arena, a barra de vida da Sentinela aparece no convidado")
 	check(await ate(func():
 		var s = main.colosso_da_vez()

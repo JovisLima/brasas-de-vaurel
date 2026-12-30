@@ -5,6 +5,7 @@ extends "res://scripts/aba.gd"
 const BotaoJogar = preload("res://scripts/botao_jogar.gd")
 const ProgressaoScript = preload("res://scripts/progressao.gd")
 const ArvoreTela = preload("res://scripts/arvore_tela.gd")
+const Bardo = preload("res://scripts/bardo.gd")
 
 const CARTAO := Vector2(156, 164)
 const LARGURA_FICHA := 436.0
@@ -162,6 +163,8 @@ func _mostrar_ficha() -> void:
 	_ficha.add_child(Pecas.secao("Habilidades"))
 	_ficha.add_child(_habilidade("skill", ArvoreTela.icone_habilidade(foco, false), tr(d["habilidade"][0]), tr(d["habilidade"][1]), tr("%d s de recarga") % int(d["recarga"])))
 	_ficha.add_child(_habilidade("skill2", ArvoreTela.icone_habilidade(foco, true), tr(ProgressaoScript.NOME_Q2[foco]), _texto_q2(foco), "aprendida na árvore"))
+	if foco == Bardo.CLASSE:
+		_ficha.add_child(_habilidade("acorde", ArvoreTela.icone("bardo_o10"), tr("Acordes da Harpa"), Bardo.explica(), ""))
 	_ficha.add_child(Pecas.secao("Árvore de habilidades"))
 	var galhos := HFlowContainer.new()
 	galhos.add_theme_constant_override("h_separation", 6)
@@ -171,7 +174,7 @@ func _mostrar_ficha() -> void:
 	_ficha.add_child(galhos)
 	_ficha.add_child(Pecas.botao("Ver a árvore inteira", cena.ver_arvore.bind(foco, func(): cena.menu.close()), Vector2(0, 38), 16))
 	if d.has("arma"):
-		_ficha.add_child(Pecas.secao("Começa com"))
+		_ficha.add_child(Pecas.secao("Arma da classe (primária)"))
 		_ficha.add_child(_arma(String(d["arma"])))
 	if livre:
 		var atual := foco == _atual()
@@ -205,8 +208,8 @@ func _habilidade(acao: String, desenho: Texture2D, nome: String, oque: String, q
 	var h := Pecas.linha(10)
 	var lado := Pecas.coluna(3)
 	lado.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var t := Pecas.tecla(Game.tecla(acao))
-	t.custom_minimum_size.x = 34
+	var t := Pecas.tecla(Game.tecla_curta(acao))
+	t.custom_minimum_size.x = 44  # cabe "Meio", e as três habilidades do Bardo ficam alinhadas
 	lado.add_child(t)
 	lado.add_child(Pecas.imagem(desenho, Vector2(40, 40)))
 	h.add_child(lado)
@@ -247,6 +250,6 @@ func _arma(id: String) -> Control:
 	var v := Pecas.coluna(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(Pecas.texto(w["nome"], 18, Tema.TEXTO, true, 600))
-	v.add_child(Pecas.paragrafo(String(tr(w["habilidade"])).trim_prefix("Passiva · ").trim_prefix("Passive · "), 15))
+	v.add_child(Pecas.paragrafo(String(tr(Game.com_teclas(w["habilidade"]))).trim_prefix("Passiva · ").trim_prefix("Passive · "), 15))
 	h.add_child(v)
 	return h

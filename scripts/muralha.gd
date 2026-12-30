@@ -2,6 +2,8 @@
 ## e podem ser consertados; trechos derrubados voltam no conserto.
 ## Os portões são à parte: cada um sobe de nível sozinho (tecla V perto dele) e fica fechado até alguém
 ## abrir (F abre, F de novo fecha). Fechado, ninguém atravessa: nem jogador, nem monstro (que bate nele).
+## Os vigias os abrem de manhã e fecham ao anoitecer (patrulha.gd). Quem anda pela vila e acha um fechado:
+## `abrir_para(quem)` antes de passar e `passou(quem)` depois; ele se fecha atrás do último.
 ## Aberto, passa quem quiser, Enfumados também. O colosso tira 15% da vida máxima do portão a cada golpe.
 ## Quando a vida do portão acaba, seja quem for que bateu, a portaria inteira desaba: os pedaços caem, o muro
 ## dos dois lados tomba junto e fica uma ruína com o meio livre (LIVRE) até alguém consertar.
@@ -11,6 +13,7 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const Tripo = preload("res://scripts/tripo.gd")
 const BarraMundo = preload("res://scripts/barra_mundo.gd")
+const Obra = preload("res://scripts/vfx_mundo/obra.gd")
 
 ## Vida de cada trecho por nível (índice 0 = nível 1).
 const VIDA := [200.0, 420.0, 700.0]
@@ -25,9 +28,9 @@ const CAMADA_PORTAO := 128
 ## Nível 1 paliçada sobre pedras, nível 2 pedra com passarela, nível 3 pedra com ameias e estandartes.
 const MURO_TAM := [Vector3(LARGURA + 0.2, 2.1, 0.9), Vector3(LARGURA + 0.2, 2.5, 1.0), Vector3(LARGURA + 0.2, 2.7, 1.0)]
 ## Portaria do Tripo (vil_portao.glb): duas torres com braseiro e um arco no meio.
-const PORTAO_TAM := Vector3(11.0, 6.0, 2.6)
-## Fundo da bacia dos dois braseiros da portaria (medido na malha vil_portao.glb: as torres não são simétricas).
-const BRASEIROS := [Vector3(-3.35, 5.55, 0.05), Vector3(2.95, 5.55, 0.05)]
+const PORTAO_TAM := Vector3(11.0, 5.594, 2.6)
+## Leito de brasas dos dois braseiros da portaria (medido na malha vil_portao.glb: as torres não são simétricas).
+const BRASEIROS := [Vector3(-3.34, 5.51, 0.04), Vector3(2.97, 5.51, 0.0)]
 ## Meia largura e altura do arco da portaria, onde ficam as folhas.
 ## (o arco do arquivo tem 0,22 de largura e 0,3 de altura, um pouco fora do centro)
 const ARCO_MEIO := 1.2
@@ -58,6 +61,10 @@ var braseiro := false
 var _abre := 0.0
 ## Portão aberto (E alterna). Fechado segura todo mundo.
 var aberto := false
+## Um Sabotador arrancou a tranca (arrombar): segundos até ele voltar a fechar. Só no anfitrião.
+var sem_tranca := 0.0
+## Quem pediu para passar pelo portão fechado (abrir_para): com o último que passa, ele se fecha de novo.
+var _passando: Array = []
 ## Tranca do vão: corpo na camada das construções, que segura os jogadores quando o portão está fechado.
 var tranca: StaticBody3D
 var tranca_forma: CollisionShape3D
@@ -112,17 +119,21 @@ func _ready() -> void:
 	set_level(level, true)
 	if portao:
 		# barra de vida do portão: aparece quando ele leva dano e só enche de novo no conserto
-		_barra = BarraMundo.criar(self, PORTAO_TAM.y + 0.9, 3.0, Color(0.95, 0.55, 0.2))
+		_barra = BarraMundo.criar(self, PORTAO_TAM.y + 1.3, 3.0, Color(0.95, 0.55, 0.2))
 
 
 func set_level(n: int, curar: bool) -> void:
+	var subiu := n > level
 	level = n
 	for c in visual.get_children():
 		c.queue_free()
 	if portao:
 		_montar_portao()
-		var frac := health / max_health if max_health > 0.0 and not curar else 1.0
+		# no convidado a vida nova chega antes do nível: sem o limite, passaria da máxima
+		var frac := minf(health / max_health, 1.0) if max_health > 0.0 and not curar else 1.0
 		max_health = VIDA_PORTAO[level - 1]
+		if subiu and Obra.em_jogo(main):
+			Obra.melhora(main, global_position, _planta(), PORTAO_TAM.y, global_rotation.y)
 		if curar:
 			reerguer()
 		elif health > 0.0:
@@ -134,7 +145,7 @@ func set_level(n: int, curar: bool) -> void:
 	body_mesh = Modelos.malha(muro)
 	max_health = VIDA[level - 1]
 	if curar:
-		reerguer()
+		reerguer(subiu)
 
 
 ## Portaria do Tripo (assets/modelos/tripo/vil_portao.glb) com duas folhas que giram para abrir no arco.
@@ -200,13 +211,14 @@ func _montar_portao() -> void:
 				Util.mesh(eixo, Util.cyl(0.0, 0.09, 0.35, 6), Color(0.55, 0.55, 0.58), Vector3(-lado * (0.25 + 0.4 * i), ARCO_ALTO - 0.25, 0))
 		folhas.append([eixo, lado])
 	if nome != "" and portaria.get_node_or_null("Placa") == null:
-		var placa := Util.sign_label(portaria, nome, Vector3(0, PORTAO_TAM.y + 0.6, 0))
+		var placa := Util.sign_label(portaria, nome, Vector3(0, PORTAO_TAM.y + 1.0, 0))
 		placa.pixel_size = 0.008
 		placa.modulate = Color(0.95, 0.85, 0.65, 0.85)
 		placa.name = "Placa"
 
 
 func _process(delta: float) -> void:
+	sem_tranca = maxf(0.0, sem_tranca - delta)
 	if not portao or folhas.is_empty():
 		return
 	# só abre quando alguém abre (F); o som toca no começo do movimento
@@ -226,14 +238,46 @@ func _process(delta: float) -> void:
 func alternar(_quem = null) -> String:
 	if caido():
 		return "%s está no chão. Conserte a muralha para reerguer." % nome
+	if aberto and sem_tranca > 0.0:
+		return "%s está sem tranca: fecha em %d s." % [nome, ceili(sem_tranca)]
 	definir_aberto(not aberto)
-	return "%s aberto. F de novo fecha." % nome if aberto else "%s fechado." % nome
+	return "%s aberto. {interact} de novo fecha." % nome if aberto else "%s fechado." % nome
 
 
-## Abre ou fecha (também usado pelo convidado com o que o anfitrião mandou).
+## Abre ou fecha, e fica assim (também usado pelo convidado com o que o anfitrião mandou).
 func definir_aberto(sim: bool) -> void:
 	aberto = sim
+	_passando.clear()
 	_atualizar_trancas()
+
+
+## Anfitrião: arrancaram a tranca (ordem/sabotador.gd). Abre, e por `tempo` s ninguém o fecha.
+func arrombar(tempo: float) -> void:
+	if caido():
+		return
+	definir_aberto(true)
+	sem_tranca = tempo
+
+
+## Anfitrião: `quem` (um vigia, a Caravana) vai passar. O portão fechado se abre e continua aberto até todos os que pediram
+## avisarem que passaram (passou); o que já estava aberto fica como está. Pode ser chamado a cada passo, enquanto a pessoa
+## se aproxima. Se no meio disso um jogador abrir ou fechar, vale o que ele fez.
+func abrir_para(quem: Node) -> void:
+	if caido() or (aberto and _passando.is_empty()) or quem in _passando:
+		return
+	_passando.append(quem)
+	aberto = true
+	_atualizar_trancas()
+
+
+## Anfitrião: `quem` já passou, ou desistiu. Se o portão só estava aberto para ele, fecha.
+func passou(quem: Node) -> void:
+	if _passando.is_empty():
+		return
+	_passando = _passando.filter(func(q) -> bool: return is_instance_valid(q) and q != quem)
+	if _passando.is_empty():
+		aberto = false
+		_atualizar_trancas()
 
 
 ## Fechado e de pé: tranca jogadores (camada 16) e monstros (CAMADA_PORTAO). Aberto ou caído: passa todo mundo.
@@ -254,8 +298,10 @@ func ponto_de_ataque(de: Vector3) -> Vector3:
 	return global_position + lado * off
 
 
-## Conserta por completo; se o trecho tinha caído, ele volta.
-func reerguer() -> void:
+## Conserta por completo; se o trecho tinha caído, ele volta. `novo`: acabou de subir de nível.
+func reerguer(novo: bool = false) -> void:
+	var no_chao := novo or desabado or tombado or health <= 0.0
+	var falta := health < max_health * 0.98
 	if desabado:
 		_erguer_portaria()
 	_destombar()
@@ -265,6 +311,50 @@ func reerguer() -> void:
 	if not is_in_group("village"):
 		add_to_group("village")
 	_atualizar_trancas()
+	if no_chao or falta:
+		_mostrar_conserto(no_chao)
+
+
+# ---- o que se vê (scripts/vfx_mundo/obra.gd); roda em cada computador
+
+## Meias medidas da planta, em metros.
+func _planta() -> Vector2:
+	var t: Vector3 = PORTAO_TAM if portao else MURO_TAM[level - 1]
+	return Vector2(t.x, t.z) * 0.5
+
+
+## Do que é feito: a paliçada é de madeira, a portaria e os muros seguintes, de pedra.
+func _materia() -> String:
+	return "madeira" if level == 1 and not portao else "pedra"
+
+
+func _mostrar_conserto(no_chao: bool) -> void:
+	if Obra.em_jogo(main):
+		Obra.trecho_refeito(main, self, _planta(), PORTAO_TAM.y if portao else MURO_TAM[level - 1].y, _materia(), no_chao)
+
+
+## Levou um golpe de `de` (null no convidado, que só vê a vida cair). No portão, batem nas folhas: de madeira até o nível 2.
+func _mostrar_golpe(de: Node3D = null) -> void:
+	Util.flash(body_mesh, base_color)
+	if not Obra.em_jogo(main):
+		return
+	var forca := 1.0
+	var onde := Vector3.INF
+	if de != null and is_instance_valid(de):
+		onde = de.global_position
+		forca = 1.8 if de.get("is_colossus") == true else 1.0
+	else:
+		onde = Obra.quem_bate(self, global_position)
+	if portao:
+		Obra.apanha(main, self, onde, "madeira" if level < 3 else "ferro", 0.35, 1.5, ponto_de_ataque(onde), forca)
+	else:
+		Obra.apanha(main, self, onde, _materia(), 0.5, 1.1, global_position, forca)
+
+
+## O trecho veio abaixo (a portaria tem a queda dela: _poeira).
+func _mostrar_queda(de: Node3D = null) -> void:
+	if not portao and Obra.em_jogo(main):
+		Obra.cai(main, global_position, _planta(), MURO_TAM[level - 1].y, global_rotation.y, _materia(), false, de.global_position if de != null and is_instance_valid(de) else Obra.quem_bate(self, global_position))
 
 
 func caido() -> bool:
@@ -280,7 +370,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	else:
 		# Pedra-Eco (recompensa do Eco-de-Pedra): portões e muralha levam 30% menos dano
 		health -= amount * (0.85 if level >= 3 else 1.0) * (0.7 if Game.unlocks.has("pedra_eco") else 1.0) * (main.protecao_da_obra(self) if main != null else 1.0)
-	Util.flash(body_mesh, base_color)
+	_mostrar_golpe(_from)
 	if portao:
 		Fx.play_em("portao_golpe", global_position + Vector3(0, 1.2, 0), -4.0, 0.15)
 		_adiantar_queda()
@@ -292,7 +382,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 			tranca_forma.set_deferred("disabled", true)
 		remove_from_group("village")
 		Fx.play("estrondo", -6.0)
-		Fx.burst(global_position + Vector3(0, 1.0, 0), Color(0.55, 0.42, 0.3), 16 if not portao else 30, 5.0, 0.15, 0.6)
+		_mostrar_queda(_from)
 		if portao:
 			_derrubar()
 		if main != null:
@@ -307,6 +397,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 func aplicar_vida(h: float, ja: bool = false) -> void:
 	var ruiu := h < 0.0  # -1: a portaria desabou, ou este trecho tombou com ela (vida_rede)
 	h = maxf(h, 0.0)
+	var antes := health
+	var no_chao := desabado or tombado or antes <= 0.0
 	if portao and desabado and not ruiu:
 		_erguer_portaria()
 	elif portao and ruiu and not desabado:
@@ -316,17 +408,24 @@ func aplicar_vida(h: float, ja: bool = false) -> void:
 			tombar(ja)
 		else:
 			_destombar()
-	if h < health and h > 0.0:
-		Util.flash(body_mesh, base_color)
+	if h > 0.0 and h < health - main.incendios.perda_por_foto(self):
+		_mostrar_golpe()
 	if portao and health > 0.0 and h <= 0.0 and not ja:
 		Fx.play("estrondo", -6.0)  # o aviso vem do anfitrião
 	health = h
+	_atualizar_trancas()  # desabar() acima ainda viu a vida antiga
 	_adiantar_queda()
 	var de_pe := h > 0.0
 	if visual.visible != (de_pe or tombado):
 		visual.visible = de_pe or tombado
 		shape_node.set_deferred("disabled", not de_pe)
 		_atualizar_trancas()
+	if ja:
+		return
+	if antes > 0.0 and h <= 0.0 and not ruiu:
+		_mostrar_queda()
+	elif h > 0.0 and (no_chao or (h - antes > max_health * 0.02 and absf(h - max_health) < 0.5)):
+		_mostrar_conserto(no_chao)
 
 
 ## Vida para a rede: -1 quando a portaria desabou (ou este trecho tombou junto com ela).
@@ -408,7 +507,7 @@ func desabar(ja: bool = false) -> void:
 	if desabado:
 		return
 	desabado = true
-	aberto = false
+	definir_aberto(false)
 	if _barra != null:
 		_barra.process_mode = Node.PROCESS_MODE_DISABLED  # nada de barra vazia no ar por cima da ruína
 		_barra.visible = false
@@ -454,20 +553,16 @@ func desabar(ja: bool = false) -> void:
 
 
 func _poeira() -> void:
-	var lado := dir.cross(Vector3.UP).normalized()
 	Fx.play_em("estrondo", global_position, 4.0, 0.05, 0.75)
 	_tremer(0.7)
-	for k in [-4.0, -1.5, 1.5, 4.0]:
-		Fx.burst(global_position + lado * k + Vector3(0, 2.5, 0), Color(0.62, 0.57, 0.5), 18, 6.0, 0.22, 0.9)
-		Fx.burst(global_position + lado * k + Vector3(0, 0.8, 0), Color(0.6, 0.55, 0.48, 0.55), 12, 3.5, 0.9, 1.6, 0.6)
+	Obra.portaria(main, global_position, dir, PORTAO_TAM.x * 0.5)
 	# os blocos batem no chão um instante depois
 	get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
 		if not is_instance_valid(self) or not desabado:
 			return
 		Fx.play_em("estrondo", global_position, 0.0, 0.1, 1.1)
 		_tremer(0.35)
-		for k in [-6.5, -4.0, 4.0, 6.5]:
-			Fx.burst(global_position + lado * k - dir * 1.5 + Vector3(0, 0.5, 0), Color(0.6, 0.55, 0.48, 0.5), 14, 4.0, 1.0, 1.8, 0.5))
+		Obra.portaria(main, global_position - dir * 1.0, dir, PORTAO_TAM.x * 0.6, 0.6))
 
 
 ## Treme a tela, menos para quem está longe do portão.

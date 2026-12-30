@@ -93,6 +93,27 @@ static func buraco(parent: Node3D, raio: float, cor: Color, pos: Vector3 = Vecto
 	return mi
 
 
+## Molda ao relevo uma mancha do buraco() que já está no lugar: reta, na ladeira ela entrava na terra de um lado e
+## flutuava do outro. `altura` = main.relevo.altura_malha (a do chão que se vê).
+static func moldar(mi: MeshInstance3D, altura: Callable, folga := 0.03) -> void:
+	var q := PlaneMesh.new()
+	q.size = (mi.mesh as PlaneMesh).size
+	q.subdivide_width = ceili(q.size.x / 0.35)
+	q.subdivide_depth = q.subdivide_width
+	var a := q.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var t := mi.global_transform
+	var volta := t.affine_inverse()
+	for i in v.size():
+		var p := t * v[i]
+		p.y = float(altura.call(p)) + folga
+		v[i] = volta * p
+	a[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mi.mesh = m
+
+
 static func box(size: Vector3) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = size
@@ -152,10 +173,9 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	if m.albedo_texture != null:
 		# modelo com textura: pisca com brilho em vez de trocar a cor, e volta ao brilho que tinha
 		# (o nível 3 da torre, por exemplo, tem veios de brasa acesos)
-		var antes: float = m.get_meta("brilho_base") if m.has_meta("brilho_base") else (m.emission_energy_multiplier if m.emission_enabled else 0.0)
-		var cor: Color = m.get_meta("cor_brilho") if m.has_meta("cor_brilho") else (m.emission if m.emission_enabled else Color.WHITE)
-		m.set_meta("brilho_base", antes)
-		m.set_meta("cor_brilho", cor)
+		guardar_brilho(m)
+		var antes: float = m.get_meta("brilho_base")
+		var cor: Color = m.get_meta("cor_brilho")
 		m.emission_enabled = true
 		m.emission = Color(1, 0.95, 0.88)
 		m.emission_energy_multiplier = 0.32
@@ -166,7 +186,18 @@ static func flash(mi: MeshInstance3D, base: Color) -> void:
 	t.tween_property(m, "albedo_color", base, 0.15)
 
 
+## Anota no material o brilho próprio dele, para a pisca e o preparo do golpe (combate.gd) voltarem ao que era. Muitos
+## arquivos do Tripo trazem a emissão ligada e preta: contada como brilho 1, a pisca subia até o branco cheio.
+static func guardar_brilho(m: StandardMaterial3D) -> void:
+	var aceso := m.emission_enabled and (m.emission_texture != null or m.emission.get_luminance() > 0.001)
+	if not m.has_meta("brilho_base"):
+		m.set_meta("brilho_base", m.emission_energy_multiplier if aceso else 0.0)
+	if not m.has_meta("cor_brilho"):
+		m.set_meta("cor_brilho", m.emission if m.emission_enabled else Color.WHITE)
+
+
 const SILHUETA = preload("res://scripts/silhueta.gdshader")
+const MARCA = preload("res://scripts/silhueta_marca.gdshader")
 const CONTORNO = preload("res://scripts/contorno.gdshader")
 
 
@@ -183,7 +214,8 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 		x.shader = SILHUETA
 		x.set_shader_parameter("cor", xray)
 		x.render_priority = 1
-		sobre = x
+		sobre = marca()
+		sobre.next_pass = x
 	if contorno.a > 0.0:
 		c = ShaderMaterial.new()
 		c.shader = CONTORNO
@@ -192,7 +224,7 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 		if sobre == null:
 			sobre = c
 		else:
-			sobre.next_pass = c
+			sobre.next_pass.next_pass = c
 	for mi in no.find_children("*", "MeshInstance3D", true, false):
 		if mi.is_in_group("sem_realce") or (mi as MeshInstance3D).mesh == null:
 			continue
@@ -203,7 +235,48 @@ static func realcar(no: Node, contorno: Color, espessura: float, xray: Color = C
 	return c
 
 
+## Onde esta peça aparece, a silhueta não sai: é do próprio personagem e não conta como tampa (silhueta_marca.gdshader).
+static func marca() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = MARCA
+	return m
+
+
+## A silhueta do jogador na cor `cor`, quando algo o tampa. O que ele leva nas `maos` fica fora dela: no golpe a arma passa por
+## trás e por dentro do inimigo (ou do tronco) e piscava por cima dele. Leva só a marca: comprida, ela passa a mais de 1 m da
+## perna, e a silhueta da perna saía pintada no cabo.
+## Devolve as marcas do corpo: é nelas que vai a luz de contorno (`borda`, personagem_borda.gdshaderinc). As das mãos ficam de
+## fora: a lâmina é chapada e acendia inteira.
+static func silhueta(modelo: Node, cor: Color, maos: Array) -> Array[ShaderMaterial]:
+	realcar(modelo, Color(0, 0, 0, 0), 0.0, cor)
+	var m := marca()
+	for mao in maos:
+		if mao != null:
+			for mi in mao.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_overlay = m
+	var marcas: Array[ShaderMaterial] = []
+	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+		var s := (mi as MeshInstance3D).material_overlay as ShaderMaterial
+		if s != null and s != m and not s in marcas:
+			marcas.append(s)
+	return marcas
+
+
 ## Distância no plano horizontal (ignora altura).
+## Só quem está no mesmo andar que `onde`: a Fenda e as Arenas ficam 150 m embaixo do mapa, e `flat_dist` não olha a
+## altura. Quem procura alvo ou fere em volta de um ponto passa a lista por aqui, senão o golpe atravessa o chão.
+const ANDAR := 60.0
+## Inimigos que esta máquina vê: no convidado eles são só o desenho que chega do anfitrião e ficam fora do grupo.
+static func inimigos_a_vista(main) -> Array:
+	if Rede.cliente() and main.get("inimigos_rede") != null:
+		return main.inimigos_rede.values().filter(func(e): return is_instance_valid(e))
+	return main.get_tree().get_nodes_in_group("enemies")
+
+
+static func no_andar(onde: Vector3, lista: Array) -> Array:
+	return lista.filter(func(n): return absf(n.global_position.y - onde.y) < ANDAR)
+
+
 static func flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
@@ -216,17 +289,26 @@ static func dist_linha(x: Vector3, a: Vector3, b: Vector3) -> float:
 	return (ax - ab * t).length()
 
 
+## Em cima do que o jogador pisa: chão, construções, cenário e pedras.
+const PISOS := 1 | 16 | 64 | 256
+
+## Altura do que há para pisar em `pos`, procurando de `de` para baixo até `ate` (-INF = nada). Vê o que o relevo não sabe:
+## ponte, muralha, telhado, pedra, chão da Fenda. `fora` = corpos que não contam.
+static func piso(no: Node3D, pos: Vector3, de: float, ate: float, fora: Array[RID] = []) -> float:
+	if de <= ate:
+		return -INF
+	var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, de, pos.z), Vector3(pos.x, ate, pos.z), PISOS, fora)
+	var r := no.get_world_3d().direct_space_state.intersect_ray(q)
+	return (r["position"] as Vector3).y if not r.is_empty() else -INF
+
+
 static func yaw_for(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)
 
 
-## Anel que se expande no chão (onda de choque, pulso do sino).
+## Onda que corre pelo chão até `radius` (onda de choque, pulso do sino): vfx_basico.gd.
 static func ring(parent: Node3D, pos: Vector3, color: Color, radius: float) -> void:
-	# onda pintada que segue o chão (fx_anel_choque), no lugar da rosca lisa que estourava em branco. O anel
-	# da imagem fica a ~75% da borda: `radius` continua sendo onde a onda chega
-	var Efeitos = load("res://scripts/efeitos.gd")
-	Efeitos.chao(parent, pos, "anel_choque", radius / 0.75, 0.5, Color(color, 0.7), false, 0.12, 0.0, 0.65)
-	Efeitos.chao(parent, pos, "brilho", radius, 0.35, Color(color, 0.22), true, 0.2, 0.0, 0.7)
+	load("res://scripts/vfx_basico.gd").anel(parent, pos, color, radius)
 
 
 ## Placa de texto flutuante que sempre olha para a câmera.

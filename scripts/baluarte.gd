@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Util = preload("res://scripts/util.gd")
+const ArmasDeClasse = preload("res://scripts/armas_de_classe.gd")
 const HabArma = preload("res://scripts/hab_arma.gd")
 const Escudo = preload("res://scripts/escudo.gd")
 const VfxBaluarte = preload("res://scripts/vfx_baluarte.gd")
@@ -51,6 +52,7 @@ var investindo := false
 var _mascara := 0
 var _inv_de := Vector3.ZERO
 var _inv_dist := 0.0
+var _inv_vel := INVESTIDA_VEL
 var _inv_preso := 0.0
 var _varre_t := -1.0
 var _varre_de := Vector3.ZERO
@@ -104,14 +106,16 @@ func distancia() -> float:
 
 ## O avanço, no computador de quem joga: reto para onde olha, atravessando os Enfumados. Quem encerra é a distância
 ## (passo), porque ladeira atrasa o avanço; o tempo tem folga.
-func investir() -> void:
+## O Passo do Eco (armas_elementais.gd) anda do mesmo jeito, com a distância e a velocidade dele.
+func investir(dist: float = 0.0, vel: float = INVESTIDA_VEL) -> void:
 	_inv_de = p.global_position
-	_inv_dist = distancia()
+	_inv_dist = dist if dist > 0.0 else distancia()
+	_inv_vel = vel
 	_inv_preso = 0.0
-	var dur := _inv_dist / INVESTIDA_VEL
+	var dur := _inv_dist / vel
 	p.dash_dir = p.facing
 	p.dash_left = dur * 1.7
-	p.dash_vel = INVESTIDA_VEL
+	p.dash_vel = vel
 	p.dash_cd = maxf(p.dash_cd, dur)
 	if not investindo:
 		_mascara = p.collision_mask
@@ -138,8 +142,8 @@ func _varrer(delta: float) -> void:
 		andou = clampf((p.global_position - _varre_de).dot(_varre_dir), 0.0, _varre_dist) + 0.6
 		fim = not investindo
 	var ate := _varre_de + _varre_dir * andou
-	var dano: float = float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * INVESTIDA_DANO * (1.0 + p.talento("investida_dano"))
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	var dano: float = ArmasDeClasse.dano(p.weapon_id) * p.damage_mult() * INVESTIDA_DANO * (1.0 + p.talento("investida_dano"))
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if e in _varridos or Util.dist_linha(e.global_position, _varre_de, ate) > INVESTIDA_RAIO + float(e.hit_radius):
 			continue
 		_varridos.append(e)
@@ -187,7 +191,7 @@ func _segurar_muralha(delta: float) -> void:
 		for q in HabArma.aliados(p, alcance()):
 			q.protecao = maxf(q.protecao, MURALHA_PROTECAO) if q.protecao_left > 0.0 else MURALHA_PROTECAO
 			q.protecao_left = maxf(q.protecao_left, 0.7)
-		for e in p.get_tree().get_nodes_in_group("enemies"):
+		for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 			if not e.is_colossus and String(e.get("bicho")) == "" and Util.flat_dist(e.global_position, p.global_position) < MURALHA_CHAMA:
 				_provocar(e, 1.0)
 	if muralha_left > 0.0:
@@ -196,8 +200,8 @@ func _segurar_muralha(delta: float) -> void:
 	HabArma.visual(p.main, ["pancada_escudo", p.global_position, PANCADA_RAIO, cor(), 0.0], true)
 	if not p.remoto:
 		Fx.shake(0.45)
-	var dano: float = float(Game.WEAPONS[p.weapon_id]["dano"]) * p.damage_mult() * PANCADA_DANO
-	for e in p.get_tree().get_nodes_in_group("enemies"):
+	var dano: float = ArmasDeClasse.dano(p.weapon_id) * p.damage_mult() * PANCADA_DANO
+	for e in Util.no_andar(p.global_position, p.get_tree().get_nodes_in_group("enemies")):
 		if Util.flat_dist(e.global_position, p.global_position) - float(e.hit_radius) > PANCADA_RAIO:
 			continue
 		e.take_hit(dano, p)
@@ -226,7 +230,7 @@ func acertou(alvos: Array, dano: float) -> void:
 		danca = mini(DANCA_MAX, danca + 1)
 		danca_left = DANCA_TEMPO
 	if p.talento("roubo") > 0.0 and not p.main.sem_cura_clima(p):
-		p.health = minf(p.max_health, p.health + dano * mini(alvos.size(), 3) * p.talento("roubo"))
+		p.receber_cura(dano * mini(alvos.size(), 3) * p.talento("roubo"))
 
 
 # ---------------------------------------------------------------- a cada passo
@@ -237,13 +241,16 @@ func passo() -> void:
 		return
 	# parede na frente: não fica correndo no lugar
 	var vel: float = p.get_real_velocity().dot(p.dash_dir)
-	_inv_preso = _inv_preso + p.get_physics_process_delta_time() if vel < INVESTIDA_VEL * 0.2 else 0.0
+	_inv_preso = _inv_preso + p.get_physics_process_delta_time() if vel < _inv_vel * 0.2 else 0.0
 	if (p.global_position - _inv_de).dot(p.dash_dir) >= _inv_dist - 0.2 or _inv_preso > 0.1:
 		p.dash_left = 0.0
 	if p.dash_left <= 0.0:
 		investindo = false
 		p.collision_mask = _mascara
 		p.dash_vel = 0.0
+		if _inv_vel > INVESTIDA_VEL:
+			# o relâmpago do Passo do Eco para onde o corte acaba, sem escorregar mais 2 m
+			p.velocity = Vector3(p.dash_dir.x * 4.0, p.velocity.y, p.dash_dir.z * 4.0)
 
 
 ## O que o corpo mostra ("" = guarda comum); os outros jogadores recebem isto pela animação (player.anim_atual).

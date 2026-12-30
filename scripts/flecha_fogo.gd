@@ -6,6 +6,9 @@ extends Node3D
 const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
 const Malhas = preload("res://scripts/vfx_malhas.gd")
+const VfxTiro = preload("res://scripts/vfx_tiro.gd")
+const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
+const Basico = preload("res://scripts/vfx_basico.gd")
 
 const COMPRIDA := 0.84
 ## Peso (m/s²) e velocidade (m/s) que dão a curva do voo.
@@ -18,9 +21,11 @@ const ALTO_CASA := 6.4
 const MADEIRA := Color(0.5, 0.37, 0.23)
 
 ## Rastro do voo, para ficar largo na ponta e fino na cauda: [meia largura (m) para o lado e para cima, segundos].
-const RASTRO := [[Vector3(0.2, 0, 0), 0.15], [Vector3(0, 0.15, 0), 0.24], [Vector3(0.075, 0, 0), 0.42]]
+const RASTRO := [[Vector3(0.06, 0, 0), 0.3], [Vector3(0, 0.045, 0), 0.4]]
 
 var _pano: Node3D
+var _chama: Node3D
+var _dardo: MeshInstance3D
 var _emissores: Array = []
 var _luz: OmniLight3D
 var _fitas: Array = []
@@ -51,54 +56,21 @@ func _pau(ponta: float, pe: float, comprido: float, cor: Color, meio: float) -> 
 	return m
 
 
-## O pano pega fogo: chama que fica para trás quando a flecha voa, brasas soltas e uma luz pequena.
+## O pano pega fogo: a chama de pé, fumaça fina, brasas soltas e uma luz pequena.
 func acender() -> void:
 	if not _emissores.is_empty() or DisplayServer.get_name() == "headless":
 		return
 	var pal := C.paleta(Color(1.0, 0.5, 0.15))
-	var escuro := _emissor("fumaca", false, 0.26, C.n(9), 0.75)
-	escuro.gravity = Vector3(0, 1.1, 0)
-	escuro.color = pal["fumaca"]
-	escuro.color_ramp = C.rampa(0.4, true)
-	escuro.scale_amount_curve = C.curva(0.5, 1.5)
-	var chama := _emissor("chama_4x4", false, 0.34, C.n(12), 0.34, true)
-	chama.gravity = Vector3(0, 2.4, 0)
-	chama.angle_min = -14.0
-	chama.angle_max = 14.0
-	chama.anim_speed_min = 1.0
-	chama.anim_speed_max = 1.0
-	chama.anim_offset_max = 0.5
-	chama.color_ramp = C.rampa(0.95)
-	chama.scale_amount_curve = C.curva(1.0, 0.35)
-	# esta fica presa no pano: a outra vai ficando no caminho
-	var presa := _emissor("chama_4x4", false, 0.26, C.n(6), 0.2, true)
-	presa.local_coords = true
-	presa.angle_min = -14.0
-	presa.angle_max = 14.0
-	presa.anim_speed_min = 1.0
-	presa.anim_speed_max = 1.0
-	presa.anim_offset_max = 0.5
-	presa.color_ramp = C.rampa(0.95)
-	presa.scale_amount_curve = C.curva(1.0, 0.5)
-	var brasas := _emissor("brasa", true, 0.055, C.n(12), 0.8)
-	brasas.initial_velocity_max = 0.9
-	brasas.gravity = Vector3(0, -1.6, 0)
-	brasas.color = pal["energia"]
-	brasas.color_ramp = C.rampa(1.0)
-	brasas.scale_amount_curve = C.curva(1.0, 0.2)
+	var escuro: CPUParticles3D = Basico.nuvem_sempre(pal["fumaca"], 7, 0.3, 0.13, 0.7, 1.1, 0.4)
+	escuro.emission_sphere_radius = 0.04
+	# a chama no pano, enquanto o arco puxa; no voo, a do dardo toma o lugar dela
+	_chama = Fx.fogo(_pano, Vector3.ZERO, 0.34)
+	_chama.remove_from_group("chamas")  # a chuva não a apaga: ela vai acender o que a chuva apagou
+	var brasas: CPUParticles3D = Basico.fagulhas_sempre(pal["energia"], 9, 0.05, 0.16, 0.7, 0.7)
+	for p in [escuro, brasas]:
+		_pano.add_child(p)
+		_emissores.append(p)
 	_luz = C.luz(_pano, Vector3.ZERO, pal["energia"], 1.5, 5.0, 0.0)
-
-
-func _emissor(tex: String, aditivo: bool, tam: float, qtd: int, vida: float, folha: bool = false) -> CPUParticles3D:
-	var p := C.emissor(_pano, tex, aditivo, tam, qtd, vida, folha)
-	p.one_shot = false
-	p.explosiveness = 0.0
-	p.spread = 25.0
-	p.initial_velocity_min = 0.1
-	p.initial_velocity_max = 0.45
-	p.emitting = true
-	_emissores.append(p)
-	return p
 
 
 ## O rastro: fitas de fogo encostadas duas a duas pelo miolo quente, deitadas e em pé, para aparecer de qualquer
@@ -108,6 +80,13 @@ func _riscar() -> void:
 		return
 	var pal := C.paleta(Color(1.0, 0.5, 0.15))
 	var meio := Vector3(0, 0, -COMPRIDA * 0.9)
+	if _chama != null:
+		_chama.queue_free()
+		_chama = null
+	# a labareda deita com o vento e lambe a haste inteira
+	_dardo = VfxTiro.dardo(_pano, "fogo", 0.15, 0.2, {"bola": 0.35, "ritmo": 1.7, "brilho": 1.1})
+	var mat := _dardo.material_override as ShaderMaterial
+	create_tween().tween_method(func(k: float) -> void: mat.set_shader_parameter("cauda", k), 0.2, 1.7, 0.14)
 	for r in RASTRO:
 		for lado in [-1.0, 1.0]:
 			_fitas.append(Malhas.rastro(get_parent(), self, meio + r[0] * lado, meio, pal, {"dura": r[1], "corpo": 0.7, "brilho": 1.25, "riscos": Vector2(1.6, 0.8)}))
@@ -120,6 +99,11 @@ func _acabar() -> void:
 			f.visible = false
 	for p in _emissores:
 		p.emitting = false
+	if _dardo != null:  # o estouro de quem chegou toma o lugar dela
+		var mat := _dardo.material_override as ShaderMaterial
+		create_tween().tween_method(func(k: float) -> void:
+			mat.set_shader_parameter("cauda", 1.7 * k)
+			mat.set_shader_parameter("forca", minf(1.0, k * 2.0)), 1.0, 0.0, 0.1)
 	for r in _fitas:
 		if is_instance_valid(r):
 			r.soltar()
@@ -175,4 +159,6 @@ static func soltar(main, de: Vector3, para: Vector3, alto: float, dura: float) -
 	f._riscar()
 	var tw: Tween = f.create_tween()
 	tw.tween_method(voar, 0.0, 1.0, dura)
-	tw.tween_callback(f._acabar)
+	tw.tween_callback(func() -> void:
+		Inimigos.flecha_bate(main, para, -f.global_basis.z)
+		f._acabar())

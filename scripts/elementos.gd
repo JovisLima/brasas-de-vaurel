@@ -61,7 +61,7 @@ const DOS_INIMIGOS := {
 	"sapo_badalo": "agua", "lodinho": "agua", "jacare_lodo": "agua", "serpente_sal": "agua", "marujo_sal": "agua",
 	"ferrao_sal": "agua", "escorpiao_sal": "agua", "mosquito": "agua",
 	# vindos da névoa
-	"vulto": "sombra", "brumeiro": "sombra", "guardiao": "sombra",
+	"vulto": "sombra", "brumeiro": "sombra", "guardiao": "sombra", "irma_calada": "sombra",
 }
 
 ## Paletas (chaves de vfx_camadas + as que VfxColossos usa). "materia" escolhe a textura e o brilho das peças 3D.
@@ -113,6 +113,14 @@ static func paleta(el: String) -> Dictionary:
 ## Ícone do elemento (textura do tema).
 static func icone(el: String) -> String:
 	return "elem_" + el if DADOS.has(el) else ""
+
+
+## Chefes sem elemento: ao lado da vida vai o rosto deles (icones/chefe_<tipo>.png, de tests/assar_chefes.tscn).
+const CHEFES_SEM_ELEMENTO := ["capitao", "sineiro_mor", "isca_mae", "porteiro_rei", "cicatriz_velha"]
+
+## O que vai ao lado da barra de vida de um inimigo: o elemento dele ou, no chefe sem elemento, o rosto ("" = nada).
+static func icone_da_vida(kind: String, el: String) -> String:
+	return "chefe_" + kind if not DADOS.has(el) and kind in CHEFES_SEM_ELEMENTO else icone(el)
 
 
 # ---------------------------------------------------------------- vantagens
@@ -189,8 +197,11 @@ static func do_inimigo(kind: String) -> String:
 static func do_golpe(de, dito: String = "") -> String:
 	if dito != "":
 		return dito
-	if de != null and is_instance_valid(de) and "weapon_id" in de:
-		return da_arma(String(de.weapon_id))
+	if de != null and is_instance_valid(de):
+		if de.has_method("elemento_da_mao"):
+			return String(de.elemento_da_mao())
+		if "weapon_id" in de:
+			return da_arma(String(de.weapon_id))
 	return ""
 
 

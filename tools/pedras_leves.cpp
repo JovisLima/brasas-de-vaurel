@@ -1,5 +1,6 @@
 // Núcleo de tools/pedras_leves.py: malha cheia + texturas -> malha leve com relevo assado.
-// 1. junta os vértices e reduz os triângulos pelo erro de forma (quádricas), poupando o que não se vê;
+// 1. junta os vértices (e fecha numa casca inteira a pedra que veio em cacos) e reduz os triângulos pelo erro de forma
+//    (quádricas), poupando o que não se vê;
 // 2. corta a malha leve em retalhos quase planos, põe todos num atlas quadrado;
 // 3. para cada ponto do atlas acha a pedra cheia na reta da normal e guarda a cor e o relevo dela
 //    (o que a malha perdeu em triângulos volta pela luz);
@@ -61,7 +62,7 @@ struct Imagem {
 static Malha cheia;
 static Imagem cor, relevo;
 static int ALVO = 1500, LADO = 1024, AJUSTE = 0;
-static double BORDA = 0.4, FRESTA = 0.28, OCLUSAO = 0.3, COSTAS = 1.0, FUNDO = 0.25, JUNTA = 2e-5;
+static double BORDA = 0.4, FRESTA = 0.28, OCLUSAO = 0.3, COSTAS = 1.0, FUNDO = 0.25, JUNTA = 2e-5, FECHA = 0;
 
 static float linear(uint8_t c) {
 	static float t[256];
@@ -99,6 +100,18 @@ static V amostra(const Imagem &im, double u, double v, bool lin) {
 				r += V{c[0] / 255.0 * 2 - 1, c[1] / 255.0 * 2 - 1, c[2] / 255.0 * 2 - 1} * k;
 		}
 	return r;
+}
+
+template <class F>
+static void em_paralelo(int n, F f) {
+	int k = max(1u, thread::hardware_concurrency());
+	atomic<int> prox(0);
+	vector<thread> ts;
+	for (int i = 0; i < k; i++)
+		ts.emplace_back([&] {
+			for (int j; (j = prox++) < n;) f(j);
+		});
+	for (auto &t : ts) t.join();
 }
 
 // --------------------------------------------------------------- vértices juntos
@@ -461,6 +474,107 @@ struct Arvore {
 	}
 };
 
+// quanto céu se vê de um ponto da pedra (0 = fechado, 1 = aberto); `vez` roda o leque, para o erro não formar desenho
+static double ceu(const Arvore &arv, V p, V n, double diag, int vez) {
+	V t = unit(cruz(fabs(n.y) < 0.9 ? V{0, 1, 0} : V{1, 0, 0}, n)), bb = cruz(n, t);
+	int livre = 0;
+	const int N = 96;
+	for (int k = 0; k < N; k++) {
+		double r = sqrt((k + 0.5) / N), f = k * 2.399963229728653 + vez;
+		V d = t * (r * cos(f)) + bb * (r * sin(f)) + n * sqrt(1 - r * r);
+		int tr;
+		double tt, u, v;
+		if (!arv.raio(p + n * (diag * 2e-3), d, diag * 0.35, [](int, double, double, double) { return true; }, tr, tt, u, v)) livre++;
+	}
+	return double(livre) / N;
+}
+
+// --------------------------------------------------------------- casca fechada
+// Pedra que veio em cacos soltos, com frestas entre eles: a redução abria cada fresta num buraco e a pedra ficava oca.
+// Aqui ela é refeita numa casca inteira. Um ponto está dentro quando a pedra cobre 40% do que se vê dali (o
+// ângulo sólido), conta que uma fresta quase não muda; a casca passa entre os de dentro e os de fora, numa grade de
+// passo `FECHA` (fração da diagonal), e depois assenta na pedra. Em pedra de casca dupla só conta a parede que vê mais
+// céu: com as duas a conta dava zero no miolo.
+static void embrulhar(const Arvore &arv, Caixa cx, double diag, vector<V> &p, vector<array<int, 3>> &f) {
+	const vector<V> &pp = *arv.p;
+	const vector<array<int, 3>> &ff = *arv.f;
+	vector<V> meio, nn;
+	vector<double> ve;
+	for (auto &g : ff) {
+		meio.push_back((pp[g[0]] + pp[g[1]] + pp[g[2]]) * (1 / 3.0)), nn.push_back(unit(cruz(pp[g[1]] - pp[g[0]], pp[g[2]] - pp[g[0]])));
+		ve.push_back(ceu(arv, meio.back(), nn.back(), diag, ve.size()));
+	}
+	vector<array<int, 3>> de_fora;
+	for (int i = 0; i < (int)ff.size(); i++) {
+		int par;
+		double t, u, v;
+		auto avesso = [&](int k, double, double, double) { return dot(nn[k], nn[i]) < -0.3; };
+		if (!arv.raio(meio[i] + nn[i] * (diag * 1e-3), nn[i] * -1, diag * 0.06, avesso, par, t, u, v) || ve[i] >= ve[par]) de_fora.push_back(ff[i]);
+	}
+	const double h = diag * FECHA;
+	const V o = cx.a - V{1.5 * h, 1.5 * h, 1.5 * h};
+	const int n[3] = {(int)ceil((cx.b.x - o.x) / h) + 2, (int)ceil((cx.b.y - o.y) / h) + 2, (int)ceil((cx.b.z - o.z) / h) + 2};
+	auto no = [&](int x, int y, int z) { return (size_t(z) * n[1] + y) * n[0] + x; };
+	vector<float> d(size_t(n[0]) * n[1] * n[2]); // maior que 0 = fora
+	em_paralelo(n[2], [&](int z) {
+		vector<V> r(pp.size());
+		vector<double> t(pp.size());
+		for (int y = 0; y < n[1]; y++)
+			for (int x = 0; x < n[0]; x++) {
+				V q = o + V{x * h, y * h, z * h};
+				for (size_t i = 0; i < pp.size(); i++) r[i] = pp[i] - q, t[i] = tam(r[i]);
+				double s = 0;
+				for (auto &g : de_fora) {
+					V a = r[g[0]], b = r[g[1]], c = r[g[2]];
+					double ta = t[g[0]], tb = t[g[1]], tc = t[g[2]];
+					s += atan2(dot(a, cruz(b, c)), ta * tb * tc + dot(a, b) * tc + dot(b, c) * ta + dot(c, a) * tb);
+				}
+				d[no(x, y, z)] = 0.4 - s / (2 * M_PI);
+			}
+	});
+	// um vértice por cubo atravessado, no meio dos cruzamentos; um quadrado por aresta atravessada
+	p.clear(), f.clear();
+	vector<int> dono(d.size(), -1);
+	for (int z = 0; z + 1 < n[2]; z++)
+		for (int y = 0; y + 1 < n[1]; y++)
+			for (int x = 0; x + 1 < n[0]; x++) {
+				V s;
+				int q = 0;
+				for (int a = 0; a < 8; a++)
+					for (int b : {a | 1, a | 2, a | 4}) {
+						if (b == a) continue;
+						V pa{double(a & 1), double(a >> 1 & 1), double(a >> 2)}, pb{double(b & 1), double(b >> 1 & 1), double(b >> 2)};
+						double da = d[no(x + (a & 1), y + (a >> 1 & 1), z + (a >> 2))], db = d[no(x + (b & 1), y + (b >> 1 & 1), z + (b >> 2))];
+						if ((da > 0) != (db > 0)) s += pa + (pb - pa) * (da / (da - db)), q++;
+					}
+				if (!q) continue;
+				dono[no(x, y, z)] = p.size();
+				p.push_back(o + (V{double(x), double(y), double(z)} + s * (1.0 / q)) * h);
+			}
+	for (int z = 1; z + 1 < n[2]; z++)
+		for (int y = 1; y + 1 < n[1]; y++)
+			for (int x = 1; x + 1 < n[0]; x++)
+				for (int e = 0; e < 3; e++) {
+					bool a = d[no(x, y, z)] > 0;
+					if (a == (d[no(x + (e == 0), y + (e == 1), z + (e == 2))] > 0)) continue;
+					auto vert = [&](int i, int j) { return dono[e == 0 ? no(x, y + i, z + j) : e == 1 ? no(x + j, y, z + i) : no(x + i, y + j, z)]; };
+					int q[4] = {vert(-1, -1), vert(0, -1), vert(0, 0), vert(-1, 0)};
+					if (a) swap(q[1], q[3]);
+					f.push_back({q[0], q[1], q[2]}), f.push_back({q[0], q[2], q[3]});
+				}
+	for (V &v : p) {
+		int t;
+		double a, b, d2;
+		arv.perto(v, [](int) { return true; }, t, a, b, d2);
+		if (d2 < h * h * 3) v = pp[ff[t][0]] * (1 - a - b) + pp[ff[t][1]] * a + pp[ff[t][2]] * b;
+	}
+	// os que caíram no mesmo ponto viram um só
+	Malha m;
+	m.p.swap(p), m.f.swap(f);
+	vector<int> de;
+	juntar(m, diag, p, f, de);
+}
+
 // --------------------------------------------------------------- retalhos
 struct Retalho {
 	vector<int> f;
@@ -796,25 +910,13 @@ static double ruido(V p) {
 	return r;
 }
 
-template <class F>
-static void em_paralelo(int n, F f) {
-	int k = max(1u, thread::hardware_concurrency());
-	atomic<int> prox(0);
-	vector<thread> ts;
-	for (int i = 0; i < k; i++)
-		ts.emplace_back([&] {
-			for (int j; (j = prox++) < n;) f(j);
-		});
-	for (auto &t : ts) t.join();
-}
-
 template <class T>
 static void ler(FILE *a, T *d, size_t n) {
 	if (fread(d, sizeof(T), n, a) != n) { fprintf(stderr, "entrada incompleta\n"); exit(1); }
 }
 
 int main(int argc, char **argv) {
-	if (argc < 3) { fprintf(stderr, "uso: pedras_leves entrada saida [tris=] [lado=] [borda=] [fresta=] [oclusao=] [costas=] [fundo=] [ajuste=] [junta=]\n"); return 1; }
+	if (argc < 3) { fprintf(stderr, "uso: pedras_leves entrada saida [tris=] [lado=] [borda=] [fresta=] [oclusao=] [costas=] [fundo=] [ajuste=] [junta=] [fecha=]\n"); return 1; }
 	for (int i = 3; i < argc; i++) {
 		string s = argv[i];
 		size_t e = s.find('=');
@@ -829,6 +931,7 @@ int main(int argc, char **argv) {
 		if (c == "fundo") FUNDO = v;
 		if (c == "ajuste") AJUSTE = v;
 		if (c == "junta") JUNTA = v;
+		if (c == "fecha") FECHA = v;
 	}
 	FILE *a = fopen(argv[1], "rb");
 	if (!a) { fprintf(stderr, "sem entrada\n"); return 1; }
@@ -899,21 +1002,12 @@ int main(int argc, char **argv) {
 	double q0 = max(pct(0.72), 0.5), q1 = max(pct(0.965), q0 + 1), fr0 = -min(pct(0.24), -0.5), fr1 = max(-pct(0.04), fr0 + 1);
 	em_paralelo((pw.size() + 255) / 256, [&](int bl) {
 		for (size_t i = size_t(bl) * 256; i < min(pw.size(), size_t(bl + 1) * 256); i++) {
-			V n = nw[i], t = unit(cruz(fabs(n.y) < 0.9 ? V{0, 1, 0} : V{1, 0, 0}, n)), bb = cruz(n, t);
-			int livre = 0;
-			const int N = 96;
-			for (int k = 0; k < N; k++) {
-				double r = sqrt((k + 0.5) / N), f = k * 2.399963229728653 + i;
-				V d = t * (r * cos(f)) + bb * (r * sin(f)) + n * sqrt(1 - r * r);
-				int tr;
-				double tt, u, v;
-				if (!arv.raio(pw[i] + n * (diag * 2e-3), d, diag * 0.35, [](int, double, double, double) { return true; }, tr, tt, u, v)) livre++;
-			}
-			ocl[i] = double(livre) / N;
+			ocl[i] = ceu(arv, pw[i], nw[i], diag, i);
 		}
 	});
 
 	pl = pw, fl = fw;
+	if (FECHA > 0) embrulhar(arv, cx, diag, pl, fl);
 	reduzir(pl, fl, ALVO, diag);
 	// volume: a redução alisa as saliências e a peça murcha. Cada vértice anda na normal dele a distância média até a
 	// superfície cheia em volta

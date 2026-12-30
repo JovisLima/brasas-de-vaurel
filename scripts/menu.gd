@@ -3,31 +3,53 @@
 ## retrato, fala, regra da oficina, opções com custo e a ficha do item com prévia 3D.
 extends CanvasLayer
 
-## Quem tem tela de conversa: início do título do menu → [NPC (kind do npc.gd), nome na placa].
+## Quem tem tela de conversa: início do título do menu → [NPC (kind do npc.gd), nome na placa]. A placa é pequena: até uns
+## 14 caracteres, que o nome inteiro já está ao lado, em letra grande.
 ## O retrato é a arte assets/interface/retrato_<kind>.png; sem ela, o busto 3D do próprio NPC.
 const CONVERSAS := {
 	"Ivo Malho": ["ivo", "Ivo Malho"],
 	"Nena Couraça": ["nena", "Nena Couraça"],
-	"Tobias Quatro-Pés": ["tobias", "Tobias Quatro-Pés"],
-	"Caravana do Sal": ["tobias", "Tobias Quatro-Pés"],
+	"Tobias Quatro-Pés": ["tobias", "Tobias"],
+	"Caravana do Sal": ["tobias", "Tobias"],
 	"Mestra Ilda Ferroa": ["ilda", "Mestra Ilda"],
 	"Pipa Faísca": ["pipa", "Pipa Faísca"],
-	"A Voz do Poço": ["voz", "A Voz do Poço"],
+	"A Voz do Poço": ["voz", "A Voz"],
 	"Vigias da vila": ["vigias", "Vigias da vila"],
 	"Dona Fia Balança": ["fia", "Dona Fia"],
 	"Quim Roldana": ["quim", "Quim Roldana"],
 	"Tito Sola": ["tito", "Tito Sola"],
 	"Bia Erva-Doce": ["bia", "Bia Erva-Doce"],
+	"Combos entre classes": ["pipa", "Pipa Faísca"],
+	# quem anda pelas estradas (encontros.gd)
+	"Caio Estrada": ["ofc_andarilho", "Caio Estrada"],
+	"Mirta das Ervas": ["ofc_curandeira", "Mirta"],
+	"Zé da Viola": ["ofc_bardo", "Zé da Viola"],
+	"Jandir Rastro": ["ofc_cacador", "Jandir"],
+	"Teca Atalho": ["ofc_batedor", "Teca Atalho"],
+	# obras e lugares da vila: no medalhão vai a figura deles (o terceiro campo)
+	"Sino-Brasa": ["sino", "Sino-Brasa", "sino"],
+	"Muralha da vila": ["muralha", "Muralha", "arvore/vila_v9"],
+	"Torre-brasa": ["torre", "Torre-brasa", "torre_1"],
+	"Fogueira da Vila": ["fogueira", "Fogueira", "arvore/vila_v5"],
+	"Pira de Oferenda": ["pira", "Pira", "brasa"],
+	"Quadro de Pedidos": ["pedidos", "Pedidos", "mapa"],
+	"Suas montarias": ["montarias", "Montarias", "montaria_brasalisco"],
 }
 const Conversa = preload("res://scripts/conversa.gd")
 
 var title_label: Label
 var info: Label
-var list: VBoxContainer
+var list: Container
 var hint: Label
 var is_open := false
 var can_close := true
+## A opção "Voltar" da tela aberta ({} = ela não veio de outra): Esc, F, o B do controle e o X fazem o mesmo que ela.
+var _volta := {}
+## A linha de ajuda de baixo, ainda com as marcas de tecla.
+var _rodape := ""
 var closed_frame := -10
+## Até quando (ms) a janela não aceita escolha (ver `abriu_sozinha`).
+var _calma_ate := 0
 ## Coop: quando o anfitrião abre um menu para um convidado, o menu vai para a rede em vez da tela.
 var desvio: Callable
 var campo_texto: LineEdit
@@ -36,9 +58,12 @@ var campo_texto: LineEdit
 const Tema = preload("res://scripts/tema.gd")
 const Previa3D = preload("res://scripts/previa_3d.gd")
 const Movimento = preload("res://scripts/movimento.gd")
+const Encaixe = preload("res://scripts/encaixe.gd")
 
 var raiz: Control
 var rolagem: ScrollContainer
+## Mantém a janela dentro da tela, com qualquer tamanho de texto (encaixe.gd).
+var encaixe: Encaixe
 ## Faixa de abas (Opções): preenchida por `abas` depois do `open`.
 var faixa_abas: HBoxContainer
 var painel: PanelContainer
@@ -53,6 +78,8 @@ var centro: CenterContainer
 # tela de conversa (scripts/conversa.gd)
 var conversa
 var em_conversa := false
+## A conversa é com uma pessoa (e não com o Sino, a muralha, a fogueira...): vida_npc.gd faz gestos em quem fala.
+var com_gente := false
 
 
 func _ready() -> void:
@@ -97,7 +124,7 @@ func _ready() -> void:
 	fechar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fechar.focus_mode = Control.FOCUS_NONE
 	fechar.tooltip_text = "Fechar (Esc)"
-	fechar.pressed.connect(func(): if can_close: close())
+	fechar.pressed.connect(sair)
 	fechar.visible = fechar.texture_normal != null
 	topo.add_child(fechar)
 	# filete de brasa sob o título, que se apaga nas pontas
@@ -145,7 +172,12 @@ func _ready() -> void:
 	hint.add_theme_color_override("font_color", Tema.TEXTO_APAGADO)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(hint)
+	encaixe = Encaixe.new(self, raiz, painel, rolagem)
+	encaixe.ao_lado = vitrine
 	conversa = Conversa.new(self)
+	Game.teclas_mudaram.connect(func():
+		_por_rodape(_rodape)
+		conversa.mostrar_rodape(_rodape))
 	raiz.add_child(conversa)
 	visible = false
 
@@ -159,22 +191,11 @@ func _conversa_de(title: String) -> Array:
 
 ## A lista rola quando não cabe na tela. `parte` = quanto da altura da tela ela pode ocupar.
 func _ajustar_altura(parte: float = 0.62) -> void:
-	var alto := list.get_combined_minimum_size().y
-	var tela := raiz.size.y
-	if faixa_abas.visible:
-		alto = maxf(alto, ALTURA_ABAS)  # o painel não muda de tamanho ao trocar de aba
-	rolagem.custom_minimum_size.y = minf(alto, tela * parte)
-	vitrine.custom_minimum_size.y = minf(410.0, tela * 0.5)
-	# a moldura também ocupa espaço, e com o texto grande a janela passaria da tela. A altura do texto do alto só
-	# fica certa no quadro seguinte, depois de quebrar as linhas
-	await get_tree().process_frame
-	var passa := painel.get_combined_minimum_size().y - (tela - centro.offset_top)
-	if passa > 0.0:
-		rolagem.custom_minimum_size.y = maxf(minf(alto, LISTA_MINIMA), rolagem.custom_minimum_size.y - passa)
+	encaixe.parte = parte
+	encaixe.piso = ALTURA_ABAS if faixa_abas.visible else 0.0  # o painel não muda de tamanho ao trocar de aba
+	encaixe.ajustar()
 
 
-## Por mais texto que venha em cima, sobram pelo menos três botões à vista.
-const LISTA_MINIMA := 150.0
 const ALTURA_ABAS := 400.0
 var _abas: Array = []
 var _aba_atual := 0
@@ -200,8 +221,14 @@ func abas(lista: Array, atual: int) -> void:
 		b.pressed.connect(_ir_aba.bind(i))
 		faixa_abas.add_child(b)
 	faixa_abas.visible = true
-	hint.text = "Setas ou mouse para escolher  ·  esquerda e direita ajustam  ·  Q e E (LB e RB) trocam de aba"
+	_por_rodape("{escolher} para escolher e ajustar  ·  {abas} trocam de aba  ·  {ui_cancel} ou {interact} volta")
 	_ajustar_altura()
+
+
+## O que fazer nesta tela, com as teclas do jogador ou os botões do controle; acompanha quem troca de um para o outro.
+func _por_rodape(texto: String) -> void:
+	_rodape = texto
+	hint.text = Game.com_teclas(texto)
 
 
 func _ir_aba(i: int) -> void:
@@ -375,13 +402,14 @@ func atualizar_previa(v: Dictionary) -> void:
 
 ## options: Array de Dictionary com "label" (String), "enabled" (bool) e "action" (Callable). Opcionais: "cor",
 ## "icone", "imagem" (Texture2D), "previa", "de_costas" e "em_uso" (ver `vitrine`); "mudar" com "barra", "chave" ou "escolha" (ver `_controle`);
-## "parado" (a opção só mostra a prévia: Enter não faz nada).
+## "parado" (a opção só mostra a prévia: Enter não faz nada); "volta" (a que leva para a tela anterior, se não se chama "Voltar").
 func open(title: String, text: String, options: Array, closable: bool = true) -> void:
 	if desvio.is_valid():
 		desvio.call(title, text, options, closable)
 		return
 	var ja_aberto := visible
 	_acordar()
+	_calma_ate = 0
 	campo_texto = null
 	for c in lista_menu.get_children():
 		lista_menu.remove_child(c)
@@ -391,21 +419,26 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 		c.queue_free()
 	faixa_abas.visible = false
 	title_label.text = title
-	info.text = text
+	info.text = Game.com_teclas(text)
 	info.visible = text != ""
 	can_close = closable
-	fechar.visible = closable and fechar.texture_normal != null
+	_volta = {}
+	for opt in options:
+		if opt.get("volta", String(opt["label"]) == "Voltar"):
+			_volta = opt
+	fechar.visible = tem_saida() and fechar.texture_normal != null
 	var cv := _conversa_de(title)
 	em_conversa = not cv.is_empty()
+	com_gente = cv.size() == 2
 	painel.visible = not em_conversa
 	dim.visible = not em_conversa
 	conversa.visible = false
 	list = conversa.lista if em_conversa else lista_menu
-	hint.text = "Setas ou mouse para escolher  ·  Enter confirma" + ("  ·  Esc ou F fecha" if closable else "")
+	_por_rodape(dica() if tem_saida() or not options.is_empty() else "")
 	if em_conversa:
 		# as placas do mundo (nomes por cima das cabeças) atravessariam a tela de conversa
 		get_tree().call_group("placas", "set", "visible", false)
-		var primeiro: Button = conversa.abrir(cv, title, text, options, closable)
+		var primeiro: Button = conversa.abrir(cv, title, text, options)
 		visible = true
 		is_open = true
 		_entrar(ja_aberto)
@@ -416,7 +449,7 @@ func open(title: String, text: String, options: Array, closable: bool = true) ->
 	var first: Button = null
 	for opt in options:
 		var b := Button.new()
-		var rotulo := String(opt["label"])
+		var rotulo := Game.com_teclas(String(opt["label"]))
 		b.set_meta("rotulo", rotulo)
 		b.text = rotulo
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -498,15 +531,43 @@ func _on_pick(opt: Dictionary) -> void:
 		action.call()
 
 
+## Chamar depois de abrir uma janela que o jogador não pediu (a votação, no instante em que o colosso cai). No primeiro
+## segundo o que ele aperta ainda é o golpe (o A, o Espaço, o clique), e escolheria uma opção sem ninguém ler.
+func abriu_sozinha() -> void:
+	_calma_ate = Time.get_ticks_msec() + 1000
+
+
+func _input(event: InputEvent) -> void:
+	if is_open and event.is_pressed() and Time.get_ticks_msec() < _calma_ate:
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if is_open and _trocar_aba(event):
-		get_viewport().set_input_as_handled()
+	if not is_open or event is InputEventMouse:
 		return
-	if not is_open or not can_close:
+	# as teclas param na janela: no coop o jogo não pausa, e o mapa (M) e os controles (H) mudavam atrás dela
+	get_viewport().set_input_as_handled()
+	if _trocar_aba(event):
 		return
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact") or event.is_action_pressed("pause"):
+		sair()
+
+
+func tem_saida() -> bool:
+	return can_close or not _volta.is_empty()
+
+
+## Volta para a tela de onde esta veio ou, na primeira, fecha.
+func sair() -> void:
+	if not _volta.is_empty():
+		_on_pick(_volta)
+	elif can_close:
 		close()
-		get_viewport().set_input_as_handled()
+
+
+## A linha de ajuda de baixo: como escolher, confirmar e sair, com as teclas do jogador ou os botões do controle.
+func dica() -> String:
+	return "{escolher} para escolher  ·  {ui_accept} confirma" + ("  ·  {ui_cancel} ou {interact} %s" % ("fecha" if _volta.is_empty() else "volta") if tem_saida() else "")
 
 
 ## Evita que a mesma tecla que fechou o menu o abra de novo no mesmo instante.
@@ -527,6 +588,10 @@ func pedir_texto(title: String, text: String, padrao: String, ao_confirmar: Call
 	list.add_child(campo_texto)
 	list.move_child(campo_texto, 0)
 	campo_texto.text_changed.connect(func(t): campo_texto_valor = t)
+	campo_texto.gui_input.connect(func(ev: InputEvent):
+		if ev.is_action_pressed("ui_cancel"):  # sem isto o primeiro Esc só tirava o cursor do campo
+			campo_texto.accept_event()
+			sair())
 	campo_texto.text_submitted.connect(func(t):
 		campo_texto_valor = t
 		close()

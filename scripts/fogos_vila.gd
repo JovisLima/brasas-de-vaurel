@@ -9,6 +9,8 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const C = preload("res://scripts/vfx_camadas.gd")
+const M = preload("res://scripts/vfx_malhas.gd")
+const K = preload("res://scripts/vfx_cortes.gd")
 const BRASA_FRIA = preload("res://scripts/brasa_fria.gdshader")
 
 ## Até onde (m do sino) a chama é da vila: a muralha e as tochas das pontes.
@@ -392,7 +394,10 @@ func conduz(g: Dictionary, delta: float) -> bool:
 	var lugar: Vector3 = c.pos + (lado.normalized() if lado.length() > 0.1 else Vector3.BACK) * float(LONGE_DO_FOGO[c.qual])
 	lugar.y = 0.0
 	g["chegou"] = false
-	if lado.length() > float(LONGE_DO_FOGO[c.qual]) + 0.25 and not main.multidao.ocupado(g["corpo"], lugar):
+	var falta := lado.length() - float(LONGE_DO_FOGO[c.qual])
+	# alguém parado bem no lugar dele: acende dali mesmo, mas só se já estiver do lado do fogo
+	if falta > 0.25 and not (falta < 1.0 and main.multidao.ocupado(g["corpo"], lugar)):
+		c.tocha = 0.0
 		g["corpo"].firme = false
 		main.multidao.andar(g["corpo"], lugar, 2.1, delta)
 		var v: Vector2 = g["corpo"].vel
@@ -483,60 +488,87 @@ func aplicar_rede(apagadas: Array) -> void:
 
 # ---------------------------------------------------------------- desenho
 
-## Vapor de fogo apagado: um sopro claro que sobe e se abre, e um fio de fumaça escura que demora mais.
+## Rolos que sobem uma vez e se rasgam (Fx.malha_fumaca): a luz da cena bate neles. `junto` 1 = saem todos de uma vez.
+func _rolos(no: Node3D, tam: float, cor: Color, qtd: int, vida: float, junto: float, alfa: float, brasa: float = 0.0) -> CPUParticles3D:
+	var r := CPUParticles3D.new()
+	r.mesh = Fx.malha_fumaca(tam, cor, brasa)
+	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.one_shot = true
+	r.emitting = false
+	r.amount = C.n(qtd)
+	r.lifetime = vida
+	r.explosiveness = junto
+	r.direction = Vector3.UP
+	r.angle_min = -180.0
+	r.angle_max = 180.0
+	r.scale_amount_min = 0.75
+	r.scale_amount_max = 1.25
+	r.scale_amount_curve = C.curva(0.4, 1.45)
+	r.color_ramp = C.rampa(alfa, true)
+	no.add_child(r)
+	return r
+
+
+## Vapor de fogo apagado: um sopro claro que sobe e se abre, um fio de fumaça escura que demora mais e as últimas brasas
+## que saltam da lenha molhada.
 func _vapor(p: Vector3) -> void:
 	var no := C.temporario(main, p, "VaporDaChuva", 3.4)
-	var claro := C.emissor(no, "fumaca", false, 0.55, C.n(9), 1.5)
-	claro.explosiveness = 0.55
-	claro.direction = Vector3.UP
+	var claro := _rolos(no, 1.15, Color(0.6, 0.635, 0.65), 9, 1.5, 0.55, 0.62)
 	claro.spread = 28.0
 	claro.initial_velocity_min = 0.9
 	claro.initial_velocity_max = 2.0
 	claro.gravity = Vector3(0.35, 0.5, 0.1)
 	claro.damping_min = 0.6
 	claro.damping_max = 1.2
-	claro.color = Color(0.86, 0.87, 0.86)
-	claro.color_ramp = C.rampa(0.5, true)
-	claro.scale_amount_curve = C.curva(0.5, 1.7)
 	claro.emitting = true
-	var fio := C.emissor(no, "fumaca", false, 0.3, C.n(7), 2.6)
-	fio.one_shot = true
-	fio.explosiveness = 0.0
-	fio.direction = Vector3.UP
+	var fio := _rolos(no, 0.75, Color(0.33, 0.32, 0.315), 7, 2.6, 0.0, 0.6)
 	fio.spread = 7.0
 	fio.initial_velocity_min = 0.7
 	fio.initial_velocity_max = 1.1
 	fio.gravity = Vector3(0.3, 0.15, 0.1)
-	fio.color = Color(0.3, 0.29, 0.29)
-	fio.color_ramp = C.rampa(0.45, true)
-	fio.scale_amount_curve = C.curva(0.5, 1.5)
 	fio.emitting = true
+	_brasas_saltam(no, C.n(6), 1.1, 2.4, 0.8)
 
 
-## O fogo pegando: clarão curto, fagulhas que saltam e caem, e um bafo escuro atrás para aparecer de dia.
+## O fogo pegando: labaredas que abrem em volta, a estrela curta no meio, brasas que saltam e caem, e um bafo escuro atrás
+## para aparecer de dia.
 func _labareda(p: Vector3) -> void:
 	var pal := C.paleta(Color(1.0, 0.5, 0.15))
 	var no := C.temporario(main, p, "FogoPegou", 2.0)
 	C.luz(no, Vector3(0, 0.5, 0), pal["energia"], 2.6, 5.0, 0.28)
-	var bafo := C.emissor(no, "fumaca", false, 0.5, C.n(6), 0.9)
-	bafo.explosiveness = 0.9
-	bafo.direction = Vector3.UP
+	var bafo := _rolos(no, 0.95, Color(0.2, 0.17, 0.155), 6, 0.95, 0.9, 0.6, 0.9)
 	bafo.spread = 40.0
 	bafo.initial_velocity_min = 0.8
 	bafo.initial_velocity_max = 1.8
 	bafo.gravity = Vector3(0.2, 0.6, 0)
-	bafo.color = pal["fumaca"]
-	bafo.color_ramp = C.rampa(0.5, true)
-	bafo.scale_amount_curve = C.curva(0.5, 1.6)
 	bafo.emitting = true
-	var f := C.emissor(no, "brasa", true, 0.13, C.n(16), 0.9)
-	f.explosiveness = 0.95
+	M.linguas(no, 0.32, 0.8, pal, {"qtd": 6, "tam": 0.62, "dura": 0.6, "ritmo": 0.42})
+	K.estrela(no, Vector3(0, 0.45, 0), 0.8, pal, {"dura": 0.22, "giro": randf() * PI})
+	_brasas_saltam(no, C.n(16), 2.0, 4.6, 0.9)
+
+
+## Brasas (Fx.malha_brasa) que saltam uma vez, abrem e caem.
+func _brasas_saltam(no: Node3D, qtd: int, vel_de: float, vel_ate: float, vida: float) -> void:
+	var f := CPUParticles3D.new()
+	f.mesh = Fx.malha_brasa()
+	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.one_shot = true
+	f.emitting = false
+	f.amount = maxi(2, qtd)
+	f.lifetime = vida
+	f.lifetime_randomness = 0.4
+	f.explosiveness = 0.92
+	f.particle_flag_align_y = true
+	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	f.emission_sphere_radius = 0.18
 	f.direction = Vector3.UP
-	f.spread = 65.0
-	f.initial_velocity_min = 2.0
-	f.initial_velocity_max = 4.6
+	f.spread = 62.0
+	f.initial_velocity_min = vel_de
+	f.initial_velocity_max = vel_ate
 	f.gravity = Vector3(0, -7.0, 0)
-	f.color_initial_ramp = C.sorteio([pal["nucleo"], pal["energia"], pal["acento"]], [0.3, 0.55, 0.15])
-	f.color_ramp = C.rampa(1.0)
-	f.scale_amount_curve = C.curva(1.0, 0.2)
+	f.scale_amount_min = 0.45
+	f.scale_amount_max = 1.05
+	f.scale_amount_curve = C.curva(1.0, 0.25)
+	f.color_ramp = Fx._rampa_brasa
+	no.add_child(f)
 	f.emitting = true

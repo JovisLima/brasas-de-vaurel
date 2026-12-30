@@ -8,6 +8,7 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
+const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 
 const NOME := "Ruína Andante"
 const CHANCE := 0.15
@@ -85,6 +86,25 @@ func surgir() -> bool:
 	_mostrar(true)
 	main.aviso_para_todos("Algo enorme e manso caminha por %s, a %s.\nÉ a Ruína Andante! Alcance-a antes do anoitecer e toque o sino rachado no peito dela." % [regiao, main.rumo(Vector3.ZERO, p)], true)
 	return true
+
+
+## Para o salvamento: onde ela está, por onde segue e quem já tocou o sino.
+func para_salvar() -> Dictionary:
+	return {"pos": global_position, "rota": _rota, "alvo": _alvo, "vel": _vel, "tocaram": tocaram.duplicate(), "regiao": regiao} if ativa else {}
+
+
+func restaurar(d: Dictionary) -> void:
+	if main.is_night or d.is_empty() or PackedVector3Array(d["rota"]).size() < 2:
+		return
+	_rota = PackedVector3Array(d["rota"])
+	_alvo = clampi(int(d["alvo"]), 1, _rota.size() - 1)
+	_vel = float(d["vel"])
+	_pausa = 0.0
+	regiao = String(d["regiao"])
+	global_position = d["pos"]
+	rotation.y = Util.yaw_for((_rota[_alvo] - global_position).normalized())
+	_mostrar(true)
+	tocaram = Array(d["tocaram"]).filter(func(p): return int(p) == 1)  # convidado que volta recebe outro número
 
 
 ## Vem pela estrada `ida` até perto da vila, contorna e sai pela estrada `volta`.
@@ -234,8 +254,7 @@ func _mostrar(sim: bool) -> void:
 		if _modelo == null:
 			_montar()
 		_t = 0.0
-	if DisplayServer.get_name() != "headless":
-		Fx.burst(global_position + Vector3(0, 2.0, 0), Color(0.62, 0.55, 0.47, 0.8), 26, 3.5, 0.8, 1.6, 0.6)
+	Festa.pedras_se_juntam(main, global_position, COR, 2.8, 4.2)
 	visible = sim
 	process_mode = Node.PROCESS_MODE_INHERIT
 
@@ -253,25 +272,26 @@ func _montar() -> void:
 
 ## Cada pé que chega ao chão faz um baque surdo e levanta poeira.
 func _pisada(andou: bool) -> void:
-	var meia := int(floor(_modelo._ciclo / PI))
+	# com esqueleto, as duas pisadas caem no começo e no meio do clipe
+	var meia := int(_modelo.fase_da_passada() * 2.0) if andou else _meia_volta
 	if meia == _meia_volta:
 		return
 	_meia_volta = meia
 	if not andou:
 		return
-	var lado := 1.0 if meia % 2 == 0 else -1.0
+	var lado := -1.0 if meia == 0 else 1.0
 	var pe := global_position + global_basis.x * lado * 0.9 - global_basis.z * 0.8
 	pe.y = main.altura(pe) + 0.2
 	if Util.flat_dist(pe, main.player.global_position) > 60.0:
 		return
 	Fx.play_em("impacto_pesado", pe, -8.0, 0.06, 0.6)
-	Fx.burst(pe, Color(0.6, 0.53, 0.45, 0.6), 7, 1.6, 0.4, 0.9, 0.4)
+	Festa.pisada(main, pe - Vector3(0, 0.2, 0))
 
 
 func _badalar() -> void:
 	var peito := global_position + Vector3(0, _modelo.altura * 0.55, 0) - global_basis.z * 1.6
 	Fx.play_em("sino", peito, 3.0, 0.02, 0.62)
-	Fx.burst(peito, COR, 30, 4.5, 0.11, 1.1, -3.0)
+	Festa.badalada(main, global_position, COR, 6.0, _modelo.altura * 0.55)
 
 
 # ---------------------------------------------------------------- E e rede

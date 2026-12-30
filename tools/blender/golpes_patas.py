@@ -5,6 +5,13 @@
 #   <braço>.dedo ................................ abre a pinça
 # As patas andam sozinhas até a pancada, cada uma cravada enquanto o corpo passa; as de `patas` obedecem ao que está
 # escrito, no espaço do corpo: {"pata1_d": [(sai, chega, (dx, dy)), ...]} ou, com o caminho no ar, (sai, chega, (dx, dy), [(quadro, (dx, dy, dz)), ...]).
+EIXO_DEDO = {}  # {"garra_d": eixo}: em volta de que eixo o dedo de cada pinça abre (rig de cada bicho)
+
+
+def abre_dedo(P, b, quanto):
+    P.gira(b + "_dedo", EIXO_DEDO.get(b, Y if b.endswith("_d") else -Y), quanto)
+
+
 TRONCO_PATAS = ("corpo", "coluna", "peito", "cabeca", "torre_a", "torre_b", "tear", "roda_tear", "sino", "veu")
 
 
@@ -41,7 +48,7 @@ class GolpePatas(Golpe):
             P.gira(b + "_b", X, -q(b + ".cotovelo"))
             P.gira(b + "_c", X, -q(b + ".pulso"))
             if b + "_dedo" in self.ossos:
-                P.gira(b + "_dedo", Y, sg * q(b + ".dedo"))
+                abre_dedo(P, b, q(b + ".dedo"))
         if self.extra:
             self.extra(P, f)
         return P
@@ -80,12 +87,17 @@ def golpe_patas(fases, quadros, bate, trilhas, maos=None, anda=0.0, patas=None, 
             for sai, chega, para, *caminho in passos:
                 a, b = mundo(desde if desde else sai, onde), mundo(chega, para)
                 lista.append((desde, sai, *a))
+                if len(para) > 2:  # termina no ar (pata encolhida de quem morreu)
+                    voo += [(sai, (*a, 0.0))] + [(q, (*mundo(q, p[:2]), p[2]), *m) for q, p, *m in (caminho[0] if caminho else [])] + [(chega, (*b, para[2]))]
+                    desde = quadros + 1
+                    onde = para[:2]
+                    break
                 if caminho:
                     voo += [(sai, (*a, 0.0))] + [(q, (*mundo(q, p[:2]), p[2]), *m) for q, p, *m in caminho[0]] + [(chega, (*b, 0.0), 'b')]
                 else:
                     voo += [(sai, (*a, 0.0)), ((sai + chega) / 2, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, sobe)), (chega, (*b, 0.0))]
                 onde, desde = para, chega
-            lista.append((desde, quadros, *mundo(desde, onde)))
+            lista.append((desde, max(desde, quadros), *mundo(desde, onde)))
             pis[l] = lista
             voos[l] = voo
         return pis, voos

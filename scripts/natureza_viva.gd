@@ -8,6 +8,10 @@ extends Node3D
 
 const Util = preload("res://scripts/util.gd")
 const RelevoScript = preload("res://scripts/relevo.gd")
+const M = preload("res://scripts/vfx_malhas.gd")
+const Agua = preload("res://scripts/vfx_mundo/agua.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
+const ClimaMapa = preload("res://scripts/clima_mapa.gd")
 
 const CORPOS := 4
 const ANEIS := 28
@@ -47,6 +51,7 @@ func montar() -> void:
 	mmi.multimesh = _aneis
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scripts/onda_agua.gdshader")
+	m.set_shader_parameter("ruidos", M._tex("vfx_ruidos"))
 	m.render_priority = 3
 	mmi.material_override = m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -80,9 +85,28 @@ func nivel_da_agua(p: Vector3) -> float:
 	return -INF
 
 
+## Altura em que pisa um bicho que acompanha o jogador, dado o chão `chao` embaixo dele: no lago congelado, o gelo; na água,
+## boia com `calado` metros do corpo de molho (INF = a água não segura); no resto, o próprio chão.
+func pisar(p: Vector3, chao: float, calado: float) -> float:
+	for i in main.lagos.size():
+		var l: Array = main.lagos[i]
+		if Util.flat_dist(p, l[0]) > float(l[1]) + 0.4:
+			continue
+		var nivel: float = main.relevo.nivel_lago(i)
+		if main.clima == null:
+			return maxf(chao, nivel - calado)
+		if main.clima.estado_lago == "gelo":
+			return maxf(chao, nivel)
+		return maxf(chao, nivel - ClimaMapa.FUNDO * main.clima.seca - calado)
+	return maxf(chao, RelevoScript.MAR_NIVEL - calado)
+
+
 ## Monstros que podem mexer água e moitas perto do jogador (a lista é refeita 5 vezes por segundo).
 var _vizinhos: Array = []
 var _vizinhos_left := 0.0
+const BANDO := 14
+const VEZES := 4
+const ESPERA := 0.09  # s: com o jogo lento, confere antes da vez
 
 
 func _process(delta: float) -> void:
@@ -103,6 +127,7 @@ func _process(delta: float) -> void:
 			lista.append(e)
 	var perto: Array = []
 	var vistos := {}
+	var quadro := Engine.get_process_frames()
 	for c in lista:
 		if c == null or not is_instance_valid(c):
 			continue
@@ -112,15 +137,21 @@ func _process(delta: float) -> void:
 			continue
 		var id: int = c.get_instance_id()
 		vistos[id] = true
-		var s: Dictionary = _corpos.get(id, {"pos": p, "vel": 0.0, "agua": false, "t": 0.0, "moita": null, "folha": 0.0})
-		var v := Util.flat_dist(p, s["pos"]) / delta
-		s["vel"] = lerpf(float(s["vel"]), v if v < 30.0 else 0.0, clampf(delta * 10.0, 0.0, 1.0))
-		s["pos"] = p
+		var s: Dictionary = _corpos.get(id, {"pos": p, "vel": 0.0, "agua": false, "t": 0.0, "moita": null, "folha": 0.0, "junto": 0.0})
 		_corpos[id] = s
 		var raio := clampf(float(c.hit_radius) if c.get("hit_radius") != null else 0.5, 0.45, 3.0)
+		# num bando os monstros se revezam: cada um confere água e moita um quadro em cada VEZES, com o tempo somado
+		var passou: float = float(s["junto"]) + delta
+		if lista.size() > BANDO and not c.is_in_group("players") and passou < ESPERA and (id / 2 + quadro) % VEZES != 0:
+			s["junto"] = passou
+		else:
+			s["junto"] = 0.0
+			var v := Util.flat_dist(p, s["pos"]) / passou
+			s["vel"] = lerpf(float(s["vel"]), v if v < 30.0 else 0.0, clampf(passou * 10.0, 0.0, 1.0))
+			s["pos"] = p
+			_na_agua(s, p, raio, passou)
+			_na_moita(s, p, raio, passou)
 		perto.append([d, p, raio + 0.55, clampf(float(s["vel"]) / 4.0, 0.0, 1.0)])
-		_na_agua(s, p, raio, delta)
-		_na_moita(s, p, raio, delta)
 	for id in _corpos.keys():
 		if not vistos.has(id):
 			_corpos.erase(id)
@@ -157,7 +188,7 @@ func _na_moita(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 		s["folha"] = 0.9
 		folhas_soltas += 1
 		var alto := Vector3(0, minf(float(achou[1]) * 1.1, 1.1), 0)
-		Fx.burst(p + alto, Color(0.45, 0.5, 0.26), 4, 1.7, 0.06, 0.8, -3.0)
+		Bichos.folhas(main, p + alto, 5, {"alto": alto.y})
 		Fx.play_em("mato", p + Vector3(0, 0.5, 0), -9.0, 0.15)
 	s["moita"] = achou
 
@@ -175,7 +206,7 @@ func _na_agua(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 		anel(Vector3(p.x, nivel, p.z), 1.5 + raio, 1.0)
 		if vel > 1.0:
 			Fx.play_em("agua", p, -8.0, 0.12)
-			Fx.burst(Vector3(p.x, nivel + 0.1, p.z), Color(0.8, 0.87, 0.88), 9, 2.6, 0.06, 0.5, -9.0)
+			Agua.respingo(main, Vector3(p.x, nivel, p.z), clampf(0.35 + raio * 0.5 + vel * 0.07, 0.4, 2.0), {"aneis": false})
 	s["agua"] = dentro
 	if not dentro:
 		return
@@ -185,7 +216,7 @@ func _na_agua(s: Dictionary, p: Vector3, raio: float, delta: float) -> void:
 		s["t"] = 0.3 if anda else 1.5
 		anel(Vector3(p.x, nivel, p.z), (1.2 if anda else 0.9) + raio, 0.85 if anda else 0.4)
 		if vel > 3.0:
-			Fx.burst(Vector3(p.x, nivel + 0.05, p.z), Color(0.8, 0.87, 0.88), 3, 1.8, 0.05, 0.4, -9.0)
+			Agua.passo(main, Vector3(p.x, nivel, p.z))
 
 
 ## Um anel na água: `tam` = raio em metros quando some.

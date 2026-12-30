@@ -47,6 +47,15 @@ const DESNIVEL := 1.5
 const CELULA := 4.0
 ## Tamanho dos blocos de malha (para o motor não desenhar o que está fora da tela).
 const BLOCO := 32.0
+## No plano de cima a rocha aparece só até esta distância (m) da queda; dali para dentro fica ENTERRA m debaixo do chão.
+const BEIRA := 3.0
+const ENTERRA := 0.12
+## A que sai menos que RASA m só aparece até BEIRA_RASA m da queda: mais para dentro parecia uma telha caída no gramado.
+const RASA := 0.6
+const BEIRA_RASA := 1.0
+const GIRO_MAX := 0.12
+## Com menos da metade da altura debaixo do chão, a rocha está de pé em cima dele (serras): baixá-la a achatava.
+const EM_PE := 0.5
 
 ## Por bioma: [tom dos lados, tom do alto, quanto tingir (0 = cor da textura: cinza com musgo)].
 const CORES := {
@@ -69,13 +78,15 @@ var pontos: Array = []
 var _copias := {}
 static var _shader: Shader
 static var _mats := {}
-## Por peça: [malha, malha de longe, transform que leva a malha para uma caixa de 1 m com a base no chão, proporção
+## Por peça: [malha, transform que leva a malha para uma caixa de 1 m com a base no chão, proporção
 ## natural (largura e fundo sobre a altura)]
 static var _malhas := {}
+static var _altos := {}
 
 
-## Monta os paredões debaixo de `pai`. Devolve quantas peças foram postas.
-func montar(pai: Node3D, semente: int) -> int:
+## Escolhe o lugar de cada pedra. Só conta, sem nó nenhum: costuma rodar noutra linha de execução (main.planejar), por isso
+## não passa por Modelos.cena nem Modelos.leve, que guardam o que leem num lugar que o lobby também usa.
+func planejar(semente: int) -> void:
 	var relevo = main.relevo
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d:lajes" % semente)
@@ -84,6 +95,9 @@ func montar(pai: Node3D, semente: int) -> int:
 	var lim: float = main.MAPA_RAIO - 6.0
 	var x := -lim
 	while x <= lim:
+		if main.desistir:
+			return
+		main._andou((x + lim) / (2.0 * lim))
 		var z := -lim
 		while z <= lim:
 			var p := Vector3(x + rng.randf_range(-0.7, 0.7), 0.0, z + rng.randf_range(-0.7, 0.7))
@@ -132,6 +146,10 @@ func montar(pai: Node3D, semente: int) -> int:
 			_coluna(_copias[chave], baixo, alto, sobe, pe, minf(topo, teto), _cores(alto), quina, s)
 			pontos.append([alto, sobe, topo - pe])
 		x += PASSO
+
+
+## Monta debaixo de `pai` os paredões já planejados. Devolve quantas peças foram postas.
+func montar(pai: Node3D) -> int:
 	for chave in _copias:
 		for peca in _copias[chave]:
 			_multi(pai, "Penhascos_%d_%d_%s" % [chave.x, chave.y, peca.replace("#", "_")], peca, _copias[chave][peca])
@@ -142,11 +160,13 @@ func montar(pai: Node3D, semente: int) -> int:
 ## Dois MultiMesh por bloco e por peça: a pedra e a versão de longe dela.
 func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 	var m: Array = _malha(peca)
+	Modelos.cena(Modelos.leve_de("tripo/" + peca.get_slice("#", 0)))  # acerta os materiais do arquivo, uma vez só
+	var malhas := [m[0], Modelos.leve(m[0], TRIS_LONGE)]
 	var mms: Array = []
 	var copias: Array = []
 	var caixa := AABB()
 	for c in lista:
-		var t: Transform3D = (c[0] as Transform3D) * (m[2] as Transform3D)
+		var t: Transform3D = (c[0] as Transform3D) * (m[1] as Transform3D)
 		var cx: AABB = t * (m[0] as Mesh).get_aabb()
 		caixa = cx if copias.is_empty() else caixa.merge(cx)
 		copias.append(t)
@@ -159,7 +179,7 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = true
-		mm.mesh = m[k]
+		mm.mesh = malhas[k]
 		mm.instance_count = lista.size()
 		for i in lista.size():
 			mm.set_instance_transform(i, copias[i])
@@ -185,13 +205,13 @@ func _multi(pai: Node3D, nome: String, peca: String, lista: Array) -> void:
 			Modelos.marcar_pedra(mmi, "tripo/" + peca, m[0], copias, mms)
 
 
-## A malha da peça, a versão de longe e o transform que a põe numa caixa de 1 × 1 × 1 m, centrada em x/z e com a
+## A malha da peça e o transform que a põe numa caixa de 1 × 1 × 1 m, centrada em x/z e com a
 ## base em y = 0 (a face trabalhada para -Z: para fora da encosta).
 static func _malha(peca: String) -> Array:
 	if _malhas.has(peca):
 		return _malhas[peca]
 	var partes := peca.split("#")
-	var tmp: Node3D = Modelos.cena(Modelos.leve_de("tripo/" + partes[0])).instantiate()
+	var tmp: Node3D = load(Modelos.RAIZ + Modelos.leve_de("tripo/" + partes[0]) + ".glb").instantiate()
 	var lista: Array = []
 	Modelos._juntar_malhas(tmp, Transform3D.IDENTITY, lista)
 	tmp.free()
@@ -205,7 +225,7 @@ static func _malha(peca: String) -> Array:
 	var centro := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
 	var norm := Transform3D(Basis.from_scale(esc), -centro * esc) * t
 	var prop := Vector2(caixa.size.x, caixa.size.z) / maxf(caixa.size.y, 0.01)
-	_malhas[peca] = [malha, Modelos.leve(malha, TRIS_LONGE), norm, prop]
+	_malhas[peca] = [malha, norm, prop]
 	return _malhas[peca]
 
 
@@ -299,6 +319,7 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 		# a de cima quase de prumo (senão a ponta da rocha sai para fora da beira)
 		var incl := Vector2(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.12, 0.06)) * (0.35 if ultima else 1.0)
 		_por(copias, peca, base, sobe.rotated(Vector3.UP, giro), Vector3(comp, alt, fundo), lado, cima_base, tinge, 1.0 if ultima else 0.45, incl)
+		_enterrar(copias[peca].back(), peca, alto, sobe, desnivel, GIRO_MAX)
 		contagem += 1
 		# degrau entre esta camada e a de cima: um patamar de rocha baixa encaixado na frente da próxima
 		if not ultima and rng.randf() < 0.45:
@@ -317,9 +338,78 @@ func _coluna(copias: Dictionary, baixo: Vector3, alto: Vector3, sobe: Vector3, p
 		var c := clampf(h * prop.x * rng.randf_range(0.9, 1.3), h * 1.2, h * 2.4)
 		var q := baixo.lerp(alto, 0.5) + sobe * (c * 0.35) + ao_longo * rng.randf_range(-1.8, 1.8)
 		q.y = pe + desnivel * rng.randf_range(0.05, 0.2)
-		_por(copias, peca, q, sobe.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)), Vector3(c, h, h * 0.9), lado_base.darkened(rng.randf_range(0.15, 0.3)), cima_base, tinge, 0.6, Vector2.ZERO)
+		# o alto dele nunca passa do chão de cima: ele tem até 40 m de largura e entrava no gramado da vila
+		var alto_h := minf(h, topo - 0.3 - q.y)
+		_por(copias, peca, q, sobe.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6)), Vector3(c, alto_h, h * 0.9), lado_base.darkened(rng.randf_range(0.15, 0.3)), cima_base, tinge, 0.6, Vector2.ZERO)
+		_enterrar(copias[peca].back(), peca, alto, sobe, desnivel, 0.0)
 		contagem += 1
 	_pe_solto(copias, baixo, sobe, ao_longo, lado_base, cima_base, tinge, rng, desnivel > 3.0)
+
+
+## A rocha do alto é larga e funda (até uns 30 m no desfiladeiro da vila). O que passa da beira para dentro do plano
+## tem de ficar debaixo do chão: senão aparece no gramado como uma laje gigante, até dentro da muralha. Ela gira em
+## volta da beira (até `giro_max`), que assim continua com a pedra à mostra; o que ainda sobrar, baixa a rocha.
+func _enterrar(copia: Array, peca: String, alto: Vector3, sobe: Vector3, desnivel: float, giro_max: float) -> void:
+	var t: Transform3D = copia[0]
+	var tam := t.basis.get_scale()
+	var largo := maxf(tam.x, tam.z)
+	if largo < 2.0:
+		return
+	var relevo = main.relevo
+	var topo: float = relevo.altura(alto)
+	if t.origin.y + tam.y + largo * 0.1 < topo:
+		return  # camada de baixo: nem chega ao plano
+	var giro := 0.0
+	var fica := 1.0
+	for passada in (2 if giro_max > 0.0 else 1):
+		if passada == 1:
+			if giro <= 0.0:
+				return
+			var beira := Vector3(alto.x, topo, alto.z)
+			var b := Basis(Vector3.UP.cross(sobe), minf(giro, giro_max))
+			t = Transform3D(b, beira - b * beira) * t
+			fica = 1.0
+		var raso := 0.0
+		var giro_raso := giro
+		var fica_raso := fica
+		for p in t * _alto_de(peca, 10 if largo > 8.0 else 5):
+			if p.y < topo - 1.5:
+				continue
+			var chao: float = relevo.altura(p)
+			var sai := p.y - chao + ENTERRA
+			# no chão de baixo e na própria encosta (a até BEIRA m da queda) a rocha é para aparecer
+			if sai <= 0.0 or chao < topo - desnivel * 0.5 or relevo.altura(p - sobe * BEIRA_RASA) < chao - BEIRA_RASA * INCLINACAO * 0.7:
+				continue
+			var g := sai / maxf((p - alto).dot(sobe), BEIRA)
+			var f := 1.0 - sai / maxf(p.y - t.origin.y, sai)  # quanto da rocha está debaixo do chão ali
+			if f < EM_PE:
+				continue
+			giro_raso = maxf(giro_raso, g)
+			fica_raso = minf(fica_raso, f)
+			if relevo.altura(p - sobe * BEIRA) < chao - BEIRA * INCLINACAO * 0.7:
+				raso = maxf(raso, sai)
+				continue
+			giro = maxf(giro, g)
+			fica = minf(fica, f)
+		if raso < RASA + ENTERRA:
+			giro = giro_raso
+			fica = fica_raso
+	t.basis.y *= maxf(fica, 0.2)
+	copia[0] = t
+
+
+## O alto da peça na caixa de 1 m: o ponto mais alto em cada quadradinho de uma grade de `n` × `n`.
+static func _alto_de(peca: String, n: int) -> PackedVector3Array:
+	var chave := "%s %d" % [peca, n]
+	if not _altos.has(chave):
+		var m: Array = _malha(peca)
+		var cel := {}
+		for v in (m[1] as Transform3D) * (m[0] as Mesh).get_faces():
+			var k := Vector2i(floori(v.x * n), floori(v.z * n))
+			if not cel.has(k) or v.y > cel[k].y:
+				cel[k] = v
+		_altos[chave] = PackedVector3Array(cel.values())
+	return _altos[chave]
 
 
 ## Tom de uma rocha: mais clara ou mais escura e puxando um pouco para o quente ou o frio.
@@ -355,7 +445,7 @@ func _baixa(copias: Dictionary, base: Vector3, sobe: Vector3, c: float, lado: Co
 
 ## Proporção natural da peça: (largura, fundo) divididos pela altura (para não esticar a rocha).
 static func proporcao(peca: String) -> Vector2:
-	return _malha(peca)[3]
+	return _malha(peca)[2]
 
 
 ## Guarda uma cópia da peça com a base em `base`, com as costas viradas para `ez` (para dentro do
@@ -407,7 +497,6 @@ uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relevo : hint_normal, filter_linear_mipmap_anisotropic;
 uniform bool tem_relevo = true;
 uniform float media = 0.36;
-uniform float forca_relevo = 1.0;
 varying vec3 cima;
 varying float quanto;
 varying float alto;
@@ -441,7 +530,7 @@ void fragment() {
 	if (!IN_SHADOW_PASS && fosco_janela(VERTEX, INV_VIEW_MATRIX, PROJECTION_MATRIX) > fosco_bayer(FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 t = texture(textura, UV).rgb;
+	vec3 t = fosco_calma(texture(textura, UV).rgb, media * 0.42);
 	float luz = clamp(dot(t, vec3(0.3, 0.59, 0.11)) / media, 0.35, 1.6);
 	float topo = smoothstep(0.45, 0.8, alto) * quanto;
 	vec3 tingida = mix(COLOR.rgb, cima, topo) * luz;
@@ -459,7 +548,7 @@ void fragment() {
 	alb *= mix(0.86, 1.06, alt_mundo);
 	if (tem_relevo) {
 		NORMAL_MAP = texture(relevo, UV).rgb;
-		NORMAL_MAP_DEPTH = forca_relevo;
+		NORMAL_MAP_DEPTH = fosco_oclusao_cor.a;
 	}
 	// acabamento fosco (arte_fosca.gd): manchas de tom pelo mundo, fissuras, escuro no pé;
 	// a cobertura por cima já vem do bioma (cima/quanto), então aqui fica fraca

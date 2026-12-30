@@ -2,8 +2,10 @@
 ## companheiros (Cogumelo-Lanterna, Casquinha, Fiapo). Selvagem, passeia perto de casa. Domada, segue o
 ## dono; as montarias também podem ser montadas ("vel": quanto correm). Onde o cavaleiro senta: "sela" é a altura
 ## do quadril dele (uns 10 cm acima do couro, senão ele afunda), "sela_z" quanto vai para a frente do meio do
-## bicho e "pernas" onde o pé fica a partir da coxa (para fora, para baixo, para a frente). Conferir com
-## tests/fotos_sela.tscn, que mede quanto o corpo entra no bicho.
+## bicho e "pernas" onde o pé fica a partir da coxa (para fora, para baixo, para a frente). "rolo" é a carga amarrada
+## atrás da sela, em que a capa esbarra: altura e distância para trás a partir do quadril, meia largura e raio. Conferir com
+## tests/fotos_sela.tscn, que mede quanto o corpo entra no bicho. "bolsa" é quantos quadradinhos de material ela leva
+## (quanto mais rápida, menos leva) e "nivel" o nível na temporada em que o dono passa a montar e a usar a bolsa.
 ## Quem simula é o anfitrião (ou o jogo solo); o convidado só recebe posição, giro, dono e se está montado.
 extends Node3D
 
@@ -11,53 +13,72 @@ const Util = preload("res://scripts/util.gd")
 const Modelos = preload("res://scripts/modelos.gd")
 const InimigoTripo = preload("res://scripts/inimigo_tripo.gd")
 const Corpo = preload("res://scripts/corpo.gd")
+const Bichos = preload("res://scripts/vfx_mundo/bichos.gd")
 
 const ESPECIES := {
 	"brasalisco": {
 		"nome": "Brasalisco", "montaria": true,
 		"modelo": ["YellowDragon", "YellowDragon", 1.5, 1.65, Color(1.0, 1.0, 1.0)],
-		"custo": {"sal": 4, "brasa": 2}, "sela": 1.09, "sela_z": 0.17, "pernas": Vector3(0.34, 0.42, 0.1), "vel": 1.5,
-		"desc": "Lagarto-de-brasa com o rabo em chama. Montado (X), você corre bem mais rápido pelas trilhas.",
+		"custo": {"sal": 4, "brasa": 2}, "nivel": 5, "bolsa": 6, "sela": 1.13, "sela_z": 0.3, "pernas": Vector3(0.36, 0.44, 0.1), "rolo": Vector4(-0.18, 0.28, 0.24, 0.1), "vel": 1.5,
+		"desc": "Lagarto-de-brasa com o rabo em chama. Montado ({montar}), você corre bem mais rápido pelas trilhas.",
 	},
 	"cogumelo": {
 		"nome": "Cogumelo-Lanterna", "montaria": false,
 		"modelo": ["Mushroom", "Mushroom", 1.1, 2.2, Color(1.0, 1.0, 1.0)],
 		"custo": {"madeira": 4, "sal": 2},
-		"desc": "Companheiro que segue você, ilumina a noite e cura 2 de vida por segundo quando está por perto.",
+		"desc": "Companheiro que segue você, ilumina a noite e cura 0,5 de vida por segundo quando está por perto.",
 	},
 	"corcel": {
 		"nome": "Corcel-Raiz", "montaria": true,
-		"custo": {"madeira": 12, "sal": 4}, "sela": 1.66, "sela_z": 0.1, "pernas": Vector3(0.3, 0.48, 0.12), "vel": 1.65,
-		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado (X), é dos mais rápidos em terra firme.",
+		"custo": {"escama": 4, "madeira": 12}, "nivel": 7, "bolsa": 8, "sela": 1.66, "sela_z": 0.1, "pernas": Vector3(0.3, 0.48, 0.12), "rolo": Vector4(-0.04, 0.36, 0.24, 0.12), "vel": 1.65,
+		"desc": "Cavalo de raízes trançadas que já veio com sela, sabe-se lá de quem. Montado ({montar}), é dos mais rápidos em terra firme.",
+		"de_chefe": "A escama de geada vem do Carapaçu, o colosso que sobe na noite 4.",
 	},
 	"tartaruga": {
 		"nome": "Cascudo", "montaria": true,
-		"custo": {"madeira": 6, "sal": 3}, "sela": 1.42, "sela_z": -0.05, "pernas": Vector3(0.46, 0.3, 0.2), "vel": 1.3, "casco": 0.6,
-		"desc": "Tartaruga de carga, calma e teimosa. Montado (X), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano.",
+		"custo": {"madeira": 6, "sal": 3}, "nivel": 3, "bolsa": 12, "sela": 1.42, "sela_z": -0.05, "pernas": Vector3(0.5, 0.46, 0.08), "rolo": Vector4(-0.12, 0.4, 0.33, 0.12), "vel": 1.3, "casco": 0.6,
+		"desc": "Tartaruga de carga, calma e teimosa. Montado ({montar}), você anda mais devagar que nas outras montarias, mas o casco segura 40% do dano e nenhuma outra leva tanta carga.",
 	},
 	"draco": {
 		"nome": "Draco-das-Chapadas", "montaria": true,
-		"custo": {"brasa": 12, "sal": 8}, "sela": 1.31, "sela_z": 0.2, "pernas": Vector3(0.2, 0.4, 0.2), "vel": 1.8,
+		"custo": {"fio": 4, "brasa": 12}, "nivel": 10, "bolsa": 4, "sela": 1.31, "sela_z": 0.2, "pernas": Vector3(0.2, 0.4, 0.2), "vel": 1.8,
 		"desc": "Dragãozinho de asas curtas que mora nas regiões mais bravas. Não voa, mas ninguém corre como ele. Caro de agradar.",
+		"de_chefe": "O fio de brasa vem do Tecelão, o colosso que sobe na noite 8.",
+	},
+	# a montaria do mascote (mascotes.MONTARIA): não vive no mapa, só vem da prova final dele. Vai voando baixo ("voa" no
+	# modelo dela), então a "sela" já conta a altura do voo
+	"silencinho": {
+		"nome": "Silencinho", "montaria": true,
+		"custo": {}, "nivel": 5, "bolsa": 8, "sela": 1.98, "sela_z": 0.3, "pernas": Vector3(0.34, 0.44, 0.12), "vel": 1.8, "voo": true,
+		"desc": "O seu dragão de sombra, agora do tamanho de levar você. Montado ({montar}), ele voa rente ao chão, tão rápido quanto o Draco e com bolsa maior.",
+		"de_pet": "Junte 10 essências do Silencinho e vença a prova final: O Silêncio na forma mais forte, no Sino Rachado ou acima, sem deixar o Sino quebrar.",
 	},
 	"eremita": {
 		"nome": "Casquinha", "montaria": false,
 		"custo": {"sal": 3, "pedra": 4},
-		"desc": "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa.",
+		"desc": "Caranguejo-ermitão curioso. Segue você e, de tempos em tempos, desenterra um pouco de sal, pedra ou brasa. Também fareja peixe: mostra o ponto de pesca mais perto, e com ela o peixe morde antes e foge menos.",
 	},
 	"fiapo": {
 		"nome": "Fiapo", "montaria": false,
 		"custo": {"sal": 4, "brasa": 3},
-		"desc": "Um tiquinho de névoa que resolveu ser feliz. Segue você, ilumina a noite e distrai os monstros por perto, que ficam lentos.",
+		"desc": "Um espírito da névoa, meio raposa, meio serpente, de galhada clara. Voa atrás de você, ilumina a noite e distrai os monstros por perto, que ficam lentos. O que cai no chão perto de você, ele recolhe.",
 	},
 }
-const CURA_COGUMELO := 2.0
+const CURA_COGUMELO := 0.5
+## Na água, boia com estes metros do corpo de molho.
+const CALADO := 0.35
+## Fiapo: altura do voo em metros, andando e parado.
+const VOO_ANDANDO := 0.85
+const VOO_PARADO := 0.55
 ## Casquinha: a cada tantos segundos andando com o dono, desenterra uma destas coisas.
 const CAVAR_TEMPO := 40.0
 const CAVAR_ACHADOS := ["pedra", "sal", "pedra", "brasa"]
 ## Fiapo: a cada tantos segundos, os monstros a esta distância ficam lentos.
 const FIAPO_TEMPO := 5.0
 const FIAPO_RAIO := 6.0
+## Fiapo recolhendo o que caiu (drops.gd): a que distância ele pega e a que velocidade vai.
+const FIAPO_PEGA := 1.0
+const FIAPO_VEL := 11.0
 const PASSEIO := 1.6
 const SEGUIR := 9.0
 ## Seguindo o dono: começa a andar quando ele se afasta de COMECA e só para em PARA (com um limite só, piscava entre
@@ -99,7 +120,13 @@ var _tempo := 0.0
 var _andando := false
 var _seguindo := false
 var _vel_segue := 0.0
+var _sobe := 0.0
+var _curva := 0.0
+var _giro_ant := 0.0
 var _poder_cd := CAVAR_TEMPO
+var _de_viagem := ""
+var _busca = null  # o drop que o Fiapo está indo pegar
+var _busca_t := 0.0
 
 
 func _ready() -> void:
@@ -150,6 +177,10 @@ func _process(delta: float) -> void:
 	if especie == "cogumelo" and not modelo is InimigoTripo:
 		# o cogumelo anda aos pulinhos (o do Tripo pula sozinho)
 		visual.position.y = absf(sin(_tempo * 7.0)) * 0.18 if _andando else 0.0
+	if especie == "fiapo":
+		_planar(delta)
+	if not selvagem() and _levar_carga(delta):
+		return
 	if Rede.cliente():
 		_processo_convidado(delta)
 		return
@@ -167,7 +198,10 @@ func _process(delta: float) -> void:
 		return
 	var p = main.jogador_por_peer(dono)
 	if p == null or not is_instance_valid(p):
-		main.montarias.soltar(self, false)
+		if e_montaria():
+			main.montarias.recolher(self)
+		else:
+			main.montarias.soltar(self, false)
 		return
 	if montado:
 		if p.dead:
@@ -176,10 +210,11 @@ func _process(delta: float) -> void:
 			_levar(p, delta)
 		return
 	_sem_cavaleiro()
-	_seguir(p, delta)
+	if not (especie == "fiapo" and _recolher(p, delta)):
+		_seguir(p, delta)
 	if especie == "cogumelo" and not p.dead and Util.flat_dist(global_position, p.global_position) < 6.0:
-		p.health = minf(p.max_health, p.health + CURA_COGUMELO * delta)
-		p.na_area("cogumelo", CURA_COGUMELO)
+		if p.receber_cura(CURA_COGUMELO * delta):
+			p.na_area("cogumelo", CURA_COGUMELO)
 	if especie == "eremita" or especie == "fiapo":
 		_poder(p, delta)
 
@@ -198,7 +233,8 @@ func _levar(p, delta: float) -> void:
 	if _assenta < ASSENTA:
 		_vel_cavaleiro = 0.0
 	_andando = _vel_cavaleiro > 0.5
-	Modelos.tocar_monstro(modelo, "andar" if _andando else "parado")
+	# quem voa não para no ar em pé: com cavaleiro, fica deitado no voo, batendo as asas mais devagar (ritmo)
+	Modelos.tocar_monstro(modelo, "andar" if _andando or ESPECIES[especie].get("voo", false) else "parado")
 	if modelo == null:
 		return
 	if modelo.has_method("ritmo"):
@@ -278,6 +314,78 @@ func _parar_de_corcovear() -> void:
 	_quem_corcoveia = null
 
 
+## Levando carga ao Baú da Vila (pets.gd): corre para lá, some e volta ao lado do dono. Igual em todas as telas.
+func _levar_carga(delta: float) -> bool:
+	var agora: String = main.pets.estado(dono, "bicho") if not e_montaria() else ""
+	var antes := _de_viagem
+	_de_viagem = agora
+	if agora == "parte":
+		var bau: Vector3 = main.bau_vila.global_position
+		var d := Util.flat_dist(bau, global_position)
+		if d > 1.5:
+			_ir(global_position.lerp(Vector3(bau.x, global_position.y, bau.z), minf(1.0, 6.0 / d)), SEGUIR, delta)
+			Modelos.tocar_monstro(modelo, "andar")
+		return true
+	if agora == "fora" and antes != "fora":
+		visible = false
+		Bichos.montaria_vai(main, global_position, especie, 0.8)
+	elif agora == "" and antes != "":
+		visible = true
+		var p = main.jogador_por_peer(dono)
+		if p != null:
+			global_position = p.global_position - p.facing * 2.0
+			set_meta("alvo", global_position)
+			Bichos.montaria_chega(main, global_position, especie, 0.9)
+	return agora == "fora"
+
+
+## Fiapo: vai buscar o que caiu perto do dono, fora do alcance do ímã dele, e a coisa voa para o dono (só no anfitrião ou
+## solo). O que não cabe na bolsa e o que está mais perto de outro jogador ficam onde estão.
+func _recolher(p, delta: float) -> bool:
+	if p.dead or Util.flat_dist(global_position, p.global_position) > main.pets.RECOLHE + 4.0:
+		_busca = null
+		return false
+	var drops: Dictionary = main.drops.drops
+	if _busca == null or not drops.has(_busca) or drops[_busca]["alvo"] != null or not is_instance_valid(drops[_busca]["no"]) \
+			or Util.flat_dist(drops[_busca]["no"].global_position, p.global_position) > main.pets.RECOLHE + 2.0:
+		_busca = null
+		_busca_t -= delta
+		if _busca_t <= 0.0:
+			_busca = _o_que_caiu(p)
+			_busca_t = 0.0 if _busca != null else 0.25
+	if _busca == null:
+		return false
+	var no: Node3D = drops[_busca]["no"]
+	if Util.flat_dist(no.global_position, global_position) < FIAPO_PEGA:
+		drops[_busca]["alvo"] = p
+		_busca = null
+		return true
+	_ir(Vector3(no.global_position.x, global_position.y, no.global_position.z), FIAPO_VEL, delta)
+	Modelos.tocar_monstro(modelo, "andar")
+	return true
+
+
+func _o_que_caiu(p):
+	var melhor = null
+	var menos := INF
+	var outros: Array = get_tree().get_nodes_in_group("players").filter(func(q): return q != p and not q.dead)
+	for id in main.drops.drops:
+		var d: Dictionary = main.drops.drops[id]
+		if d["alvo"] != null or not is_instance_valid(d["no"]):
+			continue
+		var onde: Vector3 = d["no"].global_position
+		var longe := Util.flat_dist(onde, p.global_position)
+		if longe > main.pets.RECOLHE or absf(onde.y - p.global_position.y) > 5.0 or (d["tipo"] != "xp" and Game.cabe(p, String(d["tipo"])) <= 0):
+			continue
+		if outros.any(func(q): return Util.flat_dist(onde, q.global_position) < longe):
+			continue
+		var meu := Util.flat_dist(onde, global_position)
+		if meu < menos:
+			menos = meu
+			melhor = id
+	return melhor
+
+
 ## O jeito de ajudar da Casquinha e do Fiapo (só no anfitrião ou solo).
 func _poder(p, delta: float) -> void:
 	_poder_cd -= delta
@@ -287,7 +395,7 @@ func _poder(p, delta: float) -> void:
 		_poder_cd = CAVAR_TEMPO
 		if main.drops != null and not main.masmorra.dentro(global_position):
 			main.drops.largar(CAVAR_ACHADOS[randi() % CAVAR_ACHADOS.size()], 1, global_position)
-			Fx.burst(global_position + Vector3(0, 0.3, 0), Color(0.75, 0.65, 0.5), 10, 2.5, 0.08)
+			Bichos.cava(main, global_position, visual.global_basis.z)
 			if modelo != null and modelo.has_method("acao"):
 				modelo.acao("atacar")
 		return
@@ -300,7 +408,7 @@ func _poder(p, delta: float) -> void:
 		e.lento_fator = 0.6
 		pegou = true
 	if pegou:
-		Fx.burst(global_position + Vector3(0, 0.8, 0), Color(0.65, 0.95, 0.95), 14, 3.5, 0.08)
+		Bichos.fiapo(main, global_position, FIAPO_RAIO)
 
 
 func _ir(destino: Vector3, vel: float, delta: float) -> bool:
@@ -311,7 +419,14 @@ func _ir(destino: Vector3, vel: float, delta: float) -> bool:
 		return true
 	var passo := para.normalized() * minf(vel * delta, para.length())
 	global_position += passo
-	global_position.y = lerpf(global_position.y, main.altura(global_position) if main != null and not main.masmorra.dentro(global_position) else destino.y, clampf(delta * 6.0, 0.0, 1.0))
+	var chao := destino.y
+	if main != null and main.masmorra.dentro(global_position):
+		# lá embaixo não tem relevo: vale o piso, e não a altura do dono, que pula
+		var piso := Util.piso(self, global_position, destino.y + 1.3, destino.y - 8.0)
+		chao = piso if piso > -INF else destino.y
+	elif main != null:
+		chao = main.natureza.pisar(global_position, main.altura(global_position), CALADO)
+	global_position.y = lerpf(global_position.y, chao, clampf(delta * 6.0, 0.0, 1.0))
 	visual.rotation.y = lerp_angle(visual.rotation.y, Util.yaw_for(para.normalized()), clampf(delta * 8.0, 0.0, 1.0))
 	_andando = true
 	return false
@@ -332,13 +447,28 @@ func _passear(delta: float) -> void:
 		Modelos.tocar_monstro(modelo, "andar")
 
 
+## Fiapo voa: sobe quando anda, baixa quando para, tomba para dentro da curva e levanta o focinho ao ganhar altura.
+## Só o desenho, igual no anfitrião e no convidado; o lugar dele no chão continua o mesmo.
+func _planar(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var alto := (VOO_ANDANDO if _andando else VOO_PARADO) + 0.09 * sin(_tempo * 1.3) + 0.04 * sin(_tempo * 2.9)
+	_sobe = lerpf(_sobe, (alto - visual.position.y) * 2.4, 1.0 - exp(-delta * 4.0))
+	visual.position.y += _sobe * delta
+	var giro := angle_difference(_giro_ant, visual.rotation.y) / delta
+	_giro_ant = visual.rotation.y
+	_curva = lerpf(_curva, clampf(giro * 0.2, -0.6, 0.6), 1.0 - exp(-delta * 5.0))
+	visual.rotation.z = _curva
+	visual.rotation.x = lerpf(visual.rotation.x, clampf(_sobe * 0.5, -0.35, 0.35), 1.0 - exp(-delta * 5.0))
+
+
 func _seguir(p, delta: float) -> void:
 	var d := Util.flat_dist(global_position, p.global_position)
 	if d > 30.0:
 		# ficou muito para trás: alcança o dono de uma vez
-		Fx.smoke(global_position + Vector3(0, 0.8, 0), 0.8)
+		Bichos.montaria_vai(main, global_position, especie, 0.8)
 		global_position = p.global_position - p.facing * 2.0
-		Fx.smoke(global_position + Vector3(0, 0.8, 0), 0.8)
+		Bichos.montaria_chega(main, global_position, especie, 0.9)
 		return
 	_seguindo = d > (SEGUIR_PARA if _seguindo else SEGUIR_COMECA)
 	_vel_segue = move_toward(_vel_segue, clampf((d - SEGUIR_PARA + 0.25) * SEGUIR_FORCA, 0.0, SEGUIR) if _seguindo else 0.0, SEGUIR_ACEL * delta)

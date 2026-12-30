@@ -1,6 +1,8 @@
 ## Personagem sentado em cada montaria, sem o mapa: parado, andando e correndo, de lado, de frente e de trás.
 ## Mede em cada quadro quanto o quadril e as coxas entram no bicho ("FUNDO", em cm; negativo é folga).
-## xvfb-run godot --path . --rendering-driver opengl3 --resolution 800x700 --fixed-fps 30 res://tests/fotos_sela.tscn -- <pasta> [m|f] [corcel,draco] [armadura]
+## CAPA=<id> veste uma capa (o pano também passa pela sela); só se mexe com a placa que calcula
+## (na nuvem: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json e --rendering-driver vulkan).
+## [ARMA=<id>] [CAPA=<id>] xvfb-run godot --path . --rendering-driver opengl3 --resolution 800x700 --fixed-fps 30 res://tests/fotos_sela.tscn -- <pasta> [m|f] [corcel,draco] [armadura]
 extends Node3D
 
 const Bicho = preload("res://scripts/bicho.gd")
@@ -19,6 +21,8 @@ class Cavaleiro extends Node3D:
 	var corpo
 	var alto_sela := 0.0
 	var levado := false
+	var montado := true  # a capa procura isto em quem a veste (capa_viva.gd)
+	var bicho: Node3D
 	var sela := 1.0
 
 	func altura_montado() -> float:
@@ -56,6 +60,7 @@ func _ready() -> void:
 
 
 func _run(sexo: String, quais: PackedStringArray, armadura: String) -> void:
+	var arma := OS.get_environment("ARMA") if OS.has_environment("ARMA") else "machado_madeira"
 	for esp in quais:
 		var info: Dictionary = Bicho.ESPECIES[esp]
 		var b = Bicho.new()
@@ -66,14 +71,18 @@ func _run(sexo: String, quais: PackedStringArray, armadura: String) -> void:
 		add_child(p)
 		p.add_child(p.visual)
 		var m := VJ.montar(p.visual, VJ.normalizar({"sexo": sexo, "cabelo": "cabelo_03" if sexo == "m" else "cabelo_08", "cor": "castanho", "pele": "pele2"}), 1.85)
+		p.bicho = b
+		if OS.has_environment("CAPA"):
+			Equipamento.capa(m, OS.get_environment("CAPA"))
 		if armadura != "":
 			Equipamento.armadura(m, armadura)
 		var punho := Equipamento.punho(m)
-		Equipamento.arma(punho, "machado_madeira")
+		Equipamento.arma(punho, arma)
 		p.corpo = Corpo.montar(m, p, punho)
-		p.corpo.set_arma("machado_madeira")
+		p.corpo.set_arma(arma)
 		p.corpo.montado = true
 		p.corpo.pernas_sela = info.get("pernas", Corpo.PERNAS_SELA)
+		p.corpo.rolo_sela = info.get("rolo", Vector4.ZERO)
 		p.alto_sela = p.altura_montado()
 		b._estava_montado = true
 		for modo in [["parado", 0.0], ["andando", 1.2], ["correndo", 5.0 * float(info["vel"])]]:

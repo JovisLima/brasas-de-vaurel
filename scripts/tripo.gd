@@ -97,6 +97,17 @@ const TRIS := {
 }
 ## O mesmo para moradores e vigias (npc_*), que vêm com 29 mil. O personagem do jogador (ofc_*) fica com a malha cheia.
 const TRIS_GENTE := 9900
+## Modelos que vieram com um recorte de chão colado embaixo (grama escura, calçada, terra), que em cima do gramado
+## parece papelão: a fração da altura que entra na terra, o bastante para o recorte sumir.
+const ENTERRA := {"vil_casa_pequena": 0.022, "vil_casa_dupla": 0.031, "vil_serraria": 0.038}
+## Peças de acampamento que vieram com a textura quase preta: na câmera do jogo eram um monte escuro sem leitura, de dia
+## e de noite. Quanto clarear cada uma (ganho igual ao de `tom`, que vale no lugar deste), medido em foto: o bastante
+## para se ler a pintura sem lavar o que já era claro nela.
+const CLAREAR := {
+	"acp_tenda_sino": 1.2, "acp_tenda_bosque": 1.45, "acp_tenda_charco": 1.75,
+	"acp_totem_sino": 1.3, "acp_totem_bosque": 1.45, "acp_totem_charco": 1.65,
+	"cz_obelisco": 1.5, "cz_pilar_braseiro": 1.5, "cz_pedra_correntes": 1.5,
+}
 
 
 ## assets/modelos/tripo/peles/limpas/<arquivo>.jpg com mipmaps (as opções de importação não vão para o Git, e
@@ -116,25 +127,32 @@ static func _textura_limpa(arquivo: String) -> Texture2D:
 ## `tam` é o tamanho final em metros (largura, altura, fundo); um eixo com 0 segue a escala da altura.
 ## `giro` gira em volta de Y (o Tripo entrega a frente do objeto virada para +Z).
 ## Guarda a altura final em meta "altura", para pôr chamas e luzes no topo.
-## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos); 0 usa o limite do
-## arquivo (TRIS), se houver.
+## `max_tris` > 0 troca a malha por uma versão mais leve (para objetos repetidos, como recursos): a lev_ da peça, se ela
+## está em Modelos.LEVES, ou o nível de detalhe da importação; 0 usa o limite do arquivo (TRIS), se houver.
 static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 0.0, max_tris: int = 0) -> Node3D:
-	var n: Node3D = load(RAIZ + "tripo/" + arquivo + ".glb").instantiate()
+	if max_tris <= 0:
+		max_tris = int(TRIS.get(arquivo, 0))
+	var fonte := Modelos.leve_de("tripo/" + arquivo) if max_tris > 0 else "tripo/" + arquivo
+	var n: Node3D = load(RAIZ + fonte + ".glb").instantiate()
 	parent.add_child(n)
 	var mi := _malha(n)
 	var caixa := AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
 	if mi != null:
 		caixa = mi.get_aabb()
-		if max_tris <= 0:
-			max_tris = int(TRIS.get(arquivo, 0))
-		if max_tris > 0:
+		if max_tris > 0 and fonte.ends_with("/" + arquivo):
 			mi.mesh = Modelos.leve(mi.mesh, max_tris)
 		var base := mi.get_active_material(0) as StandardMaterial3D
 		if base != null:
 			var m := base.duplicate() as StandardMaterial3D
 			ArteFosca.foscar(m)
+			if ArteFosca.construido(arquivo):
+				m.normal_scale = ArteFosca.RELEVO_CONSTRUIDO
+			if arquivo.begins_with("acf_"):
+				load("res://scripts/forte_acampamento.gd").pintar(m)  # sem o atlas do kit a peça sai de barro liso
 			if Modelos.saturacao_de(arquivo) < 1.0:
 				m.albedo_texture = Modelos.textura_desbotada(m.albedo_texture, Modelos.saturacao_de(arquivo))
+			var claro: float = CLAREAR.get(arquivo, 1.0)
+			m.albedo_color *= Color(claro, claro, claro) * Modelos.tom_da_terra(arquivo)
 			Modelos.some_perto(m, arquivo)
 			# passe fosco por cima: escuro no pé, manchas de tom e fissuras (arte_fosca.gd)
 			ArteFosca.camada(m, arquivo)
@@ -145,7 +163,7 @@ static func objeto(parent: Node3D, arquivo: String, tam: Vector3, giro: float = 
 	n.scale = esc
 	n.rotation.y = giro
 	var meio := caixa.get_center() * esc
-	n.position = Vector3(-meio.x, -caixa.position.y * esc.y, -meio.z).rotated(Vector3.UP, giro)
+	n.position = Vector3(-meio.x, -(caixa.position.y + t.y * float(ENTERRA.get(arquivo, 0.0))) * esc.y, -meio.z).rotated(Vector3.UP, giro)
 	n.set_meta("altura", t.y * esc.y)
 	if mi != null and Modelos.eh_pedra_avulsa(arquivo):
 		n.set_meta("modelo", "tripo/" + arquivo)

@@ -68,6 +68,12 @@ func _frases() -> void:
 		"Night 7\nCarapaçu emerged from the mist in Wind Glacier, to the north!\nGo meet it before it reaches the Emberbell.")
 	igual("Dia 6\n12 Enfumados da noite ainda atacam a vila. Eles só param quando caírem.",
 		"Day 6\n12 Smokeborn from the night are still attacking the village. They only stop when they fall.")
+	igual("O Sabotador arrancou a tranca do Portão do Bosque! Ele só volta a fechar em 40 s.", "The Saboteur tore off the bolt of Grove Gate! It can't close again for 40 s.")
+	igual("A Irmã Calada  910 / 1300  ·  ecos de cinza", "The Hushed Sister  910 / 1300  ·  echoes of ash")
+	igual("O Silêncio foi calado. O Sino-Brasa toca sobre Vaurel.\nFim da temporada. O anfitrião pode seguir no Modo Sem Fim.", "The Silence has been silenced. The Emberbell rings over Vaurel.\nEnd of the season. The host can continue in Endless Mode.")
+	igual("Essência para Silencinho: 3 de 10.\nSilencinho cresceu!", "Essence for Little Silence: 3 of 10.\nLittle Silence has grown!")
+	igual("A prova final de Silencinho começou: esta noite O Silêncio sobe na forma mais forte. Não deixem o Sino quebrar!", "Little Silence's final trial has begun: tonight The Silence rises in its strongest form. Don't let the Bell break!")
+	igual("Prova vencida! Silencinho agora também é sua montaria, para sempre.\nNo estábulo você escolhe: levar o pequeno ou montar o grande.", "Trial won! Little Silence is now also your mount, forever.\nAt the stable you choose: take the small one or ride the big one.")
 	igual("Portão do Bosque desabou! Ivo pega as armas.", "Grove Gate collapsed! Ivo takes up arms.")
 	igual("Portão das Salinas desabou! Ivo, Nena e Tito pegam as armas.", "Salt Flats Gate collapsed! Ivo, Nena and Tito take up arms.")
 	igual("Há monstros nos escombros: Portão da Ruína. Derrube-os antes de reerguer.", "There are monsters on the rubble: Ruin Gate. Bring them down before rebuilding.")
@@ -79,7 +85,13 @@ func _frases() -> void:
 	igual("O Tecelão de Fogo", "Fire Weaver")
 	igual("Bestiário (3/12)  ·  L", "Bestiary (3/12)  ·  L")
 	igual("Bruto  ·  5 derrotados  ·  dica liberada", "Brute  ·  5 defeated  ·  tip unlocked")
-	igual("O Brasalisco agora é seu! Aperte X para montar e desmontar.", "The Embersaur is now yours! Press X to mount and dismount.")
+	# avisos com tecla: a de fábrica, a que o jogador escolheu e o botão do controle
+	igual("F: comprar armas com Ivo Malho", "F: buy weapons from Ivo Malho")
+	igual("Botão lateral 1: comprar armas com Ivo Malho", "Side button 1: buy weapons from Ivo Malho")
+	igual("X: comprar armas com Ivo Malho\nLB + X: melhorar a oficina do Ivo → Forja de pedra (nível 1)", "X: buy weapons from Ivo Malho\nLB + X: upgrade Ivo's workshop → Stone forge (level 1)")
+	igual("Segurar A", "Hold A")
+	igual("Direcional para escolher  ·  A confirma  ·  B ou X fecha", "D-pad to choose  ·  A confirms  ·  B or X closes")
+	igual("O Brasalisco é seu para sempre! Aperte X para montar e desmontar; segure para trocar de montaria. A bolsa dele leva 6 tipos de material.", "The Embersaur is yours forever! Press X to mount and dismount; hold it to change mounts. Its bag carries 6 kinds of material.")
 	igual("Libera Machado de Pedra", "Unlocks Stone Axe")
 	igual("Fundidor chegou ao nível 4!\n2 pontos para a árvore de habilidades (K).", "Smelter reached level 4!\n2 points for the skill tree (K).")
 	igual("  ·  reforjado", "  ·  reforged")
@@ -87,8 +99,44 @@ func _frases() -> void:
 	igual("[b]Bestiário[/b]", "[b]Bestiary[/b]")
 	igual("Pipa: Isso! Tudo o que você coleta vai para o estoque da vila.", "Pipa: That's it! Everything you gather goes to the village stockpile.")
 	igual("K7PA-4XQM", "K7PA-4XQM")
+	# frases montadas com pedaços: nome e frase inteira, parênteses, duas linhas, duas frases, contas e vida
+	igual("Esmagar: Armadilheiro ou Caçador prende, Fundidor esmaga: dano x2.", "Crush: Trapper or Hunter snares, Smelter crushes: x2 damage.")
+	igual("Nilo (Baluarte): dano 14320  ·  abates 187  ·  levantou 0", "Nilo (Bulwark): damage 14320  ·  kills 187  ·  revived 0")
+	igual("★ Receita: Manto de Sal (para a Nena)", "★ Recipe: Salt Mantle (for Nena)")
+	igual("Arma rara  ·  suporte  ·  Gelo", "Rare weapon  ·  support  ·  Ice")
+	igual("+40% de dano em alvos de Água e Terra. −25% em alvos de Fogo, Gelo e Raio.\nGolpes seguidos congelam o alvo (o colosso fica mais lento).",
+		"+40% damage to Water and Earth targets. −25% to Fire, Ice and Lightning targets.\nRepeated hits freeze the target (a colossus gets slower).")
+	igual("[color=#ffc773][b]Libera[/b][/color]  as armas raras", "[color=#ffc773][b]Unlocks[/b][/color]  rare weapons")
+	igual("Fundidor está no nível 12 (193/1080 XP). Novo recorde!", "Smelter is at level 12 (193/1080 XP). New record!")
+	igual("Deixou escama de geada ×6: serve para o Ivo forjar o Traje de Geada e para domar o Corcel-Raiz.", "It left frost scale ×6: Ivo can forge the Frost Suit with it, and it tames the Rootsteed.")
+	igual("Mãe-Lodo de Gelo  910 / 1300", "Ice Mudmother  910 / 1300")
+	igual("Mochila  6 / 16", "Backpack  6 / 16")
+	igual("3 fios-âncora  ·  vem do noroeste", "3 anchor threads  ·  comes from northwest")
+	igual("Corte do Sino!", "Bell Cleave!")
+	igual("Primária: Marreta da Fornalha\nSecundária: Machado de Pedra (Tab troca)", "Primary: Furnace Sledge\nSecondary: Stone Axe (Tab swaps)")
+	igual("Você comprou: Machado de Pedra. É a sua secundária: Tab troca de arma.", "You bought: Stone Axe. It is your secondary: Tab switches weapons.")
+	igual("Sua arma primária melhorou com a forja: Harpa de Vaurel, dano 27.", "Your primary weapon improved with the forge: Harp of Vaurel, damage 27.")
+	igual("Funda do Batedor · na mão", "Scout's Sling · in hand")
+	igual("2,6 m", "2.6 m")
+	igual("(−0,38 s)", "(−0.38 s)")
 	IdiomaScript.aplicar("pt")
 	check(tr("Opções") == "Opções", "volta ao português")
+	_teclas_fixas()
+
+
+## Tecla escrita à mão num texto ("Aperte K", "(F)") engana quem trocou a tecla ou joga no controle: use a marca da
+## ação ("{arvore}", "{interact}"), que Game.com_teclas preenche. As placas do mundo ("Forja  (F)") a partida acerta.
+func _teclas_fixas() -> void:
+	var re := RegEx.create_from_string("\"[^\"]*([Aa]perte [B-Z]\\b|[^ ] \\((F|E|R|X|K|L|V|G|M|I|Y|Shift|Tab)\\)|\\bcom F\\b)[^\"]*\"")
+	var achados: PackedStringArray = []
+	for f in DirAccess.get_files_at("res://scripts"):
+		if f.ends_with(".gd"):
+			var n := 0
+			for l in FileAccess.get_file_as_string("res://scripts/" + f).split("\n"):
+				n += 1
+				if not l.strip_edges().begins_with("#") and re.search(l) != null:
+					achados.append("%s:%d" % [f, n])
+	check(achados.is_empty(), "nenhum texto traz a tecla escrita à mão %s" % ", ".join(achados))
 
 
 ## Abre o jogo em inglês, passa por algumas telas e anota o texto que ficou em português.
@@ -115,20 +163,34 @@ func _telas() -> void:
 		if main.get(npc) != null:
 			main._talk(main.get(npc))
 			await _quadros(3)
-			_varre("conversa " + npc)
+			await _varre_conversa("conversa " + npc)
 			if npc == "ivo":
 				await _foto("conversa_ivo")
 			main.menu.close()
 			await _quadros(2)
 	main._open_forge(p, "arma")
 	await _quadros(3)
-	_varre("forja arma")
+	await _varre_conversa("forja arma")
 	await _foto("forja")
 	main.menu.close()
 	main._open_forge(p, "armadura")
 	await _quadros(3)
-	_varre("forja armadura")
+	await _varre_conversa("forja armadura")
 	main.menu.close()
+	# os outros que vendem, melhoram ou pedem alguma coisa
+	main.caravana.ofertas = main.caravana.RAROS.slice(0, 3)
+	main.missoes.atual = {"tipo": "entregar", "quem": "Ivo Malho", "alvo": "madeira", "qtd": 32, "prog": 0, "feita": false, "brasa": 9, "extra": "sal", "extra_qtd": 4}
+	main.pira.ativas = [["vigor", 2]]
+	for tela in [["Tobias", main._open_caravan], ["Fia", main.resgates._falar.bind("fia")], ["Quim", main.resgates._falar.bind("quim")],
+			["Tito", main.resgates._falar.bind("tito")], ["Bia", main.resgates._falar.bind("bia")], ["Voz", main._talk_voz], ["combos", main._combos_pipa],
+			["vigias", main._open_vigias], ["Sino", main._open_bell], ["muralha", main._open_muralha], ["Fogueira", main.pesca.abrir_cozinha.bind(p)],
+			["Pira", main.pira.abrir], ["Pedidos", main.missoes.abrir.bind(p)]]:
+		tela[1].call()
+		await _quadros(3)
+		await _varre_conversa(tela[0])
+		main.menu.close()
+	main.pira.ativas = []
+	main.missoes.atual = {}
 	main.begin_season()
 	await _quadros(20)
 	_varre("dia 1")
@@ -330,6 +392,16 @@ func _varre(onde: String) -> void:
 		for linha in String(t).split("\n"):
 			if _parece_pt(linha):
 				sobras[linha] = onde
+
+
+## A tela dos NPCs mostra a ficha de um item por vez: passa por todos.
+func _varre_conversa(onde: String) -> void:
+	_varre(onde)
+	for b in main.menu.list.get_children():
+		if b is Button and b.is_visible_in_tree():
+			b.grab_focus()
+			await _quadros(2)
+			_varre(onde)
 
 
 func _parece_pt(s: String) -> bool:
