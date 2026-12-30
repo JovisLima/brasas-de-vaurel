@@ -248,8 +248,7 @@ def portao(pasta, lingua):
     g = h(bate)
     v.textos.append(_nome(nomes[6], t, g + 1.26))
     v.textos.append(_conta(7, g, g + 1.1))
-    v.golpes.append((g, 0.06))
-    v.claroes.append((g, 0.4, 0.06))
+    v.golpes.append((g, 0.06))  # sem clarão: o relâmpago da tomada já pisca duas vezes logo antes
     m.toca(S.tom(S.som("golpe_1"), 0.4), g - 0.25, -6)
     m.toca(S.subida(0.55, 150, 4000, 13), g - 0.55, -9)
     m.toca(S.pancada(7), g, 2.5, sala=0.5)
