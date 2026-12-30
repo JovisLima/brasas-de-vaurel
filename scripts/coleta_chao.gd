@@ -11,7 +11,7 @@ const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 const GALHOS := 26
 const PEDRINHAS := 20
-const VOLTA := 150.0
+const VOLTA := 245.0
 ## [raio mínimo, raio máximo] onde nascem: um pouco dentro da vila, a maior parte logo fora da muralha.
 const DENTRO := Vector2(10.8, 17.5)
 ## A chapada da vila acaba perto dos 39 m e cai 14 m: nada nasce na encosta nem lá embaixo.

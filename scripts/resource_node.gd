@@ -34,7 +34,7 @@ const ALTURA_ARVORE := {"nat_macieira": 0.8, "nat_arvore_vila": 0.8, "nat_zimbro
 	"nat_arvore_brejo_alta": 1.25}
 
 const YIELD_PER_HIT := 2
-const REGROW_TIME := 40.0
+const REGROW_TIME := 65.0
 
 var kind := "madeira"
 ## Bioma onde nasceu: muda a árvore (pinheiro com neve na Geleira, árvore queimada nas Cinzas).

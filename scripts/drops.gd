@@ -31,7 +31,7 @@ const NOTAS := [1.0, 1.122, 1.26, 1.498, 1.682, 2.0]
 const NOTA_PAUSA := 1.1
 ## O que o tempo do dia larga no chão e a cada quantos segundos.
 const DO_TEMPO := {"nevasca": "gelo", "chuva_cinzas": "enxofre"}
-const TEMPO_INTERVALO := 12.0
+const TEMPO_INTERVALO := 18.0
 const TEMPO_MAX := 24
 ## O que os Enfumados de cada clima de bioma às vezes largam.
 const DO_BIOMA := {"frio": "gelo", "calor": "enxofre"}

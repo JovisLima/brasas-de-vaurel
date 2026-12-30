@@ -621,7 +621,7 @@ func _process(delta: float) -> void:
 	if gente.is_empty():
 		return
 	var h := hora()
-	var dur: float = main.duracao_dia() if main != null else 240.0
+	var dur: float = main.duracao_dia() if main != null else 360.0
 	if main.preparo:
 		_relogio_preparo += delta
 	# na Fenda ninguém vê a vila, mas a vida dela continua (o Bento, por exemplo, conserta o portão)

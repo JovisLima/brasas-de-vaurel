@@ -10,7 +10,7 @@ const VisualJogador = preload("res://scripts/visual_jogador.gd")
 const Visuais = preload("res://scripts/visuais.gd")
 
 ## Muda quando os recados entre os computadores mudam: versões diferentes do jogo não se entendem.
-const PROTOCOLO := 16
+const PROTOCOLO := 17
 const NOME_PADRAO := "Viajante"
 const MAX_NOME := 18
 const MAX_FALA := 120

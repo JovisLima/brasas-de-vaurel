@@ -67,8 +67,8 @@ func no_posto(v) -> bool:
 	return Util.flat_dist(v.global_position, v.post) < 1.2
 
 
-## Põe todos no posto, sem nada na cabeça, no começo de um dia com `falta` segundos.
-func novo_dia(nivel: int, falta := 240.0) -> void:
+## Põe todos no posto, sem nada na cabeça, no começo de um dia inteiro ou só com `falta` segundos.
+func novo_dia(nivel: int, falta := 0.0) -> void:
 	await limpar()
 	main.levas.clear()
 	main.spawn_queue = 0
@@ -77,7 +77,7 @@ func novo_dia(nivel: int, falta := 240.0) -> void:
 	main.tempo.definir("")
 	main.caravana.parar()
 	await limpar()
-	main.phase_left = falta
+	main.phase_left = falta if falta > 0.0 else main.duracao_dia()
 	for i in vigias.size():
 		var v = vigias[i]
 		v.set_nivel(nivel)
@@ -186,7 +186,7 @@ func ponte() -> void:
 
 
 func muro() -> void:
-	await novo_dia(3, 330.0)  # um dia mais longo: com a passagem fechada, ida e volta não cabem no normal
+	await novo_dia(3)
 	var fora = main.patrulha.fora
 	await ate(func(): return fora.pronto, 5.0)
 	var us := Time.get_ticks_usec()

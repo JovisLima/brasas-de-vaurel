@@ -12,7 +12,7 @@ const VfxColeta = preload("res://scripts/vfx_mundo/coleta.gd")
 
 const CELULA := 10.0
 const GOLPES := {"madeira": 4, "pedra": 5, "sal": 4}
-const VOLTA := 90.0
+const VOLTA := 150.0
 const POR_GOLPE := 2
 
 var main
