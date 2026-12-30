@@ -41,9 +41,9 @@ const TIPOS := {
 	"abafador": {"arquivo": "ord_abafador", "marcha": Vector2(0.346, 0.0), "altura": 2.3, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "pesado": true},
 	"portador_cinza": {"arquivo": "ord_portador_cinza", "marcha": Vector2(0.294, 0.783), "altura": 1.85, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0},
 	"irma_calada": {"arquivo": "ord_irma_calada", "marcha": Vector2(0.274, 0.977), "altura": 2.75, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "lacos": ["sinais"]},
-	"guardiao": {"clarear": 0.8, "arquivo": "ini_guardiao", "marcha": Vector2(0.375, 0.909), "altura": 1.4, "alt_arq": 1.0, "modo": 0,
-		"braco_x0": 0.19, "braco_x1": 0.24, "braco_y": 0.1, "ombro": Vector2(0.17, 0.56), "eixo_braco": 1,
-		"balanco_braco": 0.12, "quadril": 0.2, "passo": 0.35, "ritmo": 4.0, "olhos": 0, "forca_olhos": 3.0, "pesado": true},
+	# chefe das Fendas (tools/separar_fendas.py e tools/blender/fendas.py)
+	"guardiao": {"arquivo": "ini_guardiao", "marcha": Vector2(0.444, 1.074), "altura": 1.4, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 1.3, "contraluz": 0.14,
+		"pesado": true},
 	# colosso: caranguejo-ermitão com um castelo em ruínas por concha e um sino solto no alto da torre. Corpo, esqueleto e
 	# clipes de tools/blender/chefes (corpo_carapacu.py, rig_carapacu.py) e golpes_carapacu.py.
 	"carapacu": {"arquivo": "col_carapacu", "marcha": Vector2(0.213, 0.0), "altura": 1.8, "alt_arq": 0.864, "modo": 4,
@@ -223,7 +223,7 @@ const CLAREAR_AMIGO := 0.25
 ## tools/soldar_costuras_glb.py antes de pôr o limite.
 const TRIS := {
 	"ini_enfumado": 7500, "ini_rastejante": 6500, "ini_vulto": 7000, "ini_asa": 5500, "ini_bruto": 7500, "ini_bruto_negro": 7500,
-	"ini_pavio": 6500, "ini_guardiao": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
+	"ini_pavio": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
 	"fau_carneiro": 5800, "fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 }
 
@@ -236,13 +236,13 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
 	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
-	"ord_irma_calada": 0.021, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.122, "fau_potro": 0.138,
-	"fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
-	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
-	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525, "kit_casco_coral": 0.239,
-	"kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189,
-	"kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204,
-	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ord_irma_calada": 0.021, "ini_guardiao": 0.155, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.122,
+	"fau_potro": 0.138, "fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223,
+	"kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064,
+	"kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525,
+	"kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240,
+	"kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104,
+	"kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela antiga, que se desmancha no fim), o

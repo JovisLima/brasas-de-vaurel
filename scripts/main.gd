@@ -512,7 +512,7 @@ var destaques
 var portais
 ## Setas e martelos em cima das construções que podem melhorar ou pedem conserto (avisos_obras.gd).
 var avisos_obras
-## Munição das torres-brasa: receitas do Ivo, tela da torre e avisos (municao.gd).
+## Munição das torres-brasa: receitas do Ivo e tela da torre (municao.gd).
 var municao
 ## A construção ou formação grande de cada bioma, visível de longe (ver marcos.gd).
 var marcos
@@ -3974,7 +3974,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	if not is_free:
 		diario.anotar(who, "obras", 1)
 		if kind == "torre":
-			hud.toast("Torre-brasa de pé, com %d tiros. O Ivo fabrica mais munição." % s.municao)
+			hud.toast("Torre-brasa de pé. Ela atira sozinha em quem chegar perto.")
 	return true
 
 
@@ -5467,9 +5467,6 @@ func _objetivo_normal() -> Array:
 	var livres: int = ProgressaoScript.pontos_do_nivel(player.nivel) - ProgressaoScript.gastos(player.arvore)
 	if livres > 0:
 		return ["Aprenda uma habilidade", "Você tem %d ponto%s na árvore. Aperte {arvore}." % [livres, "s" if livres > 1 else ""]]
-	var sem_tiro: Array = municao.objetivo()
-	if not sem_tiro.is_empty():
-		return sem_tiro
 	var prox_sino: Dictionary = Game.BELL_LEVELS[bell.level].duplicate() if bell.level < Game.BELL_LEVELS.size() else {}
 	if not prox_sino.is_empty():
 		prox_sino["custo"] = custo_vila(prox_sino["custo"])
@@ -5917,6 +5914,7 @@ static func tinta_de(cor: String) -> Color:
 ## Continua uma temporada salva ao amanhecer.
 func _apply_save(data: Dictionary) -> void:
 	AjusteVila.converter(self, data)
+	municao.converter_salvo(data)
 	hud.visible = true
 	_apply_cosmetic()
 	day = int(data.get("dia", 1))
@@ -6033,10 +6031,7 @@ func _apply_save(data: Dictionary) -> void:
 		s.bonus_dono = Dictionary(c.get("bonus", {})).duplicate()
 		s.de_bolso = bool(c.get("bolso", false))
 		if s.kind == "torre":
-			# salvamento de antes da munição: as torres voltam cheias da comum, para a vila não amanhecer sem defesa
-			municao.avisar_novidade = municao.avisar_novidade or not c.has("tiros")
-			s.mun_tipo = String(c.get("municao", "comum"))
-			s.municao = clampi(int(c.get("tiros", s.mun_max())), 0, s.mun_max())
+			s.definir_municao(String(c.get("municao", "")), int(c.get("tiros", 0)))
 		add_child(s)
 		s.global_position = Vector3(float(c["x"]), 0, float(c["z"]))
 		s.rotation.y = float(c["rot"])
