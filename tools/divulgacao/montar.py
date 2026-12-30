@@ -370,9 +370,11 @@ def filma(v, m, sai):
     S.grava(m, wav)
     n = round(v.dura * FPS)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", wav,
-                           "-vf", COR, "-c:v", "libx264", "-preset", "slow", "-crf", "16",
-                           "-maxrate", "28M", "-bufsize", "56M", "-profile:v", "high", "-g", "60", "-colorspace", "bt709", "-color_primaries", "bt709",
-                           "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", sai], stdin=subprocess.PIPE)
+                           "-vf", COR, "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-aq-mode", "3", "-maxrate", "24M", "-bufsize", "48M",
+                           "-profile:v", "high", "-level", "4.2", "-refs", "4", "-g", "60",
+                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                           # com menos de 320k o AAC passa do pico que a mesa segurou
+                           "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-shortest", "-movflags", "+faststart", sai], stdin=subprocess.PIPE)
     for i in range(n):
         ff.stdin.write(v.quadro(i).tobytes())
     ff.stdin.close()
