@@ -256,6 +256,7 @@ def portao(pasta, lingua):
     m.toca(S.tom(S.som("mg_explosao_brasa"), 0.7), g - 0.27, -2, sala=0.4)
     m.toca(S.tom(S.entulho(1.5, 60, 50, 0.4, 0.9), 0.62), g + 0.08, -4, sala=0.45)
     m.toca(S.tom(S.entulho(1.1, 34, 51, 0.4, 0.8), 0.6), g + 0.9, -9, sala=0.5)
+    m.toca(S.trovao(), g + 0.1, -9, sala=0.5)
     m.toca(S.rampa(S.tom(S.som("silencio_baque"), 0.8), 0, 0.3), g + 1.55, -4, sala=0.4)
     m.toca(S.tom(S.som("colosso_2"), 0.36), g + 2.05, -3, sala=0.6)
     m.toca(S.trompa(46.25, 2.8, 0.8), g + 1.9, -4, sala=0.5)

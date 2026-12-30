@@ -743,10 +743,19 @@ func t2_cai() -> void:
 	g.health = g.max_health * 0.1
 	await grava("2_cai", 4.6, func(t: float):
 		Engine.time_scale = 1.0 if t < 0.5 else 0.45 if t < 3.6 else 1.0
+		_relampago(t, 0.42)  # o céu clareia atrás dele quando a garra desce
 		if quadro_em(t, 0.55):
 			pancada(1.6)
 			marca("golpe", 1.6)
 		_camera_do_cerco(), ESQUENTA)
+
+
+## Na trovoada, um relâmpago só, no instante `quando` da tomada.
+func _relampago(t: float, quando: float) -> void:
+	if quadro_em(t, 0.0):
+		main.tempo._raio_em = 1e9
+	if quadro_em(t, quando):
+		main.tempo._raio_em = 0.0
 
 
 ## Quem ficou: de frente, na chuva, com o sino atrás e um relâmpago no meio.
@@ -758,8 +767,7 @@ func t2_voce() -> void:
 	await espera(0.6)
 	var h: Vector3 = p.global_position
 	await grava("2_voce", 2.4, func(t: float):
-		if quadro_em(t, 0.7):
-			main.tempo._raio_em = 0.0
+		_relampago(t, 0.7)
 		var k := entre(t, 0.0, 2.4)
 		olha(h + D * (3.5 - 1.2 * k) + L * (0.35 - 0.3 * k) + Vector3(0, 0.9 + 0.45 * k, 0), h + Vector3(0, 1.85 - 0.1 * k, 0), 46.0), 12)
 
