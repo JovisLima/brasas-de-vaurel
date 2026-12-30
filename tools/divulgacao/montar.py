@@ -87,6 +87,14 @@ class Video:
         I.cola(im, aviso, I.MEIO, 1456, 1.0, 0.86 * I.suave((k - 1.15) / 0.35))
 
 
+def companheiros(m, q, h, de, ate, vol=-12):
+    """Os golpes de quem luta junto, baixinho, na hora em que cada um acertou."""
+    for k, e in enumerate(q.eventos):
+        nome = e.get("som", "")[:-4]
+        if nome.startswith(("impacto_pesado", "mg_onda_sal", "mg_respingo")) and de <= h(e["t"]) < ate:
+            m.toca(S.som(nome), h(e["t"]), vol, 0.45 * (-1) ** k, sala=0.25)
+
+
 def badaladas(m, toque, outra):
     """O sino do fecho: o grande, uma vez de perto e outra mais longe."""
     m.toca(S.sino(), toque, -2.5, sala=0.35)
@@ -171,6 +179,7 @@ def chega(pasta, lingua):
     m.toca(S.entulho(1.0, 26, 4), h(soco) + 0.05, -8, sala=0.25)
     m.toca(S.pancada(2, 0.6), h(soco) + 0.7, -7, sala=0.4)
     m.toca(S.tom(S.som("colosso_1"), 0.5), t, -8, sala=0.4)
+    companheiros(m, q, h, t, t + 4 * B)
     v.golpes.append((h(soco), 0.035))
 
     # o golpe supremo e o punho na câmera
@@ -182,6 +191,7 @@ def chega(pasta, lingua):
     m.toca(S.som("mg_critico"), h(fogo) - 0.15, -9, sala=0.3)
     m.toca(S.pancada(3), h(punho), 0, sala=0.4)
     m.toca(S.entulho(0.8, 24, 6), h(punho), -9, sala=0.3)
+    companheiros(m, q, h, t, h(fogo) - 0.1)
     v.golpes += [(h(fogo), 0.03), (h(punho), 0.05)]
     v.claroes.append((h(fogo), 0.22, 0.05))
 
