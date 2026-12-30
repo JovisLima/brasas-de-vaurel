@@ -11,6 +11,8 @@ var _fumaca: CPUParticles3D
 var _brasas: CPUParticles3D
 var _luz: OmniLight3D
 var _pintado := -1.0
+var _ordem := PackedInt32Array()  # índices de _pontos, na ordem em que a placa desenha
+var _olhar := Vector3.ZERO  # de onde a câmera olhava, no chão, quando essa ordem foi feita
 
 
 func montar(pontos: Array, raio: float, com_luz: bool) -> void:
@@ -31,6 +33,9 @@ func montar(pontos: Array, raio: float, com_luz: bool) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.extra_cull_margin = 3.0
 	add_child(mmi)
+	_ordem = PackedInt32Array(range(_mm.instance_count))
+	# antes de cada desenho, e não no _process: no modo foto a câmera gira com o jogo parado
+	RenderingServer.frame_pre_draw.connect(_ordenar)
 	var meio := Vector3.ZERO
 	var alto := 0.0
 	for q in pontos:
@@ -92,12 +97,44 @@ func definir(f: float) -> void:
 	if absf(f - _pintado) < 0.015 and _pintado >= 0.0:
 		return
 	_pintado = f
-	for i in _mm.instance_count:
+	_pintar()
+
+
+func _pintar() -> void:
+	var n := _ordem.size()
+	for vez in n:
+		var i := _ordem[vez]
 		var q: Array = _pontos[i]
 		# cada chama pega em um momento, não todas juntas
-		var k := clampf(f * 1.6 - 0.6 * float(i) / maxi(1, _mm.instance_count), 0.0, 1.0)
+		var k := clampf(_pintado * 1.6 - 0.6 * float(i) / n, 0.0, 1.0)
 		var h: float = maxf(float(q[1]) * k, 0.001)
-		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(h * 0.85, h, 1.0)), q[0] - Vector3(0, h * 0.03, 0)))
+		_mm.set_instance_transform(vez, Transform3D(Basis.from_scale(Vector3(h * 0.85, h, 1.0)), q[0] - Vector3(0, h * 0.03, 0)))
+
+
+## As chamas saem num desenho só, na ordem da lista: a de trás tem de vir primeiro, senão ela aparece por cima da da frente,
+## já cortada na linha do telhado. Cada chama é um quadro em pé virado para a câmera, então quem está na frente depende só da
+## distância no chão, na direção do olhar. A ordem vale até a câmera girar: jogando ela nunca gira, e a conta é feita uma vez.
+func _ordenar() -> void:
+	if not is_inside_tree() or not visible or _pintado < 0.0:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var olhar := cam.global_basis.z * Vector3(1, 0, 1)
+	if olhar.length_squared() < 0.01:
+		return  # de cima para baixo não há frente
+	olhar = olhar.normalized()
+	if olhar.dot(_olhar) > 0.996:  # girou menos de 5 graus
+		return
+	_olhar = olhar
+	var eixo := olhar * global_basis
+	var lista: Array = []
+	for i in _ordem.size():
+		lista.append([eixo.dot(_pontos[i][0]), i])
+	lista.sort_custom(func(a, b): return a[0] < b[0])
+	for vez in lista.size():
+		_ordem[vez] = lista[vez][1]
+	_pintar()
 
 
 func _process(_delta: float) -> void:
