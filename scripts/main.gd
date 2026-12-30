@@ -3057,7 +3057,7 @@ func _process(delta: float) -> void:
 			else:
 				_start_day()
 		else:
-			_start_night()
+			_anoitecer()
 
 	if spawn_queue > 0:
 		spawn_timer -= delta * masmorra.ritmo()
@@ -3080,6 +3080,13 @@ func _process(delta: float) -> void:
 	if _conta_ataque <= 0.0:
 		_contar_ataque()
 	_hud_da_vez(delta)
+
+
+## O dia acabou: a noite começa já, ou depois do mosaico da Irmã Calada (que para o mundo e volta aqui quando acaba).
+func _anoitecer() -> void:
+	phase_left = 0.0
+	if not ordem.cena.segura_a_noite():
+		_start_night()
 
 
 func _start_night() -> void:
@@ -7284,6 +7291,8 @@ func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 			if not p.dead and p.bardo.eh() and args.size() > 1 and args[1] is Vector3:
 				p.facing = args[1]
 				p.bardo.tocar(String(args[0]))
+		"viu_cena":
+			ordem.cena.viu(id)
 		"frasco":
 			p.beber_frasco()
 		"buscar":

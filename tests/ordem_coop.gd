@@ -119,7 +119,17 @@ func _anfitriao() -> void:
 	# a noite 19, com ela já ao lado do convidado
 	main.is_night = false
 	main.day = 19
-	main._start_night()
+	main.cenas.forcar = true
+	main._anoitecer()
+	main.cenas.forcar = false
+	var m = main.cenas.mosaico
+	check(m.ativo and m._filme.get_child_count() == 6, "o mosaico abre com os dois jogadores no último quadro")
+	await wait(1.0)
+	m.pular()
+	await wait(1.5)
+	check(m.ativo and get_tree().paused and not main.is_night, "quem pula espera o amigo, com o mundo parado")
+	check(await ate(func(): return main.is_night, 15.0) >= 0.0, "o amigo terminou: a página queima e anoitece")
+	check(not m.ativo and not get_tree().paused, "o mundo volta a andar")
 	main.phase_left = 9999.0
 	_some_com_todos()
 	var e = main.ordem.na_luta()
@@ -168,6 +178,16 @@ func _convidado() -> void:
 	check(await ate(func(): return is_instance_valid(s) and s.modo == 3, 30.0) >= 0.0, "arranca a tranca")
 	check(await ate(func(): return get_tree().get_nodes_in_group("portoes")[0].aberto, 15.0) >= 0.0, "e o portão se abre")
 	check(await ate(func(): return main.ordem.silencio_em(p.global_position), 20.0) >= 0.0, "está no círculo do Abafador")
+	var m = main.cenas.mosaico
+	check(await ate(func(): return m.ativo, 30.0) >= 0.0, "o mosaico abre no convidado")
+	check(m.espera_grupo and m._filme.get_child_count() == 6 and get_tree().paused, "com os dois jogadores e o mundo parado")
+	await wait(5.0)
+	check(m.ativo and m._t < m.QUEIMA_EM, "a página dele não acaba porque o anfitrião pulou")
+	main.ordem.cena._resta = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(m._solta, "no limite de tempo o convidado segue sem esperar a ordem do anfitrião")
+	check(await ate(func(): return not m.ativo, 6.0) >= 0.0 and not get_tree().paused, "os dois viram: ela queima e o jogo volta")
 	check(await ate(func(): return main.ordem.na_luta() != null, 30.0) >= 0.0, "a Irmã Calada chega")
 	var irma = main.ordem.na_luta()
 	check(main.colosso_da_vez() == irma, "com a barra de vida dela")
