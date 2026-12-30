@@ -2412,6 +2412,9 @@ func _run() -> void:
 	check(Game.WEAPONS.values().all(func(w_s): return not w_s.has("suprema") or float(w_s["suprema"]["recarga"]) > float(w_s["especial"]["recarga"])), "toda Suprema demora mais que a Especial da mesma arma")
 	p.suprema_cd = 0.0
 	p.furia = 0
+	p.arma_cd = -1.0
+	main._update_hud()
+	check(main.hud.slot_arma.acao == "arma_especial" and main.hud.slot_suprema.visible and main.hud.slot_suprema.acao == "arma_suprema", "com a lendária na mão, a HUD mostra as duas teclas, também com tudo pronto")
 	p.weapon_id = "tenaz_carapacu"
 	p.apply_loadout()
 	p.arma_cd = 0.0

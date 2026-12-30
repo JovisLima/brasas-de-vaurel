@@ -5446,7 +5446,7 @@ func _update_hud() -> void:
 		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
 		"arma_b_icone": icone_arma(player.arma_b) if player.arma_b != "" else "",
 		"pesado": player.pesado_cd,
-		"arma_cd": player.arma_cd if lendaria else -1.0,
+		"arma_cd": maxf(0.0, player.arma_cd) if lendaria else -1.0,
 		"suprema_cd": maxf(0.0, player.suprema_cd) if lendaria else -1.0,
 		"suprema": String(w["suprema"]["nome"]) if lendaria else "",
 		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
