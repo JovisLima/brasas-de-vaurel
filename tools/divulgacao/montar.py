@@ -246,7 +246,7 @@ def portao(pasta, lingua):
     bate = q.quando("golpe")
     t, h = v.corta(q, bate - B, 9)
     g = h(bate)
-    v.textos.append(_nome(nomes[6], t, g + 1.1))
+    v.textos.append(_nome(nomes[6], t, g + 1.26))
     v.textos.append(_conta(7, g, g + 1.1))
     v.golpes.append((g, 0.06))
     v.claroes.append((g, 0.4, 0.06))
@@ -295,7 +295,7 @@ def _conta(n, de, ate):
 
 def _nome(nome, de, ate):
     """O nome do colosso, pequeno, embaixo do número."""
-    q = Texto([], [de], ate - 0.02, baque=0.0)
+    q = Texto([], [de], ate - 0.16, baque=0.0)  # some antes do corte: o próximo entra no mesmo lugar
     q.linhas = [(I.letras(nome, I.cabe(nome, 44, 760, 750, 0.05), espaco=0.05, peso=750), 618)]
     return q
 
