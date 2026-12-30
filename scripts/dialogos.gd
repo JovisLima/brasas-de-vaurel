@@ -43,6 +43,34 @@ const BARQUEIRO_BRONZE := "Esse bronze que você leva... eu conheço a voz dele.
 const BRONZE_VISTO := "Um caco da boca de um sino, com ondas gravadas e um nome: Alvorém. A quebra é limpa. Outros quatro pedaços caberiam nela."
 const BRONZE_TOBIAS := "\"Veio na minha rede, freguês, de um lugar sem fundo. Alvorém? Ando por aqui há trinta anos e nunca vi essa vila em mapa nenhum.\""
 
+## Os cinco pedaços do sino antigo (pistas.gd), na ordem em que cabem na porta do fundo das Fendas Profundas. Cada um traz
+## uma parte da frase gravada na boca do sino: juntos, dizem o caminho de "Sob a Névoa".
+const PEDACOS := {
+	"alvorem": ["Terra do Sino", "Alvorém"],
+	"bosque": ["Ilha do Bosque", "chama quem"],
+	"cinzas": ["Ilha das Cinzas", "se perdeu:"],
+	"gelo": ["Ilha da Geleira", "siga o rio"],
+	"charco": ["Ilha do Charco", "debaixo da névoa."],
+}
+
+## A cena da porta que não abre, no fim das Fendas Profundas (fim_do_fundo.gd), e a conversa com o barqueiro depois dela.
+const FUNDO_CENA := [
+	"No fim das Fendas Profundas há uma porta.",
+	"Atrás dela, um sino toca.",
+	"\"Já vi o caminho que desce. Ele passa por aí.\"",
+	"\"Esses que vocês derrubaram não guardavam tesouro. Seguravam a passagem.\"",
+	"\"Cada um que cai, a Ferida abre mais um dedo. Já se perguntaram quem vocês estão ajudando?\"",
+]
+const FUNDO_PORTA := "Cinco vagas no arco, para um sino em cinco pedaços.\nA porta não se abre. Ainda não."
+const FUNDO_PORTA_CHEIA := "Os cinco pedaços estão no lugar. A porta treme, e não se abre.\nFalta o rio, e quem saiba descer por ele."
+const FUNDO_OI := "Demoraram. Barqueiro espera, é metade do ofício."
+const FUNDO_CONVERSA := [
+	["O que há atrás da porta?", "Água. Rua, telhado e água. E um sino que responde ao de vocês. Quem puxa a corda, isso eu também queria saber."],
+	["Quem eram os guardiões?", "Os que ficaram do lado de cá, segurando. Ninguém agradeceu. Nem vocês."],
+	["Então fizemos mal?", "Fizeram barulho. Se foi mal, a gente descobre quando a porta abrir. Agora já não dá para pôr de volta."],
+	["Como ela se abre?", "Com o sino que falta no arco, e com alguém que conheça o rio. Do sino, cuidem vocês."],
+]
+
 ## Trocas da Caravana: [dá, recebe].
 const TRADES := [
 	[{"madeira": 6}, {"pedra": 3}],

@@ -18,6 +18,11 @@ _Base: main @ dff8108 (2026-12-20). Arquivos grandes: use `grep -n` + leitura po
 - Status em inimigo: `lentidao`, `burn`, `stun`, `mark` (enemy.gd). Combos entre ofícios: `combo_para`, `_aplicar_combo`.
 - Comuns por bioma: `enemy.LOCAIS_DA_TERRA` + `do_bioma()` trocam os comuns nos acampamentos e na Fenda de cada terra; regiões e ruínas têm lista própria (`main.AREAS/NINHOS`, `ruinas.RUINAS`). `KINDS[k]["lento"]` = lentidão no jogador ao acertar; `"cuspe"` = cor da bola (atira de longe). Visual: `inimigo_tripo.VARIANTES` (modelo de outro tipo + `tinta`/`cor_brilho` no shader).
 
+## Bichos do fundo (`scripts/bicho_fundo.gd`, Fendas Profundas)
+- Doze tipos e quatro chefes (`CHEFES`), todos `enemy` com um gesto especial: `_preparar(nome, clipe, dura, quando, faz)` toca o clipe e chama `faz` no anfitrião no instante `quando`; o desenho vai para todos por `main.masmorra.profundas.desenhar(...)` (peças em `vfx_mundo/fundo.gd`). Números em `enemy.KINDS`, recarga do especial em `ESPECIAL`. Força por andar em `fendas_profundas.nascer`.
+- `modo` e `vidro` viajam na rede: Isca e Enguia escondidas (`modo` 1), bolha do Vidreiro (`vidro` = vida da bolha). Dano, queda e puxão só no anfitrião.
+- O chefe do quinto andar é o da terra, crescido em cada máquina (`_crescer_o_da_terra`): quem refizer o corpo dele não precisa mexer aqui.
+
 ## Perigo das terras (`scripts/perigo.gd`, `main.Perigo`)
 - Grau por bioma em `GRAU` (0 campina a 4 cinzas); tabelas `VIDA`, `DANO`, `XP`, `BRASA`, `BAU`, `MATERIAL`, e o que cada dia soma (`VIDA_DIA`...). Morador de uma terra nasce por `main.novo_guarda(kind, pos)`, nunca por `_make_enemy`: é ele que põe a força, o prêmio e a chance de ser veterano. Noite, colossos, Arenas e quem os chefes chamam continuam em `_make_enemy`. `Perigo.amanhecer` põe em dia quem sobrou de ontem.
 - Veterano: `enemy.veterano` = elemento da aura, definido antes do `add_child` (tamanho e aura em `Inimigos.veterano`); vai na foto em `d[9]`.

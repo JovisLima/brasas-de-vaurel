@@ -214,6 +214,10 @@ func efeito_local(tipo: String, pos: Vector3, args: Array) -> void:
 		"piscar":
 			# o Vulto some numa nuvem e reaparece noutra (enemy._piscar): [onde reaparece]
 			main.EnemyScript.desenhar_piscar(pos, args[0])
+		"fundo":
+			# tudo o que acontece nas Fendas Profundas (fendas_profundas.gd): [qual, números]
+			if main.masmorra.profundas != null:
+				main.masmorra.profundas.desenhar(String(args[0]), pos, args[1])
 		"ordem":
 			# gestos e golpes da Ordem do Pavio Apagado (ordem.gd): [qual, números]
 			main.ordem.desenhar(String(args[0]), pos, args[1])
