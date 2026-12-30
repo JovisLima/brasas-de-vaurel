@@ -4953,8 +4953,8 @@ func _update_lighting(delta: float) -> void:
 	# a névoa é uma maré: baixa de dia, sobe à noite, e cada noite sobe um pouco mais
 	var tide := MAR_Y + (minf(day, FINAL_NIGHT) * 0.2 if is_night else 0.0) + (1.5 if is_night else 0.0)
 	mist_node.position.y = lerpf(mist_node.position.y, tide, k)
-	if na_fenda and masmorra.no_fundo(player.global_position):
-		masmorra.profundas.iluminar(env, sun, lua)
+	if masmorra.profundas != null:
+		masmorra.profundas.iluminar(env, sun, lua, na_fenda and masmorra.no_fundo(player.global_position))
 
 
 ## Bioma que manda na luz de quem está jogando aqui (conferido duas vezes por segundo).
@@ -5309,6 +5309,8 @@ func _objetivo_da_vez() -> Array:
 		return ["Fim da temporada", "O Sino-Brasa se apagou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
 	if state == "won":
 		return ["Vitória!", "A temporada acabou. Aperte {pause} para jogar de novo ou voltar ao lobby."]
+	if masmorra.no_fundo(player.global_position) and masmorra.profundas.andar > 0:
+		return masmorra.profundas.objetivo()
 	if is_instance_valid(colossus):
 		return ["Detenha o colosso", "%s vai direto ao Sino-Brasa. Vá ao encontro dele antes que chegue à vila." % colossus.boss_name()]
 	var arena: String = exploracao.terra_da_arena(player.global_position) if exploracao != null else ""

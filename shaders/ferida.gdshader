@@ -28,8 +28,8 @@ void fragment() {
 	vec3 c = nevoa * (0.62 + 0.5 * nuvem + 0.2 * (fina - 0.5));
 	// a brasa aparece onde a névoa rareia, espalhada como luz atrás de fumaça
 	float rala = 1.0 - smoothstep(0.35, 0.75, nuvem + 0.3 * (fina - 0.5));
-	c = mix(c, funda * (0.6 + 0.8 * rala), aberta * (0.3 + 0.45 * rala) * min(forca, 1.4) * 0.6);
-	c += brasa * exp(-veio * 5.0) * aberta * (0.25 + 0.75 * rala) * respira * forca * 0.36;
+	c = mix(c, funda * (0.6 + 0.8 * rala), aberta * (0.1 + 0.4 * rala) * min(forca, 1.4) * (0.2 + 0.25 * forca));
+	c += brasa * exp(-veio * 11.0) * aberta * (0.2 + 0.8 * rala) * respira * forca * 0.42;
 	float beira = 1.0 - smoothstep(raio * 0.55, raio, length(p));
 	ALBEDO = mix(nevoa, c, beira);
 }

@@ -168,12 +168,12 @@ const KINDS := {
 	"enguia": {"vida": 210.0, "vel": Vector2(3.0, 3.4), "dano": 23.0, "alcance": 2.4, "raio": 0.95, "intervalo": 1.8, "preparo": 0.5, "aggro": 13.0, "escala": 1.3, "cor": Color(0.2, 0.28, 0.38), "brasa": 4},
 	"revoada": {"vida": 38.0, "vel": Vector2(4.8, 5.6), "dano": 8.0, "alcance": 1.3, "raio": 0.55, "intervalo": 1.3, "preparo": 0.35, "aggro": 14.0, "escala": 0.9, "cor": Color(0.3, 0.36, 0.32), "brasa": 1, "voa": 1.3},
 	"carcereiro": {"vida": 230.0, "vel": Vector2(2.5, 2.9), "dano": 18.0, "alcance": 2.2, "raio": 0.8, "intervalo": 1.8, "preparo": 0.5, "aggro": 12.0, "escala": 1.2, "cor": Color(0.3, 0.33, 0.32), "brasa": 4},
-	"santo_vitral": {"vida": 190.0, "vel": Vector2(2.2, 2.6), "dano": 17.0, "alcance": 8.0, "raio": 0.75, "intervalo": 2.4, "preparo": 0.55, "aggro": 14.0, "escala": 1.2, "cor": Color(0.24, 0.34, 0.5), "brasa": 6, "cuspe": Color(1.0, 0.42, 0.3)},
+	"vidreiro": {"vida": 190.0, "vel": Vector2(2.2, 2.6), "dano": 17.0, "alcance": 8.0, "raio": 0.75, "intervalo": 2.4, "preparo": 0.55, "aggro": 14.0, "escala": 1.2, "cor": Color(0.24, 0.34, 0.5), "brasa": 6, "cuspe": Color(1.0, 0.56, 0.24)},
 	# chefes dos andares 1 a 4 (o do 5 é o da terra onde a Fenda abriu)
-	"sineiro_mor": {"vida": 1100.0, "vel": Vector2(2.6, 2.8), "dano": 26.0, "alcance": 2.8, "raio": 1.4, "intervalo": 1.9, "preparo": 0.65, "aggro": 20.0, "escala": 2.2, "cor": Color(0.24, 0.25, 0.32), "brasa": 14},
-	"isca_mae": {"vida": 1300.0, "vel": Vector2(3.4, 3.7), "dano": 28.0, "alcance": 2.6, "raio": 1.5, "intervalo": 1.8, "preparo": 0.6, "aggro": 20.0, "escala": 2.1, "cor": Color(0.22, 0.25, 0.34), "brasa": 16, "bote": 9.0},
+	"sineiro_mor": {"vida": 1100.0, "vel": Vector2(2.6, 2.8), "dano": 26.0, "alcance": 2.8, "raio": 1.4, "intervalo": 1.9, "preparo": 0.65, "aggro": 20.0, "escala": 3.0, "cor": Color(0.24, 0.25, 0.32), "brasa": 14},
+	"isca_mae": {"vida": 1300.0, "vel": Vector2(3.4, 3.7), "dano": 28.0, "alcance": 2.6, "raio": 1.5, "intervalo": 1.8, "preparo": 0.6, "aggro": 20.0, "escala": 2.7, "cor": Color(0.22, 0.25, 0.34), "brasa": 16, "bote": 9.0},
 	"porteiro_rei": {"vida": 1500.0, "vel": Vector2(2.0, 2.2), "dano": 34.0, "alcance": 3.0, "raio": 1.9, "intervalo": 2.2, "preparo": 0.75, "aggro": 20.0, "escala": 2.5, "cor": Color(0.36, 0.38, 0.32), "brasa": 18, "bote": 10.0},
-	"cicatriz_velha": {"vida": 1650.0, "vel": Vector2(4.0, 4.4), "dano": 32.0, "alcance": 2.6, "raio": 1.7, "intervalo": 1.6, "preparo": 0.55, "aggro": 20.0, "escala": 2.4, "cor": Color(0.75, 0.72, 0.66), "brasa": 20, "bote": 10.0},
+	"cicatriz_velha": {"vida": 1650.0, "vel": Vector2(4.0, 4.4), "dano": 32.0, "alcance": 2.6, "raio": 1.7, "intervalo": 1.6, "preparo": 0.55, "aggro": 20.0, "escala": 2.8, "cor": Color(0.75, 0.72, 0.66), "brasa": 20, "bote": 10.0},
 	# guardião da Arena da Terra do Sino (ver exploracao.gd)
 	"sentinela": {"vida": 1400.0, "vel": Vector2(1.9, 1.9), "dano": 32.0, "alcance": 4.3, "raio": 3.1, "intervalo": 2.2, "preparo": 0.6, "aggro": 6.0, "escala": 5.6, "cor": Color(0.45, 0.4, 0.34), "brasa": 14, "chefe": true},
 	"arauto": {"vida": 2000.0, "vel": Vector2(1.9, 1.9), "dano": 50.0, "alcance": 4.3, "raio": 3.2, "intervalo": 2.4, "preparo": 0.7, "aggro": 6.0, "escala": 6.0, "cor": Color(0.5, 0.3, 0.18), "brasa": 18, "chefe": true},

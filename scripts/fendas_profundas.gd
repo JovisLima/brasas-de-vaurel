@@ -40,6 +40,7 @@ const CHEFE_GENTE := 0.6
 ## O chefe da terra vem da caverna, mais fraco: no fundo do mundo ele é outro.
 const CHEFE_TERRA_VIDA := 2.4
 const CHEFE_TERRA_DANO := 1.35
+const CHEFE_TERRA_TAM := 1.7
 ## O que um baú de sala rende no andar 1 e quanto cresce por andar; o do chefe rende o triplo.
 const BAU := {"brasa": 6, "sal": 5, "cinza": 1}
 const BAU_CRESCE := 0.45
@@ -82,7 +83,9 @@ var eleitores: Array = []
 var _voto_resta := 0.0
 var _avisou_ataque := false
 var _avisou_noite := false
+var pisadas := {}          # plataformas onde alguém já pisou neste andar (minimapa)
 var _cortina: CanvasLayer
+var _de_cima := {}         # o que a luz daqui trocou no ambiente do mapa
 
 
 static func ligada() -> bool:
@@ -192,6 +195,59 @@ func _ponto(tipo: String, raio: float = 1.2) -> Node3D:
 	n.set_meta("tipo", tipo)
 	main.add_child(n)
 	return n
+
+
+## O que o painel de objetivo diz a quem está aqui.
+func objetivo() -> Array:
+	if estado == "vencido":
+		if andar >= Planta.ANDARES:
+			return ["Vocês venceram o fundo", "Abra o último baú e toque o Sino de Partida ({interact}) para levar tudo para casa."]
+		return ["Andar %d vencido" % andar, "Abra o baú do chefe e toque o Sino de Partida ({interact}) para descer ou sair."]
+	return ["Andar %d de %d: %s" % [andar, Planta.ANDARES, NOMES[andar - 1]], "%s espera na última plataforma. Quem cai deixa a bolsa no chão." % Bicho.CHEFES.get(kind_do_chefe(), "O chefe do andar")]
+
+
+func kind_do_chefe() -> String:
+	var c = chefe if not Rede.cliente() else _bicho(chefe_id)
+	return String(c.kind) if c != null and is_instance_valid(c) else ""
+
+
+## O meio do andar, para o mapa inteiro (M).
+func meio_do_andar() -> Vector3:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for s in planta.get("salas", []):
+		lo = lo.min(s["meio"])
+		hi = hi.max(s["meio"])
+	return CENTRO + (lo + hi) / 2.0 if lo != Vector3.INF else CENTRO
+
+
+## O minimapa aqui embaixo (minimapa.gd): as plataformas onde alguém já pisou e, mais apagadas, as que se veem no fim das pontes.
+func desenhar_mapa(mm) -> void:
+	if planta.is_empty():
+		return
+	var k: float = mm.escala()
+	var salas: Array = planta["salas"]
+	var perto := pisadas.duplicate()
+	for t in planta["pontes"]:
+		if not pisadas.has(t["a"]) and not pisadas.has(t["b"]):
+			continue
+		perto[t["a"]] = true
+		perto[t["b"]] = true
+		var claro := 0.85 if pisadas.has(t["a"]) and pisadas.has(t["b"]) else 0.45
+		mm.linha(CENTRO + t["de"], CENTRO + t["ate"], Color(0.46, 0.4, 0.3, claro), maxf(2.0, Planta.PONTE_MEIA * 2.0 * k))
+	for i in perto:
+		var visto := pisadas.has(i)
+		mm.disco(CENTRO + salas[i]["meio"], float(salas[i]["raio"]), Color(0.62, 0.56, 0.45) if visto else Color(0.3, 0.29, 0.28), Color(0.86, 0.68, 0.38, 1.0 if visto else 0.5))
+	if perto.has(planta["chefe"]) and estado == "andar":
+		mm.icone("caveira", CENTRO + salas[planta["chefe"]]["meio"], true)
+	if estado == "vencido" and is_instance_valid(sino):
+		mm.icone("sino", sino.global_position, true, true)
+	for b in baus:
+		if is_instance_valid(b) and b.visible and pisadas.has(sala_de(b.global_position)):
+			mm.icone("bau", b.global_position)
+	for b in bolsas:
+		if is_instance_valid(b.get("no")):
+			mm.icone("aqui", b["no"].global_position, true, true)
 
 
 func estacoes() -> Array:
@@ -324,6 +380,7 @@ func _erguer(s: int, n: int, g: int) -> void:
 	andar = n
 	gente = g
 	planta = Planta.sortear(hash([s, n]), n, g)
+	pisadas = {}
 	cenario = Andar.erguer(main, planta, CENTRO)
 	for b in planta["baus"]:
 		_por_bau(b["pos"], b["giro"], 1.3)
@@ -405,6 +462,17 @@ func _povoar() -> void:
 	chefe.health = chefe.max_health
 	if da_terra:
 		chefe.damage *= CHEFE_TERRA_DANO
+
+
+## O chefe da terra aqui no fundo é maior que o da Fenda de cima. Em toda máquina: o convidado o recebe do tamanho de sempre.
+func _crescer_o_da_terra() -> void:
+	if andar < Planta.ANDARES:
+		return
+	var c = _bicho(chefe_id)
+	if c != null and c.modelo is Node3D and not c.has_meta("maior"):
+		c.set_meta("maior", true)
+		c.modelo.scale *= CHEFE_TERRA_TAM
+		c.hit_radius *= 1.4
 
 
 ## Um inimigo daqui, com a força do andar.
@@ -491,6 +559,12 @@ func _process(delta: float) -> void:
 	if main == null or main.player == null:
 		return
 	_cair(delta)
+	if andar > 0:
+		for p in todos_aqui():
+			var s := sala_de(p.global_position)
+			if s >= 0:
+				pisadas[s] = true
+	_crescer_o_da_terra()
 	if Rede.cliente() or not em_uso() or main.state != "playing":
 		return
 	if _mudando > 0.0:
@@ -836,6 +910,8 @@ func desenhar(qual: String, pos: Vector3, args: Array) -> void:
 					Festa.cura(main, p)
 			Fx.play_em("agua", pos)
 		"mira": Vfx.mira(main, pos, args[0], float(args[1]), float(args[2]))
+		"badalada":
+			Vfx.badalada(main, pos, float(args[0]), float(args[1]), float(args[2]))
 		"gancho":
 			Vfx.gancho(main, pos, args[0], int(args[1]) != 0)
 			if int(args[1]) == Rede.meu_id():
@@ -912,10 +988,17 @@ func _fechar_cortina(n: int) -> void:
 	tw.tween_callback(_cortina.queue_free)
 
 
-## A luz daqui para quem está aqui (main._update_lighting, por último).
-func iluminar(env: Environment, sol: DirectionalLight3D, lua: DirectionalLight3D) -> void:
-	if andar < 1:
+## A luz daqui para quem está aqui (main._update_lighting, por último). O que o mapa não refaz sozinho a cada passo fica
+## guardado em `_de_cima` e volta quando a pessoa sai.
+func iluminar(env: Environment, sol: DirectionalLight3D, lua: DirectionalLight3D, aqui: bool) -> void:
+	if not aqui or andar < 1:
+		for k in _de_cima:
+			env.set(k, _de_cima[k])
+		_de_cima = {}
 		return
+	if _de_cima.is_empty():
+		for k in ["tonemap_mode", "adjustment_contrast", "adjustment_color_correction", "fog_height_density"]:
+			_de_cima[k] = env.get(k)
 	var l: Dictionary = Andar.LUZ[andar - 1]
 	sol.light_energy = 0.0
 	sol.visible = false
@@ -928,6 +1011,11 @@ func iluminar(env: Environment, sol: DirectionalLight3D, lua: DirectionalLight3D
 	env.fog_density = 0.006
 	env.fog_height_density = 0.0
 	env.tonemap_exposure = 1.0
+	# a curva de cor do mapa puxa a sombra para o lilás, que é a cor da superfície; aqui embaixo é azul-tinta e bronze
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 0.92
+	env.adjustment_color_correction = null
 
 
 func foto() -> Array:

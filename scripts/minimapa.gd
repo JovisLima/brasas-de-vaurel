@@ -139,12 +139,21 @@ func inteiro() -> bool:
 
 
 func _raio_alvo() -> float:
+	if _fundo() != null:
+		return 125.0 if inteiro() else 52.0
 	if inteiro() or main == null or not is_instance_valid(main.player):
 		return VISTAS[vista]
 	# uma folga entre entrar e sair, para a vista não ficar indo e vindo na beira do muro
 	var d := Util.flat_dist(main.player.global_position, Vector3.ZERO)
 	_na_vila = d < float(main.MURO_RAIO) + (12.0 if _na_vila else 4.0)
 	return VISTA_VILA if _na_vila else float(VISTAS[vista])
+
+
+## As Fendas Profundas, se é lá que o jogador está: lá o mapa é o do andar.
+func _fundo():
+	if main == null or main.masmorra == null or not is_instance_valid(main.player) or not main.masmorra.no_fundo(main.player.global_position):
+		return null
+	return main.masmorra.profundas
 
 
 ## Metros por pixel do minimapa na vista atual (pixels por metro).
@@ -159,6 +168,9 @@ func _abrindo() -> bool:
 
 ## Centro do minimapa no mundo: o jogador na vista de perto, o meio do mapa na vista inteira.
 func _centro() -> Vector2:
+	if inteiro() and _fundo() != null:
+		var m: Vector3 = _fundo().meio_do_andar()
+		return Vector2(m.x, m.z)
 	if inteiro() or main == null or not is_instance_valid(main.player):
 		return Vector2.ZERO
 	return Vector2(main.player.global_position.x, main.player.global_position.z)
@@ -192,6 +204,7 @@ func _acompanhar() -> void:
 		_pintura = MapaPintado.new(main)
 		add_child(_pintura)
 		move_child(_pintura, 0)
+	_pintura.visible = _fundo() == null
 	# com o esticamento da janela junto (get_screen_transform o deixa de fora, e as letras sairiam borradas)
 	_k = maxf((get_viewport().get_final_transform() * get_global_transform_with_canvas()).get_scale().x, 0.1)
 	var vista_agora := 2 if inteiro() else (0 if _na_vila else 1)
@@ -387,6 +400,17 @@ func _por() -> void:
 			_selo(f["selos"][k], q + Vector2(lado * (0.4 - 0.8 * k), -lado * 0.36), lado)
 
 
+## Traço e disco em metros do mundo, para quem desenha o próprio chão (fendas_profundas.gd).
+func linha(de: Vector3, ate: Vector3, cor: Color, largura: float) -> void:
+	_topo.draw_line(_p_livre(de), _p_livre(ate), cor, largura, true)
+
+
+func disco(onde: Vector3, raio_m: float, cor: Color, beira: Color) -> void:
+	var q := _p_livre(onde)
+	_topo.draw_circle(q, raio_m * escala(), cor, true, -1.0, true)
+	_topo.draw_arc(q, raio_m * escala(), 0.0, TAU, 40, beira, 1.6, true)
+
+
 func _imagem(nome: String, q: Vector2, lado: float, tom: Color = Color.WHITE) -> void:
 	var t := textura(nome)
 	if t != null:
@@ -520,6 +544,12 @@ func _desenhar_topo() -> void:
 	_lista.clear()
 	_meio_topo = _centro()
 	_topo.position = Vector2.ZERO
+	if _fundo() != null:
+		_fundo().desenhar_mapa(self)
+		for pg in main.comunicacao.pings:
+			icone("perigo" if pg["tipo"] == "perigo" else "aqui", pg["pos"], true, true)
+		_por()
+		return
 	# o colosso não aparece no minimapa: só a direção de onde ele vem (indicador da HUD)
 	_desenhar_barcas()
 	if main.exploracao != null:

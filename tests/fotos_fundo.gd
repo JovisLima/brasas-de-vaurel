@@ -11,7 +11,7 @@ const Planta = preload("res://scripts/fundo_planta.gd")
 const Andar = preload("res://scripts/fundo_andar.gd")
 
 const INIMIGOS := ["sineiro_afundado", "arrasta_corrente", "isca_palida", "porteiro_bronze", "cicatriz", "coro_fundo"]
-const NOVOS := ["vaza_bronze", "sineta", "enguia", "revoada", "carcereiro", "santo_vitral"]
+const NOVOS := ["vaza_bronze", "sineta", "enguia", "revoada", "carcereiro", "vidreiro"]
 ## peça -> altura em metros, como no jogo
 const PECAS := {"fun_ancora": 5.0, "fun_arco": 5.0, "fun_lanterna": 2.8, "fun_poco": 3.0, "fun_sino_caido": 2.6, "fun_estatua": 3.4,
 	"fun_cristal": 2.4, "fun_bau": 1.3, "fun_piso": 3.0, "fun_ponte": 2.6, "fun_ponte_quebrada": 2.6, "fun_mureta": 1.5}

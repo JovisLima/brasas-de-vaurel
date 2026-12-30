@@ -153,7 +153,7 @@ func _convidado() -> void:
 	await wait(1.5)
 	check(absf(p.global_position.y - f.CENTRO.y) < 0.8, "está de pé no chão (%.2f)" % (p.global_position.y - f.CENTRO.y))
 	check(main.nome_do_lugar(p.global_position) == "Fendas Profundas · Andar 1 de 5", "o painel dele diz o andar")
-	check(main.inimigos_rede.values().any(func(e): return is_instance_valid(e) and e.kind == "sineiro_mor"), "o chefe chega pela rede")
+	check(await ate(func(): return _da_rede("sineiro_mor") != null, 10.0) >= 0.0, "o chefe chega pela rede")
 	check(await ate(func(): return _da_rede("isca_palida") != null and _da_rede("enguia") != null, 20.0) >= 0.0, "os bichos do andar chegam")
 	var viu := {}
 	await ate(func():

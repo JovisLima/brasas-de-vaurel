@@ -14,12 +14,13 @@ noite, kit = padrao.noite, padrao.kit
 ARQUIVO = {"sineiro_afundado": "fun_sineiro", "arrasta_corrente": "fun_arrasta", "isca_palida": "fun_isca",
            "porteiro_bronze": "fun_porteiro", "cicatriz": "fun_cicatriz", "coro_fundo": "fun_coro",
            "vaza_bronze": "fun_vaza", "sineta": "fun_sineta", "enguia": "fun_enguia", "revoada": "fun_revoada",
-           "carcereiro": "fun_carcereiro", "vitral": "fun_vitral"}
+           "carcereiro": "fun_carcereiro", "vidreiro": "fun_vidreiro"}
 # graus em volta do eixo de pé até a frente ficar em -Y no Blender
 VOLTA = {n: 270 for n in ARQUIVO}
 TRIS = {"sineiro_afundado": 7500, "arrasta_corrente": 9000, "isca_palida": 8000, "porteiro_bronze": 10000, "cicatriz": 7500, "coro_fundo": 8500,
-        "vaza_bronze": 9000, "sineta": 4500, "enguia": 7500, "revoada": 4000, "carcereiro": 9500, "vitral": 9500}
-CASCA = {}
+        "vaza_bronze": 9000, "sineta": 4500, "enguia": 7500, "revoada": 4000, "carcereiro": 9500, "vidreiro": 14000}
+# as bolhas de vidro vêm com casca por dentro e por fora: sem fechar numa só, a redução come o resto do corpo
+CASCA = {"vidreiro": 0.0035}
 # linha do meio vista de cima, do rabo ao focinho (ver separar_padrao.py)
 padrao.LINHA = {}
 padrao.CABECA = {}

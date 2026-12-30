@@ -770,135 +770,302 @@ FUNDO["fun_carcereiro"] = dict(
                           especiais={"prender": (34, prender_carcereiro)}))
 
 
-# ================================================================ Santo de Vitral
-# Flutua de braços abertos, com a rosácea girando atrás da cabeça. "proteger" ergue o vitral que cobre os outros; é em volta.
-MANTO_VITRAL = {"frente": [(0, -0.05, 0.48), (0, -0.055, 0.34), (0, -0.065, 0.2), (0, -0.07, 0.05)], "costas": [(0, 0.045, 0.48), (0, 0.06, 0.34), (0, 0.075, 0.2), (0, 0.095, 0.03)]}
+# ================================================================ Vidreiro Afundado
+# Os afogados do vidro: anda curvado, com as duas mãos no cano de soprar e a bola de vidro derretido na ponta. "soprar" leva
+# o cano à boca e incha a bola (a bolha que protege os outros); o golpe gira o cano por cima do ombro e arremessa o vidro.
+CANO = [(-0.125, -0.11, 0.53), (-0.01, -0.135, 0.467), (0.09, -0.17, 0.405), (0.15, -0.2, 0.362), (0.203, -0.25, 0.317), (0.277, -0.315, 0.25), (0.356, -0.378, 0.181)]
+BRACOS_VIDREIRO = {"d": [(0.15, -0.01, 0.8), (0.16, -0.03, 0.62), (0.16, -0.12, 0.47), (0.15, -0.18, 0.375)], "e": [(-0.16, -0.02, 0.8), (-0.22, 0.0, 0.69), (-0.185, -0.06, 0.58), (-0.12, -0.12, 0.505)]}
+BOCA_VIDREIRO = (0.075, -0.275, 0.785)
+_parte = {}  # lugar do vértice -> "corpo", "cano", "d" ou "e" (os braços)
 
 
-def rig_vitral(m, g):
-    ossos = [RAIZ, osso("coluna", (0, 0.0, 0.48), (0, 0.0, 0.58), "raiz"), osso("peito", (0, 0.0, 0.58), (0, 0.01, 0.69), "coluna"),
-             osso("cabeca", (0, 0.01, 0.72), (0, -0.02, 0.88), "peito"), osso("halo", (0, 0.113, 0.83), (0, 0.113, 0.96), "peito")]
-    for n, pts in MANTO_VITRAL.items():
-        ossos += cadeia(n, [Vector(p) for p in pts], "coluna")
+def lugar(c):
+    return tuple(round(x, 4) for x in c)
+
+
+def longe_da_linha(c, pts):
+    """Distância até cada trecho da linha."""
+    r = []
+    for a, b in zip(pts, pts[1:]):
+        a, b = Vector(a), Vector(b)
+        r.append((c - a - (b - a) * max(0.0, min(1.0, (c - a).dot(b - a) / (b - a).length_squared))).length)
+    return r
+
+
+def partes_do_vidreiro(bm):
+    """Separa cano, braços e corpo: o miolo de cada um pela distância ao eixo, o resto andando pela superfície até o mais perto."""
+    import heapq
+    _parte.clear()
+    certo, viz = {}, {}
+    for v in bm.verts:
+        c, k = v.co, lugar(v.co)
+        cano = min(longe_da_linha(c, CANO))
+        br = {l: min(d / r for d, r in zip(longe_da_linha(c, BRACOS_VIDREIRO[l]), (0.05, 0.058, 0.062))) for l in "de"}
+        l = min(br, key=br.get)
+        if cano < 0.017 or (c - Vector(CANO[-1])).length < 0.095 or (c.x > 0.187 and c.y < -0.215 and c.z < 0.36):
+            certo[k] = "cano"
+        elif br[l] < 0.92 and cano > 0.03:
+            certo[k] = l
+        elif br[l] > 1.45 and cano > 0.03:
+            certo[k] = "corpo"
+        viz.setdefault(k, set())
+    for e in bm.edges:
+        a, b = (lugar(v.co) for v in e.verts)
+        if a != b:
+            d = e.calc_length()
+            viz[a].add((b, d))
+            viz[b].add((a, d))
+    fila = [(0.0, k, q) for k, q in certo.items()]
+    heapq.heapify(fila)
+    while fila:
+        d, k, q = heapq.heappop(fila)
+        if k in _parte:
+            continue
+        _parte[k] = q
+        for o, e in viz[k]:
+            if o not in _parte:
+                heapq.heappush(fila, (d + e, o, q))
+
+
+def soltar_cano(m):
+    """O cano e as luvas vieram colados na garrafa e no avental: descola e tampa os furos com a cor em volta."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(m.data)
+    partes_do_vidreiro(bm)
+    uv = bm.loops.layers.uv.active
+    pontes = []
+    for f in bm.faces:
+        q = {_parte.get(lugar(v.co), "corpo") for v in f.verts}
+        if len(q) > 1 and ("cano" in q or f.calc_center_median().z < 0.62):
+            pontes.append(f)
+    lugares = {lugar(v.co) for f in pontes for v in f.verts}
+    bmesh.ops.delete(bm, geom=pontes, context="FACES_ONLY")
+    # as emendas da textura partem os vértices: solda ali, senão o furo não fecha em volta
+    bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if lugar(v.co) in lugares], dist=1e-5)
+    viz = {v for v in bm.verts if lugar(v.co) in lugares and v.link_loops}
+    cor = {v: v.link_loops[0][uv].uv.copy() for v in viz}
+    beira = [e for e in bm.edges if e.is_boundary and all(v in viz for v in e.verts) and len({_parte.get(lugar(v.co)) for v in e.verts}) == 1]
+    novas = bmesh.ops.holes_fill(bm, edges=beira, sides=0)["faces"]
+    tampas = len(novas)
+    for f in bmesh.ops.triangulate(bm, faces=novas)["faces"]:
+        base = cor.get(f.verts[0])
+        for lp in f.loops:
+            u = cor.get(lp.vert, base)
+            lp[uv].uv = u if (u - base).length < 0.03 else base
+    print("CANO pontes", len(pontes), "tampas", tampas, {q: sum(1 for v in _parte.values() if v == q) for q in ("cano", "d", "e", "corpo")})
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(m.data)
+    bm.free()
+
+
+def alaranjar(m):
+    """A bola veio cor-de-rosa: vidro derretido é laranja. E as bolhas das costas, que no jogo estouravam em branco, ficam azuis."""
+    import numpy as np
+    for n in m.data.materials[0].node_tree.nodes:
+        if n.type != "TEX_IMAGE" or n.image.colorspace_settings.name == "Non-Color":
+            continue
+        p = np.empty(len(n.image.pixels), "f4")
+        n.image.pixels.foreach_get(p)
+        p = p.reshape(-1, 4)
+        quente = np.clip((p[:, 0] - np.maximum(p[:, 1], 0.92 * p[:, 2])) / 0.16 - 0.35, 0, 1) * np.clip((p[:, 0] - 0.45) / 0.2, 0, 1)
+        bolha = np.clip((p[:, 2] - p[:, 0]) / 0.1 - 0.3, 0, 1) * np.clip((p[:, 2] - 0.38) / 0.2, 0, 1)
+        for i, (f, b) in enumerate(((0.96, 0.46), (0.62, 0.6), (0.25, 0.62))):
+            p[:, i] *= (1 + (f - 1) * quente) * (1 + (b - 1) * bolha)
+        nova = bpy.data.images.new("cor_vidro", *n.image.size)
+        nova.pixels.foreach_set(np.clip(p, 0, 1).ravel())
+        nova.filepath_raw = os.path.join(tempfile.mkdtemp(), "cor.jpg")
+        nova.file_format = "JPEG"
+        nova.save(quality=94)
+        n.image = bpy.data.images.load(nova.filepath_raw)
+
+
+def rig_vidreiro(m, g):
+    soltar_cano(m)
+    return rig_dois(
+        [(0, 0.02, 0.52), (0, 0.02, 0.62), (0, 0.02, 0.72), (0.02, -0.06, 0.87), (0.08, -0.26, 0.8)],
+        {"d": [(0.08, 0.05, 0.5), (0.1, 0.055, 0.27), (0.09, 0.09, 0.08), (0.135, -0.03, 0.015)],
+         "e": [(-0.09, 0.03, 0.5), (-0.11, 0.0, 0.27), (-0.13, 0.0, 0.08), (-0.18, -0.13, 0.015)]},
+        BRACOS_VIDREIRO,
+        [osso("cano", CANO[0], CANO[-1], "peito"), osso("bola", CANO[-1], Vector(CANO[-1]) + Vector((0.05, -0.04, -0.045)), "cano"),
+         osso("saia_f", (0, -0.08, 0.6), (0, -0.1, 0.24), "quadril"), osso("saia_t", (0, 0.11, 0.6), (0, 0.14, 0.24), "quadril")])(m, g)
+
+
+def peso_vidreiro(m, arm):
+    vg = m.vertex_groups
+    meio = Vector(CANO[-1])
+    canelas = [((0.1, 0.055, 0.27), (0.09, 0.09, 0.08)), ((-0.11, 0.0, 0.27), (-0.13, 0.0, 0.08))]
+    for v in m.data.vertices:
+        c, q = v.co, _parte.get(lugar(v.co), "corpo")
+        tem = {vg[g.group].name: g.weight for g in v.groups}
+        if q == "cano":
+            novo = {"bola" if (c - meio).length < 0.082 else "cano": 1.0}
+        elif q in "de":
+            if c.z > 0.72:
+                continue
+            novo = {o: w for o, w in tem.items() if o in (f"braco_{q}_a", f"braco_{q}_b", f"mao_{q}")} or {f"braco_{q}_b": 1.0}
+        elif c.z > 0.7 and c.y > 0.01:  # as bolhas de vidro das costas
+            novo = {"peito": 1.0}
+        elif c.z > 0.62:
+            novo = {o: w for o, w in tem.items() if o not in ("cano", "bola") and not o.startswith(("mao_", "braco_d_b", "braco_e_b"))}
+        elif c.z < 0.1 or (c.z < 0.33 and min(longe_da_linha(c, p)[0] for p in canelas) < 0.043):
+            novo = {o: w for o, w in tem.items() if o.startswith(("perna_", "pe_"))}
+        else:
+            # o avental e a saia: da cintura para baixo cada lado pende do seu osso; perto do joelho o pano vai com a coxa, que
+            # não existe na malha (a perna é oca do joelho para cima) e não pode aparecer
+            k, f = suave((0.62 - c.z) / 0.16), suave((0.09 - c.y) / 0.14)
+            novo = {"quadril": 1 - k, "saia_f": k * f, "saia_t": k * (1 - f)}
+            for l, (kx, ky) in (("d", (0.1, 0.055)), ("e", (-0.11, 0.0))):
+                w = 0.92 * suave((0.17 - math.hypot(c.x - kx, (c.y - ky) * (0.75 if c.y < ky else 1.3))) / 0.09) * suave((0.52 - c.z) / 0.2)
+                novo = {o: x * (1 - w) for o, x in novo.items()}
+                novo[f"perna_{l}_a"] = w
+        total = sum(novo.values())
+        if total <= 1e-6:
+            continue
+        for g in list(v.groups):
+            vg[g.group].remove([v.index])
+        for o, w in novo.items():
+            if w > 0.005 * total:
+                vg[o].add([v.index], w / total, 'REPLACE')
+
+
+def golpe_vidreiro(t):
+    """Ergue o cano para trás do ombro e desce num arco para a frente, soltando o vidro."""
+    P = Pose()
+    prep = curva(t, [(0, 0), (0.1, -0.08), (0.38, 1), (0.47, 1.05), (GOLPE + 0.02, 0), (1, 0)])
+    vai = curva(t, [(0.46, 0), (GOLPE + 0.02, 1.05), (0.66, 1), (0.78, 0.9), (1, 0)])
+    tronco(P, frente=-0.32 * prep + 0.22 * vai, giro=0.45 * prep - 0.4 * vai, cabeca=0.1 * prep - 0.1 * vai)
+    P.gira("quadril", Z, 0.14 * prep - 0.16 * vai)
+    P.gira("cabeca", Z, -0.35 * prep + 0.25 * vai)
+    P.gira("saia_f", X, -0.12 * vai)
     for l, sg in LADOS:
-        ossos += [osso(f"clavicula_{l}", (0.03 * sg, 0.01, 0.65), (0.1 * sg, 0.01, 0.645), "peito"), osso(f"braco_{l}_a", (0.1 * sg, 0.01, 0.645), (0.19 * sg, -0.01, 0.595), f"clavicula_{l}"),
-                  osso(f"braco_{l}_b", (0.19 * sg, -0.01, 0.595), (0.275 * sg, -0.06, 0.565), f"braco_{l}_a"), osso(f"mao_{l}", (0.275 * sg, -0.06, 0.565), (0.345 * sg, -0.1, 0.56), f"braco_{l}_b"),
-                  osso(f"cacos_{l}", (0.13 * sg, 0.11, 0.24), (0.06 * sg, 0.11, 0.08), "coluna")]
-        ossos += cadeia(f"manga_{l}", [Vector((sg * x, y, z)) for x, y, z in ((0.2, -0.015, 0.54), (0.215, -0.025, 0.4), (0.22, -0.04, 0.27))], f"braco_{l}_b")
-    return criar_armadura(ossos)
+        perna(P, l, joelho=0.14 + 0.2 * vai, coxa=0.12 * vai, sg=sg)
+    P.move("quadril", (0, 0, -0.02 * prep - 0.05 * vai))
+    return P
 
 
-def peso_vitral(m, arm):
-    def regra(c):
-        if c.y > 0.09 and c.z > 0.68:
-            return "halo"
-        if c.y > 0.1 and c.z < 0.31 and abs(c.x) > 0.03:
-            return "cacos_d" if c.x > 0 else "cacos_e"
-    rigido(m, regra)
+SOPRA = [(0, 0), (0.2, 1), (0.8, 1), (1, 0)]
 
 
-def anim_vitral(arm):
-    esq = Esqueleto(arm)
+def soprar_vidreiro(t):
+    """Enche o peito, leva o cano à boca e sopra; o corpo inteiro vai atrás do fôlego."""
+    P = Pose()
+    k = curva(t, SOPRA)
+    puxa = curva(t, [(0, 0), (0.2, 1), (0.3, 1), (0.42, 0), (1, 0)])
+    tronco(P, frente=-0.3 * puxa - 0.08 * k + 0.1 * (k - puxa) * k, giro=0.42 * k, cabeca=0.24 * k - 0.1 * puxa)
+    P.gira("cabeca", Z, -0.4 * k)  # o ombro da mão de cima vem à frente e o rosto continua no alvo
+    P.gira("peito", X, 0.02 * k * onda(t, 6))
+    for l, sg in LADOS:
+        perna(P, l, joelho=0.12 + 0.08 * k, coxa=0.06 * k, sg=sg)
+    P.move("quadril", (0, 0.015 * puxa, -0.02 * k + 0.012 * puxa))
+    return P
 
-    def bracos(P, l, sg, sobe=0.0, frente=0.0, dobra=0.0):
-        """Vêm abertos em cruz. sobe: para o alto (+) ou caídos (-); frente: juntam-se adiante."""
-        P.gira(f"braco_{l}_a", Y, -sg * sobe * 0.65).gira(f"braco_{l}_b", Y, -sg * sobe * 0.35)
-        P.gira(f"braco_{l}_a", Z, -sg * frente * 0.7).gira(f"braco_{l}_b", Z, -sg * (frente * 0.3 + dobra))
-        # a manga pende sempre para baixo
-        P.gira(f"manga_{l}_a", Y, sg * sobe * 0.8)
 
-    def pano(P, t, n=1, sopra=0.0, amp=1.0):
-        for nome, f in (("frente", 0.35), ("costas", 0.0)):
-            for i, s_ in enumerate("abc"):
-                P.gira(f"{nome}_{s_}", X, sopra * (0.35, 0.35, 0.3)[i] + amp * (0.035 + 0.045 * i) * onda(t, n, -0.17 * i + f))
-                P.gira(f"{nome}_{s_}", Y, amp * (0.02 + 0.035 * i) * onda(t, n, 0.3 - 0.17 * i + f))
-
-    def gira_halo(P, a):
-        P.gira("halo", Y, a)
-
-    def cacos(P, t, n, longe=0.0):
+def junto_vidreiro(P, t, acao):
+    if acao == "morrer":  # deitado sobre as bolhas, as pernas ainda descem até o chão
+        k = curva(t, [(0.45, 0), (0.7, 1), (1, 1)])
         for l, sg in LADOS:
-            P.move(f"cacos_{l}", (sg * (0.012 * onda(t, n, 0.2 * sg) + 0.06 * longe), 0.0, 0.015 * onda(t, n, 0.4 * sg) + 0.05 * longe))
-            P.gira(f"cacos_{l}", Z, 0.3 * onda(t, n, 0.1 * sg))
-
-    def flutua(inclina, n):
-        def f(t):
-            P = Pose()
-            P.move("raiz", (0.012 * onda(t), 0, 0.04 + 0.018 * onda(t, 2)))
-            P.gira("raiz", X, 0.35 * inclina).gira("coluna", Y, 0.035 * onda(t, 1, 0.2)).gira("peito", X, 0.03 * onda(t, 2, 0.3) - 0.12 * inclina)
-            P.gira("cabeca", X, 0.08 + 0.05 * onda(t, 2, 0.1)).gira("cabeca", Z, 0.1 * onda(t, 1, 0.15))
-            for l, sg in LADOS:
-                bracos(P, l, sg, sobe=-0.18 + 0.09 * onda(t, 2, 0.12 * sg) - 0.35 * inclina, frente=0.12 - 0.4 * inclina)
-            pano(P, t, n, sopra=0.8 * inclina)
-            gira_halo(P, TAU * t / 12)  # doze pétalas: um doze avos de volta fecha o ciclo
-            cacos(P, t, 1)
-            return P
-        return f
-
-    def atacar(t):
-        P = Pose()
-        prep = curva(t, [(0, 0), (0.36, 1), (0.48, 1.06), (GOLPE + 0.02, 0), (1, 0)])
-        vai = curva(t, [(0.45, 0), (GOLPE + 0.02, 1.05), (0.7, 0.95), (1, 0)])
-        P.move("raiz", (0, 0.05 * prep - 0.12 * vai, 0.04 + 0.05 * prep))
-        P.gira("coluna", X, -0.2 * prep + 0.25 * vai).gira("peito", X, -0.15 * prep + 0.15 * vai).gira("cabeca", X, 0.15 * prep - 0.15 * vai)
-        for l, sg in LADOS:
-            bracos(P, l, sg, sobe=-0.18 + 1.2 * prep + 0.25 * vai, frente=0.12 - 0.35 * prep + 1.15 * vai)
-        pano(P, t, 1, sopra=-0.2 * prep + 0.6 * vai)
-        gira_halo(P, TAU / 12 * 3 * suave(t))
-        cacos(P, t, 1, prep)
-        return P
-
-    def proteger(t):
-        P = Pose()
-        P.move("raiz", (0, 0, 0.08 + 0.02 * onda(t, 2)))
-        P.gira("coluna", X, -0.08).gira("peito", X, -0.1 + 0.03 * onda(t, 2)).gira("cabeca", X, 0.16)
-        for l, sg in LADOS:
-            bracos(P, l, sg, sobe=0.7 + 0.08 * onda(t, 2, 0.1 * sg), frente=0.1)
-        pano(P, t, 2, amp=1.3)
-        gira_halo(P, TAU * t / 3)
-        cacos(P, t, 2, 0.8)
-        return P
-
-    def dano(t):
-        P = Pose()
-        k = curva(t, [(0, 0), (0.18, 1), (0.5, 0.3), (1, 0)])
-        P.move("raiz", (0, 0.07 * k, 0.04 + 0.02 * k))
-        P.gira("coluna", X, -0.28 * k).gira("coluna", Z, -0.2 * k).gira("cabeca", X, 0.35 * k)
-        for l, sg in LADOS:
-            bracos(P, l, sg, sobe=-0.18 + 0.4 * k, frente=0.12 + 0.4 * k)
-        pano(P, t, 1, sopra=-0.4 * k)
-        gira_halo(P, -0.3 * k)
-        cacos(P, 0.0, 1, k)
-        return P
-
-    def morrer(t):
-        """Ergue-se de braços abertos, a rosácea trava e tudo desaba reto, de joelhos e para a frente."""
-        P = Pose()
-        arco = curva(t, [(0, 0), (0.22, 1), (0.38, 0.95), (0.56, 0), (1, 0)])
-        cai = curva(t, [(0.34, 0), (0.62, 0.95), (0.7, 1), (1, 1)])
-        P.move("raiz", (0, 0.03 * arco - 0.05 * cai, 0.04 + 0.08 * arco - 0.44 * cai))
-        P.gira("coluna", X, -0.3 * arco + 0.7 * cai).gira("peito", X, -0.2 * arco + 0.55 * cai).gira("cabeca", X, -0.2 * arco + 0.3 * cai)
-        for l, sg in LADOS:
-            bracos(P, l, sg, sobe=-0.18 + 1.0 * arco - 0.5 * cai, frente=0.12 + 0.35 * cai)
-        pano(P, t, 2, amp=1 - cai)
-        gira_halo(P, 0.9 * suave(t / 0.3) + 0.35 * cai)
-        cacos(P, t, 1, arco - 0.6 * cai)
-        return P
-
-    def deitar(poses):
-        panos(esq, poses, [([f"frente_{x}" for x in "abc"], (0, -1, 0)), ([f"costas_{x}" for x in "abc"], (0, 1, 0))]
-              + [(ch, (sg * 0.8, -0.6, 0)) for l, sg in LADOS for ch in ([f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}"], [f"manga_{l}_a", f"manga_{l}_b"])], 0.02)
-
-    molas = [Mola([f"frente_{x}" for x in "abc"], 1.8, 0.3, 1.0), Mola([f"costas_{x}" for x in "abc"], 1.6, 0.3, 1.0)]
-    molas += [Mola([f"manga_{l}_a", f"manga_{l}_b"], 1.9, 0.25, 1.0) for l in "de"] + [Mola([f"mao_{l}"], 3.0, 0.4, 0.8) for l in "de"]
-    for nome, quadros, fn in (("parado", 120, flutua(0.0, 2)), ("andar", 48, flutua(0.45, 2)), ("correr", 32, flutua(0.85, 1)), ("proteger", 72, proteger)):
-        amostrar_fluido(arm, nome, quadros, fn, True, molas=molas, esq=esq)
-    amostrar_fluido(arm, "atacar", 36, atacar, False, molas=molas, esq=esq, cai=False)
-    amostrar_fluido(arm, "dano", 16, dano, False, molas=molas, esq=esq, cai=False)
-    amostrar_fluido(arm, "morrer", 52, morrer, False, molas=molas, esq=esq, cai=False, fim=deitar)
+            perna(P, l, coxa=-0.2 * k, joelho=-0.3 * k, sg=sg)
+        P.gira("cabeca", Y, 0.4 * k)
+    if acao in ("andar", "correr"):  # a saia abre com o passo
+        c = 1.0 if acao == "andar" else 1.6
+        P.gira("saia_f", X, -0.05 * c + 0.05 * c * onda(t, 2, 0.1)).gira("saia_t", X, 0.06 * c + 0.06 * c * onda(t, 2, 0.35))
 
 
-FUNDO["fun_vitral"] = dict(rig=rig_vitral, anim=anim_vitral, pesos=peso_vitral, voxel=0.008, prende={"cabeca": 0.02})
+def cano_na_mao(esq, poses, nome):
+    """O cano manda e as mãos vão atrás: em cada quadro ele ganha lugar e direção, e os dois braços o alcançam."""
+    a0, u0 = Vector(CANO[0]), (Vector(CANO[-1]) - Vector(CANO[0]))
+    longo, u0 = u0.length, u0.normalized()
+    rep = esq.rep
+    q0 = rep["cano"].to_quaternion()
+    pior, n = {"d": 0.0, "e": 0.0}, max(1, len(poses) - 1)
+    V = lambda *v: Vector(v).normalized()
+    if nome == "morrer":  # os braços e o cano deitam por conta própria: não seguram o corpo no alto
+        assentar(esq.arm, esq, poses, fora=("braco", "mao", "cano", "bola"))
+
+    def mistura(a, b, k):
+        return a.lerp(b, k)
+
+    for f, po in enumerate(poses):
+        t = f / n
+        M = esq.fk(po)
+        D = M["peito"] @ rep["peito"].inverted()
+        dq = D.to_quaternion()
+        em = lambda p: D @ Vector(p)
+        a, q, incha, preso, corre = D @ a0, dq.copy(), 1.0, 1.0, 0.0
+        vira = lambda u: u0.rotation_difference(u)
+        if nome == "atacar":
+            prep = curva(t, [(0, 0), (0.36, 1), (0.47, 1.0), (GOLPE + 0.02, 0), (1, 0)])
+            vai = curva(t, [(0.47, 0), (GOLPE + 0.02, 1.0), (0.78, 1), (1, 0)])
+            segue = curva(t, [(GOLPE, 0), (0.68, 1), (1, 1)])
+            a = mistura(mistura(a, em((-0.07, -0.17, 0.66)), max(prep, 0)), em((-0.09, -0.17, 0.6)), vai)
+            q = q.slerp(dq @ vira(V(0.72, 0.1, 0.55)), max(prep, 0))
+            q = q.slerp(vira(V(0.2 - 0.45 * segue, -0.95, -0.02 - 0.3 * segue)), vai)
+            incha = 1 + 0.12 * prep - curva(t, [(GOLPE - 0.03, 0), (GOLPE + 0.05, 0.45), (0.75, 0.4), (1, 0)])
+            corre = -0.1 * max(prep, vai)
+        elif nome == "soprar":
+            k = curva(t, SOPRA)
+            u = V(0.12, -0.74, -0.52 + 0.08 * onda(t, 1.5))
+            boca = (M["cabeca"] @ rep["cabeca"].inverted()) @ Vector(BOCA_VIDREIRO)
+            a = mistura(a, boca + u * 0.035, k)
+            q = q.slerp(vira(u), k)
+            sopro = curva(t, [(0, 0), (0.24, 0), (0.5, 1), (0.6, 0.95), (0.84, 0), (1, 0)])  # cheia quando a bolha cobre os outros
+            incha = 1 + (0.75 + 0.06 * onda(t, 6)) * sopro
+            corre = -0.17 * k
+        elif nome == "correr":
+            q = q.slerp(dq @ vira(V(0.8, -0.5, -0.3)), 0.8)
+        elif nome == "dano":
+            k = curva(t, [(0, 0), (0.2, 1), (1, 0)])
+            q = q.slerp(dq @ vira(V(0.9, -0.3, -0.2)), k)
+        elif nome == "morrer":
+            # as mãos se abrem, o cano cai deitado na frente e a bola apaga
+            cai = suave((t - 0.2) / 0.28)
+            a = mistura(a, Vector((-0.2, -0.36, 0.025)), cai)
+            a.z = max(0.025, a.z)
+            q = q.slerp(vira(V(0.93, -0.36, 0.045)), cai)
+            incha = 1 - 0.25 * cai
+            preso = 1 - suave((t - 0.16) / 0.14)
+        # a bola não entra no chão
+        b = a + (q @ u0) * longo
+        chao = 0.082 * incha + 0.008
+        if b.z < chao:
+            u = b - a
+            alvo = Vector((u.x, u.y, 0)).normalized() * math.sqrt(max(1e-6, longo ** 2 - (chao - a.z) ** 2)) + Vector((0, 0, chao - a.z))
+            q = u.rotation_difference(alvo) @ q
+        base = M["peito"] @ esq.loc["cano"]
+        W = Matrix.Translation(a) @ (q @ q0).to_matrix().to_4x4()
+        L = base.inverted() @ W
+        po["cano"] = [L.to_quaternion(), L.translation.copy()]
+        po["bola"] = [Quaternion(), Vector(), Vector((incha,) * 3)]
+        for l, desce in (("e", 0.0), ("d", corre)):
+            if preso <= 0.0:
+                # sem o cano, os braços acabam estendidos no chão ao lado do corpo
+                k = suave((t - 0.32) / 0.34)
+                sg = 1 if l == "d" else -1
+                ombro = esq.fk(po)[f"braco_{l}_a"].translation
+                antes = {o: po[o][0].copy() for o in (f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}")}
+                alcancar_braco(esq, po, list(antes), Vector((ombro.x + sg * 0.2, ombro.y - 0.26 + 0.1 * sg, 0.035)))
+                for o, v in antes.items():
+                    po[o][0] = v.slerp(po[o][0], k)
+                continue
+            antes = {o: po[o][0].copy() for o in (f"braco_{l}_a", f"braco_{l}_b", f"mao_{l}")}
+            pulso_ = a + q @ (rep[f"mao_{l}"].translation - a0 + u0 * desce)
+            alcancar_braco(esq, po, [f"braco_{l}_a", f"braco_{l}_b"], pulso_)
+            M2 = esq.fk(po)
+            if preso >= 1.0:
+                pior[l] = max(pior[l], round((M2[f"mao_{l}"].translation - pulso_).length, 4))
+            qm = (M2[f"braco_{l}_b"] @ esq.loc[f"mao_{l}"]).to_quaternion()
+            po[f"mao_{l}"][0] = qm.inverted() @ q @ rep[f"mao_{l}"].to_quaternion()
+            for o, v in antes.items():
+                po[o][0] = v.slerp(po[o][0], preso)
+    print("CANO", nome, "mão mais longe do cano:", pior)
+
+
+FUNDO["fun_vidreiro"] = dict(
+    tinta=alaranjar, centro=(-0.09, 0.15), rig=rig_vidreiro, pesos=peso_vidreiro, prende={"cabeca": 0.02}, junto=dict(pose=junto_vidreiro, fim=cano_na_mao),
+    anim=anim_dois_fluida("fun_vidreiro", (32, 0.64, 0.1, 0.045), (21, 0.48, 0.14, 0.075), golpe_vidreiro, 0.7, 0.03, 0.05, passo_golpe=0.09,
+                          molas=[Mola(["cabeca"], 3.0, 0.45, 0.6), Mola(["saia_f"], 2.0, 0.3, 0.8), Mola(["saia_t"], 1.9, 0.3, 0.8)],
+                          especiais={"soprar": (72, soprar_vidreiro)}))
 
 
 def construir_fundo(nome, origem, destino):

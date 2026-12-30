@@ -162,8 +162,8 @@ func _bichos() -> void:
 	amigo.set_physics_process(false)
 	var bate: float = amigo.damage
 	ver(await ate(func(): return amigo.damage > bate * 1.1, 6.0) >= 0.0 and amigo.health > 20.0, "o canto do Coro cura e fortalece o bando")
-	# Santo
-	e = await _so("santo_vitral", 7.0)
+	# Vidreiro
+	e = await _so("vidreiro", 7.0)
 	amigo = f.nascer("sineiro_afundado", o + Vector3(4, 0, 3), 0)
 	amigo.set_physics_process(false)
 	await ate(func(): return amigo.vidro > 0.0, 6.0)

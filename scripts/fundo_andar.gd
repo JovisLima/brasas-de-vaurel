@@ -24,13 +24,13 @@ const LUZ := [
 	{"nevoa": Color(0.118, 0.165, 0.235), "ambiente": Color(0.62, 0.72, 0.9), "forca": 1.0},
 	{"nevoa": Color(0.075, 0.15, 0.2), "ambiente": Color(0.5, 0.68, 0.84), "forca": 0.85},
 	{"nevoa": Color(0.115, 0.18, 0.18), "ambiente": Color(0.64, 0.78, 0.74), "forca": 1.15},
-	{"nevoa": Color(0.165, 0.13, 0.185), "ambiente": Color(0.8, 0.68, 0.76), "forca": 1.45},
+	{"nevoa": Color(0.17, 0.122, 0.142), "ambiente": Color(0.84, 0.7, 0.7), "forca": 1.45},
 	{"nevoa": Color(0.2, 0.1, 0.105), "ambiente": Color(0.9, 0.68, 0.6), "forca": 1.8},
 ]
 ## Penumbra: o que clareia as plataformas são as lanternas.
 const AMBIENTE := 0.32
 const LUAR := 0.16
-const COR_PEDRA := Color(0.78, 0.73, 0.65)
+const COR_PEDRA := Color(0.7, 0.68, 0.63)
 const COR_LANTERNA := Color(1.0, 0.72, 0.38)
 const COR_CRISTAL := Color(1.0, 0.34, 0.24)
 ## Casas do atlas das lajotas (4 x 4): a do friso de bronze.
@@ -560,21 +560,25 @@ func _tinta(sh: Shader, raio: float, pintura: Texture2D) -> ShaderMaterial:
 	return m
 
 
-## Lençóis de fogo entre as torres, em grupos, onde a Ferida se abre.
+## Colunas de fogo que sobem entre as torres, em grupos apertados, onde a Ferida se abre.
 func _chamas(r: RandomNumberGenerator, meio: Vector3, raio: float) -> void:
 	var l: Array = []
 	var ruido := ArteFosca.ruido().get_image()
-	for i in 700:
-		if l.size() > 130.0 * float(luz["forca"]):
+	for i in 900:
+		if l.size() > 150.0 * float(luz["forca"]):
 			break
 		var c := meio + _rumo(r.randf() * TAU) * raio * 0.85 * sqrt(r.randf())
-		if ruido != null and ruido.get_pixel(posmod(int(c.x / 150.0 * ruido.get_width()), ruido.get_width()), posmod(int(c.z / 150.0 * ruido.get_height()), ruido.get_height())).r < 0.56:
+		if ruido != null and ruido.get_pixel(posmod(int(c.x / 150.0 * ruido.get_width()), ruido.get_width()), posmod(int(c.z / 150.0 * ruido.get_height()), ruido.get_height())).r < 0.55:
 			continue
 		var a := r.randf() * PI
-		for k in r.randi_range(2, 4):
-			var alto := r.randf_range(14.0, 33.0)
-			var pos := c + _rumo(a) * (k * r.randf_range(2.5, 4.5))
-			l.append(Transform3D(Basis(Vector3.UP, -a + r.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(r.randf_range(4.0, 8.0), alto, 1)), pos + Vector3(0, FUNDO + 3.0 + alto / 2.0, 0)))
+		# a do meio do grupo é a mais alta
+		var pico := r.randf_range(24.0, 40.0)
+		var quantas := r.randi_range(3, 5)
+		for k in quantas:
+			var fora := absf(k - (quantas - 1) / 2.0) / (quantas / 2.0)
+			var alto := pico * (1.0 - 0.55 * fora) * r.randf_range(0.85, 1.1)
+			var pos := c + _rumo(a) * ((k - (quantas - 1) / 2.0) * r.randf_range(1.8, 2.8))
+			l.append(Transform3D(Basis(Vector3.UP, -a + r.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(r.randf_range(3.6, 6.0), alto, 1)), pos + Vector3(0, FUNDO + 3.0 + alto / 2.0, 0)))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = QuadMesh.new()

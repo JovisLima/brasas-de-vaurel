@@ -10,7 +10,7 @@
 ##   Sineta         foge para longe e toca: o andar inteiro ouve. Derrube antes
 ##   Enguia         mora embaixo da beira: sobe perto de você, luta e mergulha
 ##   Carcereiro     algema de longe: quem for pego anda devagar
-##   Santo          põe um vidro em volta dos outros, que segura o dano até quebrar
+##   Vidreiro       sopra bolhas de vidro em volta dos outros, que seguram o dano até quebrar; de longe cospe vidro derretido
 ## Os chefes dos andares 1 a 4 são os grandes deles; o do 5 é o da terra onde a Fenda abriu.
 extends "res://scripts/enemy.gd"
 
@@ -36,7 +36,7 @@ const VE_NA_SALA := 17.0
 const ALERTA := 10.0
 ## Segundos entre um golpe especial e outro.
 const ESPECIAL := {"arrasta_corrente": [6.0, 9.0], "porteiro_bronze": [8.0, 11.0], "vaza_bronze": [5.0, 7.0], "sineta": [12.0, 15.0], "coro_fundo": [8.0, 11.0],
-	"santo_vitral": [9.0, 12.0], "carcereiro": [6.5, 9.0], "enguia": [6.0, 8.0], "sineiro_mor": [6.0, 8.0], "isca_mae": [8.0, 11.0],
+	"vidreiro": [9.0, 12.0], "carcereiro": [6.5, 9.0], "enguia": [6.0, 8.0], "sineiro_mor": [6.0, 8.0], "isca_mae": [8.0, 11.0],
 	"porteiro_rei": [6.5, 8.5], "cicatriz_velha": [7.0, 9.0]}
 const GANCHO := 9.5
 const GANCHO_MEIA := 0.75
@@ -167,7 +167,7 @@ func _por_onde(quer: Vector3, dest: Vector3) -> Vector3:
 func _quer_ir(dest: Vector3) -> Vector3:
 	if kind == "sineta" and _especial_cd <= 0.0:
 		return _longe_de(dest)
-	if kind in ["coro_fundo", "santo_vitral"]:
+	if kind in ["coro_fundo", "vidreiro"]:
 		if _recuo <= 0.0 and _recuo_cd <= 0.0 and Util.flat_dist(dest, global_position) < 4.5:
 			_recuo = 1.5
 			_recuo_cd = 5.0
@@ -285,10 +285,10 @@ func _especial(f) -> bool:
 				return false
 			f.mostrar("canto", global_position, [CANTO_RAIO, 2.2])
 			_preparar("canto", "cantar", 2.4, 2.1, _cantar)
-		"santo_vitral":
+		"vidreiro":
 			if f.aliados(global_position, 12.0, self).is_empty():
 				return false
-			_preparar("vidro", "proteger", 2.2, 1.2, _dar_vidro)
+			_preparar("vidro", "soprar", 2.2, 1.2, _dar_vidro)
 		"carcereiro":
 			if d < 2.4 or d > 9.0:
 				return false
@@ -331,7 +331,7 @@ func _especial(f) -> bool:
 
 ## Roda no chão que avisa e bate; `ri` > 0 faz um anel (dentro dele não pega).
 func _pancada(raio: float, tempo: float, ri: float = 0.0) -> void:
-	main.golpes_terra.bater(self, global_position, "terra", ["pancada", ri, raio, tempo], raio, tempo, damage * 1.1, ri)
+	main.golpes_terra.bater(self, global_position, "terra", ["badalada", [ri, raio, tempo]], raio, tempo, damage * 1.1, ri, "fundo")
 
 
 func _gancho(de: Vector3, ponta: Vector3) -> void:
@@ -583,7 +583,7 @@ func take_hit(amount: float, from: Node3D, el: String = "") -> void:
 			Fx.float_text(global_position + Vector3(0, 2.2, 0), "Vidro", Color(0.7, 0.9, 1.0))
 			return
 	super(amount, from, el)
-	if _gesto != "" and health > 0.0 and not CHEFES.has(kind) and amount >= max_health * (0.18 if kind in ["coro_fundo", "santo_vitral", "sineta"] else 0.3):
+	if _gesto != "" and health > 0.0 and not CHEFES.has(kind) and amount >= max_health * (0.18 if kind in ["coro_fundo", "vidreiro", "sineta"] else 0.3):
 		_cortar()
 		if modelo != null:
 			modelo.acao("dano")

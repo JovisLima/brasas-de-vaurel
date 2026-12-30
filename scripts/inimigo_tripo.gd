@@ -204,7 +204,7 @@ const TIPOS := {
 	"revoada": {"arquivo": "fun_revoada", "altura": 1.15, "alt_arq": 0.722, "modo": 2, "olhos": 1, "forca_olhos": 2.4},
 	# o Carcereiro lança a algema no clipe "prender"
 	"carcereiro": {"arquivo": "fun_carcereiro", "marcha": Vector2(0.38, 1.03), "altura": 2.15, "alt_arq": 0.999, "modo": 0, "olhos": 1, "forca_olhos": 2.4},
-	"santo_vitral": {"arquivo": "fun_vitral", "altura": 2.5, "alt_arq": 0.971, "modo": 3, "voa": 0.05, "olhos": 1, "forca_olhos": 1.2},
+	"vidreiro": {"arquivo": "fun_vidreiro", "marcha": Vector2(0.293, 0.833), "altura": 2.35, "alt_arq": 1.0, "modo": 0, "olhos": 1, "forca_olhos": 1.6},
 	"cicatriz_filhote": {"arquivo": "fun_cicatriz", "marcha": Vector2(0.722, 2.969), "altura": 1.2, "alt_arq": 0.515, "modo": 7, "olhos": 1, "forca_olhos": 2.0},
 	# os chefes dos andares 1 a 4 são os grandes de cada bando (o tamanho está em "escala", no enemy.gd)
 	"sineiro_mor": {"arquivo": "fun_sineiro", "marcha": Vector2(0.403, 1.261), "altura": 1.75, "alt_arq": 0.998, "modo": 0, "olhos": 1, "forca_olhos": 2.6, "pesado": true},

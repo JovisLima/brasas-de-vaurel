@@ -17,7 +17,7 @@ const SCRIPTS := {
 	"irma_calada": Irma,
 	# os das Fendas Profundas (DLC)
 	"sineiro_afundado": Fundo, "arrasta_corrente": Fundo, "isca_palida": Fundo, "porteiro_bronze": Fundo, "cicatriz": Fundo, "coro_fundo": Fundo,
-	"vaza_bronze": Fundo, "sineta": Fundo, "enguia": Fundo, "revoada": Fundo, "carcereiro": Fundo, "santo_vitral": Fundo, "cicatriz_filhote": Fundo,
+	"vaza_bronze": Fundo, "sineta": Fundo, "enguia": Fundo, "revoada": Fundo, "carcereiro": Fundo, "vidreiro": Fundo, "cicatriz_filhote": Fundo,
 	"sineiro_mor": Fundo, "isca_mae": Fundo, "porteiro_rei": Fundo, "cicatriz_velha": Fundo,
 }
 const MEMBROS := ["pavio", "sabotador", "abafador", "portador_cinza", "irma_calada"]

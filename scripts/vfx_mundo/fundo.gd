@@ -9,13 +9,15 @@ const M = preload("res://scripts/vfx_malhas.gd")
 const Festa = preload("res://scripts/vfx_mundo/festa.gd")
 const Inimigos = preload("res://scripts/vfx_mundo/inimigos.gd")
 const Orbe = preload("res://scripts/orbe_vfx.gd")
+const K = preload("res://scripts/vfx_cortes.gd")
+const Elementos = preload("res://scripts/vfx_elementos.gd")
 
 const CIMA := Vector3.UP
 const BRONZE := {"nucleo": Color(1.0, 0.93, 0.74), "energia": Color(0.86, 0.66, 0.32), "borda": Color(0.22, 0.17, 0.09), "fumaca": Color(0.36, 0.33, 0.27),
 	"acento": Color(0.55, 0.72, 0.6), "aviso": Color(1.0, 0.8, 0.42), "queimado": Color(0.09, 0.07, 0.04), "materia": "bronze"}
 const FERIDA := {"nucleo": Color(1.0, 0.82, 0.7), "energia": Color(1.0, 0.36, 0.26), "borda": Color(0.3, 0.06, 0.07), "fumaca": Color(0.28, 0.2, 0.22),
 	"acento": Color(1.0, 0.55, 0.42), "aviso": Color(1.0, 0.4, 0.3), "queimado": Color(0.1, 0.03, 0.04), "materia": "sombra"}
-const METAL := {"nucleo": Color(1.0, 0.9, 0.6), "energia": Color(1.0, 0.52, 0.14), "borda": Color(0.28, 0.1, 0.03), "fumaca": Color(0.3, 0.26, 0.23),
+const METAL := {"nucleo": Color(1.0, 0.93, 0.62), "energia": Color(1.0, 0.66, 0.2), "borda": Color(0.62, 0.24, 0.05), "fumaca": Color(0.3, 0.26, 0.23),
 	"acento": Color(1.0, 0.74, 0.3), "aviso": Color(1.0, 0.6, 0.2), "queimado": Color(0.07, 0.04, 0.03), "materia": "lodo",
 	"materia_a": Color(0.3, 0.09, 0.02), "materia_b": Color(0.85, 0.34, 0.07), "materia_c": Color(1.0, 0.74, 0.28)}
 const TINTA := {"nucleo": Color(0.78, 0.92, 1.0), "energia": Color(0.38, 0.6, 0.74), "borda": Color(0.05, 0.09, 0.14), "fumaca": Color(0.16, 0.2, 0.27),
@@ -26,7 +28,7 @@ static var _ferro: StandardMaterial3D = null
 static var _vidro: StandardMaterial3D = null
 
 
-static func _corrente(raiz: Node, de: Vector3, ate: Vector3, dura: float) -> void:
+static func _corrente(raiz: Node, de: Vector3, ate: Vector3, dura: float, puxa := false) -> void:
 	if not C.ok(raiz):
 		return
 	if _elo == null:
@@ -59,9 +61,26 @@ static func _corrente(raiz: Node, de: Vector3, ate: Vector3, dura: float) -> voi
 	no.scale = Vector3(0.05, 0.05, 0.05)
 	var tw := no.create_tween()
 	tw.tween_property(no, "scale", Vector3.ONE, 0.09)
-	tw.tween_interval(maxf(0.05, dura - 0.3))
-	tw.tween_property(no, "scale", Vector3(0.05, 0.05, 0.05), 0.2)
+	if puxa:  # volta junto com quem ela pegou
+		tw.tween_property(no, "scale", Vector3.ONE * 0.22, dura).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	else:
+		tw.tween_interval(maxf(0.05, dura - 0.3))
+		tw.tween_property(no, "scale", Vector3(0.05, 0.05, 0.05), 0.2)
 	tw.tween_callback(no.queue_free)
+
+
+## Golpe de sino: a roda no chão avisa e, em `tempo`, a onda do som corre de `ri` até `re`.
+static func badalada(raiz: Node, pos: Vector3, ri: float, re: float, tempo: float) -> void:
+	Elementos.aviso(raiz, pos, "terra", tempo, {"ri": ri, "re": re})
+	raiz.get_tree().create_timer(tempo, false).timeout.connect(func() -> void:
+		Fx.play_em("mg_badalada", pos, 2.0, 0.04, 0.62)
+		if not Inimigos.vale(raiz, pos, re):
+			return
+		for i in 2:
+			K.aro(raiz, Transform3D(Basis.IDENTITY, pos + CIMA * (0.3 + 0.7 * i)), maxf(0.4, ri), re - 0.4 * i, BRONZE,
+					{"pontas": "onda", "fundo": 0.2, "largura": (re - ri) * (0.55 - 0.15 * i), "some": 0.45, "dupla": 1.0, "abaula": 0.3, "atraso": 0.05 * i})
+		M.poeira(raiz, pos, re, BRONZE, {"qtd": C.n(int(8 + re * 1.6)), "de": maxf(0.6, ri), "anda": (re - ri) * 0.8, "tam": 1.1, "alfa": 0.7, "sobe": 0.5})
+		M.faiscas(raiz, pos + CIMA * 0.3, re * 0.8, BRONZE, {"qtd": C.n(int(8 + re * 1.5)), "alto": 1.0, "vida": 0.6, "vel": 4.0}))
 
 
 ## A faixa no chão por onde o gancho vai passar.
@@ -75,7 +94,7 @@ static func gancho(raiz: Node, de: Vector3, ate: Vector3, pegou: bool) -> void:
 	Fx.play_em("metal", de, 0.0, 0.08, 0.75)
 	if not Inimigos.vale(raiz, de, 10.0):
 		return
-	_corrente(raiz, de + CIMA * 0.9, ate + CIMA * 0.8, 0.45 if pegou else 0.35)
+	_corrente(raiz, de + CIMA * 0.9, ate + CIMA * 0.8, 0.5 if pegou else 0.35, pegou)
 	if pegou:
 		Fx.play_em("acerto", ate, 0.0)
 		M.faiscas(raiz, ate + CIMA * 0.9, 0.5, BRONZE, {"qtd": C.n(12), "alto": 0.8, "vida": 0.5, "vel": 3.0})
@@ -143,7 +162,7 @@ static func ouviu(raiz: Node, quem: Array) -> void:
 		Fx.play_em("mg_coragem", quem[0], -5.0, 0.05, 0.7)
 
 
-## O vidro do Santo em volta de `e`; some sozinho ou em `quebra`.
+## A bolha de vidro que o Vidreiro sopra em volta de `e`; some sozinho ou em `quebra`.
 static func vidro(e: Node3D, tam: float, dura: float) -> void:
 	if not C.ok(e):
 		return
@@ -163,12 +182,11 @@ static func vidro(e: Node3D, tam: float, dura: float) -> void:
 		velho.free()
 	var mi := MeshInstance3D.new()
 	mi.name = "Vidro"
-	# facetado, como um vitral dobrado em volta dele
 	var s := SphereMesh.new()
 	s.radius = 1.0
 	s.height = 2.0
-	s.radial_segments = 8
-	s.rings = 4
+	s.radial_segments = 24
+	s.rings = 12
 	mi.mesh = s
 	mi.material_override = _vidro
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

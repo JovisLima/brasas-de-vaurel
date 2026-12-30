@@ -25,13 +25,15 @@ const BANDOS := [
 	{"isca_palida": 4, "sineiro_afundado": 3, "revoada": 3, "arrasta_corrente": 1},
 	{"porteiro_bronze": 3, "carcereiro": 3, "sineiro_afundado": 3, "arrasta_corrente": 2, "sineta": 1},
 	{"cicatriz": 4, "vaza_bronze": 3, "enguia": 2, "isca_palida": 2, "carcereiro": 1},
-	{"coro_fundo": 3, "santo_vitral": 2, "cicatriz": 2, "vaza_bronze": 2, "enguia": 2, "porteiro_bronze": 1, "revoada": 1},
+	{"coro_fundo": 3, "vidreiro": 2, "cicatriz": 2, "vaza_bronze": 2, "enguia": 2, "porteiro_bronze": 1, "revoada": 1},
 ]
 ## Quanto cada um pesa na conta da sala: o Porteiro vale quase três Sineiros.
 const PESO := {"sineiro_afundado": 1.0, "arrasta_corrente": 1.4, "isca_palida": 1.6, "porteiro_bronze": 2.8, "cicatriz": 1.9, "coro_fundo": 2.4,
-	"vaza_bronze": 2.5, "sineta": 0.8, "enguia": 2.0, "revoada": 0.7, "carcereiro": 1.9, "santo_vitral": 2.4}
+	"vaza_bronze": 2.5, "sineta": 0.8, "enguia": 2.0, "revoada": 0.7, "carcereiro": 1.9, "vidreiro": 2.4}
+## Quem só aparece em bando: quantos vêm juntos.
+const JUNTOS := {"revoada": 3}
 ## No máximo quantos do mesmo por sala (um Coro só: dois se fortaleceriam um ao outro).
-const LIMITE := {"porteiro_bronze": 1, "coro_fundo": 1, "isca_palida": 2, "cicatriz": 2, "vaza_bronze": 1, "sineta": 1, "enguia": 2, "carcereiro": 2, "santo_vitral": 1}
+const LIMITE := {"porteiro_bronze": 1, "coro_fundo": 1, "isca_palida": 2, "cicatriz": 2, "vaza_bronze": 1, "sineta": 1, "enguia": 2, "carcereiro": 2, "vidreiro": 1}
 ## Enfeites da beira: altura, quanto entram da borda e o raio da colisão. `peso` = a chance no sorteio.
 const BEIRA := {
 	"fun_arcada": {"alt": 6.2, "entra": 1.5, "corpo": 0.0, "peso": 3, "larga": 3.6},
@@ -338,14 +340,15 @@ static func _povoar(rng: RandomNumberGenerator, p: Dictionary, gente: int) -> vo
 		while conta > 0.6 and p["inimigos"].size() < 80:
 			var kind := _qual(rng, BANDOS[p["andar"] - 1], quantos)
 			quantos[kind] = int(quantos.get(kind, 0)) + 1
-			conta -= PESO[kind]
-			var onde := Vector3.ZERO
-			for vez in 12:
-				a += 2.4  # ângulo de ouro: espalha sem amontoar
-				onde = s["meio"] + _rumo(a) * s["raio"] * sqrt(rng.randf_range(0.03, 0.5))
-				if _livre(p, s, onde):
-					break
-			p["inimigos"].append({"kind": kind, "sala": s["id"], "pos": onde})
+			for junto in int(JUNTOS.get(kind, 1)):
+				conta -= PESO[kind]
+				var onde := Vector3.ZERO
+				for vez in 12:
+					a += 2.4  # ângulo de ouro: espalha sem amontoar
+					onde = s["meio"] + _rumo(a) * s["raio"] * sqrt(rng.randf_range(0.03, 0.5))
+					if _livre(p, s, onde):
+						break
+				p["inimigos"].append({"kind": kind, "sala": s["id"], "pos": onde})
 
 
 ## Ninguém nasce na boca de uma ponte nem dentro de uma peça.
