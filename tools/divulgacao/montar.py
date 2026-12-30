@@ -365,6 +365,12 @@ def brasa(pasta, lingua):
 
 # ------------------------------------------------------------------ saída
 
+# o YouTube sugere o nome do arquivo como título
+ARQUIVO = {"chega": {"pt": "1-um-colosso-esta-vindo", "en": "1-a-colossus-is-coming"},
+           "portao": {"pt": "2-quantos-golpes-o-portao-aguenta", "en": "2-how-many-hits-can-the-gate-take"},
+           "brasa": {"pt": "3-so-uma-chuvinha-de-brasa", "en": "3-just-a-light-ember-shower"}}
+
+
 def filma(v, m, sai):
     wav = sai[:-4] + ".wav"
     S.grava(m, wav)
@@ -393,7 +399,7 @@ def principal(args):
     for f in videos:
         for lg in linguas:
             v, m = f(pasta, lg)
-            sai = os.path.join(saida, "vaurel-%s-%s.mp4" % (f.__name__, lg))
+            sai = os.path.join(saida, "vaurel-%s-%s.mp4" % (ARQUIVO[f.__name__][lg], lg))
             if horas:
                 for t in horas[0]:
                     v.quadro(round(t * FPS)).save(sai[:-4] + "-%05.2f.jpg" % t, quality=92)
