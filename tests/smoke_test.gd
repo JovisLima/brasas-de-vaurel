@@ -3005,6 +3005,9 @@ func _run() -> void:
 		e.queue_free()
 	main.day = dia_pav
 	# o Cuspidor só acerta o que está ao alcance, mesmo que o alvo mude no meio do preparo (o portão abriu)
+	# sem quem sobrou da primeira noite: ele vai junto no salvamento, volta na retomada e continua batendo no Sino
+	for e in main.atacantes():
+		e.queue_free()
 	var cus = main._make_enemy("cuspidor", main.bell.global_position + Vector3(0, 0.3, 32.0))
 	cus.set_physics_process(false)
 	cus.max_health = 1e6  # as torres e os vigias não o derrubam no meio da conferência
