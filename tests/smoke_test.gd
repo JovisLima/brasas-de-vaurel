@@ -2940,7 +2940,7 @@ func _run() -> void:
 	if is_instance_valid(pav):
 		pav.take_hit(9999.0, p)
 	# quanto mais torres, mais Pavios em cada leva (no lugar de Enfumados comuns)
-	var dia_antes: int = main.day
+	var dia_pav: int = main.day
 	var de_pe: int = get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre" and s.health > 0.0).size()
 	main.day = 5
 	var no_5: int = main.pavios_da_leva(99)
@@ -2960,7 +2960,7 @@ func _run() -> void:
 	check(main._pavios_na_fila == 0 and novos_pav.back().kind == "pavio", "o Pavio da fila sai no lugar de um Enfumado comum")
 	for e in novos_pav:
 		e.queue_free()
-	main.day = dia_antes
+	main.day = dia_pav
 
 	# Bênçãos do Sino (votação depois de cada colosso)
 	main.votacao.abrir()
