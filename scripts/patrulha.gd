@@ -259,10 +259,10 @@ func investida(v) -> Node3D:
 	var melhor: Node3D = null
 	var perto := INF
 	for e in sobras:
-		if not is_instance_valid(e) or e.health <= 0.0 or e.escondido() or not alcanca(e.global_position):
+		if not is_instance_valid(e) or e.health <= 0.0 or e.escondido():
 			continue
 		var d := Util.flat_dist(e.global_position, v.global_position)
-		if d < perto:
+		if d < perto and alcanca(e.global_position):
 			perto = d
 			melhor = e
 	return melhor

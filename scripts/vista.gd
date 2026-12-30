@@ -22,6 +22,7 @@ static func ve(no: Node3D, folga: float = FOLGA) -> bool:
 ## teste sem jogo fica INF: ali tudo se mexe por inteiro.
 static var foco := INF
 static var simplifica := true  # os testes desligam, para comparar
+static var bando := 0  # quantos monstros andam perto dos jogadores (o enemy.gd conta)
 ## Quem está até LONGE_DE metros mais fundo que o jogador se mexe por inteiro; dali a LONGE_ATE vai ficando simples.
 const LONGE_DE := 6.0
 const LONGE_ATE := 17.0

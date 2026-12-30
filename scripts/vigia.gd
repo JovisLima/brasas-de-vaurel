@@ -418,14 +418,14 @@ func _procurar() -> Node3D:
 		melhor_d = p.vista(self)
 		centro = global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.is_guard and not (la_fora and p.hostil(e)) or e.escondido():
+		var d := Util.flat_dist(e.global_position, centro)
+		if d >= melhor_d or e.is_guard and not (la_fora and p.hostil(e)) or e.escondido():
 			continue
+		# por último: procurar chão livre em volta é caro, e são centenas de criaturas no mapa
 		if la_fora and not p.alcanca(e.global_position):
 			continue
-		var d := Util.flat_dist(e.global_position, centro)
-		if d < melhor_d:
-			melhor_d = d
-			melhor = e
+		melhor_d = d
+		melhor = e
 	return melhor
 
 

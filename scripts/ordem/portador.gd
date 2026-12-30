@@ -27,7 +27,9 @@ func _physics_process(delta: float) -> void:
 		_gesto -= delta
 		if _gesto <= 0.0:
 			_abencoar()
-	elif _bencao_cd <= 0.0 and windup_left <= 0.0 and parado_left <= 0.0 and _vale_a_pena():
+	elif _bencao_cd <= 0.0 and windup_left <= 0.0 and parado_left <= 0.0 and not _vale_a_pena():
+		_bencao_cd = 0.3  # olha em volta de novo daqui a pouco, e não a cada passo
+	elif _bencao_cd <= 0.0 and windup_left <= 0.0 and parado_left <= 0.0:
 		_bencao_cd = CADA
 		_gesto = SAI
 		parado_left = GESTO
@@ -37,8 +39,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _irmaos(raio: float) -> Array:
-	return Util.no_andar(global_position, get_tree().get_nodes_in_group("enemies")).filter(func(e) -> bool:
-		return main.ordem.eh_da_ordem(e) and float(e.health) > 0.0 and Util.flat_dist(e.global_position, global_position) < raio)
+	# primeiro a distância: são centenas de criaturas no mapa e só umas poucas estão aqui
+	var p := global_position
+	return get_tree().get_nodes_in_group("enemies").filter(func(e) -> bool:
+		return absf(e.global_position.x - p.x) < raio and absf(e.global_position.z - p.z) < raio and absf(e.global_position.y - p.y) < Util.ANDAR \
+			and Util.flat_dist(e.global_position, p) < raio and float(e.health) > 0.0 and main.ordem.eh_da_ordem(e))
 
 
 ## Há alguém ferido, ou irmãos por perto e a luta já começou.

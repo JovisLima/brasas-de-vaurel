@@ -552,13 +552,16 @@ func _brilho_reforjado() -> void:
 func _physics_process(delta: float) -> void:
 	if level < 3 or health <= 0.0:
 		return
+	if not _na_onda.is_empty():
+		_onda_passa(delta)
 	pulse_cd -= delta
 	if pulse_cd > 0.0:
 		return
 	var targets: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if Util.flat_dist(e.global_position, global_position) < PULSE_RADIUS:
-			targets.append(e)
+		var d := Util.flat_dist(e.global_position, global_position)
+		if d < PULSE_RADIUS:
+			targets.append([e, d / PULSE_RADIUS * ONDA_ABRE])
 	if targets.is_empty():
 		pulse_cd = OLHAR
 		return
@@ -566,6 +569,23 @@ func _physics_process(delta: float) -> void:
 	Obra.pulso(get_parent(), global_position, PULSE_RADIUS)
 	if Rede.host():
 		Rede.a_todos(&"efeito", ["pulso_sino", global_position, [PULSE_RADIUS]])
-	for e in targets:
-		e.burn(2.0)
-		e.take_hit(PULSE_DAMAGE, null, "fogo")
+	targets.sort_custom(func(a, b): return a[1] < b[1])
+	_na_onda = targets
+	_onda_t = 0.0
+	_onda_passa(delta)
+
+
+## A onda do pulso queima cada um quando chega nele, do sino para fora, junto com o aro que se vê. Todos no mesmo passo, com
+## 100 monstros na praça, eram 100 golpes, números e labaredas de uma vez: uma engasgada de 40 ms a cada pulso.
+const ONDA_ABRE := 0.3
+var _na_onda: Array = []  # [monstro, s até a onda chegar], do mais perto ao mais longe
+var _onda_t := 0.0
+
+
+func _onda_passa(delta: float) -> void:
+	_onda_t += delta
+	while not _na_onda.is_empty() and float(_na_onda[0][1]) <= _onda_t:
+		var e = _na_onda.pop_front()[0]
+		if is_instance_valid(e) and not e.is_queued_for_deletion():
+			e.burn(2.0)
+			e.take_hit(PULSE_DAMAGE, null, "fogo")
