@@ -41,7 +41,7 @@ const TIPOS := {
 	"abafador": {"arquivo": "ord_abafador", "marcha": Vector2(0.346, 0.0), "altura": 2.3, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "pesado": true},
 	"portador_cinza": {"arquivo": "ord_portador_cinza", "marcha": Vector2(0.294, 0.783), "altura": 1.85, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0},
 	"irma_calada": {"arquivo": "ord_irma_calada", "marcha": Vector2(0.274, 0.977), "altura": 2.75, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 0.0, "lacos": ["sinais"]},
-	# chefe das Fendas (tools/separar_fendas.py e tools/blender/fendas.py)
+	# chefe das Fendas, como os quatro de baixo (tools/separar_fendas.py e tools/blender/fendas.py)
 	"guardiao": {"arquivo": "ini_guardiao", "marcha": Vector2(0.444, 1.074), "altura": 1.4, "alt_arq": 1.0, "modo": 0, "olhos": 0, "forca_olhos": 1.3, "contraluz": 0.14,
 		"pesado": true},
 	# colosso: caranguejo-ermitão com um castelo em ruínas por concha e um sino solto no alto da torre. Corpo, esqueleto e
@@ -130,11 +130,9 @@ const TIPOS := {
 		"braco_x0": 0.235, "braco_x1": 0.27, "braco_y": 0.18, "ombro": Vector2(0.19, 0.57),
 		"balanco_braco": 0.3, "quadril": 0.3, "passo": 0.45, "ritmo": 6.0, "olhos": 1, "forca_olhos": 2.0},
 	# chefes da Fenda por terra (o Guardião segue na Terra do Sino)
-	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "marcha": Vector2(0.5, 1.182), "altura": 1.5, "alt_arq": 0.999, "modo": 1,
-		"pata_y": 0.22, "casco": Vector2(0.2, 0.2), "passo": 0.7, "ritmo": 3.6, "olhos": 0, "forca_olhos": 2.5},
-	"escoria": {"clarear": 0.8, "arquivo": "fen_escoria", "marcha": Vector2(0.455, 1.043), "altura": 1.5, "alt_arq": 0.998, "modo": 0,
-		"braco_x0": 0.24, "braco_x1": 0.3, "braco_y": 0.25, "ombro": Vector2(0.26, 0.7),
-		"balanco_braco": 0.3, "quadril": 0.28, "passo": 0.35, "ritmo": 3.8, "olhos": 1, "forca_olhos": 3.0, "pesado": true},
+	"besouro_raiz": {"arquivo": "fen_besouro_raiz", "marcha": Vector2(0.46, 0.877), "altura": 1.5, "alt_arq": 0.791, "modo": 1, "olhos": 0, "forca_olhos": 0.9, "contraluz": 0.14},
+	"escoria": {"arquivo": "fen_escoria", "marcha": Vector2(0.455, 0.95), "altura": 1.5, "alt_arq": 0.863, "modo": 0, "olhos": 3, "forca_olhos": 1.0, "contraluz": 0.14, "pesado": true,
+		"brasa": Vector3(0.0, 0.67, -0.17), "brasa_pintada": true, "brasa_osso": "peito", "brasa_luz": 0.12, "chamine": Vector3(-0.036, 0.87, -0.04)},
 	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "marcha": Vector2(0.35, 1.537), "altura": 1.3, "alt_arq": 1.0, "modo": 1,
 		"pata_y": 0.25, "casco": Vector2(0.2, 0.22), "passo": 0.9, "ritmo": 5.0, "olhos": 0, "forca_olhos": 0.6},
 	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
@@ -201,8 +199,8 @@ const TIPOS := {
 ## dos olhos/brasa acesos; "clarear" como em TIPOS. As crias dos chefes da Fenda usam o modelo do
 ## chefe menor e com a pele um pouco mudada, para não parecer o chefe de longe.
 const VARIANTES := {
-	"besourinho": ["besouro_raiz", {"tinta": Color(0.72, 0.76, 0.45, 0.45), "clarear": 0.45, "ritmo": 6.0, "passo": 1.0}],
-	"escorinha": ["escoria", {"tinta": Color(0.6, 0.42, 0.32, 0.35), "cor_brilho": Color(1.0, 0.55, 0.25), "forca_olhos": 4.0, "ritmo": 4.6}],
+	"besourinho": ["besouro_raiz", {"tris": 9500, "tinta": Color(0.72, 0.76, 0.45, 0.45), "clarear": 0.45}],
+	"escorinha": ["escoria", {"tris": 9600, "tinta": Color(0.6, 0.42, 0.32, 0.35), "cor_brilho": Color(1.0, 0.55, 0.25), "forca_olhos": 2.2, "brasa": null, "chamine": null}],
 	"ferrao_sal": ["escorpiao_sal", {"tinta": Color(0.95, 0.85, 0.72, 0.35), "cor_brilho": Color(1.0, 0.75, 0.5), "ritmo": 6.5}],
 	"rastejante_geada": ["rastejante", {"tinta": Color(0.72, 0.9, 1.0, 0.8), "clarear": 0.7, "cor_brilho": Color(0.45, 0.8, 1.0)}],
 	"cuspidor_geada": ["cuspidor", {"tinta": Color(0.62, 0.8, 1.0, 0.55), "clarear": 0.45, "cor_brilho": Color(0.45, 0.8, 1.0)}],
@@ -220,11 +218,11 @@ const CLAREAR_AMIGO := 0.25
 ## Limite de triângulos dos bichos que vêm aos montes: na câmera do jogo ficam iguais à malha cheia (fotos lado a lado em
 ## tests/malhas_leves.tscn) e pesam metade ou menos na tela e na sombra. Fora da lista, malha cheia: colossos, chefes, o
 ## Capitão e a Ruína Andante. Se a versão leve de um bicho abre buracos, a malha dele está descosturada: soldar com
-## tools/soldar_costuras_glb.py antes de pôr o limite.
+## tools/soldar_costuras_glb.py antes de pôr o limite. As crias das Fendas têm o seu próprio limite ("tris", em VARIANTES).
 const TRIS := {
 	"ini_enfumado": 7500, "ini_rastejante": 6500, "ini_vulto": 7000, "ini_asa": 5500, "ini_bruto": 7500, "ini_bruto_negro": 7500,
 	"ini_pavio": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
-	"fau_carneiro": 5800, "fen_besouro_raiz": 17100, "fen_escoria": 9900, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
+	"fau_carneiro": 5800, "fen_escorpiao_sal": 9900, "fen_sapo_badalo": 9900,
 }
 
 ## Companheiros que andam com o jogador, além dos mascotes ("masc_").
@@ -236,13 +234,13 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
 	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
-	"ord_irma_calada": 0.021, "ini_guardiao": 0.155, "fen_besouro_raiz": 0.156, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.122,
-	"fau_potro": 0.138, "fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223,
-	"kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064,
-	"kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525,
-	"kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240,
-	"kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104,
-	"kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
+	"ord_irma_calada": 0.021, "ini_guardiao": 0.155, "fen_escorpiao_sal": 0.076, "sapo_badalo": 0.313, "acp_chefinho": 0.122, "fau_potro": 0.138,
+	"fau_javali": 0.182, "fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054,
+	"kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165,
+	"kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525, "kit_casco_coral": 0.239,
+	"kit_peixe_homem": 0.120, "aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189,
+	"kit_abutre": 0.133, "kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204,
+	"kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
 ## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela antiga, que se desmancha no fim), o
@@ -395,7 +393,7 @@ func _montar() -> void:
 		_ap.play("parado" if _ap.has_animation("parado") else "andar")
 		_ap.seek(randf() * _ap.current_animation_length, true)
 	if malha != null:
-		var teto := int(TRIS.get(String(_d["arquivo"]), 0))
+		var teto := int(_d.get("tris", TRIS.get(String(_d["arquivo"]), 0)))
 		if teto > 0 and not Vista.em_previa(self):
 			malha.mesh = Modelos.leve(malha.mesh, teto)
 		# cópia por inimigo: os valores de cada um (passos, golpe, brilho) vão em uniforms do material
@@ -410,7 +408,7 @@ func _montar() -> void:
 		_desfiar(_d["desfia"])
 	elif _d.get("fumaca", false):
 		_fumaca()
-	if _d.has("chamine"):
+	if _d.get("chamine") != null:
 		_chamine(_d["chamine"])
 	if _d.get("corrente", false) and malha != null and _ap != null:
 		CorrenteArauto.prender(_corpo, malha.get_node_or_null(malha.skeleton) as Skeleton3D)
@@ -432,7 +430,7 @@ func _montar() -> void:
 		_luz.position = onde
 		_luz.light_color = Color(1.0, 0.45, 0.15)
 		_luz.omni_range = altura * 0.55
-		_luz.light_energy = 1.6
+		_luz.light_energy = 1.6 * float(_d.get("brasa_luz", 1.0))
 		_luz.shadow_enabled = false
 		if _d.get("brasa_pintada", false):
 			_luz.position.z += altura * 0.035  # um palmo para fora do rombo, para pegar as pedras da beira
@@ -794,7 +792,7 @@ func _process(delta: float) -> void:
 		if _d.has("inclina"):
 			_corpo.rotation.z = _na_curva(delta)
 		if _luz != null:
-			_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
+			_luz.light_energy = float(_d.get("brasa_luz", 1.0)) * (1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25)
 		if _luz_furia != null:
 			_luz_furia.light_energy = _furia * float(_d.get("furia_forca", 1.0)) * (5.0 + 1.2 * sin(_t * 5.0) + 0.8 * sin(_t * 13.0))
 		if malha != null:
@@ -867,7 +865,7 @@ func _process(delta: float) -> void:
 			_corpo.rotation.x = -0.12 * _andar + sin(_t * 1.9 + _fase) * 0.03 - 0.1 * g
 	_corpo.position.z += _tranco * altura
 	if _luz != null:
-		_luz.light_energy = 1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25
+		_luz.light_energy = float(_d.get("brasa_luz", 1.0)) * (1.6 + _furia * (2.0 + 1.0 * sin(_t * 5.0)) + sin(_t * 2.3) * 0.25)
 	if malha != null:
 		malha.material_override.set_shader_parameter("mov", Vector4(_andar, _golpe, _ciclo, _passo_k))
 

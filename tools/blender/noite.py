@@ -87,7 +87,8 @@ def pesar_volume(m, arm, grao=0.01, expoente=6.0, prende=None):
     from scipy.sparse.csgraph import dijkstra
     co = pontos_da_malha(m)
     F = np.array([p.vertices[:3] for p in m.data.polygons])
-    n = 12
+    # pontos em cada triângulo: num triângulo grande, poucos deixariam furos na casca e o corpo não encheria por dentro
+    n = max(12, int(np.ceil(np.linalg.norm(co[F] - co[np.roll(F, 1, 1)], axis=2).max() / grao)))
     g = np.array([(a, b, n - a - b) for a in range(n + 1) for b in range(n + 1 - a)]) / n
     pts = np.einsum("gk,fkc->fgc", g, co[F]).reshape(-1, 3)
     lo = co.min(0) - 3 * grao
