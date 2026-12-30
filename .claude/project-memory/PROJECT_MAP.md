@@ -110,6 +110,7 @@ _Base: main @ dff8108 (2026-12-20). Atualize só o trecho que mudar e registre n
 - Lobby: `tests/lobby_teste.tscn` (o caminho inteiro, sozinho: criar, escolher, JOGAR, voltar, continuar; ~6 min), `tests/sala_teste.tscn` (dois jogos só no lobby: vizinhos, convite, tirar, fechar; ~1 min), `tests/coop.sh` (abre a sala no lobby, joga e volta). Fotos: `tests/fotos_lobby.tscn -- <pasta> [filtros]` (~1 min).
 - Fotos/visual: `tests/fotos_efeitos.tscn` (efeitos das armas), `tests/fotos_combate.tscn`, `tests/fotos_impacto.tscn`. Precisam de tela ou xvfb.
 - Balanceamento: `tests/ensaio_bots.tscn -- --jogadores=N --dificuldade=<id> --semente=S --saida=x.json` (bots jogam a temporada inteira; ~20 min reais e ~4 GB cada) + `tools/relatorio_ensaio.py`. Achados em `docs/ensaio_balanceamento.md`.
+- Vídeos de divulgação: `tests/videos_divulgacao.tscn -- <pasta> [previa=6] [tomadas]` grava as cenas em 1080x1920 (uma pasta de `.jpg` e a hora de cada som por tomada; ~3,5 s por quadro sem placa de vídeo; `previa=6` guarda um quadro a cada seis) e `python3 tools/divulgacao/montar.py <pasta> <saída> [chega portao brasa] [pt en]` monta. `som.py` só aceita som CC0 ou sintetizado, e recusa os de gerador pago.
 - Desempenho: `tests/desempenho.tscn -- [saida.txt] [fotos/] [alta|media|baixa]` (ms/quadro, draw calls, triângulos).
 - Godot não vem instalado no container; baixar o binário portátil é "instalar ferramenta" → pedir OK.
 
