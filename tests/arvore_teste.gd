@@ -268,7 +268,7 @@ func _run() -> void:
 	e.take_hit(100.0, p)
 	quase(perdeu(e) - h0, 130.0, "Sombra da Névoa fere mais os tontos")
 	e.take_hit(99999.0, p)
-	check(p.skill2_cd <= 0.0 and p.r_adiantada > 0.0, "Sombra da Névoa devolve o salto")
+	check(p.skill2_cd <= 0.0, "Sombra da Névoa devolve o salto")
 
 	# ---------- Sineiro
 	com("sineiro", ["o6", "o8"])
@@ -315,7 +315,8 @@ func _run() -> void:
 	p._use_skill2()
 	var torre = get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre").back()
 	check(torre != null and torre.de_bolso, "Torre de Bolso")
-	quase(torre.max_health, 150.0 * float(Game.TORRES[torre.nivel() - 1]["vida"]) * 1.5, "Torre Reforçada: vida")
+	quase(torre.max_health, 150.0 * float(Game.TORRES[torre.nivel() - 1]["vida"]) * 0.75, "Torre Reforçada: vida")
+	quase(p.skill2_cd, 300.0, "a Torre de Bolso leva 5 minutos para voltar")
 	torre.set_physics_process(false)
 	e = alvo(6.0)
 	e2 = alvo(7.0)
@@ -329,6 +330,33 @@ func _run() -> void:
 	Save.save_season(main)
 	var salvo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Save.season_path))
 	check(salvo["construcoes"].any(func(c): return c["tipo"] == "torre" and c["bolso"] and float(c["bonus"]["bolso_dano"]) > 0.2), "a Torre Reforçada vai no salvamento")
+	check(float(salvo["r_falta"]) > 280.0 and salvo["construcoes"].any(func(c): return c["bolso"] and c["conta"] == Save.account["id_conta"]), "e também a recarga que falta e de quem a torre é")
+	# uma por vez: a nova toma o lugar da outra, com o nível e a munição dela
+	com("armadilheiro", ["o3"])
+	torre.set_nivel_torre(2)
+	torre.definir_municao("gelo", 9)
+	torre.dono = null  # como depois de Continuar: quem diz de quem ela é passa a ser a conta
+	p.skill2_cd = 40.0
+	p._use_skill2()
+	check(main.torres_de_bolso(p) == [torre], "na recarga não sobe outra")
+	p.skill2_cd = 0.0
+	p._use_skill2()  # no mesmo lugar da antiga
+	var minhas: Array = main.torres_de_bolso(p)
+	check(minhas.size() == 1 and minhas[0] != torre and not torre.is_in_group("structures"), "só uma Torre de Bolso por vez: a anterior sai")
+	torre = minhas[0]
+	check(torre.nivel() == 2 and torre.mun_tipo == "gelo" and torre.municao == 9, "a nova fica com o nível e a munição da anterior")
+	var comum = main.StructureScript.new()
+	comum.kind = "torre"
+	comum.main = main
+	comum.nivel_torre = 2
+	main.add_child(comum)
+	quase(torre.max_health, comum.max_health * 0.5, "a Torre de Bolso tem metade da vida da comum")
+	comum.free()
+	torre.conta_dono = "outra"
+	torre.dono = null
+	check(main.torres_de_bolso(p).is_empty(), "a de outro Armadilheiro não conta")
+	com("armadilheiro", ["o3", "o5"])
+	quase(p.recarga_q2(), 210.0, "Engenho Fino: 3 min 30 s")
 	torre.free()
 
 	# ---------- Bardo

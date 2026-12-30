@@ -339,6 +339,7 @@ static func _bate(p) -> void:
 
 static func _suprema(p) -> void:
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	p.usar_arma(true)
 
 

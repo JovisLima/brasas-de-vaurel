@@ -282,6 +282,8 @@ func _rodar(pedidos: Array) -> void:
 			p.skill2_cd = 0.0
 			p.arma_cd = 0.0
 			p.furia = Game.SUPREMA_GOLPES
+			p.suprema_cd = 0.0
+			p.pesado_cd = 0.0
 			p.arvore = ["o1", "o2", "o3"]  # a segunda habilidade da classe é um nó da árvore
 			await espera(0.5)
 			n += 1

@@ -70,6 +70,9 @@ const LARGURA_COLOSSO := 370.0
 ## Numa tela mais estreita (texto maior nas Opções) cada parte encolhe só o que falta.
 const LARGURA_CIMA := 1430.0
 const LARGURA_BAIXO := 1120.0
+## Lado de cada espaço embaixo, e onde acabam os da arma e das habilidades (encostados no cartão do jogador).
+const LADO_ESPACO := 64.0
+const FIM_ESPACOS := 388.0
 ## Onde acabam o minimapa e o bloco do dia, de cima para baixo, e quanto este ocupa na largura.
 const FIM_DO_MAPA := 196.0
 const FIM_DO_DIA := 150.0
@@ -142,7 +145,10 @@ var retrato: Anel
 var nome_label: Label
 var nivel_label: Label
 var xp_barra: ProgressBar
+var espacos: HBoxContainer
+var slot_pesado: Slot
 var slot_arma: Slot
+var slot_suprema: Slot
 var slot_q: Slot
 var slot_r: Slot
 var slot_frasco: Slot
@@ -271,11 +277,25 @@ func _caber() -> void:
 		var f := Encaixe.quanto(Vector2(par[1], 1.0), tela)
 		par[0].scale = Vector2(f, f)
 		par[0].size = tela / f
-	# numa tela estreita a dica dos controles não tem lugar ao lado dos espaços: fica em cima deles
-	help_dica.offset_bottom = -12.0 if baixo.size.x > LARGURA_BAIXO + 260.0 else -134.0
+	_por_espacos()
 	_legenda_de = ""
 	_por_mapa()
 	_por_ganhos()
+
+
+## Os espaços da arma e das habilidades crescem para a esquerda, a partir do cartão (o Bardo com uma lendária na mão tem
+## sete). Numa tela estreita eles diminuem para caber, e a dica dos controles, sem lugar ao lado deles, sobe.
+func _por_espacos() -> void:
+	var n := 0
+	for s in espacos.get_children():
+		n += int(s.visible)
+	var largo := n * (LADO_ESPACO + 8.0) - 8.0
+	var cabe := (baixo.size.x - LARGURA_BAIXO) / 2.0 + FIM_ESPACOS - 12.0
+	var f := minf(1.0, cabe / maxf(largo, 1.0))
+	espacos.scale = Vector2(f, f)
+	var embaixo := -12.0 if cabe - largo * f > help_dica.get_combined_minimum_size().x + 12.0 else -134.0
+	if not is_equal_approx(help_dica.offset_bottom, embaixo):
+		help_dica.offset_bottom = embaixo
 
 
 ## Os cartões de item ganho ficam entre o canto da direita (dia e eventos) e a linha dos avisos.
@@ -750,13 +770,22 @@ func _montar_voce() -> void:
 	# arma e habilidades, à esquerda
 	var esq := HBoxContainer.new()
 	esq.add_theme_constant_override("separation", 8)
-	esq.position = Vector2(36, 34)
 	esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# largura dos 5 espaços, encostados no cartão: com um escondido não fica buraco
-	esq.size = Vector2(5 * 64 + 4 * 8, 64)
+	# largura dos 7 espaços, encostados no cartão: com um escondido não fica buraco
+	esq.size = Vector2(7 * LADO_ESPACO + 6 * 8, LADO_ESPACO)
+	esq.position = Vector2(FIM_ESPACOS - esq.size.x, 34)
+	esq.pivot_offset = esq.size
 	esq.alignment = BoxContainer.ALIGNMENT_END
 	bloco.add_child(esq)
+	espacos = esq
+	slot_pesado = _slot(esq, "espada", "ataque_pesado")
+	_habilidade(slot_pesado, ArvoreTela.icone("combate_c4"))
+	slot_pesado.dica = "Ataque pesado"
 	slot_arma = _slot(esq, "machado", "arma_especial")
+	# só com uma lendária na mão
+	slot_suprema = _slot(esq, "brasa", "arma_suprema")
+	_habilidade(slot_suprema, ArvoreTela.icone("combate_c10"))
+	slot_suprema.visible = false
 	# só o Bardo: o acorde do botão do meio e, em cima dos espaços, as Harmonias que os acordes fecham
 	slot_acorde = _slot(esq, "sino", "acorde")
 	_habilidade(slot_acorde, ArvoreTela.icone("bardo_o10"))
@@ -1003,6 +1032,7 @@ func _pulsar(n: Control) -> void:
 ## Estado do HUD. d: fase ("Dia"/"Noite"), dia, total (0 = Modo Sem Fim), tempo,
 ## vida, vida_max, sino, sino_max, sino_nivel, frag, skill, skill_pronto, oficio.
 ## Opcionais: ciclo (0–1: dia na metade de cima do mostrador, noite na de baixo), skill2, frasco,
+## pesado (recarga do ataque pesado), suprema_cd (< 0 = a arma não tem) e suprema (o nome dela),
 ## arma, arma_icone, armadura_icone, arma_elemento, arma_cd, furia, nome, oficio_id, nivel, xp (Vector2i dentro do nível),
 ## efeitos (de efeitos_ativos.gd), melhorias (de melhorias_prontas.gd), eventos (de eventos_ativos.gd),
 ## perigo (luta de dia), na_vila e jogando (para tela_limpa.gd, que também recebe os eventos),
@@ -1055,7 +1085,15 @@ func set_estado(d: Dictionary) -> void:
 	if String(d.get("arma_b", "")) != "":
 		slot_arma.dica += "\n%s: %s (%s troca)" % ["Secundária" if primaria else "Primária", d["arma_b"], Game.tecla("trocar_arma")]
 	slot_arma.acao = "arma_especial" if arma_cd >= 0.0 else ""
-	slot_arma.atualizar(maxf(arma_cd, 0.0), "", float(d.get("furia", -1.0)))
+	slot_arma.atualizar(maxf(arma_cd, 0.0))
+	var suprema_cd := float(d.get("suprema_cd", -1.0))
+	var enchida := float(d.get("furia", -1.0))
+	slot_suprema.dica = String(d.get("suprema", ""))
+	slot_suprema.travado = enchida < 1.0
+	slot_suprema.destaque = enchida >= 1.0 and suprema_cd <= 0.0
+	slot_suprema.atualizar(maxf(suprema_cd, 0.0), "", enchida)
+	var pesado_cd := float(d.get("pesado", 0.0))
+	slot_pesado.atualizar(maxf(pesado_cd, 0.0))
 	_habilidade(slot_q, ArvoreTela.icone_habilidade(of_id, false, String(d.get("skill_vez", ""))))
 	_habilidade(slot_r, ArvoreTela.icone_habilidade(of_id, true))
 	slot_q.atualizar(0.0 if d["skill_pronto"] else float(d["skill"]))
@@ -1088,9 +1126,12 @@ func set_estado(d: Dictionary) -> void:
 	slot_arvore.destaque = pts > 0
 	slot_arvore.atualizar(0.0, "+%d" % pts if pts > 0 else "")
 	mostrar_aos_poucos(bool(d.get("aos_poucos", false)), {
+		slot_pesado: pesado_cd > 0.0,
 		slot_r: s2 >= 0.0 or slot_acorde.visible, slot_armadura: slot_armadura.dica != "", slot_traje: traje != "", slot_comida: not ref.is_empty(),
 		slot_arvore: pts > 0 or int(d.get("nivel", 1)) > 1, frag_box: int(d["frag"]) > 0 or int(d["dia"]) >= 4,
 	})
+	slot_suprema.visible = suprema_cd >= 0.0
+	_por_espacos()
 	# objetivo da vez (quando nenhum texto foi pedido)
 	var padrao: Array = d.get("objetivo", [])
 	objetivo_padrao.text = Game.com_teclas(String(padrao[1])) if padrao.size() > 1 else ""
@@ -1179,6 +1220,7 @@ func atualizar_ajuda() -> void:
 		t.call("melhorar"), t.call("inventario"), t.call("retorno"),
 		t.call("montar"), t.call("buscar"), Game.teclas_dos_emotes(), t.call("ping"), t.call("mapa"), t.call("bestiario"), t.call("modo_foto"), t.call("pause"),
 		t.call("build_wall"), Game.cost_text("muro"), t.call("build_tower"), Game.cost_text("torre"), t.call("build_trap"), Game.cost_text("armadilha")]
+	help.text += "\n%s e %s: Especial e Suprema da arma lendária" % [t.call("arma_especial"), t.call("arma_suprema")]
 	if slot_acorde != null and slot_acorde.visible:
 		help.text += "\n" + Bardo.explica()
 	if Game.usando_controle:
@@ -1590,7 +1632,8 @@ class Slot extends Control:
 			var frac := clampf(cd / cd_max, 0.0, 1.0)
 			var alt := (size.y - 4.0) * frac
 			draw_rect(Rect2(Vector2(2, size.y - 2.0 - alt), Vector2(size.x - 4.0, alt)), Color(0.02, 0.02, 0.04, 0.68))
-			_texto("%d" % int(ceil(cd)), size / 2.0 + Vector2(0, 8), 22, Color(1, 1, 1))
+			var falta := int(ceil(cd))
+			_texto("%d" % falta if falta < 60 else "%d:%02d" % [falta / 60, falta % 60], size / 2.0 + Vector2(0, 8), 22, Color(1, 1, 1))
 		if barra >= 0.0:
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2(size.x - 10.0, 4.0)), Color(0, 0, 0, 0.7))
 			draw_rect(Rect2(Vector2(5, size.y - 8.0), Vector2((size.x - 10.0) * clampf(barra, 0.0, 1.0), 4.0)), Color(1.0, 0.85, 0.3) if barra >= 1.0 else Color(1.0, 0.5, 0.2))

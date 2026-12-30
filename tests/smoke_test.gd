@@ -178,6 +178,26 @@ func _combos_e_troca(p) -> void:
 	p._cancelar_golpe()
 	await wait(0.5)
 	check(is_equal_approx(saco.health, h1) and p.corpo.golpe == "", "rolar no meio do preparo cancela o golpe e o dano")
+	check(p.pesado_cd <= 0.0, "e não gasta a recarga do ataque pesado")
+	# recarga do ataque pesado: 3 s depois de um toque, 6 s depois do carregado
+	p.attack_cd = 0.0
+	p.golpear(true)
+	while p._golpe_pendente:
+		await wait(0.02)
+	check(p.pesado_cd > 2.0 and p.pesado_cd <= p.PESADO_RECARGA, "o ataque pesado entra em recarga (%.1f s)" % p.pesado_cd)
+	p.attack_cd = 0.0
+	Input.action_press("ataque_pesado")
+	await wait(0.2)
+	check(p.carga < 0.0 and p.pesado_cd > 0.0, "na recarga o botão não prepara outro")
+	p.pesado_cd = 0.1
+	await wait(p.CARGA_MIN + 0.6)
+	check(p.carga >= p.CARGA_MIN, "com o botão segurado, ele começa a carregar quando a recarga acaba (%.2f)" % p.carga)
+	Input.action_release("ataque_pesado")
+	await wait(0.05)
+	while p._golpe_pendente:
+		await wait(0.02)
+	check(p.pesado_cd > 5.0 and p.pesado_cd <= p.CARREGADO_RECARGA, "o carregado leva o dobro para voltar (%.1f s)" % p.pesado_cd)
+	p.pesado_cd = 0.0
 	saco.queue_free()
 	p.furia = 7
 	var classe: String = p.arma_da_classe()
@@ -187,6 +207,8 @@ func _combos_e_troca(p) -> void:
 		"arma nova entra no lugar da secundária, que fica com o Ivo; a da classe continua lá, nas costas")
 	p.furia = 5
 	p.furia_b = 3
+	p.suprema_cd = 0.0
+	p.suprema_b_cd = 50.0
 	p.trocar_arma()
 	while p._troca_t >= 0.0:
 		await wait(0.02)
@@ -194,7 +216,8 @@ func _combos_e_troca(p) -> void:
 	p.trocar_arma()
 	while p._troca_t >= 0.0:
 		await wait(0.02)
-	check(p.weapon_id == "lanca_sal" and p.furia == 5, "e destroca")
+	check(p.weapon_id == "lanca_sal" and p.furia == 5 and p.suprema_cd <= 0.0 and p.suprema_b_cd > 30.0, "e destroca, com a recarga da Suprema de cada uma")
+	p.suprema_b_cd = 0.0
 	p.equipar(classe)
 	check(p.weapon_id == classe and p.arma_b == "lanca_sal", "pedir a arma da classe só troca as duas")
 	p.equipar("machado_madeira")
@@ -801,6 +824,7 @@ func _run() -> void:
 	await wait(0.1)
 	check(tut.passo == 2, "aula: golpear")
 	check(main.phase_left == fase_t, "o Dia 1 espera a aula")
+	p.pesado_cd = 0.0
 	Input.action_press("ataque_pesado")
 	await wait(p.CARGA_MIN + 0.4)
 	check(p.carga >= p.CARGA_MIN, "segurar o ataque pesado carrega o golpe")
@@ -2383,6 +2407,11 @@ func _run() -> void:
 	check(p.furia == Game.SUPREMA_GOLPES, "os golpes enchem a Suprema")
 	v_w = alvo_w.health
 	check(p.HabArma.usar(p, true) and p.furia == 0 and alvo_w.health < v_w, "Sino Rachado explode e esvazia a Suprema")
+	p.furia = Game.SUPREMA_GOLPES
+	check(p.suprema_cd > 25.0 and not p._disparo_pronto("arma_suprema") and not p.HabArma.usar(p, true) and p.furia == Game.SUPREMA_GOLPES, "a Suprema também tem recarga, e os golpes juntados esperam por ela")
+	check(Game.WEAPONS.values().all(func(w_s): return not w_s.has("suprema") or float(w_s["suprema"]["recarga"]) > float(w_s["especial"]["recarga"])), "toda Suprema demora mais que a Especial da mesma arma")
+	p.suprema_cd = 0.0
+	p.furia = 0
 	p.weapon_id = "tenaz_carapacu"
 	p.apply_loadout()
 	p.arma_cd = 0.0
@@ -2409,6 +2438,7 @@ func _run() -> void:
 	await wait(0.6)
 	check(p.health > vida_f, "a fonte cura quem está nela")
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	p.HabArma.usar(p, true)
 	await wait(0.2)
 	check(p.protecao > 0.0 and get_tree().get_nodes_in_group("fontes").any(func(f_w): return f_w.raio > 6.0), "Nascente: fonte grande que protege")
@@ -2444,6 +2474,7 @@ func _run() -> void:
 	await wait(2.0)
 	check(not is_instance_valid(vis_c), "a desintegração termina e solta o corpo")
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	v_w = alvo_w.health
 	p.usar_arma(true)
 	await wait(0.5)
@@ -2504,7 +2535,16 @@ func _run() -> void:
 	Input.parse_input_event(ev_m)
 	Game.restaurar_teclas()
 	check(Game.tecla("interact") == "F" and Game.tecla("skill") == "E" and Game.tecla("skill2") == "R" and Game.tecla("dash") == "Shift" and Game.settings["teclas"].is_empty(), "voltar às teclas padrão")
-	check(Game.tecla("attack") == "Botão direito" and Game.tecla("ataque_pesado") == "Botão esquerdo" and Game.tecla("trocar_arma") == "Tab", "combo no botão direito, pesado no esquerdo, Tab troca a arma")
+	check(Game.tecla("attack") == "Botão esquerdo" and Game.tecla("ataque_pesado") == "Botão direito" and Game.tecla("trocar_arma") == "Tab", "combo no botão esquerdo, pesado no direito, Tab troca a arma")
+	check(Game.tecla("arma_especial") == "1" and Game.tecla("arma_suprema") == "2" and Game.teclas_dos_emotes() == "5/6/7/8", "a arma lendária no 1 e no 2, os emotes do 5 ao 8")
+	# quem já tinha trocado teclas recebe os lugares novos e guarda o resto
+	for v_t in [1, 2]:
+		Game.settings["controles_versao"] = v_t
+		Game.settings["teclas"] = {"attack": -MOUSE_BUTTON_RIGHT, "ataque_pesado": -MOUSE_BUTTON_LEFT, "arma_especial": KEY_Q, "emote_2": KEY_2, "ping": KEY_1, "dash": KEY_C, "trocar_arma": KEY_O}
+		Game._migrar_teclas()
+		var fica_t: Dictionary = {"dash": KEY_C} if v_t == 1 else {"dash": KEY_C, "trocar_arma": KEY_O}
+		check(Game.settings["teclas"] == fica_t and int(Game.settings["controles_versao"]) == Game.VERSAO_CONTROLES, "teclas salvas na versão %d: as que mudaram de lugar vêm novas, as outras ficam (%s)" % [v_t, Game.settings["teclas"]])
+	Game.restaurar_teclas()
 	Game.usando_controle = true
 	check(Game.tecla("interact") == "X" and Game.tecla("dash") == "RT" and Game.tecla("skill2") == "Select" and Game.tecla("frasco") == "↓", "no controle os avisos mostram os botões")
 	main.hud.set_prompt("F: falar com Ivo\nV: melhorar a forja")

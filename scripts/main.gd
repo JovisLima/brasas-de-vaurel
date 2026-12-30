@@ -3953,8 +3953,9 @@ func build_cost(kind: String, who) -> Dictionary:
 
 
 ## Chamado pelo jogador para erguer um muro, uma torre ou uma armadilha na frente dele. A Serraria e a
-## Pedreira ignoram `pos` e `facing`: só existem no terreno delas (planta_vila.gd).
-func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free: bool = false) -> bool:
+## Pedreira ignoram `pos` e `facing`: só existem no terreno delas (planta_vila.gd). `no_lugar_de`: torres que saem
+## quando esta sobe e passam a ela o nível e a munição (Torre de Bolso).
+func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free: bool = false, no_lugar_de: Array = []) -> bool:
 	if state != "playing":
 		return false
 	var produtora: bool = Game.PRODUTORAS.has(kind)
@@ -3984,7 +3985,7 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		return false
 	for group in ["structures", "traps", "stations", "muralha"]:
 		for n in get_tree().get_nodes_in_group(group):
-			if n.is_in_group("bases_torre") or n == lotes.get(kind) or absf(n.global_position.y - pos.y) > 40.0:
+			if n.is_in_group("bases_torre") or n == lotes.get(kind) or n in no_lugar_de or absf(n.global_position.y - pos.y) > 40.0:
 				continue
 			var no_terreno: bool = produtora or n.is_in_group("lotes") or Game.PRODUTORAS.has(String(n.get("kind") if n.get("kind") != null else ""))
 			var folga := 1.3 + (1.0 if group == "stations" and not no_terreno else 0.0) + (1.6 if no_terreno else 0.0)
@@ -4000,6 +4001,8 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 	s.main = self
 	if who != null and who.has_method("talento"):
 		s.set_dono(who, is_free and kind == "torre")
+	for velha in no_lugar_de:
+		s.nivel_torre = maxi(s.nivel_torre, velha.nivel_torre)
 	add_child(s)
 	s.global_position = pos
 	s.rotation.y = PlantaVila.giro_produtora(kind) if produtora else Util.yaw_for(facing)
@@ -4008,7 +4011,38 @@ func try_build(kind: String, pos: Vector3, facing: Vector3, who = null, is_free:
 		diario.anotar(who, "obras", 1)
 		if kind == "torre":
 			hud.toast("Torre-brasa de pé. Ela atira sozinha em quem chegar perto.")
+	for velha in no_lugar_de:
+		if s.municao == 0:
+			s.definir_municao(velha.mun_tipo, velha.municao)
+		elif velha.municao > 0:
+			Game.add(municao.item(velha.mun_tipo), velha.municao)
+		velha.sair()
 	return true
+
+
+## Torre de Bolso (segunda habilidade do Armadilheiro): cada um tem uma só. Erguer outra desmonta a que ele tinha.
+func erguer_torre_de_bolso(p) -> bool:
+	var antes := torres_de_bolso(p)
+	if not try_build("torre", p.global_position + p.facing * 2.6, p.facing, p, true, antes):
+		return false
+	if not antes.is_empty():
+		hud.toast("Só cabe uma Torre de Bolso por vez: a anterior foi desmontada.")
+	return true
+
+
+## As Torres de Bolso deste jogador que estão de pé. Depois de "Continuar", ou de o convidado voltar com outro número na
+## rede, quem diz de quem ela é passa a ser a conta; a de um salvamento antigo, sem conta, é de quem erguer a próxima.
+func torres_de_bolso(p) -> Array:
+	var conta := conta_de(p)
+	return get_tree().get_nodes_in_group("structures").filter(func(s) -> bool:
+		if not s.de_bolso:
+			return false
+		return s.dono == p if is_instance_valid(s.dono) else s.conta_dono in ["", conta])
+
+
+## Número da conta de quem joga: o deste computador ou o que o convidado mandou.
+func conta_de(p) -> String:
+	return String(Save.account.get("id_conta", "")) if p == player else String(p.get_meta("id_conta", ""))
 
 
 ## Coração da Vila (árvore, galho Vila): vale enquanto alguém com ele estiver de pé. Não soma entre jogadores.
@@ -4411,8 +4445,8 @@ func _ficha_arma(o: Dictionary, who, id: String, nivel: int) -> void:
 		var h := String(w["habilidade"]).split(" · ", true, 1)
 		texto.append([h[0], h[1] if h.size() > 1 else h[0]])
 	if w.has("especial"):
-		texto.append(["{arma_especial} · %s" % w["especial"]["nome"], w["especial"]["desc"]])
-		texto.append(["{arma_suprema} · %s" % w["suprema"]["nome"], w["suprema"]["desc"]])
+		for h in [["arma_especial", w["especial"]], ["arma_suprema", w["suprema"]]]:
+			texto.append(["{%s} · %s  ·  %d s de recarga" % [h[0], h[1]["nome"], int(h[1]["recarga"])], h[1]["desc"]])
 	if el != "":
 		texto.append([Elementos.nome(el), Elementos.DADOS[el]["golpes"]])
 	var tipo := "Arma da sua classe" if da_classe else "Arma %s" % ("comum" if rar == "comum" else Game.NOME_RARIDADE[rar].to_lower())
@@ -5233,7 +5267,8 @@ func _texto_arma_hud() -> String:
 	if not w.has("especial"):
 		return ""
 	var esp := "pronta" if player.arma_cd <= 0.0 else "%ds" % int(ceil(player.arma_cd))
-	var sup := "PRONTA" if player.furia >= Game.SUPREMA_GOLPES else "%d%%" % int(100.0 * player.furia / Game.SUPREMA_GOLPES)
+	var carga := int(100.0 * player.furia / Game.SUPREMA_GOLPES)
+	var sup := "%ds" % int(ceil(player.suprema_cd)) if player.suprema_cd > 0.0 else "PRONTA" if carga >= 100 else "%d%%" % carga
 	return "%s · %s %s   %s · %s %s" % [Game.tecla("arma_especial"), w["especial"]["nome"], esp, Game.tecla("arma_suprema"), w["suprema"]["nome"], sup]
 
 
@@ -5410,7 +5445,10 @@ func _update_hud() -> void:
 		"arma_elemento": player.elemento_da_mao(),
 		"arma_b": String(Game.WEAPONS.get(player.arma_b, {}).get("nome", "")),
 		"arma_b_icone": icone_arma(player.arma_b) if player.arma_b != "" else "",
+		"pesado": player.pesado_cd,
 		"arma_cd": player.arma_cd if lendaria else -1.0,
+		"suprema_cd": maxf(0.0, player.suprema_cd) if lendaria else -1.0,
+		"suprema": String(w["suprema"]["nome"]) if lendaria else "",
 		"furia": float(player.furia) / float(Game.SUPREMA_GOLPES) if lendaria else -1.0,
 		"nome": player.nome_lobby if not Rede.solo() else "",
 		"oficio_id": player.oficio, "nivel": player.nivel, "xp": ProgressaoScript.barra(xp_of),
@@ -5988,6 +6026,7 @@ func _apply_save(data: Dictionary) -> void:
 	player.diario.merge(Dictionary(data.get("diario", {})), true)
 	player.weapon_id = data.get("arma", "maos")
 	player.arma_b = String(data.get("arma_b", ""))
+	player.skill2_cd = float(data.get("r_falta", 0.0))
 	if not Game.WEAPONS.has(player.weapon_id):
 		player.weapon_id = "maos"
 	if not Game.WEAPONS.has(player.arma_b) or player.arma_b in ["maos", player.weapon_id]:
@@ -6069,6 +6108,7 @@ func _apply_save(data: Dictionary) -> void:
 		s.nivel_torre = clampi(int(c.get("nivel", data.get("torres", 1))), 1, Game.TORRES.size())
 		s.bonus_dono = Dictionary(c.get("bonus", {})).duplicate()
 		s.de_bolso = bool(c.get("bolso", false))
+		s.conta_dono = String(c.get("conta", ""))
 		if s.kind == "torre":
 			s.definir_municao(String(c.get("municao", "")), int(c.get("tiros", 0)))
 		add_child(s)
@@ -7190,7 +7230,8 @@ var convidados_guardados := {}
 func _bagagem_do_convidado(p) -> Dictionary:
 	return {"arma": p.weapon_id, "arma_b": p.arma_b, "armadura": p.armor_id, "traje": p.traje, "trajes": p.trajes.duplicate(),
 		"mochila": Game.mochila(p).duplicate(), "alforje": Game.alforje(p).duplicate(),
-		"bichos": montarias.para_salvar(p.peer_id), "montarias_livres": Array(montarias.livres.get(p.peer_id, [])).duplicate()}
+		"bichos": montarias.para_salvar(p.peer_id), "montarias_livres": Array(montarias.livres.get(p.peer_id, [])).duplicate(),
+		"r_falta": maxf(0.0, p.skill2_cd)}
 
 
 func convidados_para_salvar() -> Dictionary:
@@ -7217,6 +7258,7 @@ func devolver_ao_convidado(p) -> void:
 		arma_da_classe(p)
 	if Game.ARMORS.has(String(d.get("armadura", ""))):
 		p.armor_id = String(d["armadura"])
+	p.skill2_cd = float(d.get("r_falta", 0.0))
 	p.trajes = Array(d.get("trajes", [])).filter(func(t): return Game.TRAJES.has(String(t)))
 	p.traje = String(d.get("traje", "")) if p.trajes.has(String(d.get("traje", ""))) else ""
 	var m := Game.mochila(p)
@@ -7259,10 +7301,14 @@ func acao_remota(id: int, nome: String, args: Array) -> void:
 func _executar_acao(p, id: int, nome: String, args: Array) -> void:
 	match nome:
 		"atacar":
-			if not p.dead and p.attack_cd <= 0.22:
+			var forte: bool = args.size() > 1 and bool(args[1])
+			# a recarga do ataque pesado corre nos dois lados: a folga cobre o atraso da rede
+			if not p.dead and p.attack_cd <= 0.22 and not (forte and p.pesado_cd > 1.5):
 				p.facing = args[0]
 				var golpe := String(args[2]) if args.size() > 2 else ""
-				p._attack(args.size() > 1 and bool(args[1]), false, golpe if Combos.da_arma(p.arma_dos_golpes(), golpe) else "")
+				if forte:
+					p.gastar_pesado(golpe.ends_with("_forte"))
+				p._attack(forte, false, golpe if Combos.da_arma(p.arma_dos_golpes(), golpe) else "")
 		"trocar_arma":
 			p.trocar_arma()
 		"rolar":
@@ -7445,8 +7491,9 @@ func _foto_jogador(p) -> Array:
 	var anim: String = p.anim_rede if p.remoto else p.anim_atual()
 	return [p.global_position, p.visual.rotation.y, anim, p.health, p.max_health, p.dead, p.weapon_id, p.armor_id, p.oficio,
 		p.pele, p.cor, p.buff_left, p.confused_left, p.slow_left, p.blessing_day, p.skill_cd, p.refeicao, p.refeicao_left,
-		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.r_adiantada,
-		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p), p.mascote_fase, p.conjunto]
+		p.nivel, p.arvore, p.traje, p.trajes, p.nome_lobby, p.pronto_lobby, p.mascote, p.revivido_n, p.titulo, p.capa, p.pintura, p.arma_cd, p.furia, p.cancao_left, p.cantando_left, p.frasco, p.personagem, p.skill2_cd,
+		p.foto_efeitos() if p.remoto else [], p.arma_b, p.arma_b_cd, p.furia_b, travessia.foto_bordo(p), pets.foto(p), p.mascote_fase, p.conjunto,
+		p.suprema_cd, p.suprema_b_cd]
 
 
 const ALCANCE_FOTO := 90.0
@@ -7752,9 +7799,8 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 		if p == player:
 			if p.skill_rede <= 0.0 or float(d[15]) > 0.0:
 				p.skill_cd = float(d[15])
-			if d.size() > 35:
-				p.skill2_cd -= maxf(0.0, float(d[35]) - p.r_adiantada)
-				p.r_adiantada = float(d[35])
+			if d.size() > 35 and (p.skill2_rede <= 0.0 or float(d[35]) > 0.0):
+				p.skill2_cd = float(d[35])
 			if d.size() > 36:
 				p.aplicar_efeitos(d[36])
 		if d.size() > 17:
@@ -7787,6 +7833,10 @@ func _aplicar_jogadores(jog: Dictionary) -> void:
 				if d.size() > 39:
 					p.arma_b_cd = float(d[38])
 					p.furia_b = int(d[39])
+				if d.size() > 45:
+					if p != player or p.arma_rede <= 0.0 or float(d[44]) > 0.0:
+						p.suprema_cd = float(d[44])
+					p.suprema_b_cd = float(d[45])
 			if d.size() > 43 and p != player and (p.capa != String(d[27]) or p.pintura != String(d[28]) or p.conjunto != String(d[43])):
 				p.enfeitar(String(d[27]), String(d[28]), String(d[43]))
 			if d.size() > 26 and p != player and p.titulo != String(d[26]):
@@ -8011,6 +8061,7 @@ func _criar_estrutura(d: Array) -> Node3D:
 	add_child(s)
 	s.global_position = d[2]
 	s.rotation.y = float(d[3])
+	s.health = float(d[4])  # a Torre de Bolso nasce com menos vida que a comum: sem isto ela piscava como se apanhasse
 	s.set_physics_process(false)
 	return s
 

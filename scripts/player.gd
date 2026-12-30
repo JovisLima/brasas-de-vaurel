@@ -14,6 +14,7 @@ const VfxGolpes = preload("res://scripts/vfx_golpes.gd")
 const VfxHabilidades = preload("res://scripts/vfx_habilidades.gd")
 const SonsGolpes = preload("res://scripts/sons_golpes.gd")
 const MiraDisparo = preload("res://scripts/mira_disparo.gd")
+const Detalhe = preload("res://scripts/detalhe_hud.gd")
 const Progressao = preload("res://scripts/progressao.gd")
 const Costas = preload("res://scripts/costas.gd")
 const Tripo = preload("res://scripts/tripo.gd")
@@ -147,6 +148,9 @@ const CARGA_ALCANCE := Combos.CARGA_ALCANCE
 const COMBO_BUFFER := 0.28
 ## No controle só há um botão de ataque: segurar por este tempo passa do combo para o ataque pesado.
 const A_VIRA_PESADO := 0.26
+## Recarga do ataque pesado (s): depois de um toque, e depois de um golpe carregado até o fim.
+const PESADO_RECARGA := 3.0
+const CARREGADO_RECARGA := 6.0
 ## Montado no Brasalisco, o jogador corre mais rápido (ver montarias.gd).
 const VEL_MONTADO := 1.5
 ## Retorno de emergência (tecla Y): fica parado RETORNO_CANAL s e aparece na vila. Recarga longa.
@@ -179,6 +183,7 @@ var weapon_id := "maos"
 var arma_b := ""
 var arma_b_cd := 0.0
 var furia_b := 0
+var suprema_b_cd := 0.0
 var armor_id := "nenhuma"
 var max_health := 100.0
 var health := 100.0
@@ -332,8 +337,9 @@ var skill2_cd := 0.0
 ## No convidado, quanto tempo a fotografia do anfitrião ainda pode trazer a E pronta, de antes de ele saber que ela saiu.
 var skill_rede := 0.0
 var arma_rede := 0.0  # o mesmo para a Especial e a Suprema da arma
-## Segundos que a R já foi adiantada por abates (vai na fotografia: o convidado desconta a diferença).
-var r_adiantada := 0.0
+var skill2_rede := 0.0  # e para a R
+## Quanto falta para o ataque pesado poder sair de novo. É do braço, não da arma: trocar com o Tab não zera.
+var pesado_cd := 0.0
 ## Efeitos dos nós 6 a 10 da árvore, em segundos que faltam (quem conta é o anfitrião ou o jogo solo).
 var revide_left := 0.0
 var folego_cd := 0.0
@@ -376,9 +382,10 @@ var capa := ""
 var pintura := ""
 var conjunto := ""
 var capa_parts: Array = []
-## Armas lendárias: recarga da Especial (C) e golpes juntados para a Suprema (Tab).
+## Armas lendárias: recarga da Especial (1), golpes juntados para a Suprema (2) e a recarga dela, que corre junto.
 var arma_cd := 0.0
 var furia := 0
+var suprema_cd := 0.0
 ## Golpes da Maça da Fonte Morna (a cada 4 brota uma fonte) e a fonte dela que ainda está viva.
 var golpes_fonte := 0
 var minha_fonte: Node3D = null
@@ -787,10 +794,12 @@ func equipar(id: String) -> void:
 		arma_b = id
 		arma_b_cd = 0.0
 		furia_b = 0
+		suprema_b_cd = 0.0
 	else:
 		weapon_id = id
 		arma_cd = 0.0
 		furia = 0
+		suprema_cd = 0.0
 	vestir_arma()
 
 
@@ -823,10 +832,12 @@ func firmar_arma_da_classe() -> bool:
 		weapon_id = certo[0]
 		arma_cd = 0.0
 		furia = 0
+		suprema_cd = 0.0
 	if arma_b != certo[1]:
 		arma_b = certo[1]
 		arma_b_cd = 0.0
 		furia_b = 0
+		suprema_b_cd = 0.0
 	return true
 
 
@@ -839,13 +850,15 @@ static func _forca_da_arma(id: String) -> float:
 func _trocar_armas() -> void:
 	if arma_b == "":
 		return
-	var a := [weapon_id, arma_cd, furia]
+	var a := [weapon_id, arma_cd, furia, suprema_cd]
 	weapon_id = arma_b
 	arma_cd = arma_b_cd
 	furia = furia_b
+	suprema_cd = suprema_b_cd
 	arma_b = "" if a[0] == "maos" else String(a[0])
 	arma_b_cd = float(a[1])
 	furia_b = int(a[2])
+	suprema_b_cd = float(a[3])
 	vestir_arma()
 	if Rede.cliente() and not remoto:
 		troca_rede = 0.6
@@ -1100,7 +1113,9 @@ func _physics_process(delta: float) -> void:
 	skill_cd -= recarga
 	skill2_cd -= recarga
 	skill_rede -= recarga
+	skill2_rede -= recarga
 	arma_rede -= recarga
+	pesado_cd -= recarga
 	bardo.passo(delta, recarga)
 	frasco_cd -= delta
 
@@ -1158,6 +1173,8 @@ func _tempo_de_status(delta: float) -> void:
 	var recarga: float = delta * _vel_recarga()
 	arma_cd -= recarga
 	arma_b_cd -= recarga
+	suprema_cd -= recarga
+	suprema_b_cd -= recarga
 	protecao_left -= delta
 	if protecao_left <= 0.0:
 		protecao = 0.0
@@ -1254,6 +1271,7 @@ func _processo_remoto(delta: float) -> void:
 		var recarga: float = delta * _vel_recarga()
 		skill_cd -= recarga
 		skill2_cd -= recarga
+		pesado_cd -= recarga
 		bardo.passo(delta, recarga)
 		esquiva_left -= delta
 		confused_left -= delta
@@ -1692,8 +1710,9 @@ func evento_do_golpe(nome: String, ev: Array) -> void:
 		VfxHabilidades.gesto(self, nome, ev)
 
 
-## Botões de ataque. O do combo (direito) bate em sequência, e segurar repete. O do ataque pesado (esquerdo) prepara
-## enquanto está apertado e bate ao soltar; depois de CARGA_MIN segundos ele sai carregado.
+## Botões de ataque. O do combo (esquerdo) bate em sequência, e segurar repete. O do ataque pesado (direito) prepara
+## enquanto está apertado e bate ao soltar; depois de CARGA_MIN segundos ele sai carregado. O pesado tem recarga
+## (pesado_cd): apertado antes da hora, ele começa a preparar quando ela acaba, e o combo segue batendo enquanto isso.
 func _passo_dos_golpes(delta: float, pode: bool) -> void:
 	_quer_combo -= delta
 	_quer_pesado -= delta
@@ -1711,16 +1730,20 @@ func _passo_dos_golpes(delta: float, pode: bool) -> void:
 		_a_t = 0.0
 	elif combo:
 		_a_t += delta
-		if not Game.usando_controle:
+		if not Game.usando_controle or pesado_cd > 0.0:
 			_quer_combo = maxf(_quer_combo, 0.02)
 		elif _a_t >= A_VIRA_PESADO and carga < 0.0:
 			_quer_pesado = maxf(_quer_pesado, 0.02)
 	if Input.is_action_just_pressed("ataque_pesado"):
 		_quer_pesado = COMBO_BUFFER
+		if pesado_cd > COMBO_BUFFER:
+			main.hud.toast("Ataque pesado: pronto em %d s." % int(ceil(pesado_cd)))
+	elif pesado and pesado_cd > 0.0:
+		_quer_pesado = maxf(_quer_pesado, 0.1)
 	if carga >= 0.0:
 		_preparar_pesado(delta, pesado or (Game.usando_controle and combo))
 	elif attack_cd <= 0.0 and not _golpe_pendente and dash_left <= 0.0:
-		if _quer_pesado > 0.0:
+		if _quer_pesado > 0.0 and pesado_cd <= 0.0:
 			_quer_pesado = 0.0
 			_quer_combo = 0.0
 			carga = 0.0
@@ -1845,7 +1868,14 @@ func golpear(forte: bool = false, carregado: bool = false, segurado: float = 0.0
 		return
 	_golpe_pendente = false
 	if not dead:
+		if forte:
+			gastar_pesado(carregado)
 		_attack(forte, true, nome)
+
+
+## O ataque pesado saiu: conta a recarga dele. Só quando a arma chega, então rolar no meio não gasta.
+func gastar_pesado(carregado: bool) -> void:
+	pesado_cd = CARREGADO_RECARGA if carregado else PESADO_RECARGA
 
 
 ## Quanto o braço leva até a arma chegar no alvo (o ponto rápido do arco do corpo.gd).
@@ -1932,7 +1962,7 @@ func _disparo_pronto(acao: String) -> bool:
 		"arma_especial":
 			return arma_cd <= 0.0
 		"arma_suprema":
-			return furia >= Game.SUPREMA_GOLPES
+			return furia >= Game.SUPREMA_GOLPES and suprema_cd <= 0.0
 		"skill":
 			return skill_cd <= 0.0
 	return skill2_cd <= 0.0
@@ -2692,10 +2722,8 @@ func derrubou(e, el: String = "") -> void:
 
 
 func adiantar_r(s: float) -> void:
-	s = minf(s, skill2_cd)
-	if s > 0.0:
-		skill2_cd -= s
-		r_adiantada += s
+	if skill2_cd > 0.0:
+		skill2_cd = maxf(0.0, skill2_cd - s)
 
 
 func tem_q2() -> bool:
@@ -2710,6 +2738,11 @@ func recarga_habilidade() -> float:
 	return float(Game.OFICIOS[oficio]["recarga"]) * maxf(0.3, 1.0 + talento("recarga"))
 
 
+## Recarga da Suprema (true) ou da Especial (false) da arma na mão.
+func recarga_da_arma(forte: bool) -> float:
+	return float(Game.WEAPONS[weapon_id]["suprema" if forte else "especial"]["recarga"])
+
+
 ## Especial (forte = false) ou Suprema (forte = true) da arma lendária na mão, na hora. Pelo controle ela vem com o
 ## movimento do corpo: usar_habilidade.
 func usar_arma(forte: bool) -> void:
@@ -2717,19 +2750,21 @@ func usar_arma(forte: bool) -> void:
 	if not w.has("especial"):
 		main.hud.toast("Só as armas lendárias têm Especial ({arma_especial}) e Suprema ({arma_suprema}).")
 		return
+	var falta := suprema_cd if forte else arma_cd
+	if falta > 0.0:
+		main.hud.toast("%s: pronta em %d s." % [w["suprema" if forte else "especial"]["nome"], int(ceil(falta))])
+		return
 	if forte and furia < Game.SUPREMA_GOLPES:
 		main.hud.toast("%s: faltam %d golpes." % [w["suprema"]["nome"], Game.SUPREMA_GOLPES - furia])
-		return
-	if not forte and arma_cd > 0.0:
-		main.hud.toast("%s: pronta em %d s." % [w["especial"]["nome"], int(ceil(arma_cd))])
 		return
 	if Rede.cliente():
 		ArmasElementais.levar(self, forte)
 		# a conta de verdade é a do anfitrião e chega na foto lenta: até lá não dá para apertar de novo
 		if forte:
 			furia = 0
+			suprema_cd = recarga_da_arma(true)
 		else:
-			arma_cd = float(w["especial"]["recarga"])
+			arma_cd = recarga_da_arma(false)
 		arma_rede = 0.6
 		Rede.acao.rpc_id(1, "arma_hab", [forte, facing])
 		return
@@ -2955,13 +2990,14 @@ func _use_skill2() -> void:
 		main.hud.toast("Segunda habilidade: aprenda %s na árvore ({arvore})." % Progressao.NOME_Q2.get(oficio, "o 3º nó do galho da Classe"))
 		return
 	if skill2_cd > 0.0:
-		main.hud.toast("%s recarregando: %ds." % [Progressao.NOME_Q2.get(oficio, "R"), int(ceil(skill2_cd))])
+		main.hud.toast("%s recarregando: %s." % [Progressao.NOME_Q2.get(oficio, "R"), Detalhe.relogio(skill2_cd)])
 		return
 	if Rede.cliente():
 		# o salto é movimento: acontece aqui; o efeito em volta é do anfitrião
 		if oficio == "andarilho":
 			_saltar()
 		skill2_cd = recarga_q2()
+		skill2_rede = 0.6
 		Rede.acao.rpc_id(1, "habilidade2", [facing, mago.mira_dist] if mago.eh() else [facing])
 		if bardo.eh():
 			bardo.somar("d")
@@ -2972,10 +3008,8 @@ func _use_skill2() -> void:
 ## Anfitrião ou solo: o efeito da segunda habilidade (para um convidado, depois que ele saltou lá).
 func efeito_q2() -> void:
 	if oficio == "armadilheiro":
-		if not main.try_build("torre", global_position + facing * 2.6, facing, self, true):
-			if remoto:
-				r_adiantada += recarga_q2()  # não coube: a tela do convidado devolve a recarga que já tinha descontado
-			return
+		if not main.erguer_torre_de_bolso(self):
+			return  # não coube: a recarga não corre (a do convidado volta com a próxima fotografia)
 	skill2_cd = recarga_q2()
 	match oficio:
 		"fundidor":

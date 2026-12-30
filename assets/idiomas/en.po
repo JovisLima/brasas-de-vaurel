@@ -1170,8 +1170,11 @@ msgstr "Second skill: learn %s in the tree (%s)."
 msgid "o 3º nó do galho do Ofício"
 msgstr "the 3rd node of the Calling branch"
 
-msgid "%s recarregando: %ds."
-msgstr "%s recharging: %ds."
+msgid "%s recarregando: %s."
+msgstr "%s recharging: %s."
+
+msgid "Ataque pesado: pronto em %d s."
+msgstr "Heavy attack: ready in %d s."
 
 msgid "Esquivou!"
 msgstr "Dodged!"
@@ -1416,8 +1419,11 @@ msgstr "Iron Pockets"
 msgid "Torre de Bolso"
 msgstr "Pocket Tower"
 
-msgid "libera %s: ergue uma torre-brasa grátis na sua frente"
-msgstr "unlocks %s: raises a free ember tower in front of you"
+msgid "libera %s: ergue uma torre-brasa grátis na sua frente, com metade da vida de uma torre comum; só uma por vez, recarga de 5 min"
+msgstr "unlocks %s: raises a free ember tower in front of you, with half the health of a common tower; only one at a time, 5 min cooldown"
+
+msgid "Só cabe uma Torre de Bolso por vez: a anterior foi desmontada."
+msgstr "Only one Pocket Tower fits at a time: the previous one was taken down."
 
 msgid "Oficina Ambulante"
 msgstr "Traveling Workshop"
@@ -8713,6 +8719,9 @@ msgstr "Right stick: aim"
 
 msgid "%s e %s: aproximar e afastar a câmera"
 msgstr "%s and %s: move the camera closer and away"
+
+msgid "%s e %s: Especial e Suprema da arma lendária"
+msgstr "%s and %s: legendary weapon's Special and Supreme"
 
 msgid "Roda do mouse: aproximar e afastar a câmera"
 msgstr "Mouse wheel: move the camera closer and away"

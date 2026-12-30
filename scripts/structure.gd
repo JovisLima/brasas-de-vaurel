@@ -67,13 +67,18 @@ var topo := 3.35
 ## valerem também depois de retomar um salvamento.
 var dono = null
 var bonus_dono := {}
+## Torre de Bolso do Armadilheiro: uma por jogador (main.torres_de_bolso, que a reconhece pela conta quando o dono não está)
+## e com metade da vida da torre comum do mesmo nível.
 var de_bolso := false
+var conta_dono := ""
+const VIDA_DE_BOLSO := 0.5
 const BONUS := ["obra_vida", "espinho_dano", "espinho_tonto", "engenhocas", "bolso_vida", "bolso_dano", "laco_tempo"]
 
 
 func set_dono(p, bolso: bool = false) -> void:
 	dono = p
 	de_bolso = bolso
+	conta_dono = main.conta_de(p) if bolso else ""
 	bonus("")
 
 
@@ -266,6 +271,8 @@ func aplicar_nivel() -> void:
 		base_vida = 220.0 * float(Game.VIDA_MURO_NIVEL[n - 1])
 	if kind in ["torre", "muro"]:
 		base_vida *= 1.0 + bonus("obra_vida") + (bonus("bolso_vida") if de_bolso else 0.0)
+		if de_bolso:
+			base_vida *= VIDA_DE_BOLSO
 	var frac := health / max_health if max_health > 0.0 else 1.0
 	max_health = base_vida
 	health = max_health * frac
@@ -559,7 +566,12 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if health > 0.0:
 		mostrar_golpe(_from)
 	else:
-		mostrar_queda(_from)
-		remove_from_group("village")
-		remove_from_group("structures")
-		queue_free()
+		sair(_from)
+
+
+## Cai: derrubada por alguém, ou desmontada pelo dono (a Torre de Bolso, quando ele ergue outra).
+func sair(de: Node3D = null) -> void:
+	mostrar_queda(de)
+	remove_from_group("village")
+	remove_from_group("structures")
+	queue_free()

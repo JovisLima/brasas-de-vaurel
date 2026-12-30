@@ -1,5 +1,5 @@
-## Golpes de cada arma do jogador: a sequência do combo (botão direito), o ataque pesado (botão esquerdo) e o carregado
-## (segurar o botão esquerdo). Aqui ficam só os números de jogo; o movimento está em movimentos.gd e o efeito em
+## Golpes de cada arma do jogador: a sequência do combo (botão esquerdo), o ataque pesado (botão direito) e o carregado
+## (segurar o botão direito). Aqui ficam só os números de jogo; o movimento está em movimentos.gd e o efeito em
 ## vfx_golpes.gd, com os mesmos nomes. Um golpe sem linha em GOLPES usa os valores de PADRAO.
 ##   "dano"    vezes o dano da arma          "tempo"   vezes a recarga da arma até o próximo golpe
 ##   "alcance" metros a mais (ou a menos)    "forma"   arco (cosseno em "arco"), linha ("largura" para cada lado), circulo

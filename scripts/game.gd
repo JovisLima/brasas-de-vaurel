@@ -96,7 +96,7 @@ const OFICIOS := {
 		"habilidade": ["Onda de Choque", "Golpeia o chão: fere e atordoa os Enfumados por perto."],
 		"vida": 1.25,
 		"vel": 1.0,
-		"recarga": 8.0,
+		"recarga": 12.0,
 		"cor": Color(0.75, 0.35, 0.2),
 		"arma": "marreta_fornalha",
 	},
@@ -118,7 +118,7 @@ const OFICIOS := {
 		"habilidade": ["Círculo de Sal", "Cura quem está dentro dele e fere e empurra os Enfumados."],
 		"vida": 1.0,
 		"vel": 1.0,
-		"recarga": 14.0,
+		"recarga": 20.0,
 		"cor": Color(0.9, 0.88, 0.95),
 		"arma": "cetro_sal",
 	},
@@ -140,7 +140,7 @@ const OFICIOS := {
 		"habilidade": ["Sino de Mão", "Por 8 segundos você e as torres por perto causam 40% mais dano, e os Enfumados em volta ficam tontos."],
 		"vida": 1.0,
 		"vel": 1.0,
-		"recarga": 16.0,
+		"recarga": 26.0,
 		"cor": Color(0.95, 0.6, 0.2),
 		"arma": "maca_sino",
 	},
@@ -162,7 +162,7 @@ const OFICIOS := {
 		"habilidade": ["Canção de Vaurel", "Por 10 segundos o grupo em volta corre 15% mais, leva 15% menos dano e recupera vida."],
 		"vida": 1.0,
 		"vel": 1.0,
-		"recarga": 18.0,
+		"recarga": 24.0,
 		"cor": Color(0.7, 0.45, 0.85),
 		"arma": "harpa_bardo",
 	},
@@ -241,34 +241,34 @@ const WEAPONS := {
 	"lamina_sino": {"elemento": "fogo", "nome": "Lâmina do Primeiro Sino", "dano": 60.0, "alcance": 2.8, "recarga": 0.38, "coleta": 4, "custo": {"pedra": 16, "sal": 14, "brasa": 24}, "cor": Color(1.0, 0.55, 0.15), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "habilidade": "Passiva · Brasa do Sino: 20% de chance de golpe crítico com o dobro do dano.", "tipo": "dano",
 		"especial": {"nome": "Corte do Sino", "desc": "um corte de brasa voa 8 m à frente e fere tudo na linha (dano ×1,6).", "recarga": 12.0},
-		"suprema": {"nome": "Sino Rachado", "desc": "explosão de brasa em 6 m: dano ×4 e queima."}},
+		"suprema": {"nome": "Sino Rachado", "desc": "explosão de brasa em 6 m: dano ×4 e queima.", "recarga": 30.0}},
 	"tenaz_carapacu": {"elemento": "gelo", "nome": "Tenaz do Carapaçu", "dano": 54.0, "alcance": 2.7, "recarga": 0.45, "coleta": 4, "custo": {}, "cor": Color(0.35, 0.75, 0.68), "tamanho": 1.3,
 		"raridade": "lendario", "chefe": "carapacu", "habilidade": "Passiva · Pinça: marca quem leva o golpe (+50% de dano de todos por 4 s).", "tipo": "suporte",
-		"especial": {"nome": "Casco Partilhado", "desc": "você e os aliados a até 7 m levam 40% menos dano por 6 s.", "recarga": 16.0},
-		"suprema": {"nome": "Muralha de Carapaça", "desc": "você e os aliados a até 8 m ficam intocáveis por 3 s e os Enfumados em volta vêm atrás de você."}},
+		"especial": {"nome": "Casco Partilhado", "desc": "você e os aliados a até 7 m levam 40% menos dano por 6 s.", "recarga": 22.0},
+		"suprema": {"nome": "Muralha de Carapaça", "desc": "você e os aliados a até 8 m ficam intocáveis por 3 s e os Enfumados em volta vêm atrás de você.", "recarga": 60.0}},
 	"malho_lodo": {"elemento": "terra", "nome": "Malho de Lodo Seco", "dano": 64.0, "alcance": 2.9, "recarga": 0.65, "coleta": 4, "custo": {}, "cor": Color(0.5, 0.36, 0.2), "tamanho": 1.6,
 		"raridade": "lendario", "chefe": "mae_lodo", "habilidade": "Passiva · Respingo: o golpe espirra lodo em brasa e fere metade em volta do alvo.", "tipo": "dano",
 		"especial": {"nome": "Afundar", "desc": "pancada no chão em 4,5 m: dano ×1,4 e lentidão por 3 s.", "recarga": 12.0},
-		"suprema": {"nome": "Maré de Lodo", "desc": "onda de lodo em 8 m: dano ×3 e atordoa por 2 s."}},
+		"suprema": {"nome": "Maré de Lodo", "desc": "onda de lodo em 8 m: dano ×3 e atordoa por 2 s.", "recarga": 35.0}},
 	"fuso_cinza": {"elemento": "sombra", "nome": "Fuso de Cinza", "dano": 56.0, "alcance": 3.2, "recarga": 0.38, "coleta": 3, "custo": {}, "cor": Color(0.7, 0.45, 1.0), "tamanho": 1.4,
 		"raridade": "lendario", "chefe": "tecelao", "habilidade": "Passiva · Fio da vida: recupera 15% do dano causado como vida.", "tipo": "suporte",
-		"especial": {"nome": "Fio Curador", "desc": "cura 25% da vida de você e dos aliados a até 8 m.", "recarga": 15.0},
-		"suprema": {"nome": "Tear da Vida", "desc": "levanta os aliados caídos a até 9 m e cura 60% de todos em volta."}},
+		"especial": {"nome": "Fio Curador", "desc": "cura 25% da vida de você e dos aliados a até 8 m.", "recarga": 22.0},
+		"suprema": {"nome": "Tear da Vida", "desc": "levanta os aliados caídos a até 9 m e cura 60% de todos em volta.", "recarga": 60.0}},
 	"badalo_arauto": {"elemento": "raio", "nome": "Badalo do Arauto", "dano": 58.0, "alcance": 2.8, "recarga": 0.45, "coleta": 3, "custo": {}, "cor": Color(0.95, 0.7, 0.25), "tamanho": 1.4,
 		"raridade": "lendario", "chefe": "arauto", "habilidade": "Passiva · Badalada: a cada 5 golpes que acertam, um toque atordoa e fere tudo em volta.", "tipo": "suporte",
-		"especial": {"nome": "Toque de Coragem", "desc": "você e os aliados a até 9 m batem 40% mais forte por 8 s.", "recarga": 16.0},
-		"suprema": {"nome": "Dobre do Arauto", "desc": "atordoa por 3 s e fere (dano ×2) tudo a até 10 m."}},
+		"especial": {"nome": "Toque de Coragem", "desc": "você e os aliados a até 9 m batem 40% mais forte por 8 s.", "recarga": 26.0},
+		"suprema": {"nome": "Dobre do Arauto", "desc": "atordoa por 3 s e fere (dano ×2) tudo a até 10 m.", "recarga": 45.0}},
 	"maca_fonte": {"elemento": "agua", "nome": "Maça da Fonte Morna", "dano": 50.0, "alcance": 2.7, "recarga": 0.45, "coleta": 3, "custo": {"pedra": 14, "sal": 20, "brasa": 22}, "cor": Color(0.35, 0.95, 0.75), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "tipo": "suporte",
 		"habilidade": "Passiva · Fonte Morna: a cada 4 golpes que acertam, brota uma fonte que cura quem está nela (7 de vida/s por 5 s).",
-		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 14.0},
-		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano."}},
+		"especial": {"nome": "Chuva Morna", "desc": "cura 30% da vida de você e dos aliados a até 9 m e tira lentidão e confusão.", "recarga": 22.0},
+		"suprema": {"nome": "Nascente", "desc": "uma fonte grande por 10 s: cura 14 de vida/s e quem está dentro leva 30% menos dano.", "recarga": 45.0}},
 	# magia profana (scripts/magia_profana.gd): Especial e Suprema são um orbe que voa e explode (hab_arma.gd)
 	"cetro_brasa_negra": {"elemento": "sombra", "nome": "Cetro de Brasa Negra", "dano": 54.0, "alcance": 3.2, "recarga": 0.4, "coleta": 3, "custo": {"pedra": 14, "sal": 16, "brasa": 26}, "cor": Color(0.6, 0.3, 0.88), "tamanho": 1.4,
 		"raridade": "lendario", "oficina": 3, "tipo": "dano",
 		"habilidade": "Passiva · Brasa Negra: golpes que acertam deixam o alvo queimando em roxo por 2 s.",
 		"especial": {"nome": "Orbe Profano", "desc": "um orbe de brasa negra voa 16 m à frente e explode no primeiro inimigo: dano ×2,2 em 3 m.", "recarga": 10.0},
-		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza."}},
+		"suprema": {"nome": "Eclipse Profano", "desc": "um orbe enorme voa à frente e explode: dano ×4,5 em 4,5 m. Quem morre se desfaz em cinza.", "recarga": 30.0}},
 	# uma por elemento, cada uma de um tipo que as outras não têm (scripts/armas_elementais.gd: passivas e habilidades)
 	"montante_caldeira": {"elemento": "fogo", "nome": "Montante da Caldeira", "dano": 58.0, "alcance": 3.1, "recarga": 0.58, "coleta": 3, "custo": {"madeira": 8, "pedra": 18, "brasa": 14}, "cor": Color(1.0, 0.42, 0.12), "tamanho": 1.6,
 		"raridade": "raro", "oficina": 2, "habilidade": "Passiva · Caldeira: a cada 3 golpes que acertam, a lava transborda no alvo, fere em volta e deixa queimando."},
@@ -280,19 +280,19 @@ const WEAPONS := {
 		"raridade": "lendario", "oficina": 3, "tipo": "dano",
 		"habilidade": "Passiva · Peso da Maré: a cada 4 golpes que acertam, a maré puxa para perto quem está a até 5 m e deixa mais lento por 2 s.",
 		"especial": {"nome": "Arrastão", "desc": "arremessa a âncora 10 m à frente e puxa de volta quem ela pegou: dano ×1,8 e atordoa por 1 s.", "recarga": 11.0},
-		"suprema": {"nome": "Maré Funda", "desc": "um redemoinho de 8 m prende e puxa por 2,5 s; no fim a onda quebra e atordoa: dano ×4,5 ao todo."}},
+		"suprema": {"nome": "Maré Funda", "desc": "um redemoinho de 8 m prende e puxa por 2,5 s; no fim a onda quebra e atordoa: dano ×4,5 ao todo.", "recarga": 40.0}},
 	"presas_eco": {"elemento": "raio", "nome": "Presas do Eco", "dano": 46.0, "alcance": 2.5, "recarga": 0.3, "coleta": 3, "custo": {}, "cor": Color(0.55, 0.75, 1.0), "tamanho": 1.2,
 		"raridade": "lendario", "chefe": "eco", "tipo": "dano",
 		"habilidade": "Passiva · Eco: cada golpe que acerta ecoa em raio e fere até 2 inimigos por perto com 35% do dano; sozinho, o alvo leva mais 20%.",
-		"especial": {"nome": "Passo do Eco", "desc": "atravessa 7 m num relâmpago e corta tudo no caminho: dano ×2. O eco repete o corte logo depois, com metade.", "recarga": 9.0},
-		"suprema": {"nome": "Coro de Trovões", "desc": "seis ecos seus golpeiam em 7 m à volta: dano ×5 ao todo."}},
+		"especial": {"nome": "Passo do Eco", "desc": "atravessa 7 m num relâmpago e corta tudo no caminho: dano ×2. O eco repete o corte logo depois, com metade.", "recarga": 12.0},
+		"suprema": {"nome": "Coro de Trovões", "desc": "seis ecos seus golpeiam em 7 m à volta: dano ×5 ao todo.", "recarga": 35.0}},
 	"arco_sentinela": {"elemento": "gelo", "nome": "Arco da Sentinela", "dano": 50.0, "alcance": 11.5, "recarga": 0.52, "coleta": 3, "custo": {}, "cor": Color(0.5, 0.85, 1.0), "tamanho": 1.4,
 		"raridade": "lendario", "chefe": "sentinela", "tipo": "dano",
 		"habilidade": "Passiva · Vigília: a flecha fere mais quanto mais longe o alvo (até +40% a 12 m) e deixa mais lento por 1 s.",
 		"especial": {"nome": "Flecha da Sentinela", "desc": "uma flecha enorme de gelo atravessa 16 m e estoura no fim: dano ×2,2, congela por 1,5 s.", "recarga": 11.0},
-		"suprema": {"nome": "Chuva de Vigília", "desc": "flechas de gelo caem por 3 s em 6 m, onde está o inimigo da mira: dano ×4,5 ao todo."}},
+		"suprema": {"nome": "Chuva de Vigília", "desc": "flechas de gelo caem por 3 s em 6 m, onde está o inimigo da mira: dano ×4,5 ao todo.", "recarga": 30.0}},
 }
-## Golpes que enchem a Suprema das lendárias.
+## Golpes que enchem a Suprema das lendárias. Ela sai com os golpes juntos e a recarga dela ("recarga") no fim.
 const SUPREMA_GOLPES := 24
 const NOME_RARIDADE := {"comum": "", "raro": "Rara", "lendario": "Lendária"}
 
@@ -511,8 +511,8 @@ const ACTIONS := {
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
 	# combo da arma (segurar repete) e ataque pesado (segurar carrega)
-	"attack": [-MOUSE_BUTTON_RIGHT, KEY_SPACE, KEY_J],
-	"ataque_pesado": [-MOUSE_BUTTON_LEFT, KEY_U],
+	"attack": [-MOUSE_BUTTON_LEFT, KEY_SPACE, KEY_J],
+	"ataque_pesado": [-MOUSE_BUTTON_RIGHT, KEY_U],
 	"trocar_arma": [KEY_TAB],
 	"interact": [KEY_F],
 	"skill": [KEY_E],
@@ -525,10 +525,11 @@ const ACTIONS := {
 	"dash": [KEY_SHIFT],
 	"montar": [KEY_X],
 	"buscar": [KEY_Z],
-	"emote_1": [KEY_1],
-	"emote_2": [KEY_2],
-	"emote_3": [KEY_3],
-	"emote_4": [KEY_4],
+	# longe do 1 e do 2, que são da arma lendária: um dedo a mais no meio da luta não vira emote
+	"emote_1": [KEY_5],
+	"emote_2": [KEY_6],
+	"emote_3": [KEY_7],
+	"emote_4": [KEY_8],
 	"ping": [KEY_N, -MOUSE_BUTTON_MIDDLE],
 	"melhorar": [KEY_V],
 	"inventario": [KEY_I],
@@ -538,16 +539,20 @@ const ACTIONS := {
 	"ver_tudo": [KEY_ALT],
 	"restart": [KEY_ENTER, KEY_KP_ENTER],
 	"mapa": [KEY_M],
-	"arma_especial": [KEY_Q],
-	"arma_suprema": [KEY_C],
+	"arma_especial": [KEY_1],
+	"arma_suprema": [KEY_2],
 	# só o Bardo: o acorde C da harpa (para as outras classes o botão do meio marca no mapa)
 	"acorde": [-MOUSE_BUTTON_MIDDLE],
 	"modo_foto": [KEY_P],
 }
 ## Muda quando o padrão das teclas muda de lugar: as trocas salvas antes disso são refeitas (_migrar_teclas).
-const VERSAO_CONTROLES := 2
-## Ações que mudaram de tecla na versão 2 (26/12: combo no botão direito, pesado no esquerdo, E e R, Tab troca a arma).
-const TECLAS_MUDADAS := ["attack", "ataque_pesado", "trocar_arma", "interact", "skill", "skill2", "montar", "arma_especial", "arma_suprema"]
+const VERSAO_CONTROLES := 3
+## Ações que mudaram de tecla em cada versão. 2 (26/12): E e R, Tab troca a arma, F interage. 3 (30/12): combo no botão
+## esquerdo, pesado no direito, arma lendária no 1 e no 2, emotes do 5 ao 8.
+const TECLAS_MUDADAS := {
+	2: ["attack", "ataque_pesado", "trocar_arma", "interact", "skill", "skill2", "montar", "arma_especial", "arma_suprema"],
+	3: ["attack", "ataque_pesado", "arma_especial", "arma_suprema", "emote_1", "emote_2", "emote_3", "emote_4"],
+}
 
 ## Controle de videogame: [ação, botão] e [ação, eixo, direção].
 const JOY_BUTTONS := [
@@ -874,15 +879,20 @@ func _acertar_extras() -> void:
 ## Trocas salvas antes dos controles novos: as das ações que mudaram de lugar caem, e também as que agora
 ## ficariam com a mesma tecla de outra ação.
 func _migrar_teclas() -> void:
-	if int(settings.get("controles_versao", 1)) >= VERSAO_CONTROLES:
+	var de := int(settings.get("controles_versao", 1))
+	if de >= VERSAO_CONTROLES:
 		return
 	settings["controles_versao"] = VERSAO_CONTROLES
+	var mudadas: Array = []
+	for v in TECLAS_MUDADAS:
+		if v > de:
+			mudadas.append_array(TECLAS_MUDADAS[v])
 	var t = settings.get("teclas", {})
 	var fica := {}
 	if t is Dictionary:
-		var usadas := TECLAS_MUDADAS.map(func(a): return int(ACTIONS[a][0]))
+		var usadas := mudadas.map(func(a): return int(ACTIONS[a][0]))
 		for action in t:
-			if ACTIONS.has(action) and not action in TECLAS_MUDADAS and not int(t[action]) in usadas:
+			if ACTIONS.has(action) and not action in mudadas and not int(t[action]) in usadas:
 				fica[action] = int(t[action])
 	settings["teclas"] = fica
 	save_settings()
@@ -906,7 +916,7 @@ func _aplicar_teclas() -> void:
 				usadas[tecla_principal(action)] = action
 		var padrao := int(ACTIONS[nova_acao][0])
 		if usadas.has(padrao):
-			for nova in [int(ACTIONS[usadas[padrao]][0]), KEY_Z, KEY_O, KEY_5, KEY_6]:
+			for nova in [int(ACTIONS[usadas[padrao]][0]), KEY_Z, KEY_O, KEY_9, KEY_0]:
 				if not usadas.has(nova):
 					t[nova_acao] = nova
 					_trocar_principal(nova_acao, nova)

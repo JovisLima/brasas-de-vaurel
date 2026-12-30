@@ -210,7 +210,7 @@ func save_season(main, meio: bool = false) -> void:
 	for s in main.get_tree().get_nodes_in_group("structures"):
 		if main.masmorra.dentro(s.global_position):
 			continue  # torre de bolso posta na Fenda ou numa Arena: ao continuar ela apareceria no mapa
-		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre), "bonus": s.bonus_dono, "bolso": s.de_bolso})
+		structures.append({"tipo": s.kind, "x": s.global_position.x, "z": s.global_position.z, "rot": s.rotation.y, "vida": s.health, "nivel": int(s.nivel_torre), "bonus": s.bonus_dono, "bolso": s.de_bolso, "conta": s.conta_dono})
 		if s.kind == "torre":
 			structures[-1].merge({"municao": s.mun_tipo, "tiros": s.municao})
 	for t in main.get_tree().get_nodes_in_group("traps"):
@@ -239,6 +239,8 @@ func save_season(main, meio: bool = false) -> void:
 		"diario": p.diario,
 		"arma": p.weapon_id,
 		"arma_b": p.arma_b,
+		# a segunda habilidade pode levar minutos (Torre de Bolso): continuar não a devolve pronta
+		"r_falta": maxf(0.0, p.skill2_cd),
 		"armadura": p.armor_id,
 		"traje": p.traje,
 		"trajes": p.trajes,

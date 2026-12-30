@@ -55,7 +55,9 @@ func _process(_delta: float) -> void:
 	if sem_recarga:
 		for p in get_tree().get_nodes_in_group("players"):
 			p.skill_cd = 0.0
+			p.pesado_cd = 0.0
 			p.arma_cd = 0.0
+			p.suprema_cd = 0.0
 			p.furia = maxi(p.furia, Game.SUPREMA_GOLPES)
 
 
