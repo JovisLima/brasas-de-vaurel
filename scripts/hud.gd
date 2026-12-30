@@ -47,7 +47,6 @@ const RECURSOS := [
 	["pele_neve", "Pele da neve", Color(0.9, 0.95, 1.0)],
 	["junco", "Junco", Color(0.55, 0.65, 0.35)],
 	["seiva_lodo", "Seiva de lodo", Color(0.45, 0.4, 0.2)],
-	["mun_comum", "Munição comum", Color(0.8, 0.72, 0.6)],
 	["mun_fogo", "Munição de fogo", Color(1.0, 0.45, 0.15)],
 	["mun_gelo", "Munição de gelo", Color(0.6, 0.85, 1.0)],
 	["mun_agua", "Munição de água", Color(0.25, 0.6, 0.9)],

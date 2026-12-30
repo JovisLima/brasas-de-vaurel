@@ -518,7 +518,6 @@ func _plano() -> Array:
 	l.append(armadura.call("gibao_casca"))
 	l.append(arma.call("machado_pedra"))
 	l.append(["torre", main.custo_vila(Game.COSTS["torre"]), func(): _erguer_torre(), _bases_livres() > 2])
-	l.append(["munição", main.municao.LOTES["comum"]["custo"], func(): _abastecer(), _tiros_faltando() > 0 and Game.total("mun_comum") < 40])
 	l.append(armadura.call("couraca_pedra"))
 	l.append(["sino:2", main.custo_vila(Game.BELL_LEVELS[1]["custo"]) if main.bell.level < 2 else {}, func(): main._upgrade_bell(false), main.bell.level == 1])
 	l.append(["torre", main.custo_vila(Game.COSTS["torre"]), func(): _erguer_torre(), _bases_livres() > 0])
@@ -574,7 +573,6 @@ func _proxima_compra() -> Array:
 
 
 func _comprar() -> void:
-	_carregar_torres()
 	# o lucro de pedidos de entrega e da Caravana vem antes
 	if main.missoes.ativo() and String(main.missoes.atual["tipo"]) == "entregar":
 		var custo := {String(main.missoes.atual["alvo"]): int(main.missoes.atual["qtd"])}
@@ -702,27 +700,6 @@ func _erguer_torre() -> void:
 
 func _torres() -> Array:
 	return get_tree().get_nodes_in_group("structures").filter(func(s): return s.kind == "torre")
-
-
-## Tiros que as torres pedem para passar a noite (metade do que cabe nelas).
-func _tiros_faltando() -> int:
-	var n := 0
-	for s in _torres():
-		n += maxi(0, int(s.mun_max() * 0.5) - s.municao)
-	return n
-
-
-func _abastecer() -> void:
-	main.municao.fabricar(main.player, "comum")
-	main.menu.close()
-	_carregar_torres()
-
-
-## Completa as torres com a munição comum que houver no baú.
-func _carregar_torres() -> void:
-	for s in _torres():
-		if s.municao < s.mun_max() and Game.total("mun_comum") > 0:
-			main.municao.carregar(s, "comum")
 
 
 func _torres_abaixo(n: int) -> int:
