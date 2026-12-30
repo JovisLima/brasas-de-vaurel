@@ -417,6 +417,12 @@ func poe(q: Node3D, onde: Vector3, para: Vector3) -> void:
 		q.anim_rede = "idle"
 
 
+## Um companheiro bate no colosso. Sem rede a recarga dele não corre, e só o primeiro golpe sairia.
+func ataca(q: Node3D) -> void:
+	q.attack_cd = 0.0
+	main.acao_remota(q.peer_id, "atacar", [((c.global_position - q.global_position) * Vector3(1, 0, 1)).normalized(), false, ""])
+
+
 ## Faz quem joga correr nesta direção; chamar a cada quadro (com a câmera de cinema ligada, o teclado não manda nele).
 func corre(q: Node3D, para: Vector3, v := 6.5) -> void:
 	q.facing = para.normalized()
@@ -555,8 +561,7 @@ func t1_luta() -> void:
 			p.rolar(-L + D * 0.1)
 		for i in [1, 2, 3]:
 			if quadro_em(fmod(t, 0.75), 0.1 + 0.17 * i):
-				var q = todos[i]
-				main.acao_remota(100 + i, "atacar", [((c.global_position - q.global_position) * Vector3(1, 0, 1)).normalized(), false, ""])
+				ataca(todos[i])
 		if quadro_em(t, 0.57):
 			pancada(1.4)
 			marca("soco", 1.0)
@@ -595,8 +600,7 @@ func t1_suprema() -> void:
 			marca("soco", 1.4)
 		for i in [1, 2, 3]:
 			if quadro_em(t, 0.05 + 0.2 * i):
-				var q = todos[i]
-				main.acao_remota(100 + i, "atacar", [((c.global_position - q.global_position) * Vector3(1, 0, 1)).normalized(), false, ""])
+				ataca(todos[i])
 		olha(no_caminho(r - 9.8, 2.1, 0.8), no_caminho(r - 2.0, -0.3, 4.4), 72.0), 12)
 
 
