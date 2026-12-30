@@ -104,6 +104,9 @@ func pisar(p: Vector3, chao: float, calado: float) -> float:
 ## Monstros que podem mexer água e moitas perto do jogador (a lista é refeita 5 vezes por segundo).
 var _vizinhos: Array = []
 var _vizinhos_left := 0.0
+const BANDO := 14
+const VEZES := 4
+const ESPERA := 0.09  # s: com o jogo lento, confere antes da vez
 
 
 func _process(delta: float) -> void:
@@ -124,6 +127,7 @@ func _process(delta: float) -> void:
 			lista.append(e)
 	var perto: Array = []
 	var vistos := {}
+	var quadro := Engine.get_process_frames()
 	for c in lista:
 		if c == null or not is_instance_valid(c):
 			continue
@@ -133,15 +137,21 @@ func _process(delta: float) -> void:
 			continue
 		var id: int = c.get_instance_id()
 		vistos[id] = true
-		var s: Dictionary = _corpos.get(id, {"pos": p, "vel": 0.0, "agua": false, "t": 0.0, "moita": null, "folha": 0.0})
-		var v := Util.flat_dist(p, s["pos"]) / delta
-		s["vel"] = lerpf(float(s["vel"]), v if v < 30.0 else 0.0, clampf(delta * 10.0, 0.0, 1.0))
-		s["pos"] = p
+		var s: Dictionary = _corpos.get(id, {"pos": p, "vel": 0.0, "agua": false, "t": 0.0, "moita": null, "folha": 0.0, "junto": 0.0})
 		_corpos[id] = s
 		var raio := clampf(float(c.hit_radius) if c.get("hit_radius") != null else 0.5, 0.45, 3.0)
+		# num bando os monstros se revezam: cada um confere água e moita um quadro em cada VEZES, com o tempo somado
+		var passou: float = float(s["junto"]) + delta
+		if lista.size() > BANDO and not c.is_in_group("players") and passou < ESPERA and (id / 2 + quadro) % VEZES != 0:
+			s["junto"] = passou
+		else:
+			s["junto"] = 0.0
+			var v := Util.flat_dist(p, s["pos"]) / passou
+			s["vel"] = lerpf(float(s["vel"]), v if v < 30.0 else 0.0, clampf(passou * 10.0, 0.0, 1.0))
+			s["pos"] = p
+			_na_agua(s, p, raio, passou)
+			_na_moita(s, p, raio, passou)
 		perto.append([d, p, raio + 0.55, clampf(float(s["vel"]) / 4.0, 0.0, 1.0)])
-		_na_agua(s, p, raio, delta)
-		_na_moita(s, p, raio, delta)
 	for id in _corpos.keys():
 		if not vistos.has(id):
 			_corpos.erase(id)

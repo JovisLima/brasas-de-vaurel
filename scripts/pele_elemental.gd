@@ -6,6 +6,7 @@
 ##
 ##   vestir(boss)            com o colosso já na cena; de novo se a variante mudar ("" devolve a pele de sempre)
 ##   preparar(kind, el)      monta as malhas antes da hora (no amanhecer), para não travar quando ele nasce
+##   preparar_aos_poucos     o mesmo, dividido em vários quadros
 ##
 ## Shaders em scripts/vfx/: colosso_corpo (pele), colosso_peca (peças), colosso_fita e colosso_fita_acesa (fitas).
 extends Node3D
@@ -268,6 +269,29 @@ static func preparar(kind: String, el: String) -> void:
 	var malha: MeshInstance3D = tripo._achar_malha(cena)
 	if malha != null:
 		_dados(kind, malha, d)
+		_pele(kind, el)
+	cena.free()
+
+
+## O mesmo, sem parar o jogo: o modelo abre do disco em segundo plano e cada conta fica num quadro.
+static func preparar_aos_poucos(kind: String, el: String, arvore: SceneTree) -> void:
+	if not CORPOS.has(kind) or not Elementos.existe(el) or _peles.has(kind + "|" + el):
+		return
+	var tripo = load("res://scripts/inimigo_tripo.gd")
+	var d: Dictionary = tripo.dados(kind)
+	var arq: String = tripo.PASTA + String(d["arquivo"]) + ".glb"
+	ResourceLoader.load_threaded_request(arq)
+	while ResourceLoader.load_threaded_get_status(arq) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await arvore.process_frame
+	var pacote := ResourceLoader.load_threaded_get(arq) as PackedScene
+	if pacote == null:
+		return
+	await arvore.process_frame
+	var cena: Node = pacote.instantiate()
+	var malha: MeshInstance3D = tripo._achar_malha(cena)
+	if malha != null:
+		_dados(kind, malha, d)
+		await arvore.process_frame
 		_pele(kind, el)
 	cena.free()
 
