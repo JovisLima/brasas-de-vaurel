@@ -3136,8 +3136,8 @@ msgstr "Simple workbench"
 msgid "Bancada de mestre"
 msgstr "Master workbench"
 
-msgid "Serraria e Pedreira rendem 5 a cada 20 s (antes 3 a cada 25 s)."
-msgstr "Sawmill and Quarry yield 5 every 20 s (was 3 every 25 s)."
+msgid "Serraria e Pedreira rendem 5 a cada 32 s (antes 3 a cada 40 s)."
+msgstr "Sawmill and Quarry yield 5 every 32 s (was 3 every 40 s)."
 
 msgid "Vida 900, o sino se recupera por completo e o Frasco de Brasa ganha +1 carga."
 msgstr "Health 900, the bell fully recovers and the Ember Flask gets +1 charge."
@@ -3414,6 +3414,9 @@ msgstr "%s wave of the night!%s"
 
 msgid "Segunda"
 msgstr "Second"
+
+msgid "Terceira"
+msgstr "Third"
 
 msgid "Última"
 msgstr "Final"

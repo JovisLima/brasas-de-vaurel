@@ -301,13 +301,14 @@ func _levas() -> void:
 	await ir(Vector3(0, 0, 14))
 	await mascote("arauto")
 	main.is_night = true
-	main.phase_left = 90.0
+	main.phase_left = main.NIGHT_LENGTH
 	main.spawn_queue = 30
 	main.colossus = null
 	pets._avisados.clear()
 	main._montar_levas()
 	var fila: Array = main._fila_rampas.duplicate()
-	check(fila.size() == 14 and fila == main.rampas_da_leva(1, 14), "a primeira leva já tem lado (%s)" % [fila])
+	var um := int(round(30 * float(main.LEVAS[0][1])))
+	check(fila.size() == um and fila == main.rampas_da_leva(1, um), "a primeira leva já tem lado (%s)" % [fila])
 	check(not pets.leva.is_empty(), "o Badalinho avisa a primeira ao anoitecer")
 	pets.leva = {}
 	main.spawn_queue = 0

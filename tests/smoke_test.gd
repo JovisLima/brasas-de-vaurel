@@ -1966,10 +1966,13 @@ func _run() -> void:
 	var total_lv: int = main.spawn_queue
 	for lv in main.levas:
 		total_lv += int(lv[1])
-	check(main.levas.size() == 2 and main.leva_atual == 1 and main.spawn_queue > 0 and total_lv == 18, "a noite 5 vem em 3 levas (%d inimigos)" % total_lv)
+	check(main.levas.size() == 3 and main.leva_atual == 1 and main.spawn_queue > 0 and total_lv == 18, "a noite 5 vem em 4 levas (%d inimigos)" % total_lv)
 	main.phase_left = float(main.levas[0][0]) - 0.1
 	main._chegar_levas()
-	check(main.leva_atual == 2 and main.levas.size() == 1 and main.levas[0][2], "segunda leva chega no meio da noite")
+	check(main.leva_atual == 2 and main.levas.size() == 2 and not main.levas[0][2] and main.levas[1][2], "segunda leva chega no meio da noite")
+	main.phase_left = float(main.levas[0][0]) - 0.1
+	main._chegar_levas()
+	check(main.leva_atual == 3 and main.levas.size() == 1 and main.hud.toast_label.text.begins_with(tr("Terceira")), "a terceira leva se anuncia como terceira (%s)" % main.hud.toast_label.text)
 	main.phase_left = 1.0
 	main._chegar_levas()
 	var elites := 0
@@ -1978,7 +1981,7 @@ func _run() -> void:
 			elites += 1
 			check(e_lv.max_health > main.EnemyScript.KINDS["bruto"]["vida"] * 2.0 and e_lv.ember_drop >= 10, "Bruto Brasa-Negra é forte e rende brasa")
 			e_lv._remove()
-	check(main.leva_atual == 3 and elites == 1 and main.levas.is_empty(), "última leva traz o Bruto Brasa-Negra")
+	check(main.leva_atual == 4 and elites == 1 and main.levas.is_empty(), "última leva traz o Bruto Brasa-Negra")
 	# comuns de cada bioma: todo tipo trocado existe, tem modelo e uma página no bestiário
 	var ES = main.EnemyScript
 	var IT = load("res://scripts/inimigo_tripo.gd")
@@ -3530,6 +3533,21 @@ func _run() -> void:
 	check(is_instance_valid(main.colossus) and main.colossus.kind == "carapacu" and absf(main.colossus.health - vida_meio) < 1.0, "colosso volta com a vida que tinha")
 	check(main.atacantes().size() == n_meio, "Enfumados vivos voltam (%d → %d)" % [n_meio, main.atacantes().size()])
 	check(var_to_str(main.missoes.foto()) == String(meio["missao"]), "pedido do dia volta igual (com posições)")
+	# salvamento de quando a noite tinha 90 s e o dia 240 s: continua na mesma altura da noite ou do dia
+	var velho: Dictionary = meio.duplicate(true)
+	velho.erase("dura")
+	velho["colosso"] = {}
+	velho["fase"] = 45.0
+	velho["levas"] = [[34.2, 7, true]]
+	main._aplicar_meio(velho)
+	check(is_equal_approx(main.phase_left, main.NIGHT_LENGTH * 0.5) and is_equal_approx(float(main.levas[0][0]), main.NIGHT_LENGTH * 0.38) and int(main.levas[0][1]) == 7 and bool(main.levas[0][2]), "noite salva com a duração antiga continua na metade, com a leva que faltava")
+	main.levas = []
+	velho["noite"] = false
+	velho["fase"] = 60.0
+	main._aplicar_meio(velho)
+	check(is_equal_approx(main.phase_left, main.duracao_dia() * 0.25), "dia salvo com a duração antiga continua na mesma hora")
+	main.is_night = true
+	main.phase_left = 42.0
 	# minimapa com névoa de guerra
 	var mm = main.hud.minimapa
 	var nevoa_salva: String = mm.salvar_nevoa()

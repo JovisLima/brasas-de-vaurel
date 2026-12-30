@@ -67,8 +67,8 @@ const COSTS := {
 ## Produtoras: constroem caro, mas rendem sozinhas para o estoque de todos.
 ## "sino" = nível do Sino-Brasa que libera a planta; "max" = quantas a vila pode ter.
 const PRODUTORAS := {
-	"serraria": {"nome": "Serraria", "recurso": "madeira", "qtd": 3, "intervalo": 25.0, "sino": 2},
-	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 25.0, "sino": 3},
+	"serraria": {"nome": "Serraria", "recurso": "madeira", "qtd": 3, "intervalo": 40.0, "sino": 2},
+	"pedreira": {"nome": "Pedreira", "recurso": "pedra", "qtd": 3, "intervalo": 40.0, "sino": 3},
 }
 
 ## Ofícios (classes). "desc" é a passiva e "habilidade" a primeira habilidade [nome, o que faz]; a segunda é o nó "q2"
@@ -491,9 +491,9 @@ const TORRES := [
 ]
 ## Serraria e Pedreira (todas juntas): o nível 2 rende mais e mais rápido. Gasta o que elas produzem.
 const PRODUTORAS_NIVEL := [
-	{"nome": "Bancada simples", "custo": {}, "qtd": 3, "intervalo": 25.0},
-	{"nome": "Bancada de mestre", "custo": {"madeira": 90, "pedra": 90}, "qtd": 5, "intervalo": 20.0,
-		"desc": "Serraria e Pedreira rendem 5 a cada 20 s (antes 3 a cada 25 s)."},
+	{"nome": "Bancada simples", "custo": {}, "qtd": 3, "intervalo": 40.0},
+	{"nome": "Bancada de mestre", "custo": {"madeira": 90, "pedra": 90}, "qtd": 5, "intervalo": 32.0,
+		"desc": "Serraria e Pedreira rendem 5 a cada 32 s (antes 3 a cada 40 s)."},
 ]
 
 ## Níveis do Sino-Brasa. O índice 0 é o nível 1 (inicial).

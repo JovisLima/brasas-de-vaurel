@@ -120,7 +120,7 @@ const VOLTA := 24.0
 const GRANDE := 1.2
 const XP_CACA := Vector2i(1, 2)
 const CAIDO := 3.0
-const RENASCE := 240.0
+const RENASCE := 390.0
 ## Ave levantando voo ainda é alcançada até esta altura do chão (m): pela arma na mão e pelo tiro.
 const ALTO_GOLPE := 1.8
 const ALTO_TIRO := 4.0

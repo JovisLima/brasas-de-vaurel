@@ -27,9 +27,9 @@ func _run() -> void:
 		await get_tree().physics_frame
 		main.day = noite
 		main.is_night = true
-		main.phase_left = 85.0
+		main.phase_left = main.NIGHT_LENGTH - 5.0
 		main.levas.clear()
-		var levou := await ate(func(): return pst.toques > antes, 75.0)
+		var levou := await ate(func(): return pst.toques > antes, pst.HORA.y + 15.0)
 		if tem:
 			ver(absf(levou - pst.hora(noite)) < 1.0, "na noite %d ele toca aos %.0f s" % [noite, levou])
 			ver(Fx.players_colosso.any(func(a): return a.playing and a.stream != null and String(a.stream.resource_path).contains("sino_fundo")), "e o som está tocando")

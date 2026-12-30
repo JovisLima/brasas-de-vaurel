@@ -5,7 +5,7 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 ## Protótipo 0.1 (fase 2 do plano)
 
 - Uma chapada com o **Sino-Brasa** no centro, árvores e rochas.
-- **Coleta:** bata em árvores (madeira) e rochas (pedra). Elas voltam a crescer depois de 40 s.
+- **Coleta:** bata em árvores (madeira) e rochas (pedra). Elas voltam a crescer depois de 65 s.
 - **Combate:** os **Enfumados** sobem da névoa à noite e atacam você, as construções e o sino. Cada um derrubado vale 1 brasa.
 - **Construção:** muro (4 madeira) bloqueia o caminho; torre-brasa (6 pedra + 2 brasa) atira sozinha.
 - **Dia e noite:** dia de 75 s, noite de 55 s, ondas maiores a cada noite. Perto do sino, de dia, você se cura.
@@ -53,7 +53,7 @@ Jogo de sobrevivência coop (1 a 6 jogadores) sobre chapadas num mar de névoa. 
 
 ## Protótipo 0.7: temporada completa
 
-Uma temporada tem 20 noites (cerca de 2 horas). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
+Uma temporada tem 20 noites (cerca de 3 horas). Cada colosso sobe numa noite fixa, a noite só acaba quando ele cai, e cada um tem um ponto fraco, como no roteiro:
 
 | Noite | Colosso | Como vencer | Recompensa |
 | --- | --- | --- | --- |
@@ -352,7 +352,7 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 
 - O menu da **Muralha da vila** agora melhora também as torres e as produtoras, todas de uma vez:
   - **Torres-brasa**: Torre de pedra (nível 2, depois do 1º colosso: +50% de dano, +70% de vida, alcance maior) e Torre brasa-viva (nível 3, depois do 2º colosso: dano dobrado, vida 2,4×, alcance 30% maior e queima mais longa). Cada nível muda a torre: anel de pedra e bandeirinha, depois estandarte, fagulhas e chama maior.
-  - **Serraria e Pedreira**: Bancada de mestre (90 madeira e 90 pedra) rende 5 a cada 20 s em vez de 3 a cada 25 s.
+  - **Serraria e Pedreira**: Bancada de mestre (90 madeira e 90 pedra) rende 5 a cada 32 s em vez de 3 a cada 40 s.
 - Os **muros que os jogadores erguem** ficam mais fortes junto com a muralha da vila (×1,6 e ×2,3 de vida), com base de pedra e depois friso de brasa.
 - É aqui que a madeira e a pedra que sobram das produtoras viram defesa. No coop, os níveis vão para todos e ficam no salvamento.
 
@@ -385,15 +385,15 @@ Fotos de cada nível: `tests/fotos_niveis.tscn` (`-- <pasta> antes|depois`).
 
 ## Protótipo 0.44: noites em levas
 
-- A noite agora vem em **3 levas**: a primeira (45% dos inimigos) chega ao anoitecer, a segunda (35%) a um terço da noite e a última (20%) perto do fim. Cada leva nova toca um aviso para todos.
+- A noite agora vem em **4 levas** (eram 3): a primeira (35% dos inimigos) chega ao anoitecer, a segunda (27%) a um quarto da noite, a terceira (22%) na metade e a última (16%) faltando 50 s para o amanhecer. Cada leva nova toca um aviso para todos. Nas noites sem colosso vêm 30% mais inimigos do que na época das 3 levas.
 - A partir da noite 3, nas noites sem colosso, a última leva traz o **Bruto Brasa-Negra**: um Bruto maior, com brasa por dentro, 520 de vida, golpe forte e 10 de brasa ao cair. Ele ganhou página no bestiário.
 - Nas noites de colosso as levas continuam chegando enquanto ele estiver de pé.
 
-## Protótipo 0.43: temporada de cerca de 2 horas
+## Protótipo 0.43: temporada de cerca de 3 horas
 
-- **Dia de 4 min e noite de 1 min 30 s** (antes 2 min 30 s e 55 s). Um ciclo leva 5 min 30 s, e as 20 noites somam cerca de 1 h 50 min, mais as lutas dos colossos: perto de 2 h, na faixa do gênero.
-- A Fenda na névoa fica aberta por 2 min 50 s (antes 1 min 50 s), acompanhando o dia mais longo.
-- Os ritmos por minuto continuam iguais (Serraria e Pedreira, árvores e rochas que voltam, ondas da noite). O desafio "Dias Curtos" continua cortando 30% do dia (2 min 48 s).
+- **Dia de 6 min e noite de 3 min** desde 29/12/2026, para dar tempo de explorar (antes 4 min e 1 min 30 s). Um ciclo leva 9 min, e as 20 noites somam 3 h, mais o que as lutas dos colossos passarem da noite.
+- A Fenda na névoa fica aberta por 4 min 15 s (antes 2 min 50 s), acompanhando o dia mais longo.
+- O que rende ou volta sozinho (Serraria e Pedreira, árvores, rochas, bichos) ficou mais lento na mesma proporção: por dia, a vila ganha o mesmo de antes. As refeições duram o dobro, para continuar cobrindo uma noite. O desafio "Dias Curtos" continua cortando 30% do dia (4 min 12 s).
 
 ## Protótipo 0.42: balanceamento e progressão
 
@@ -416,8 +416,8 @@ A temporada agora avança em fases, e cada colosso abre a próxima.
 ## Protótipo 0.41: Serraria e Pedreira
 
 - **Duas construções que produzem sozinhas.** Desde 23/12 têm lugar fixo na vila (uma de cada lado do poço) e começam paradas: chegue perto e aperte E para ativar com materiais. Ficam trancadas até o Sino-Brasa subir de nível.
-  - **Serraria**: custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 25 s.
-  - **Pedreira**: custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 25 s.
+  - **Serraria**: custa 60 de madeira e 8 de pedra, libera no Sino nível 2 e rende 3 de madeira a cada 40 s.
+  - **Pedreira**: custa 60 de pedra e 12 de madeira, libera no Sino nível 3 e rende 3 de pedra a cada 40 s.
   - É uma de cada por vila. Partidas salvas com as antigas em outro ponto: elas vão para o lugar fixo, e a repetida volta em materiais para o Baú da Vila.
 - Produzem durante o dia e a noite da partida, mas não no hub de preparação. Cada entrega aparece como número flutuante (+3 madeira, +3 pedra).
 - O menu do Sino avisa o que o próximo nível libera, e o aviso de melhoria diz o que já dá para ativar.
@@ -601,9 +601,9 @@ No menu principal: **Desafio da Semana**. No coop, o anfitrião começa pelo men
 
 | Receita | Ingredientes | Efeito | Tempo |
 | --- | --- | --- | --- |
-| Caldo de Névoa | 2 peixe, 2 madeira | recupera 3 de vida por segundo | 90 s |
-| Espeto Salgado | 2 peixe, 2 sal-cristal | +20% de dano | 90 s |
-| Torta de Enguia-Brasa | 1 enguia, 1 peixe, 2 brasa | +25% de vida máxima e +15% de velocidade | 120 s |
+| Caldo de Névoa | 2 peixe, 2 madeira | recupera 3 de vida por segundo | 180 s |
+| Espeto Salgado | 2 peixe, 2 sal-cristal | +20% de dano | 180 s |
+| Torta de Enguia-Brasa | 1 enguia, 1 peixe, 2 brasa | +25% de vida máxima e +15% de velocidade | 240 s |
 
 No coop, cada um pesca no próprio computador e o peixe vai para o estoque comum. O banquete vale para todos.
 
@@ -796,7 +796,7 @@ A partir do dia 2, cada dia (45% de chance) e cada noite sem colosso (35%) pode 
   - Lagoa Seca
 - **Ninhos**: cada um se liga por ponte a uma das chapadas de dentro e tem recursos, acampamento com guardas mais fortes e um baú melhor.
 - **Pontes**: ficaram mais largas (5 m).
-- **Dia**: dura 4 min, para dar tempo de explorar (a noite dura 1 min 30 s).
+- **Dia**: dura 6 min, para dar tempo de explorar (a noite dura 3 min).
 - **Colossos**: sobem da névoa num ninho sorteado e caminham ponte por ponte até o portão e o Sino-Brasa. Assim dá para ir ao encontro deles e lutar antes que cheguem.
   - O aviso da noite diz em que ninho o colosso subiu e em que direção.
   - Um facho vermelho mostra de longe onde ele está.

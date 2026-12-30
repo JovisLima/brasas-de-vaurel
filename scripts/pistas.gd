@@ -14,9 +14,9 @@ const PEDACO := "alvorem"
 const CHAVE := "pedaco_sino:" + PEDACO
 const CUSTO := {"pedra": 8, "sal": 2}
 
-## Uma noite em cada tantas; e entre quantos segundos depois do anoitecer (a noite dura 90 s).
+## Uma noite em cada tantas; e entre quantos segundos depois do anoitecer (a noite dura 3 min).
 const NOITES := 3
-const HORA := Vector2(25.0, 60.0)
+const HORA := Vector2(50.0, 120.0)
 ## Metros da câmera, na direção do mar: perto o bastante para soar inteiro e só dizer de que lado vem.
 const LADO := 24.0
 const VOLUME := -5.0
