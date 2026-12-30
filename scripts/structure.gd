@@ -12,9 +12,7 @@ const Municao = preload("res://scripts/municao.gd")
 
 const TOWER_RANGE := 13.0
 const TOWER_DAMAGE := 18.0
-## Segundos entre os tiros. Era 0,9: com a noite de 3 min e só 30% mais Enfumados, oito torres limpavam a noite sozinhas
-## (usuário, 29/12/2026). Mudou NIGHT_LENGTH ou LEVA_A_MAIS? Medir de novo com tests/alcance_torres -- noite.
-const TOWER_INTERVAL := 1.4
+const TOWER_INTERVAL := 0.9
 ## Sem ninguém ao alcance, a torre olha de novo depois disto (varrer os monstros do mapa a cada passo pesava).
 const OLHAR := 0.1
 const TRAP_DAMAGE := 25.0

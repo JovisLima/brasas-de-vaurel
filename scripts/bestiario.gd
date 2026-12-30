@@ -24,7 +24,7 @@ const PAGINAS := [
 		"Aguenta muito e bate forte, mas é lento. Lute em grupo e use as torres-brasa. Derrubá-lo rende muita brasa.", 3],
 	["pavio", "Pavio Apagado",
 		"Encapuzado, e o capuz é um apagador de vela. Os Pavios vêm da Ordem que quer a névoa no escuro e não ligam para gente: querem apagar as torres.",
-		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo.", 6],
+		"As torres não enxergam o Pavio. Fique de guarda perto delas; uma torre apagada volta sozinha depois de um tempo. Quanto mais torres na vila, mais Pavios vêm em cada leva.", 6],
 	["sabotador", "Sabotador",
 		"Anda descalço, enrolado em panos e cinza, e ninguém lembra de ter visto o rosto dele. A Ordem o manda na frente, sozinho, com um pé de cabra e uma ordem só: abrir o portão por dentro.",
 		"Não aparece até chegar perto de alguém. Um golpe enquanto ele escala o muro o derruba, e um golpe na tranca o interrompe. Deixe alguém do lado de dentro na segunda leva.", 4],
