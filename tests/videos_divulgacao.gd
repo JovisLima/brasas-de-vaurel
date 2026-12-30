@@ -2,7 +2,7 @@
 ## (1 o colosso chega, 2 o portão, 3 a chuva de brasa). A montagem, o texto e o som ficam em tools/divulgacao/montar.py.
 ##   export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json   # só na nuvem, sem placa de vídeo
 ##   xvfb-run -a -s "-screen 0 1200x2000x24" godot --path . --rendering-method forward_plus --rendering-driver vulkan \
-##     --fixed-fps 60 --resolution 1080x1920 res://tests/videos_divulgacao.tscn -- <pasta> [previa=6] [escala=1.5] [1_pe 2_cai ...]
+##     --fixed-fps 60 --resolution 1080x1920 res://tests/videos_divulgacao.tscn -- <pasta> [previa=6] [escala=1.25] [1_pe 2_cai ...]
 ## Sem nomes, grava todas. `previa=6` guarda um quadro a cada seis, para ver depressa se a tomada está boa.
 ## Cada tomada vira <pasta>/<nome>/00000.jpg em diante e <nome>/tomada.json, com os sons que o jogo tocou e em que quadro.
 ## Tudo o que aparece é o jogo; só a câmera e a hora de cada um agir são guiadas por aqui. Não grava nada na conta do
@@ -20,7 +20,7 @@ var p
 var cam: Camera3D
 var pasta := "/tmp/divulgacao"
 var previa := 1
-var escala := 1.5
+var escala := 1.25  # daí para cima não se vê diferença, e cada quadro demora mais
 var portoes: Array = []
 ## Portão do lado do pôr do sol: D aponta para fora da vila, L para a direita de quem olha para fora.
 var g
@@ -113,8 +113,12 @@ func ligar(m: Node) -> void:
 		it["quer"] = func(): return 0.0  # os fachos dourados que guiam quem joga
 	main.patrulha.set_process(false)  # os vigias abririam e fechariam os portões no meio das tomadas
 	main.drops.set_process(false)  # o enxofre e o gelo que o tempo larga no chão
+	for q in main.rastros._torroes:
+		q.visible = false  # os torrões que o pé levanta: colados na câmera viram losangos lisos
 	main.fauna_viva.ceu = {}
 	main.fauna_viva._t_ceu = 1e9  # o bando que cruza o céu
+	for q in main.vida_mapa._bandos:
+		q["no"].visible = false  # os pássaros do alto: vistos de baixo, são duas tábuas paradas no céu limpo
 	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh is CylinderMesh and mi.mesh.height > 39.0 and mi.mesh.height < 61.0:
 			mi.get_parent_node_3d().visible = false  # as chapadas lisas do horizonte: de longe parecem caixas
@@ -445,7 +449,7 @@ func t1_mar() -> void:
 		t0 += get_process_delta_time()
 	await espera(0.7)
 	var r := raio_do_colosso()
-	await grava("1_mar", 3.4, func(t: float):
+	await grava("1_mar", 3.1, func(t: float):
 		_tremer_nos_passos(0.35)
 		var k := entre(t, 0.0, 3.4)
 		var de := D * (r + 34.0 - 3.0 * k) + L * (1.8 - 0.6 * k)
@@ -473,7 +477,7 @@ func t1_torre() -> void:
 	poe(p, chao(base.global_position - D * 2.3 + L * 1.0, 0.05), base.global_position)
 	await espera(1.0)
 	await ate_a_passada(0.2)
-	await grava("1_torre", 1.6, func(t: float):
+	await grava("1_torre", 1.3, func(t: float):
 		_tremer_nos_passos(0.6)
 		if quadro_em(t, 0.0):
 			p.gesto("obra")
@@ -491,7 +495,7 @@ func t1_fecha() -> void:
 	poe(p, no_caminho(21.0, 1.25, 0.05), no_caminho(60.0))
 	await espera(2.0)
 	await ate_a_passada(0.2)
-	await grava("1_fecha", 1.8, func(t: float):
+	await grava("1_fecha", 1.6, func(t: float):
 		if quadro_em(t, 0.55):
 			g.definir_aberto(false)
 		if quadro_em(t, 1.15):
@@ -544,10 +548,10 @@ func t1_luta() -> void:
 			if quadro_em(fmod(t, 0.75), 0.1 + 0.17 * i):
 				var q = todos[i]
 				main.acao_remota(100 + i, "atacar", [((c.global_position - q.global_position) * Vector3(1, 0, 1)).normalized(), false, ""])
-		if quadro_em(t, 0.9):
+		if quadro_em(t, 0.57):
 			pancada(1.4)
 			marca("soco", 1.0)
-		if quadro_em(t, 1.6):
+		if quadro_em(t, 1.27):
 			pancada(1.0)
 		var k := entre(t, 0.3, 1.0)
 		olha(no_caminho(r - 15.0, 2.2 - 0.8 * k, 1.3), no_caminho(r - 3.0, 0.4 - 0.7 * k, 4.6), 62.0), 20)
@@ -570,7 +574,7 @@ func t1_suprema() -> void:
 	golpe("soco", p, 1.0)
 	await espera(0.02)
 	p.usar_habilidade("arma_suprema")
-	await grava("1_suprema", 1.35, func(t: float):
+	await grava("1_suprema", 1.7, func(t: float):
 		limpar()
 		# devagar no alto do salto e, depois do fogo, quando o punho desce
 		Engine.time_scale = 0.5 if t > 0.15 and t < 0.55 else 0.3 if t > 0.86 and t < 1.2 else 1.0
@@ -601,7 +605,8 @@ const CERCO := [
 	["silencio", "garras", 1.0, "trovoada", 0.3, true],
 ]
 const ANTES := 0.5  # s filmados antes da pancada
-const DEPOIS := 0.7  # e depois
+const DEPOIS := 0.5  # e depois
+const ESQUENTA := 12  # quadros desenhados antes de gravar: o tempo do jogo corre neles também
 
 
 ## A vila como a tomada pede: portão de pé, sem quem passe na frente da câmera, no tempo `clima` e na hora `h`.
@@ -653,12 +658,12 @@ func _camera_do_cerco(k := 0.0) -> void:
 
 
 func _cerco(i: int) -> void:
-	await _no_portao(i, ANTES)
+	await _no_portao(i, ANTES + ESQUENTA / FPS)
 	await grava("2_%d" % (i + 1), ANTES + DEPOIS, func(t: float):
 		if quadro_em(t, ANTES):
 			pancada(1.0)
 			marca("golpe", 1.0)
-		_camera_do_cerco(), 12)
+		_camera_do_cerco(), ESQUENTA)
 
 
 func t2_1() -> void:
@@ -687,14 +692,14 @@ func t2_6() -> void:
 
 ## O sétimo derruba: de dentro da vila, em câmera lenta, a portaria vem abaixo e ele fica de pé no vão.
 func t2_cai() -> void:
-	await _no_portao(6, 0.55)
+	await _no_portao(6, 0.55 + ESQUENTA / FPS)
 	g.health = g.max_health * 0.1
 	await grava("2_cai", 4.6, func(t: float):
 		Engine.time_scale = 1.0 if t < 0.5 else 0.45 if t < 3.6 else 1.0
 		if quadro_em(t, 0.55):
 			pancada(1.6)
 			marca("golpe", 1.6)
-		_camera_do_cerco(), 12)
+		_camera_do_cerco(), ESQUENTA)
 
 
 ## Quem ficou: de frente, na chuva, com o sino atrás e um relâmpago no meio.
@@ -828,7 +833,7 @@ func t3_aranha() -> void:
 	await espera(1.0)
 	golpe("invocar", p, 1.0)
 	await espera(0.1)
-	await grava("3_aranha", 3.0, func(t: float):
+	await grava("3_aranha", 3.4, func(t: float):
 		limpar()
 		Engine.time_scale = 0.4 if t > 1.05 and t < 2.3 else 1.0
 		if quadro_em(t, 1.05):
@@ -845,7 +850,7 @@ func t0_sino() -> void:
 	poe(p, no_caminho(30.0), Vector3.ZERO)
 	await cena("", 0.2, true)
 	var b: Vector3 = main.bell.global_position
-	await grava("0_sino", 3.0, func(t: float):
+	await grava("0_sino", 4.4, func(t: float):
 		limpar()
 		if quadro_em(t, 0.05):
 			main.bell.badalar()
