@@ -2961,6 +2961,22 @@ func _run() -> void:
 	for e in novos_pav:
 		e.queue_free()
 	main.day = dia_pav
+	# o Cuspidor só acerta o que está ao alcance, mesmo que o alvo mude no meio do preparo (o portão abriu)
+	var cus = main._make_enemy("cuspidor", main.bell.global_position + Vector3(0, 0.3, 32.0))
+	cus.set_physics_process(false)
+	cus.max_health = 1e6  # as torres e os vigias não o derrubam no meio da conferência
+	cus.health = 1e6
+	cus.target = main.bell
+	var sino_cus: float = main.bell.health
+	cus._strike()
+	await wait(1.5)
+	var de_longe: float = main.bell.health
+	cus.global_position = main.bell.global_position + Vector3(0, 0.3, 7.0)
+	cus._strike()
+	await wait(1.5)
+	check(de_longe >= sino_cus and main.bell.health < de_longe, "o cuspe não chega no Sino de fora do muro, só de perto (%.0f, %.0f, %.0f)" % [sino_cus, de_longe, main.bell.health])
+	main.bell.health = sino_cus
+	cus.queue_free()
 
 	# Bênçãos do Sino (votação depois de cada colosso)
 	main.votacao.abrir()
