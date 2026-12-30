@@ -112,6 +112,7 @@ func ligar(m: Node) -> void:
 	for it in main.destaques.itens:
 		it["quer"] = func(): return 0.0  # os fachos dourados que guiam quem joga
 	main.patrulha.set_process(false)  # os vigias abririam e fechariam os portões no meio das tomadas
+	main.drops.set_process(false)  # o enxofre e o gelo que o tempo larga no chão
 	main.fauna_viva.ceu = {}
 	main.fauna_viva._t_ceu = 1e9  # o bando que cruza o céu
 	for mi: MeshInstance3D in main.find_children("*", "MeshInstance3D", true, false):
@@ -162,6 +163,25 @@ func tempo(id: String) -> void:
 	main.clima.pular()
 	main.ceu_pintado.pular(main.tempo.codigo())
 	main.fogos.pular()  # as tochas: a chuva as apaga, e depois dela voltam
+
+
+## Põe fogo, já alto, nestas casas (a ordem é a de vila_arte.casas), como a chuva de cinzas faz no jogo.
+func fogo(casas: Array, idade := 9.0) -> void:
+	var inc = main.incendios
+	for i in casas:
+		var q: Dictionary = main.vila_arte.casas[i]
+		var t: Dictionary = main.vila_arte.TIPOS[q["tipo"]]
+		inc._por({"tipo": "casa", "pos": q["pos"], "giro": float(q["giro"]), "casa": i, "alvo": null, "vida": inc.BALDES,
+			"raio": maxf(float(t["largura"]), float(t["fundo"])) * 0.5 + 0.2, "id": inc._prox_id})
+		inc._prox_id += 1
+		inc.vila[-1]["idade"] = idade
+
+
+func sem_fogo() -> void:
+	main.incendios._comecou = true  # nada de foco sorteado no meio da tomada
+	main.incendios._nova_t = 1e9
+	for q in main.incendios.vila.duplicate():
+		main.incendios._tirar(q)
 
 
 func limpar() -> void:
@@ -304,6 +324,10 @@ func grava(nome: String, dur: float, quadro: Callable, aquece := 0) -> void:
 ## Anota no roteiro de som um instante desta tomada.
 func marca(nome: String, forca := 1.0) -> void:
 	_eventos.append({"t": _t, "marca": nome, "forca": forca})
+
+
+func _marcou(nome: String) -> bool:
+	return _eventos.any(func(e): return e.get("marca", "") == nome)
 
 
 ## Anota os sons que o jogo começou a tocar desde o último quadro.
@@ -590,6 +614,8 @@ func cena(clima: String, h: float, noite := false) -> void:
 	g.health = g.max_health
 	g.definir_aberto(false)
 	await tempo(clima)
+	main.drops.limpar()
+	sem_fogo()
 	await luz(h, noite)
 
 
@@ -684,6 +710,131 @@ func t2_voce() -> void:
 			main.tempo._raio_em = 0.0
 		var k := entre(t, 0.0, 2.4)
 		olha(h + D * (3.5 - 1.2 * k) + L * (0.35 - 0.3 * k) + Vector3(0, 0.9 + 0.45 * k, 0), h + Vector3(0, 1.85 - 0.1 * k, 0), 46.0), 12)
+
+
+# ---------------------------------------------------------------- vídeo 3: a chuva de brasa
+
+## Uma brasa da Chuva de Brasas que bate em `onde` daqui a `daqui` s.
+func brasa(onde: Vector3, daqui: float) -> void:
+	main.impactos.cair(onde, 3.2, daqui, "estrela", 0.0, 0.0)
+
+
+## A Pipa faz joinha, de costas para a casa em chamas.
+func t3_pipa() -> void:
+	await sem_colosso()
+	await cena("chuva_cinzas", 0.94)
+	fogo([6, 0, 2, 3])
+	var onde := Vector3(-3.2, 0, 13.6)
+	var f := (Vector3(0, 0, 20.6) - onde).normalized()
+	var l := f.cross(Vector3.UP)
+	var antes: Transform3D = main.pipa.global_transform
+	main.pipa.global_position = onde
+	main.pipa.rotation.y = Util.yaw_for(-f)
+	for q in main.pipa.find_children("*", "Label3D", true, false):
+		q.layers = 0
+	for q in main.pipa.visual.get_children():
+		if q.position.x < -0.5:
+			q.visible = false  # a vara com a lanterna, que fica entre ela e a câmera
+	# quem joga fica atrás da câmera: a luz que anda com ele acende o rosto dela
+	poe(p, onde - f * 2.2 + l * 0.6, onde)
+	p.visual.visible = false
+	await espera(2.0)
+	var ap: AnimationPlayer = main.pipa.visual.find_children("*", "AnimationPlayer", true, false)[0]
+	await grava("3_pipa", 2.8, func(t: float):
+		if quadro_em(t, 0.0):
+			ap.play("sim")
+			ap.seek(0.7)  # já com o polegar para cima
+			ap.speed_scale = 0.6
+			for q in [[24.0, 9.0, 1.3], [30.0, 0.0, 1.7], [22.0, -4.0, 2.2], [34.0, 12.0, 2.5], [26.0, 5.0, 2.8]]:
+				brasa(onde + f * q[0] + l * q[1], q[2])
+		olha(onde - f * (2.2 - 0.12 * t) - l * 0.15 + Vector3(0, 0.95, 0), onde + f * 3.0 + Vector3(0, 2.2, 0), 58.0), 20)
+	ap.speed_scale = 1.0
+	ap.play("idle")
+	main.pipa.global_transform = antes
+	p.visual.visible = true
+
+
+## As brasas caem nos telhados, uma atrás da outra.
+func t3_brasa() -> void:
+	await sem_colosso()
+	await cena("chuva_cinzas", 0.95)
+	poe(p, Vector3(-30, 0.05, -8), Vector3.ZERO)
+	fogo([1])
+	await espera(1.0)
+	brasa(Vector3(3.0, 0, -20.4), 1.8)
+	await espera(0.75)
+	await grava("3_brasa", 2.6, func(t: float):
+		if quadro_em(t, 0.0):
+			for q in [[12.0, -28.0, 1.45], [-9.0, -25.0, 1.8], [1.6, -15.4, 2.2], [4.0, -36.0, 1.1], [-4.0, -40.0, 1.3], [16.0, -38.0, 1.65],
+					[0.0, -34.0, 1.95], [9.0, -42.0, 2.1], [-6.0, -33.0, 2.35], [6.0, -30.0, 2.55]]:
+				brasa(Vector3(q[0], 0, q[1]), q[2])
+		if quadro_em(t, 0.72):
+			fogo([0], 3.0)
+			pancada(0.9)
+		if quadro_em(t, 1.45) or quadro_em(t, 1.8):
+			pancada(0.4)
+		if quadro_em(t, 2.2):
+			pancada(1.6)
+		olha(Vector3(5.6 - 0.2 * t, 1.4, -12.8 - 0.12 * t), Vector3(0.6, 5.3, -21.5), 72.0), 20)
+
+
+## Baldes: a Tia Odete corre do poço e joga a água em quem filma.
+func t3_balde() -> void:
+	await sem_colosso()
+	await cena("chuva_cinzas", 0.6)
+	poe(p, Vector3(-30, 0.05, -8), Vector3.ZERO)
+	sem_moradores(false)
+	await espera(4.0)
+	fogo([6])
+	await espera(3.0)
+	await luz(0.95)
+	var tia: Dictionary = main.moradores.gente[0]
+	var t0 := 0.0
+	while t0 < 16.0:  # até ela vir do poço com o balde cheio
+		await get_tree().process_frame
+		t0 += get_process_delta_time()
+		_so_a_tia_joga()
+		var q: Dictionary = tia.get("brigada", {})
+		if t0 > 2.0 and String(q.get("fase", "")) == "ao_fogo" and Util.flat_dist(tia["no"].global_position, q["trilha"][-1]) < 3.0:
+			break
+	await grava("3_balde", 3.2, func(t: float):
+		_so_a_tia_joga()
+		var b: Dictionary = tia["brigada"]
+		if b["fase"] == "jogar" and float(b["t"]) >= 0.6 and not _marcou("agua"):
+			marca("agua", 1.0)
+		olha(Vector3(0.5, 1.05, 18.25), Vector3(1.15, 1.75, 12.0), 72.0), 12)
+	sem_moradores()
+
+
+## O fogo não apaga, e quem chega ao foco antes dela espera com o balde na mão.
+func _so_a_tia_joga() -> void:
+	main.incendios.vila[0]["vida"] = main.incendios.BALDES
+	for q in main.moradores.gente:
+		if int(q["indice"]) != 0 and String(q.get("brigada", {}).get("fase", "")) == "jogar":
+			q["brigada"]["t"] = 0.0
+
+
+## Atrás dos telhados em chamas, a aranha se ergue.
+func t3_aranha() -> void:
+	await cena("chuva_cinzas", 0.96)
+	poe(p, Vector3(20, 0.05, 0), Vector3.ZERO)
+	await colosso("tecelao", 60.0, "fogo")
+	fogo([4, 5])
+	var o := Vector3(-1, 0, 0)
+	var l := o.cross(Vector3.UP)
+	c.rota = [o * 20.0]
+	c.global_position = chao(o * 30.5 + l * 0.8, 0.1)
+	c.visual.rotation.y = Util.yaw_for(-o)
+	await espera(1.0)
+	golpe("invocar", p, 1.0)
+	await espera(0.1)
+	await grava("3_aranha", 3.0, func(t: float):
+		limpar()
+		Engine.time_scale = 0.4 if t > 1.05 and t < 2.3 else 1.0
+		if quadro_em(t, 1.05):
+			pancada(0.8)
+			marca("ergue", 1.0)
+		olha(o * (6.3 + 0.35 * t) + l * 4.0 + Vector3(0, 1.3, 0), o * 26.0 + l * 0.5 + Vector3(0, 7.6 + 1.2 * entre(t, 0.4, 1.4), 0), 58.0), 20)
 
 
 # ---------------------------------------------------------------- o fecho
