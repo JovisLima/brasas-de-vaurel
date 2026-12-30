@@ -1451,10 +1451,11 @@ func _mostrar_barra() -> void:
 		var s: float = KINDS[kind]["escala"]
 		_barra.position = Vector3(0, 2.15 * s + 0.25, 0)
 		_barra.scale = Vector3.ONE * clampf(0.7 + 0.25 * s, 0.8, 1.4)
-		if elemento != "":
-			# o elemento dele, do lado da vida: diz que arma usar
+		var selo := Elementos.icone_da_vida(kind, elemento)
+		if selo != "":
+			# o elemento dele, do lado da vida: diz que arma usar (chefe sem elemento mostra o rosto)
 			_selo = Sprite3D.new()
-			_selo.texture = load("res://assets/interface/icones/%s.png" % Elementos.icone(elemento))
+			_selo.texture = load("res://assets/interface/icones/%s.png" % selo)
 			_selo.pixel_size = 0.3 / 64.0
 			_selo.offset = Vector2(-138, 0)
 			_selo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
