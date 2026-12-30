@@ -3,7 +3,8 @@
 
 Entrada: pasta com <cena>.png (a pintura inteira), <cena>_fundo.png (sem o assunto) e <cena>_frente.png (só o
 assunto, sobre magenta ou verde liso). A frente dá o recorte; a cor vem da pintura inteira, que não tem reflexo do
-fundo liso (menos em COR_PROPRIA, onde o gerador mudou o desenho). Os RETOQUES apagam o que ele inventou.
+fundo liso (menos em COR_PROPRIA, onde o gerador mudou o desenho). Os RETOQUES apagam o que ele inventou. As de SEM_FRENTE
+(os quadros i*, do mosaico da Irmã Calada, têm uma) entram inteiras, como fundo.
 
     python3 tools/cinematica/camadas.py <pasta das pinturas> [cena ...]      (precisa de Pillow e numpy)
 """
@@ -13,7 +14,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 SAIDA = pathlib.Path(__file__).resolve().parents[2] / "assets/cinematica"
-CENAS = ["01_sino_mae", "02_rachadura", "03_nevoa", "04a_carapacu", "04b_tecelao", "04c_arauto", "05_estilhaco", "06_vila", "07_silencio", "08_viajante"]
+CENAS = ["01_sino_mae", "02_rachadura", "03_nevoa", "04a_carapacu", "04b_tecelao", "04c_arauto", "05_estilhaco", "06_vila", "07_silencio", "08_viajante",
+         "i1_ordem", "i2_alvorem", "i3_gesto", "i4_confronto"]
+SEM_FRENTE = ["i4_confronto"]
 # retângulos (x0, y0, x1, y1), em pixels da pintura, apagados da frente
 RETOQUES = {
     "01_sino_mae": [(1235, 960, 1300, 1040), (1395, 1005, 1450, 1085)],
@@ -66,6 +69,9 @@ def main():
     pasta = pathlib.Path(sys.argv[1])
     SAIDA.mkdir(parents=True, exist_ok=True)
     for cena in sys.argv[2:] or CENAS:
+        if cena in SEM_FRENTE:
+            Image.open(pasta / f"{cena}.png").convert("RGB").save(SAIDA / f"{cena}_fundo.webp", quality=88, method=4)
+            continue
         Image.open(pasta / f"{cena}_fundo.png").convert("RGB").save(SAIDA / f"{cena}_fundo.webp", quality=88, method=4)
         inteira = None if cena in COR_PROPRIA else Image.open(pasta / f"{cena}.png").convert("RGB")
         recortar(pasta / f"{cena}_frente.png", RETOQUES.get(cena, []), DESBOTE.get(cena), inteira).save(SAIDA / f"{cena}_frente.webp", quality=88, method=4)

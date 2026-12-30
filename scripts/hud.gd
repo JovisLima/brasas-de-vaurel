@@ -1272,7 +1272,7 @@ func set_colosso(info: Dictionary) -> void:
 	_mostrar_fraquezas(el)
 	(boss_extra.get_parent() as Control).visible = boss_extra.text != "" or el != ""
 	boss_retrato.cor = COR_COLOSSO.get(kind, Color(0.8, 0.4, 0.3)) if String(info.get("variante", "")) == "" else Elementos.cor(el)
-	boss_retrato.icone = Tema.icone(Elementos.icone(el))
+	boss_retrato.icone = Tema.icone(Elementos.icone_da_vida(kind, el))
 	boss_retrato.texto = boss_nome.text.trim_prefix("O ").substr(0, 1) if boss_retrato.icone == null else ""
 	boss_retrato.queue_redraw()
 	boss_box.visible = true

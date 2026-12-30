@@ -1,7 +1,7 @@
 ## A Ordem do Pavio Apagado no mapa de verdade (ordem.gd): quem vem em cada noite, o Sabotador por cima do muro e na tranca,
 ## o círculo do Abafador, a bênção do Portador, o duelo com a Irmã Calada, a proposta e o fim que ela muda.
 ## Uso: godot --headless --path . --fixed-fps 60 res://tests/ordem_teste.tscn [-- <partes> semente=<n>]
-## Partes: noites sabotador abafador portador irma fim
+## Partes: noites cena sabotador abafador portador irma fim
 extends "res://tests/barca_teste.gd"
 
 var o
@@ -19,7 +19,7 @@ func _run() -> void:
 	main.teste_dev.imortal = true
 	main.phase_left = 9999.0
 	var partes := Array(OS.get_cmdline_user_args()).filter(func(a): return not a.contains("="))
-	for parte in ["noites", "sabotador", "abafador", "portador", "irma", "fim"]:
+	for parte in ["noites", "cena", "sabotador", "abafador", "portador", "irma", "fim"]:
 		if partes.is_empty() or parte in partes:
 			print("== ", parte)
 			limpar()
@@ -43,6 +43,94 @@ func _duro(e) -> void:
 
 func _longe() -> void:
 	p.global_position = Vector3(0, main.altura(Vector3(0, 0, 3)) + 0.2, 3)
+
+
+func _tecla(acao: String) -> void:
+	for aperta in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = acao
+		ev.pressed = aperta
+		Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+
+
+func _botao(b: JoyButton, aperta: bool) -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = b
+	ev.pressed = aperta
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+
+
+## O mosaico que conta quem ela é, no fim do dia 19: o mundo para, Espaço adianta, Esc pula, e só então anoitece.
+func _cena() -> void:
+	var m = main.cenas.mosaico
+	main.cenas.forcar = true
+	main.is_night = false
+	main.day = 18
+	main.phase_left = 0.05
+	await ate(func(): return main.is_night, 3.0)
+	ver(main.is_night and not o.cena.correndo, "na noite 18 a cena não passa")
+	limpar()
+	main.is_night = false
+	main.day = 19
+	main.inventario.abrir("inventario")
+	main.inventario.fechar()
+	main.modo_foto.abrir()
+	main.modo_foto.congelado = false
+	main.modo_foto._aplicar_congelar()
+	ver(main.modo_foto.ativo and not get_tree().paused, "com o modo foto aberto e o mundo andando")
+	await _botao(JOY_BUTTON_LEFT_SHOULDER, true)
+	main.phase_left = 0.05
+	ver(await ate(func(): return m.ativo, 3.0) >= 0.0, "no fim do dia 19 a página abre")
+	ver(not main.modo_foto.ativo, "e fecha o modo foto")
+	await _tecla("ui_accept")
+	ver(m._t < 1.0, "o golpe que estava em curso não passa o quadro (%.1f s)" % m._t)
+	await _botao(JOY_BUTTON_LEFT_SHOULDER, false)
+	ver(Game._joy_segurados.is_empty(), "o LB solto com a página aberta não fica preso")
+	ver(not main.is_night and o.na_luta() == null, "a noite e ela esperam a cena")
+	ver(not main.hud.visible and main.camera_cena, "sem HUD, e ninguém anda por baixo dela")
+	var onde: Vector3 = p.global_position
+	var falta: float = main.phase_left
+	Input.action_press("move_right")
+	await get_tree().create_timer(1.0).timeout
+	Input.action_release("move_right")
+	ver(get_tree().paused and p.global_position == onde and main.phase_left == falta, "o mundo fica parado")
+	ver(m._filme != null and m._filme.get_child_count() == 5, "o personagem do jogador está no último quadro")
+	await _botao(JOY_BUTTON_B, true)
+	await _botao(JOY_BUTTON_B, false)
+	ver(m._t < 7.0, "o B do controle não pula")
+	await _tecla("ui_accept")
+	ver(m._t >= 7.0 and m._t < 8.0, "Espaço vai para o segundo quadro (%.1f s)" % m._t)
+	await _tecla("inventario")
+	ver(not main.inventario.aberto and m.ativo, "as outras teclas não abrem janela")
+	await _tecla("pause")
+	ver(m._t >= m.QUEIMA_EM, "Esc pula para o fim (%.1f s)" % m._t)
+	ver(await ate(func(): return main.is_night, 4.0) >= 0.0, "a página queima e anoitece")
+	ver(not m.ativo and not get_tree().paused and not get_viewport().disable_3d, "o mundo volta a andar e a aparecer")
+	ver(main.hud.visible and not main.camera_cena, "o HUD e a câmera voltam")
+	ver(o.na_luta() != null, "e a Irmã Calada vem")
+	limpar()
+	main.is_night = false
+	main.day = 19
+	main.phase_left = 0.05
+	await ate(func(): return main.is_night, 2.0)
+	ver(main.is_night, "a cena não repete na mesma partida")
+	limpar()
+	o.cena.passou = false
+	main.is_night = false
+	main.phase_left = 0.05
+	main.cenas.forcar = false
+	await ate(func(): return main.is_night, 2.0)
+	ver(main.is_night and not o.cena.correndo, "com as cenas desligadas, anoitece direto")
+	# de volta ao dia de antes, sem as levas das noites que começaram aqui
+	main.levas.clear()
+	main.spawn_queue = 0
+	main._start_day()
+	main.day = 1
+	main.phase_left = 9999.0
 
 
 func _noites() -> void:

@@ -10536,6 +10536,36 @@ msgstr "  ·  echoes of ash"
 msgid "A Irmã Calada se parte em ecos de cinza. Cada eco varre uma vez: saia do desenho no chão."
 msgstr "The Hushed Sister splits into echoes of ash. Each echo sweeps once: leave the drawing on the ground."
 
+msgid "A Ordem do Pavio Apagado passou a temporada apagando as suas torres."
+msgstr "The Order of the Snuffed Wick spent the season putting out your towers."
+
+msgid "Esta noite, vem quem dá as ordens."
+msgstr "Tonight, their leader comes."
+
+msgid "A Irmã Calada tocava o sino de Alvorém."
+msgstr "The Hushed Sister once rang Alvorém's bell."
+
+msgid "Na noite em que a névoa levou a vila, ela parou de tocar e nunca mais falou."
+msgstr "The night the mist took the village, she stopped ringing and never spoke again."
+
+msgid "Ela acredita que cada badalada fere alguma coisa lá embaixo."
+msgstr "She believes every toll wounds something down below."
+
+msgid "Veio calar o último sino."
+msgstr "She comes for the last bell."
+
+msgid "Sem o sino, a névoa leva Vaurel."
+msgstr "Without the bell, the mist takes Vaurel."
+
+msgid "Detenham a Irmã Calada, e talvez ela conte o que sabe."
+msgstr "Stop the Hushed Sister, and maybe she'll tell what she knows."
+
+msgid "%s: próximo quadro  ·  %s: pular"
+msgstr "%s: next panel  ·  %s: skip"
+
+msgid "Esperando o grupo terminar de ver a cena"
+msgstr "Waiting for the group to finish the scene"
+
 msgid "Um Sabotador está arrancando a tranca do %s por dentro! Um golpe o interrompe."
 msgstr "A Saboteur is tearing off the bolt of %s from the inside! One hit interrupts him."
 

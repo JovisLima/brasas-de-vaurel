@@ -3015,6 +3015,7 @@ func _run() -> void:
 	await wait(1.5)
 	var de_longe: float = main.bell.health
 	cus.global_position = main.bell.global_position + Vector3(0, 0.3, 7.0)
+	cus.target = main.bell  # a torre ou o vigia que acertou nele na espera virou o alvo
 	cus._strike()
 	await wait(1.5)
 	check(de_longe >= sino_cus and main.bell.health < de_longe, "o cuspe não chega no Sino de fora do muro, só de perto (%.0f, %.0f, %.0f)" % [sino_cus, de_longe, main.bell.health])
@@ -3333,6 +3334,10 @@ func _run() -> void:
 	check(cc.fase == 2 and cc.shell_hp > 0.0 and cc.boss_status().contains("enfurecido"), "colosso se enfurece na fase 2 e junta nova concha")
 	# elementos: toda arma tem um, a vantagem muda o dano e o tempo do dia troca o colosso (completo em elementos_teste)
 	check(Game.WEAPONS.keys().all(func(w): return w == "maos" or main.Elementos.existe(main.Elementos.da_arma(w))), "toda arma tem um elemento")
+	# ao lado da vida de todo chefe há um ícone: o do elemento ou, em quem não tem, o rosto dele
+	var chefes: Array = main.BossScript.NAMES.keys() + main.MasmorraScript.CHEFES.keys() + load("res://scripts/bicho_fundo.gd").CHEFES.keys() + ["irma_calada", "bruto_elite", main.ExploracaoScript.ELITE_ACAMPAMENTO]
+	var sem_icone: Array = chefes.filter(func(k): return load("res://scripts/tema.gd").icone(main.Elementos.icone_da_vida(k, main.Elementos.do_inimigo(k))) == null)
+	check(sem_icone.is_empty(), "todo chefe tem ícone ao lado da vida %s" % [sem_icone])
 	var lobo_el = main._make_enemy("lobo_gelo", Vector3(0, 0.3, -60))
 	lobo_el.health = 1000.0
 	lobo_el.take_hit(100.0, null, "fogo")

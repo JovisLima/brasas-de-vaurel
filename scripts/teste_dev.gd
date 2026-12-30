@@ -125,7 +125,9 @@ func _pular_fase() -> void:
 		_tirar_colosso()
 		main._start_day()
 	else:
-		main._start_night()
+		main._anoitecer()
+		if main.ordem.cena.correndo:
+			return  # o mosaico da Irmã Calada está na tela
 	abrir.call_deferred()
 
 
@@ -140,7 +142,8 @@ func _ir_para_noite() -> void:
 	_limpar_noite()
 	main.is_night = false
 	main.day = alvo
-	main._start_night()
+	main.ordem.cena.passou = false
+	main._anoitecer()
 	main.hud.toast("Pulou para a noite %d." % alvo)
 
 
