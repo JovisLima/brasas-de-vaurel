@@ -814,9 +814,10 @@ def monoculo(r):
     m = ini * (1 - k)[:, None] + fim * k[:, None]
     m[:, 1] -= 0.030 * 4 * k * (1 - k)
     # por fora da bochecha
-    q = r.pele.volta(np.array([0, 0, 0.0]) + [0, 1.70, 0], m - np.array([0, 1.70, 0]))
-    dm, dq = np.linalg.norm(m - [0, 1.70, 0], axis=1), np.linalg.norm(q - [0, 1.70, 0], axis=1)
-    m = np.array([0, 1.70, 0]) + (m - [0, 1.70, 0]) * (np.maximum(dm, dq + 0.0026) / dm)[:, None]
+    o = np.array([0, yo + 0.018, 0])
+    q = r.pele.volta(o, m - o)
+    dm, dq = np.linalg.norm(m - o, axis=1), np.linalg.norm(q - o, axis=1)
+    m = o + (m - o) * (np.maximum(dm, np.nan_to_num(dq) + 0.0026) / dm)[:, None]
     corrente(p, m, 0.0010, ap, 0.0046)
     return p
 

@@ -332,7 +332,8 @@ class Armeiro(C.Alfaiate):
         a = 2 * np.pi * np.arange(16) / 16
         T = np.linspace(topo, 0.96, 6)
         lin = lambda T_: (o + d * T_[:, None], np.repeat(d[None], len(T_), 0), np.repeat([[0, 0, 1.0]], len(T_), 0))  # noqa: E731
-        X = self.volta(*lin(T), ossos, a, folga + 0.010 * (1 - (T[:, None] - topo) / (0.96 - topo)) ** 3 * (0.5 + 0.5 * np.cos(a)))
+        X = self.volta(*lin(T), ossos, a, folga + 0.010 * (1 - (T[:, None] - topo) / (0.96 - topo)) ** 3 * (0.5 + 0.5 * np.cos(a))
+                       + 0.016 * np.exp(-((T[:, None] - 0.30) / 0.26) ** 2) * (0.5 - 0.5 * np.cos(a)))  # a batata da perna incha quando o joelho dobra
         if (normais(X, True) * (X - X.mean(1, keepdims=True))).sum() < 0:
             X, a = X[:, ::-1], a[::-1]
         N = normais(X, True)
@@ -382,6 +383,7 @@ class Armeiro(C.Alfaiate):
         if inteira:
             topo, lado, funda, linhas, meia, beira = 1.835, 1.800, 0.0, 20, 1.22, False
             folga = min(folga, 0.006)
+        topo, lado, baixo, funda = c.alt(topo), c.alt(lado), c.alt(baixo), funda * C.CABECA
         m = c.de('Head', 'HeadTop_End', 'Neck')
         P = c.P[m] - [0, 0, c.J['Head'][2] + 0.03]
         raio, giro = np.hypot(P[:, 0], P[:, 2]), np.arctan2(P[:, 0], P[:, 2])
@@ -409,6 +411,7 @@ class Armeiro(C.Alfaiate):
 
     def olhos(self, y=1.742, x=0.036, l=0.021, a=0.0075, sobe=0.007, folga=0.004, lugar='gema'):
         """Dois talhos de luz no lugar dos olhos."""
+        y, x, l, a, sobe = self.c.alt(y), x * C.CABECA, l * C.CABECA, a * C.CABECA, sobe * C.CABECA
         w = self.osso('Head')
         P = np.concatenate([self.c.P[self.c.de('Head', 'HeadTop_End')]] + (self.pano('mascara')))
         P = P[P[:, 2] > 0]
@@ -505,7 +508,7 @@ class Armeiro(C.Alfaiate):
     def aljava(self, boca=(-0.150, 1.555), fundo=(0.045, 1.115), raio=0.050, flechas=8, lugar='couro'):
         """Aljava atravessada nas costas, com as flechas para fora."""
         w = self.osso('Spine2')
-        p = [np.array([x, y, self.nas_costas(x, y) - raio * 0.80]) for x, y in (fundo, boca)]
+        p = [np.array([x, y, self.nas_costas(x, y) - raio * 0.80]) for x, y in ((q[0], self.c.alt(q[1])) for q in (fundo, boca))]
         p[0][2] = p[1][2] = min(p[0][2], p[1][2])
         d = (p[1] - p[0]) / np.linalg.norm(p[1] - p[0])
         t = np.linspace(0, 1, 5)[:, None]
@@ -643,7 +646,7 @@ def assassino(al):
 
 def bandoleira(al, lado, y=1.245, larg=0.021):
     """Correia atravessada no peito; `lado` -1: sobe para o ombro direito."""
-    c = al.cintos(y, larg, 0.008, 48, 0.215, 0.85 * lado)
+    c = al.cintos(al.c.alt(y), larg, 0.008, 48, 0.215, 0.85 * lado)
     al.fivela(c, 3 if lado < 0 else 45, larg + 0.001, larg * 1.25, 0.0045)
     return c
 
@@ -678,8 +681,8 @@ def algoz(al):
     J = al.c.J
     cint = corpo_do_casaco(al, rasgo=farrapos(84, 31), botas=dict(cor='manga', correias=1, biqueira=True), joelhos=dict(quilha=0.028, alto=0.105, baixo=0.13), abas=False)
     al.painel(cint + 0.01, cint - 0.50, 0.17, 0.15, colunas=9, linhas=14, nome='faixa', rasgo=farrapos(9, 5, 0.88, 3, (0.10, 0.28)), lugar='painel')
-    al.costelas(J['Neck'][1] - 0.085, 1.175, 5, 0.105)
-    for y in (1.150, 1.105, 1.065):  # escamas na barriga
+    al.costelas(J['Neck'][1] - 0.085, al.c.alt(1.175), 5, 0.105)
+    for y in al.c.alt((1.150, 1.105, 1.065)):  # escamas na barriga
         al.frontal([(y, 0.070, 0.022), (y - 0.052, 0.050, 0.030)], 0.006, 0.006, 5, 3, 'tira')
     lapela_longa(al, cint, 0.95)
     cintura(al, cint, (0.88,))
@@ -701,9 +704,9 @@ def tecno(al):
     """Couro negro com runas e veios acesos, lapela roxa, máscara de placa e chapas nas pernas."""
     J = al.c.J
     cint = corpo_do_casaco(al, barra=0.22, botas=dict(cor='manga', topo=0.16, correias=0, biqueira=True), joelhos=dict(quilha=0.026, meia=1.2), abas=False, pala=0.19)
-    al.frontal([(J['Neck'][1] - 0.065, 0.080, 0.0), (1.30, 0.112, 0.0), (1.215, 0.092, 0.040)], 0.016, 0.010, 9, 7)
-    x, y = np.array([0.0]), np.array([1.335])
-    p = np.array([0, 1.335, al.na_frente(x, y)[0] + 0.022])
+    al.frontal([(J['Neck'][1] - 0.065, 0.080, 0.0), (al.c.alt(1.30), 0.112, 0.0), (al.c.alt(1.215), 0.092, 0.040)], 0.016, 0.010, 9, 7)
+    x, y = np.array([0.0]), al.c.alt([1.335])
+    p = np.array([0, y[0], al.na_frente(x, y)[0] + 0.022])
     al.gema(p, np.array([0, 0.1, 1.0]), al.osso('Spine2'), 0.022, 0.042, 0.012)
     lapela_longa(al, cint, 1.05)
     c = al.cintos(cint + 0.006, 0.026, 0.008, grossa=0.007)
@@ -733,7 +736,7 @@ def ceifador(al):
     """A morte de capuz: caveira de olhos acesos, costelas que brilham, osso com espinhos e o pano todo em tiras."""
     J = al.c.J
     cint = corpo_do_casaco(al, barra=0.20, roda=2.25, rasgo=farrapos(84, 51, 0.86, 26, (0.10, 0.36)), botas=dict(correias=0, biqueira=True), joelhos=dict(quilha=0.030, alto=0.11, baixo=0.14), abas=False, colete=False, pala=0, coxas=(0.42,))
-    al.costelas(J['Neck'][1] - 0.110, 1.165, 5, 0.100, 0.0085, 'gema')
+    al.costelas(J['Neck'][1] - 0.110, al.c.alt(1.165), 5, 0.100, 0.0085, 'gema')
     c = al.cintos(cint + 0.006, 0.026, 0.008, grossa=0.006)
     al.frontal([(cint + 0.060, 0.030, 0.0), (cint + 0.010, 0.085, 0.0), (cint - 0.065, 0.012, 0.030)], 0.022, 0.014, 9, 7, 'placa')
     al.tacetas((0.17, 0.83), 0.050, 0.03, 0.36)
@@ -760,8 +763,8 @@ def cavaleiro(al):
     cint = corpo_do_casaco(al, rasgo=farrapos(84, 61), botas=dict(cor='manga', topo=0.14, correias=0, biqueira=True), joelhos=dict(quilha=0.026, alto=0.10, baixo=0.12, meia=1.25), abas=False, pala=0.20)
     al.painel(cint + 0.01, cint - 0.30, 0.150, 0.150, colunas=7, linhas=10, nome='malha', lugar='tira', ponta=0.35)
     al.painel(cint + 0.01, cint - 0.46, 0.130, 0.120, colunas=9, linhas=12, nome='trapo', rasgo=farrapos(9, 8, 0.85, 3, (0.08, 0.25)))
-    al.frontal([(1.215, 0.128, 0.0), (1.120, 0.118, 0.0), (cint + 0.030, 0.108, 0.020)], 0.018, 0.012, 9, 7)
-    al.frontal([(J['Neck'][1] - 0.050, 0.070, -0.030), (1.345, 0.150, 0.0), (1.250, 0.138, 0.012), (1.185, 0.060, 0.050)], 0.034, 0.018, 11, 9, 'peito')
+    al.frontal([(al.c.alt(1.215), 0.128, 0.0), (al.c.alt(1.120), 0.118, 0.0), (cint + 0.030, 0.108, 0.020)], 0.018, 0.012, 9, 7)
+    al.frontal([(J['Neck'][1] - 0.050, 0.070, -0.030), (al.c.alt(1.345), 0.150, 0.0), (al.c.alt(1.250), 0.138, 0.012), (al.c.alt(1.185), 0.060, 0.050)], 0.034, 0.018, 11, 9, 'peito')
     cintura(al, cint, (0.10,))
     al.tacetas((0.135, 0.20, 0.80, 0.865), 0.034, 0.05, 0.34)
     for lado in ('Left', 'Right'):
@@ -770,7 +773,7 @@ def cavaleiro(al):
         f = al.ombreira(lado, 4, folga=0.022, gola=0.012, tamanho=1.10, bico=0.012)
         p, n, w = f(0.22, 0.86 if s > 0 else 0.86)
         P = al.c.P[al.c.de(*TRONCO, *OMBROS)]
-        x, y = s * 0.118, 1.415
+        x, y = s * 0.118, al.c.alt(1.415)
         al.disco(np.array([x, y, al.na_frente(np.array([x]), np.array([y]))[0] + 0.020]), np.array([s * 0.35, 0.25, 1.0]), al.osso('Spine2'), 0.030)
     al.pelos(0.62, 4, 40, 0.078, 0.036, J['Neck'][1] + 0.024, 0.060)
     cabeca(al)
@@ -779,13 +782,13 @@ def cavaleiro(al):
 def espreitador(al):
     """Couro da cor da noite, com o olho do vazio no peito e cristal roxo nos ombros, nos braços e nas pernas."""
     cint = corpo_do_casaco(al, barra=0.21, rasgo=farrapos(84, 71, 0.975, 7, (0.05, 0.14)), botas=dict(cor='manga', topo=0.16, correias=0), joelhos=dict(quilha=0.034, alto=0.11, baixo=0.13), pala=0.19)
-    y = np.array([1.330])
+    y = al.c.alt([1.330])
     z = al.na_frente(np.array([0.0]), y)[0]
     w = al.osso('Spine2')
-    al.gema(np.array([0, 1.330, z + 0.010]), np.array([0, 0.1, 1.0]), w, 0.024, 0.040, 0.016)
+    al.gema(np.array([0, y[0], z + 0.010]), np.array([0, 0.1, 1.0]), w, 0.024, 0.040, 0.016)
     for a in np.linspace(0, 2 * np.pi, 9)[:-1]:  # os raios em volta do olho
         d = np.array([np.sin(a), np.cos(a), 0])
-        al.chifre(np.array([0, 1.330, z + 0.008]) + d * [0.030, 0.046, 0], d + [0, 0, 0.18], 0.030 if abs(np.cos(a)) < 0.9 else 0.042, 0.007, w=w, lugar='metal', n=4, voltas=4, fundo=0.004)
+        al.chifre(np.array([0, y[0], z + 0.008]) + d * [0.030, 0.046, 0], d + [0, 0, 0.18], 0.030 if abs(np.cos(a)) < 0.9 else 0.042, 0.007, w=w, lugar='metal', n=4, voltas=4, fundo=0.004)
     lapela_longa(al, cint, 0.90)
     cintura(al, cint, (0.86, 0.92))
     for lado in ('Left', 'Right'):
@@ -816,7 +819,7 @@ def alquimista(al):
         d = d * np.sign(d[1])
         al.frasco(p - d / np.linalg.norm(d) * 0.034, w, 0.072, 0.0115, d, redondo=False)
     for x in (-0.095, 0.095):  # suspensórios
-        y = np.linspace(cint + 0.02, 1.47, 9)
+        y = np.linspace(cint + 0.02, al.c.alt(1.47), 9)
         P = np.stack([y * 0 + x, y, al.na_frente(y * 0 + x, y, 0.025) + 0.007], 1)
         k = al.correia(P, pesos_da_pele(al.c, P[:, None], False, TRONCO + OMBROS, 0)[:, 0], 0.014, 0.0045, np.repeat([[0, 0, 1.0]], 9, 0))
         al.fivela(k, 6, 0.015, 0.019, 0.0035)
@@ -828,10 +831,10 @@ def alquimista(al):
         al.frasco(p - [0, 0.050 + r, 0], Ws[6, j], r * 2.6, r)
     w = al.osso('Spine2')
     for x in (-0.115, 0.115):  # os botijões
-        z = al.nas_costas(x, 1.42)
-        al.frasco(np.array([x, 1.375, z - 0.050]), w, 0.205, 0.046, (x * 0.8, 1.0, 0), redondo=False)
-        for y in (1.40, 1.47):
-            q = np.array([x + (y - 1.375) * x * 0.8, y, z - 0.050])
+        z = al.nas_costas(x, al.c.alt(1.42))
+        al.frasco(np.array([x, al.c.alt(1.375), z - 0.050]), w, 0.205, 0.046, (x * 0.8, 1.0, 0), redondo=False)
+        for y in al.c.alt((1.40, 1.47)):
+            q = np.array([x + (y - al.c.alt(1.375)) * x * 0.8, y, z - 0.050])
             a = 2 * np.pi * np.arange(12) / 12
             al.pecas.append(tubo(q + np.stack([np.cos(a), a * 0, np.sin(a)], 1) * 0.048, 0.005, np.repeat(w[None], 12, 0), 'metal', 4, 1.0, 0, True))
     for lado in ('Left', 'Right'):
@@ -859,8 +862,8 @@ def feiticeiro(al):
     al.bolso('saia', 0.86, 0.12, 0.030, 0.075, 0.030)
     pontas = lambda a: 0.255 + 0.075 * np.abs(((a / (2 * np.pi) * 6 + 0.5) % 1) * 2 - 1) ** 1.5  # noqa: E731
     al.manta(pontas, 1.72, linhas=10, colunas=60, folga=0.018)
-    z = al.na_frente(np.array([0.0]), np.array([1.375]))[0]
-    al.gema(np.array([0, 1.375, z + 0.006]), np.array([0, 0.25, 1.0]), w, 0.028, 0.044, 0.018)
+    z = al.na_frente(np.array([0.0]), al.c.alt([1.375]))[0]
+    al.gema(np.array([0, al.c.alt(1.375), z + 0.006]), np.array([0, 0.25, 1.0]), w, 0.028, 0.044, 0.018)
     al.gola(0.060, 0.070, 0.0, folga=0.050, lugar='lapela', colunas=32)
     cabeca(al, dict(inteira=True), dict(fundo=0.062), olhos=True)
 
@@ -869,11 +872,11 @@ def mitico(al):
     """O mais raro: armadura preta de veios de ouro, ombros com asas, diadema, capa vinho e olhos em brasa."""
     J = al.c.J
     cint = corpo_do_casaco(al, barra=0.30, rasgo=farrapos(84, 101, 0.97, 8, (0.05, 0.16)), botas=dict(cor='manga', topo=0.12, correias=0, biqueira=True), joelhos=dict(quilha=0.036, alto=0.125, baixo=0.14, meia=1.25), abas=False, pala=0, colete=False, coxas=())
-    al.painel(1.44, 0.20, 0.40, 0.92, lado=-1, colunas=19, linhas=20, nome='capa', lugar='lapela', cola=1, saia=True, rasgo=farrapos(19, 12, 0.94, 6, (0.05, 0.18)))
+    al.painel(al.c.alt(1.44), 0.20, 0.40, 0.92, lado=-1, colunas=19, linhas=20, nome='capa', lugar='lapela', cola=1, saia=True, rasgo=farrapos(19, 12, 0.94, 6, (0.05, 0.18)))
     al.painel(cint + 0.01, 0.34, 0.170, 0.150, colunas=9, linhas=16, nome='faixa', lugar='painel', ponta=0.16)
-    for i, y in enumerate((1.175, 1.125, 1.078)):
+    for i, y in enumerate(al.c.alt((1.175, 1.125, 1.078))):
         al.frontal([(y, 0.122 - 0.004 * i, 0.012), (y - 0.062, 0.112 - 0.004 * i, 0.034)], 0.016, 0.010 + 0.002 * i, 9, 4)
-    al.frontal([(J['Neck'][1] - 0.045, 0.075, -0.030), (1.350, 0.156, 0.0), (1.255, 0.142, 0.014), (1.165, 0.050, 0.060)], 0.040, 0.020, 13, 10, 'peito')
+    al.frontal([(J['Neck'][1] - 0.045, 0.075, -0.030), (al.c.alt(1.350), 0.156, 0.0), (al.c.alt(1.255), 0.142, 0.014), (al.c.alt(1.165), 0.050, 0.060)], 0.040, 0.020, 13, 10, 'peito')
     c = al.cintos(cint + 0.006, 0.024, 0.010, grossa=0.007, colunas=40)
     al.frontal([(cint + 0.060, 0.026, 0.0), (cint + 0.012, 0.078, 0.0), (cint - 0.075, 0.010, 0.036)], 0.026, 0.018, 9, 7, 'placa')
     al.gema(c[0][0] + [0, 0.004, 0.036], np.array([0, 0, 1.0]), c[1][0], 0.013, 0.024, 0.010)
@@ -898,14 +901,15 @@ def diadema(al):
     """Coroa baixa na beira do capuz: uma gema e folhas de ouro que sobem da testa."""
     X, _, _ = al.grades['capuz']
     w = al.osso('Head')
+    alto = al.c.alt(1.862)
     p = X[np.argmax(np.where(np.abs(X[..., 0]) < 0.03, X[..., 2], -9).max(1))]
     P = X.reshape(-1, 3)
     for a, c, r in ((0.0, 0.085, 0.012), (0.42, 0.062, 0.010), (-0.42, 0.062, 0.010), (0.80, 0.045, 0.008), (-0.80, 0.045, 0.008)):
         d = np.array([np.sin(a), 0, np.cos(a)])
-        m = np.abs(P[:, 1] - 1.862) < 0.022
+        m = np.abs(P[:, 1] - alto) < 0.022
         q = P[m]
         k = np.argmax((q - [0, 0, al.eixo]) @ d)
-        o = np.array([0, 1.862, al.eixo]) + d * (((q[k] - [0, 0, al.eixo]) @ d) + 0.004)
+        o = np.array([0, alto, al.eixo]) + d * (((q[k] - [0, 0, al.eixo]) @ d) + 0.004)
         al.chifre(o - [0, 0.012, 0], d * 0.35 + [0, 1.0, 0], c, r, -d * 0.35, w, 'metal', 5, 5, 'elmo')
         if a == 0:
             al.gema(o + d * 0.010, d, w, 0.011, 0.020, 0.010, True, nome_sup='elmo')

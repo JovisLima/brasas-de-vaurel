@@ -15,6 +15,8 @@ const FAIXA_A := Vector2(0.02, 0.23)
 const FAIXA_B := Vector2(0.27, 0.48)
 const FAIXA_PANO := Vector2(0.52, 0.98)
 const MAX_TRIS := 3200
+## Tamanho dos enfeites do elmo, desenhados para uma cabeça maior.
+const CABECA := 0.82
 
 var _d: Dictionary
 var _de_corpo: Transform3D
@@ -54,8 +56,6 @@ func _ready() -> void:
 					if fonte.surface_get_name(s).get_slice("|", 0) != peca:
 						continue
 					var a := _leve(fonte.surface_get_arrays(s))
-					if Visuais.CONJUNTOS[id]["pecas"][peca] == "manto_sal" and peca == "elmo":
-						_sem_fecho(a, para_corpo)
 					junta.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 					junta.surface_set_name(junta.get_surface_count() - 1, fonte.surface_get_name(s))
 					if peca == "elmo":
@@ -165,21 +165,6 @@ func _leve(a: Array) -> Array:
 	return a
 
 
-## O fecho do capuz passa por cima do queixo e, nesta cor, parecia um cavanhaque azul: sai.
-func _sem_fecho(a: Array, para_corpo: Transform3D) -> void:
-	var cab := ArmaduraPele.caixa(_d, ArmaduraPele.regiao(_d, ["Head"]))
-	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var fica := PackedInt32Array()
-	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	for t in range(0, idx.size(), 3):
-		var c := para_corpo * ((vs[idx[t]] + vs[idx[t + 1]] + vs[idx[t + 2]]) / 3.0)
-		if absf(c.x) < 0.052 and c.z > cab.get_center().z and c.y < cab.get_center().y - cab.size.y * 0.18:
-			continue
-		fica.append_array([idx[t], idx[t + 1], idx[t + 2]])
-	print("fecho: ", (idx.size() - fica.size()) / 3, " triângulos")
-	a[Mesh.ARRAY_INDEX] = fica
-
-
 # ---------------------------------------------------------------- formas
 
 func _vert(st: SurfaceTool, p: Vector3, uv: Vector2, ossos: Array = ["Head"], pesos: Array = [1.0]) -> void:
@@ -260,7 +245,7 @@ func _crista(st: SurfaceTool) -> void:
 		var a := deg_to_rad(lerpf(48.0, 176.0, i / 14.0))
 		var dir := Vector3(0, sin(a), cos(a))
 		base.append([_no_elmo(dir, 0.985), dir])
-	_tubo(st, base.map(func(b): return b[0]), Vector2(0.019, 0.017), FAIXA_B, Vector3.RIGHT, 0.9, 15, 6)
+	_tubo(st, base.map(func(b): return b[0]), Vector2(0.019, 0.017) * CABECA, FAIXA_B, Vector3.RIGHT, 0.9, 15, 6)
 	for i in 30:
 		var t := i / 29.0
 		var f := t * 14.0
@@ -268,38 +253,38 @@ func _crista(st: SurfaceTool) -> void:
 		var p: Vector3 = (base[k][0] as Vector3).lerp(base[k + 1][0], f - k)
 		var dir: Vector3 = (base[k][1] as Vector3).lerp(base[k + 1][1], f - k).normalized()
 		var tras := Vector3(0, dir.z, -dir.y)  # no rumo da nuca
-		var alto := 0.092 * (0.62 + 0.38 * sin(PI * minf(t * 1.25, 1.0))) * (1.0 + 0.10 * sin(i * 2.4))
+		var alto := 0.092 * CABECA * (0.62 + 0.38 * sin(PI * minf(t * 1.25, 1.0))) * (1.0 + 0.10 * sin(i * 2.4))
 		var x := 0.007 * sin(i * 1.7)
 		_tubo(st, [p - dir * 0.004, p + dir * alto * 0.55 + tras * 0.012 + Vector3(x, 0, 0), p + dir * alto + tras * (0.036 + 0.03 * t) + Vector3(x * 1.6, 0, 0)],
-			Vector2(0.017, 0.007), FAIXA_A, Vector3.RIGHT, 0.85, 5, 5, Vector2(1, 0), 0.35)
+			Vector2(0.017, 0.007) * CABECA, FAIXA_A, Vector3.RIGHT, 0.85, 5, 5, Vector2(1, 0), 0.35)
 
 
 ## Galhada de cervo presa ao capuz.
 func _galhada(st: SurfaceTool) -> void:
 	_n = 0
 	for s in [1.0, -1.0]:
-		var e := Vector3(s, 1, 1)
+		var e := Vector3(s, 1, 1) * CABECA
 		var dir := Vector3(0.50 * s, 0.86, 0.10).normalized()
 		var p := _no_elmo(dir) - dir * 0.022
 		var haste := [Vector3.ZERO, Vector3(0.045, 0.055, -0.018), Vector3(0.115, 0.115, -0.045), Vector3(0.160, 0.200, -0.040), Vector3(0.150, 0.300, 0.0)]
 		var c := _curva(haste.map(func(q): return p + q * e), 21)
-		_tubo(st, Array(c), Vector2(0.0185, 0.006), FAIXA_A, Vector3.BACK, 1.0, 12, 7)
+		_tubo(st, Array(c), Vector2(0.0185, 0.006) * CABECA, FAIXA_A, Vector3.BACK, 1.0, 12, 7)
 		# roseta na base
-		_tubo(st, [p - dir * 0.004, p + dir * 0.018, p + dir * 0.03], Vector2(0.028, 0.018), FAIXA_B, Vector3.BACK, 1.0, 4, 8)
+		_tubo(st, [p - dir * 0.004, p + dir * 0.018, p + dir * 0.03], Vector2(0.028, 0.018) * CABECA, FAIXA_B, Vector3.BACK, 1.0, 4, 8)
 		for g in [[4, Vector3(0.0, 0.045, 0.055), Vector3(0.012, 0.105, 0.075)], [9, Vector3(0.045, 0.030, 0.030), Vector3(0.075, 0.095, 0.045)], [14, Vector3(-0.035, 0.040, -0.020), Vector3(-0.055, 0.100, -0.015)]]:
-			_tubo(st, [c[g[0]], c[g[0]] + (g[1] as Vector3) * e, c[g[0]] + (g[2] as Vector3) * e], Vector2(0.0125, 0.004), FAIXA_A, Vector3.BACK, 1.0, 6, 6, Vector2(0.7, 0))
+			_tubo(st, [c[g[0]], c[g[0]] + (g[1] as Vector3) * e, c[g[0]] + (g[2] as Vector3) * e], Vector2(0.0125, 0.004) * CABECA, FAIXA_A, Vector3.BACK, 1.0, 6, 6, Vector2(0.7, 0))
 
 
 ## Dois chifres grossos, para os lados e para a frente.
 func _chifres(st: SurfaceTool) -> void:
 	_n = 0
 	for s in [1.0, -1.0]:
-		var e := Vector3(s, 1, 1)
+		var e := Vector3(s, 1, 1) * CABECA
 		var dir := Vector3(0.86 * s, 0.50, 0.06).normalized()
 		var p := _no_elmo(dir) - dir * 0.03
 		var pontos := [Vector3.ZERO, Vector3(0.065, 0.022, -0.012), Vector3(0.125, 0.062, 0.004), Vector3(0.158, 0.130, 0.042), Vector3(0.140, 0.205, 0.085)]
-		_tubo(st, pontos.map(func(q): return p + q * e), Vector2(0.040, 0.006), FAIXA_A, Vector3.BACK, 1.0, 14, 9)
-		_tubo(st, [p + dir * 0.012, p + dir * 0.030, p + dir * 0.046], Vector2(0.050, 0.040), FAIXA_B, Vector3.BACK, 1.0, 4, 9)
+		_tubo(st, pontos.map(func(q): return p + q * e), Vector2(0.040, 0.006) * CABECA, FAIXA_A, Vector3.BACK, 1.0, 14, 9)
+		_tubo(st, [p + dir * 0.012, p + dir * 0.030, p + dir * 0.046], Vector2(0.050, 0.040) * CABECA, FAIXA_B, Vector3.BACK, 1.0, 4, 9)
 
 
 ## O aro partido do Sino-Mãe, em pé atrás da cabeça.
@@ -314,7 +299,7 @@ func _aro(st: SurfaceTool) -> void:
 			var a := deg_to_rad(lerpf(arco[0], arco[1], t))
 			var dir := Vector3(cos(a), sin(a), 0)
 			var ponta := 0.35 if i == 0 or i == passos - 1 else 1.0
-			var r0: float = 0.205 + arco[2]
+			var r0: float = 0.205 * CABECA + arco[2]
 			var perfil := [Vector2(-0.022, 0.010), Vector2(0.012, 0.018), Vector2(0.046, 0.012), Vector2(0.046, -0.012), Vector2(0.012, -0.018), Vector2(-0.022, -0.010), Vector2(-0.022, 0.010)]
 			for k in 7:
 				var q: Vector2 = perfil[k]

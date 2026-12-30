@@ -53,7 +53,7 @@ def curva(pontos, n):
 class Pele:
     """A pele da cabeça e do pescoço de um corpo."""
 
-    def __init__(self, arquivo):
+    def __init__(self, arquivo, esc=1.0, meio=np.zeros(3), orelha_x=0.104, faixa=(1.675, 1.768)):
         b = open(arquivo, "rb").read()
         n = struct.unpack("<I", b[12:16])[0]
         j = json.loads(b[20:20 + n])
@@ -64,6 +64,7 @@ class Pele:
         self.Nv = unit(_acessor(j, b, a["NORMAL"]))
         self.uv = _acessor(j, b, a["TEXCOORD_0"]).astype(float)
         self.I = _acessor(j, b, p["indices"]).reshape(-1, 3).astype(int)
+        self.P = (self.P - meio) / esc + meio
         alto = self.P[self.I][:, :, 1].min(1) > 1.32
         self.T = self.I[alto]
         self.A = self.P[self.T[:, 0]]
@@ -71,7 +72,7 @@ class Pele:
         self.E2 = self.P[self.T[:, 2]] - self.A
         # triângulos das orelhas: as faixas que dão a volta na cabeça passam por fora da conta deles
         c = self.P[self.T].mean(1)
-        self.orelha = (np.abs(c[:, 0]) > 0.104) & (c[:, 1] > 1.675) & (c[:, 1] < 1.768) & (c[:, 2] < 0.03)
+        self.orelha = (np.abs(c[:, 0]) > orelha_x / esc) & (c[:, 1] > (faixa[0] - meio[1]) / esc + meio[1]) & (c[:, 1] < (faixa[1] - meio[1]) / esc + meio[1]) & (c[:, 2] < 0.03)
 
     def raios(self, o, d, fora=True, quais=None):
         """Onde cada raio (origem `o`, direção unitária `d`) cruza a pele: a batida mais longe (`fora`) ou a mais
@@ -144,14 +145,14 @@ RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", 
 ## do meio da boca (0 = frente do rosto), onde a barba acaba; pescoco_*: eixo do pescoço e altura dos colares atrás e dos lados;
 ## colar: altura deles na frente.
 CORPOS = {
-    "jog_base_masculino": {"nariz": 1.679, "asa": 0.028, "boca": 1.652, "canto": (0.050, 1.664), "queixo": 1.588,
-                           "olho": (0.048, 1.742), "testa": 1.800, "lobo": (0.108, 1.682, -0.008),
-                           "orelha_y": 1.7645, "orelha_z": -0.010, "orelha_th": 87.0, "pescoco_z": -0.05, "pescoco_tras": 1.572,
-                           "pescoco_lado": 1.556, "colar": 1.497},
-    "jog_base_feminino": {"nariz": 1.683, "asa": 0.023, "boca": 1.657, "canto": (0.045, 1.667), "queixo": 1.597,
-                          "olho": (0.0475, 1.745), "testa": 1.803, "lobo": (0.106, 1.690, -0.040),
-                          "orelha_y": 1.7640, "orelha_z": -0.031, "orelha_th": 99.0, "pescoco_z": -0.055, "pescoco_tras": 1.566,
-                          "pescoco_lado": 1.545, "colar": 1.488},
+    "jog_base_masculino": {"nariz": 1.722, "asa": 0.020, "boca": 1.7045, "canto": (0.030, 1.7055), "queixo": 1.655,
+                           "olho": (0.037, 1.781), "testa": 1.826, "lobo": (0.084, 1.732, 0.002),
+                           "orelha_y": 1.797, "orelha_z": 0.004, "orelha_th": 80.0, "pescoco_z": -0.03, "pescoco_tras": 1.660,
+                           "pescoco_lado": 1.640, "colar": 1.585, "esc": 0.75, "orelha_x": 0.0805, "orelha_faixa": (1.722, 1.80)},
+    "jog_base_feminino": {"nariz": 1.723, "asa": 0.018, "boca": 1.7015, "canto": (0.0275, 1.7015), "queixo": 1.654,
+                          "olho": (0.035, 1.781), "testa": 1.826, "lobo": (0.080, 1.733, -0.025),
+                          "orelha_y": 1.796, "orelha_z": -0.022, "orelha_th": 97.0, "pescoco_z": -0.045, "pescoco_tras": 1.660,
+                          "pescoco_lado": 1.640, "colar": 1.585, "esc": 0.76, "orelha_x": 0.0790, "orelha_faixa": (1.722, 1.80)},
 }
 PECAS = {}
 
@@ -168,8 +169,15 @@ class Rosto:
 
     def __init__(self, nome):
         self.nome = nome
-        self.pele = Pele(os.path.join(RAIZ, nome + ".glb"))
-        self.m = CORPOS[nome]
+        m = CORPOS[nome]
+        # as peças foram desenhadas para uma cabeça maior: a conta é feita com o rosto ampliado (1/esc) em volta da
+        # boca, e a peça pronta encolhe de volta (Peca.encolher)
+        self.esc, self.meio = m["esc"], np.array([0.0, m["boca"], 0.0])
+        self.pele = Pele(os.path.join(RAIZ, nome + ".glb"), self.esc, self.meio, m["orelha_x"], m["orelha_faixa"])
+        y = lambda v: (v - m["boca"]) / self.esc + m["boca"]
+        self.m = dict(m, asa=m["asa"] / self.esc, canto=(m["canto"][0] / self.esc, y(m["canto"][1])), olho=(m["olho"][0] / self.esc, y(m["olho"][1])),
+                      lobo=(m["lobo"][0] / self.esc, y(m["lobo"][1]), m["lobo"][2] / self.esc), orelha_z=m["orelha_z"] / self.esc, pescoco_z=m["pescoco_z"] / self.esc,
+                      **{k: y(m[k]) for k in ("nariz", "boca", "queixo", "testa", "orelha_y", "pescoco_tras", "pescoco_lado", "colar")})
 
     def xy(self, X, Y):
         """X: 1 = canto da boca. Y: 0 = base do nariz, 1 = linha da boca, 3 = queixo (negativo sobe)."""
@@ -202,6 +210,12 @@ class Peca:
         if n is None:
             n = normais(v, f)
         self.partes.setdefault(materia, []).append((v, n, uv, cor, apoio, f))
+
+    def encolher(self, r):
+        """Volta do rosto ampliado para o tamanho do corpo (Rosto.esc)."""
+        for ps in self.partes.values():
+            ps[:] = [((p[0] - r.meio) * r.esc + r.meio, p[1], p[2], p[3], (p[4] - r.meio) * r.esc + r.meio, p[5]) for p in ps]
+        return self
 
     def juntar(self):
         r = {}

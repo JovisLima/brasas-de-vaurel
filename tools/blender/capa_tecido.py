@@ -35,6 +35,11 @@ TEMP = os.environ.get("CAPA_TEMP", "/tmp/capa/b")
 TAM = (0.66, 1.2)
 FECHO = (0.0, 0.34, -0.1)
 INCLINA = 0.1
+# A gola antiga era para um pescoço mais grosso: quanto ela encolhe em volta dele (largura, altura e fundura), o ponto
+# que fica no lugar (altura e fundura, no espaço do anexo) e quanto sobe, para as alças das armaduras passarem por baixo (m). O jogo põe a peça do mesmo jeito (CapaViva.GOLA).
+GOLA = (0.83, 0.92, 0.95)
+GOLA_MEIO = (0.0, 0.10, 0.03)
+GOLA_SOBE = 0.014
 CORPOS = {"m": ("jog_base_masculino.glb", 1.85), "f": ("jog_base_feminino.glb", 1.85 * 0.95)}
 
 # Molde: colunas x linhas da malha que o jogo simula, e quantas vezes mais fina é a do Blender.
@@ -202,7 +207,7 @@ def fecho_da_gola():
         r, _k, _p = a.fora(ang, z - 0.012)
         r -= 0.008
         ring.append(para_o_jogo((math.sin(ang) * r, math.cos(ang) * r, z + 0.012)))
-    ring = np.array(ring)
+    ring = (np.array(ring) - GOLA_MEIO) * GOLA + GOLA_MEIO + [0, GOLA_SOBE, 0]
     for _ in range(12):  # tira o serrilhado da leitura da pintura
         ring[1:-1] = (ring[:-2] + 2 * ring[1:-1] + ring[2:]) / 4
     return ring
@@ -292,7 +297,7 @@ def por_tecido(o, passos=12, nele_mesmo=True):
     return m
 
 
-def corpo_solido(corpo, folga=0.022, tris=6000):
+def corpo_solido(corpo, folga=0.030, tris=6000):
     """Cópia parada e aliviada do corpo (na pose de agora) com colisão; a folga conta a roupa por cima da pele."""
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(corpo.malha.evaluated_get(dg))
@@ -852,9 +857,13 @@ class Guarda:
 
 
 def exportar():
-    """O molde e a pose vestida de cada um, para o jogo. Lê o que "vestir" deixou em TEMP."""
-    d = {"colunas": COLUNAS, "linhas": LINHAS}
+    """O molde e a pose vestida de cada um, para o jogo. Lê o que "vestir" deixou em TEMP; quem não foi vestido de novo fica como está."""
+    with open(os.path.join(SAIDA, "capa_molde.json")) as arq:
+        d = json.load(arq)
+    d.update({"colunas": COLUNAS, "linhas": LINHAS})
     for quem in list(CORPOS) + ["guarda"]:
+        if not os.path.exists(os.path.join(TEMP, "vestido_%s.npy" % quem)):
+            continue
         m = np.load(os.path.join(TEMP, "molde_%s.npz" % ("guarda" if quem == "guarda" else "jogador")))
         v = np.load(os.path.join(TEMP, "vestido_%s.npy" % quem))
         d[quem] = {"plano": [round(float(x), 5) for x in m["plano"][::FINO, ::FINO].reshape(-1)], "vestido": [round(float(x), 5) for x in v.reshape(-1)]}

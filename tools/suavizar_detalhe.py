@@ -9,9 +9,10 @@ a conta é feita entre vizinhos da superfície:
   3. pintura à mão: quina um pouco mais clara, vão mais escuro, cor mais viva. O que acende (brasa, olho) fica como está.
 
 Uso (Python com numpy, scipy e pillow):
-  python3 tools/suavizar_detalhe.py <entrada.glb> <saida.glb> [raio=0.008] [cor=0.8] [relevo=0.55] [viva=1.3] [clara=1.06] [quina=1.0] [cara=0.4] [risco=0.3]
+  python3 tools/suavizar_detalhe.py <entrada.glb> <saida.glb> [raio=0.008] [cor=0.8] [relevo=0.55] [viva=1.3] [clara=1.06] [quina=1.0] [cara=0.4] [risco=0.3] [solta=0]
 `raio` é a fração do tamanho do modelo; `cor` e `relevo` vão de 0 (como era) a 1 (tudo liso). Sempre a partir do
-arquivo do Git de antes do ajuste: rodar duas vezes alisa duas vezes.
+arquivo do Git de antes do ajuste: rodar duas vezes alisa duas vezes. `solta=1`: as malhas do arquivo são peças soltas, todas
+no mesmo lugar (os kits de armadura): uma não é vizinha da outra, e o tamanho que vale é o da maior.
 """
 import io
 import json
@@ -120,6 +121,10 @@ def suavizar(g, b, op):
             H.append((da_cara[dado(g, b, a["JOINTS_0"]).astype(int)] * dado(g, b, a["WEIGHTS_0"])).sum(1) if "JOINTS_0" in a else np.zeros(len(P[-1])))
             F.append(dado(g, b, p["indices"]).reshape(-1, 3).astype(np.int64) + soma)
             soma += len(P[-1])
+        tam = np.ptp(np.concatenate(P), axis=0).max()
+        if op["solta"]:
+            tam = max(np.ptp(q, axis=0).max() for q in P)
+            P = [q + [k * tam * 10, 0, 0] for k, q in enumerate(P)]
         P, N, U, F, H = map(np.concatenate, (P, N, U, F, H))
         cheia = abre(ic)
         lado = min(cheia.size[0], 2048)
@@ -133,7 +138,6 @@ def suavizar(g, b, op):
         pos = np.einsum("ij,ijk->ik", w, P[F[t]])
         nor = norma(np.einsum("ij,ijk->ik", w, N[F[t]]))
         cara = np.clip(np.einsum("ij,ij->i", w, H[F[t]]), 0, 1)
-        tam = np.ptp(P, axis=0).max()
         raio = op["raio"] * tam
         c = cor[y, x]
         # vizinhos sorteados dentro do raio: grade fina o bastante para uns 60 por pixel
@@ -232,7 +236,7 @@ def jpg(a):
 
 
 def main():
-    op = {"raio": 0.008, "cor": 0.8, "relevo": 0.55, "viva": 1.3, "clara": 1.06, "quina": 1.0, "cara": 0.4, "risco": 0.3}
+    op = {"raio": 0.008, "cor": 0.8, "relevo": 0.55, "viva": 1.3, "clara": 1.06, "quina": 1.0, "cara": 0.4, "risco": 0.3, "solta": 0}
     for a in sys.argv[3:]:
         op[a.split("=")[0]] = float(a.split("=")[1])
     g, b = ler(sys.argv[1])

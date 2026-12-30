@@ -15,7 +15,7 @@ layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
 const int C = 29;  // colunas do pano (capa_viva.gd COLUNAS)
 const int L = 31;  // linhas, da gola à barra (LINHAS)
 const int N = C * L;
-const int CAPS = 17;
+const int CAPS = 19;
 const int R = 32;  // casas, por lado, do relevo da armadura (RELEVO)
 const float NO_APOIO = 10.0;
 const vec2 R_DE = vec2(-0.48, -0.54);  // (RELEVO_DE, RELEVO_CASA)
@@ -273,8 +273,8 @@ void main() {
 			p -= teto * max(dot(p - P[i % C].xyz, teto) - 0.02 - 0.2 * longe * longe, 0.0);
 			p -= frente * max(dot(p - P[i % C].xyz, frente) - 0.02 - longe * (0.1 + 0.5 * beira * beira), 0.0);
 			vec3 antes = est.pos[i].xyz;
-			// (o que está preso embaixo de uma arma já fica fora do corpo: empurrado de novo, engolia o cabo dela)
-			for (int c = no_apoio && folga >= 0.0 ? ncap : 0; c < ncap; c++) {
+			// (o que está preso embaixo de uma arma já fica fora do corpo: empurrado de novo, engolia o cabo dela; menos os ombros, as duas primeiras, que se mexem com o braço)
+			for (int c = 0; c < (no_apoio && folga >= 0.0 ? 2 : ncap); c++) {
 				vec4 a0 = q.cap[c * 6], b0 = q.cap[c * 6 + 1], a1 = q.cap[c * 6 + 3], b1 = q.cap[c * 6 + 4];
 				vec4 a = mix(a0, a1, k), b = mix(b0, b1, k);
 				vec3 ab = b.xyz - a.xyz, la = mix(q.cap[c * 6 + 2].xyz, q.cap[c * 6 + 5].xyz, k);

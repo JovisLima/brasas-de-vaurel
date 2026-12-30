@@ -6,7 +6,7 @@
 ## "m;cabelo_03;castanho;pele2;barba_01". Bigode, cicatrizes, pintura e adornos: scripts/adornos.gd (Adornos.CAMPOS).
 ## Corpos: assets/modelos/tripo/jog_base_<masculino|feminino>.glb, com o esqueleto copiado do batedor
 ## (tools/rig_por_copia.py) e uma textura por tom de pele (tools/pele_jogador.py e
-## tools/acalmar_peles.py, peles/calmas/jog_base_<x>_pele<N>.jpg).
+## tools/tons_de_pele.py, peles/calmas/jog_base_<x>_pele<N>.jpg).
 ## Cabelos: tripo/cabelo_01..12.glb (kits separados com tools/separar_kit_objetos.py), presos no osso da cabeça.
 ## Barbas, bigodes e adornos: feitos por código na pele de cada corpo (scripts/adornos.gd). Elmos escondem o cabelo, mas
 ## a barba continua.
@@ -61,8 +61,8 @@ const COBRE_CRANIO := Vector3(1.06, 1.0, 1.08)
 ## corpos antigos do Tripo; os do Meshy têm a cabeça mais funda da testa à nuca); "olhos": altura dos olhos
 ## (fração da altura, troca OLHOS); "frente_a"/"frente_b": os cabelos de cada kit vão mais para trás (m).
 const SEXOS := {
-	"m": {"nome": "Masculino", "arquivo": "jog_base_masculino", "altura": 1.0, "cabeca": Vector3(1.04, 1.04, 1.22), "olhos": 0.95, "frente_a": -0.015, "frente_b": -0.025, "cabeca_d": Vector3(1.36, 1.3, 1.32), "frente_d": -0.013, "cabeca_e": Vector3(1.03, 0.9, 1.02), "frente_e": -0.013, "olhos_e": 0.952},
-	"f": {"nome": "Feminino", "arquivo": "jog_base_feminino", "altura": 0.95, "cabeca": Vector3(1.04, 1.04, 1.22), "olhos": 0.965, "frente_a": -0.015, "frente_b": -0.025, "cabeca_d": Vector3(1.32, 1.3, 1.32), "frente_c": -0.03, "olhos_c": 0.953, "frente_d": -0.055, "olhos_d": 0.952, "cabeca_e": Vector3(1.0, 0.9, 0.99), "frente_e": -0.039, "olhos_e": 0.951},
+	"m": {"nome": "Masculino", "arquivo": "jog_base_masculino", "altura": 1.0, "cabeca": Vector3(0.758, 0.782, 0.906), "olhos": 0.9624, "frente_a": -0.002, "frente_b": -0.009, "cabeca_d": Vector3(0.991, 0.977, 0.981), "frente_d": 0.0, "cabeca_e": Vector3(0.80, 0.66, 0.775), "frente_e": -0.008, "olhos_e": 0.968},
+	"f": {"nome": "Feminino", "arquivo": "jog_base_feminino", "altura": 0.95, "cabeca": Vector3(0.754, 0.812, 0.959), "olhos": 0.9727, "frente_a": 0.013, "frente_b": 0.005, "cabeca_d": Vector3(0.956, 1.015, 1.037), "frente_c": 0.001, "olhos_c": 0.9633, "frente_d": -0.018, "olhos_d": 0.9625, "cabeca_e": Vector3(0.725, 0.703, 0.778), "frente_e": -0.006, "olhos_e": 0.9617},
 }
 const PELES := {
 	"pele1": {"nome": "Clara", "cor": Color(0.97, 0.81, 0.67)},
@@ -549,7 +549,9 @@ static func _linha_do_cabelo(g: float) -> float:
 ## Quanto da touca aparece no ponto `p` da pele (0 = fora do cabelo). `r`: caixa da cabeça.
 static func _beira_da_touca(p: Vector3, r: AABB) -> float:
 	var c := r.get_center()
-	var linha := _linha_do_cabelo(rad_to_deg(atan2(absf(p.x - c.x), p.z - c.z)))
+	var grau := rad_to_deg(atan2(absf(p.x - c.x), p.z - c.z))
+	# olhos e orelhas dos corpos novos ficam mais perto do topo da cabeça
+	var linha := _linha_do_cabelo(grau) * 0.86
 	# a orelha fica de fora
 	if absf(p.x - c.x) > r.size.x * 0.5 * TOUCA_ORELHA.x and p.y < r.end.y - r.size.y * TOUCA_ORELHA.y:
 		return 0.0
