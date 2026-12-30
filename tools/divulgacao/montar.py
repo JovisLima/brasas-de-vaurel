@@ -15,7 +15,7 @@ import imagem as I
 import som as S
 from imagem import BRASA, FPS, Texto, Tomada
 
-TITULO = {"pt": "SOLO OU COOP ATÉ 6 JOGADORES", "en": "PLAY SOLO OR CO-OP UP TO 6"}
+TITULO = {"pt": "SOLO OU COOP ATÉ 6 JOGADORES", "en": "SOLO OR CO-OP UP TO 6 PLAYERS"}
 AVISO = {"pt": "EM DESENVOLVIMENTO PARA PC", "en": "IN DEVELOPMENT FOR PC"}
 # um tico mais de cor e contraste, porque a compressão das redes tira os dois, sem fechar as sombras da noite
 COR = "scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,eq=contrast=1.06:saturation=1.10:gamma=1.05,format=yuv420p"
