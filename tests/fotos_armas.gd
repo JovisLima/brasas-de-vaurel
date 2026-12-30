@@ -74,6 +74,7 @@ func _run() -> void:
 	await espera(0.8)
 	await foto("armas_01_maca_fonte_passiva")
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	p.usar_arma(true)
 	await espera(1.0)
 	await foto("armas_02_maca_nascente_suprema")
@@ -82,6 +83,7 @@ func _run() -> void:
 	p.apply_loadout()
 	await espera(0.3)
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	p.usar_arma(true)
 	await espera(0.15)
 	await foto("armas_03_lamina_sino_rachado")
@@ -90,6 +92,7 @@ func _run() -> void:
 	p.weapon_id = "tenaz_carapacu"
 	p.apply_loadout()
 	p.furia = Game.SUPREMA_GOLPES
+	p.suprema_cd = 0.0
 	p.usar_arma(true)
 	await espera(0.4)
 	await foto("armas_04_tenaz_muralha_de_carapaca")

@@ -1,5 +1,5 @@
 ## Habilidades das armas lendárias: cada uma tem uma Especial (com recarga) e uma Suprema, que enche com os golpes
-## (Game.SUPREMA_GOLPES). Umas são de dano, outras de suporte.
+## (Game.SUPREMA_GOLPES) e também tem recarga: os golpes contam enquanto ela corre. Umas são de dano, outras de suporte.
 ## Quem calcula é o anfitrião (ou o jogo solo); o visual vai para os convidados pelo sinal "fx_arma".
 extends RefCounted
 
@@ -98,13 +98,14 @@ static func usar(p, forte: bool) -> bool:
 	if not w.has("especial") or p.dead:
 		return false
 	if forte:
-		if p.furia < Game.SUPREMA_GOLPES:
+		if p.furia < Game.SUPREMA_GOLPES or p.suprema_cd > 0.0:
 			return false
 		p.furia = 0
+		p.suprema_cd = p.recarga_da_arma(true)
 	else:
 		if p.arma_cd > 0.0:
 			return false
-		p.arma_cd = float(w["especial"]["recarga"])
+		p.arma_cd = p.recarga_da_arma(false)
 	var main = p.main
 	var dmg: float = float(w["dano"]) * p.damage_mult()
 	var pos: Vector3 = p.global_position

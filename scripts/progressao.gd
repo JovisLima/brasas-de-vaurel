@@ -174,7 +174,7 @@ const OFICIO := {
 	"armadilheiro": {"nome": "Mãos de Mola", "nos": [
 		{"id": "o1", "nome": "Molas Prontas", "desc": "armadilha grátis ({skill}) volta 10% mais rápido", "mods": {"recarga": -0.10}},
 		{"id": "o2", "nome": "Bolsos de Ferro", "desc": "+1 de coleta por golpe", "mods": {"coleta": 1}},
-		{"id": "o3", "nome": "Torre de Bolso", "desc": "libera {skill2}: ergue uma torre-brasa grátis na sua frente", "mods": {}, "q2": true},
+		{"id": "o3", "nome": "Torre de Bolso", "desc": "libera {skill2}: ergue uma torre-brasa grátis na sua frente, com metade da vida de uma torre comum; só uma por vez, recarga de 5 min", "mods": {}, "q2": true},
 		{"id": "o4", "nome": "Oficina Ambulante", "desc": "{skill} volta 15% mais rápido", "mods": {"recarga": -0.15}},
 		{"id": "o5", "nome": "Engenho Fino", "desc": "{skill2} volta 30% mais rápido e +8% de vida", "mods": {"recarga2": -0.30, "vida": 0.08}},
 		{"id": "o6", "nome": "Espinhos Longos", "desc": "suas armadilhas ferem 40% mais", "mods": {"espinho_dano": 0.4}},
@@ -221,7 +221,7 @@ const OFICIO := {
 	]},
 }
 ## Recarga da segunda habilidade (R) de cada ofício, em segundos.
-const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 22.0, "batedor": 14.0, "curandeira": 24.0, "andarilho": 12.0, "sineiro": 30.0, "armadilheiro": 35.0, "bardo": 26.0, "cacador": 20.0, "mago": 24.0}
+const RECARGA_Q2 := {"baluarte": 24.0, "fundidor": 32.0, "batedor": 20.0, "curandeira": 32.0, "andarilho": 12.0, "sineiro": 50.0, "armadilheiro": 300.0, "bardo": 26.0, "cacador": 30.0, "mago": 32.0}
 const NOME_Q2 := {"baluarte": "Muralha Viva", "fundidor": "Pele de Bigorna", "batedor": "Chuva de Pedras", "curandeira": "Sal de Socorro", "andarilho": "Salto de Névoa", "sineiro": "Dobre de Reparo", "armadilheiro": "Torre de Bolso", "bardo": "Refrão de Coragem", "cacador": "Rede de Caça", "mago": "Conjunção"}
 
 ## Quantas partidas a conta guarda (as mais velhas saem).
