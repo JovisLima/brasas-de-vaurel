@@ -14,10 +14,12 @@ const LEVES := ["enfumado", "rastejante", "cuspidor", "pavio", "vulto", "asa", "
 	"lobo_gelo", "lobo_brasa", "lobo_musgo", "javali_gelo", "javali_brasa", "javali_musgo", "fungo_gelo", "fungo_musgo",
 	"caranguejo", "lagosta", "peixe_homem", "brumeiro",
 	"aranha_musgo", "planta_boca", "espantalho", "vespa", "lagarto_gola", "abutre", "salamandra", "morcego_cinza",
-	"serpente_sal", "marujo_sal", "mosquito", "sabotador", "portador_cinza"]
+	"serpente_sal", "marujo_sal", "mosquito", "sabotador", "portador_cinza",
+	"sineiro_afundado", "isca_palida", "sineta", "revoada", "cicatriz_filhote"]
 const PESADOS := ["bruto", "bruto_elite", "guardiao", "capitao", "besouro_raiz", "escoria", "escorpiao_sal", "sapo_badalo",
 	"escorinha", "armadura_oca", "bruto_pedra", "besouro_gelo", "besouro_brasa", "besouro_musgo", "casco_coral",
-	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "tatu_rocha", "golem_minerio", "ieti", "tigre_gelo", "jacare_lodo", "abafador", "irma_calada"]
+	"ente_gelo", "ente_brasa", "ente_musgo", "vulcao", "tatu_rocha", "golem_minerio", "ieti", "tigre_gelo", "jacare_lodo", "abafador", "irma_calada",
+	"arrasta_corrente", "porteiro_bronze", "vaza_bronze", "carcereiro", "enguia", "sineiro_mor", "isca_mae", "porteiro_rei", "cicatriz_velha"]
 ## Preparo mínimo do golpe do colosso (s), para dar tempo de ler o círculo e rolar para fora.
 const PREPARO_COLOSSO := 1.0
 

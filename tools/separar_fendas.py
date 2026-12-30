@@ -195,6 +195,7 @@ def lugar_da_pintura(o, lado):
     """O ponto do corpo em cada pixel da folha (zero onde não há corpo)."""
     nt, sc = o.data.materials[0].node_tree, bpy.context.scene
     margem, sc.render.bake.margin, sc.render.bake.use_selected_to_active = sc.render.bake.margin, 0, False
+    amostras, sc.cycles.samples = sc.cycles.samples, 1  # neste passe as amostras se somam: com 4 o lugar sai quatro vezes maior
     kit.so(o)
     no = nt.nodes.new("ShaderNodeTexImage")
     no.image = bpy.data.images.new("lugar", lado, lado, float_buffer=True)
@@ -205,8 +206,37 @@ def lugar_da_pintura(o, lado):
     no.image.pixels.foreach_get(p)
     bpy.data.images.remove(no.image)
     nt.nodes.remove(no)
-    sc.render.bake.margin = margem
+    sc.render.bake.margin, sc.cycles.samples = margem, amostras
     return p.reshape(lado, lado, 4)[..., :3]
+
+
+# A rachadura acesa nas costas da Escória, o ponto que o bestiário manda bater: fios (x, z) vistos de trás, com a grossura em
+# cada ponta. O modelo veio com o metal derretido só na frente.
+RACHADURA = [[(-0.035, 0.8, 0.004), (0.014, 0.76, 0.011), (-0.02, 0.715, 0.015), (0.02, 0.67, 0.017), (-0.012, 0.625, 0.014), (0.016, 0.585, 0.01), (-0.004, 0.535, 0.004)],
+             [(0.014, 0.76, 0.008), (0.06, 0.778, 0.005), (0.098, 0.767, 0.001)], [(-0.02, 0.715, 0.01), (-0.07, 0.7, 0.007), (-0.128, 0.722, 0.001)],
+             [(0.02, 0.67, 0.011), (0.075, 0.65, 0.008), (0.105, 0.665, 0.005), (0.142, 0.655, 0.001)], [(-0.012, 0.625, 0.009), (-0.06, 0.6, 0.006), (-0.082, 0.57, 0.001)],
+             [(0.016, 0.585, 0.007), (0.062, 0.563, 0.001)]]
+
+
+def rachar(P, c):
+    x, y, z = P.T.astype(float)
+    # a beira é torta e quebrada, como a do metal que escorre no peito
+    u = x + 0.0045 * np.sin(83 * z + 1.1) + 0.0028 * np.sin(197 * z + 40 * x) + 0.0016 * np.sin(431 * z - 60 * x)
+    v = z + 0.004 * np.sin(91 * x + 0.6) + 0.0024 * np.sin(223 * x + 37 * z) + 0.0014 * np.sin(467 * x)
+    fora = np.full(len(P), 9.0)  # distância até a beira da rachadura, negativa dentro
+    for fio in RACHADURA:
+        for (xa, za, ga), (xb, zb, gb) in zip(fio, fio[1:]):
+            k = np.clip(((u - xa) * (xb - xa) + (v - za) * (zb - za)) / ((xb - xa) ** 2 + (zb - za) ** 2), 0, 1)
+            fora = np.minimum(fora, np.hypot(u - xa - k * (xb - xa), v - za - k * (zb - za)) - (ga + (gb - ga) * k))
+    fora[y < 0.06] = 9.0
+    suave = lambda de, ate: (lambda k: (k * k * (3 - 2 * k))[:, None])(np.clip((fora - de) / (ate - de), 0, 1))
+    c = c * (1 + (1 - suave(0.002, 0.05)) * [0.75, 0.1, -0.35])  # o ferro em volta, quente
+    c = c * (0.3 + 0.7 * suave(0.0, 0.007))  # a beira queimada
+    metal = np.array([1.0, 0.8, 0.13]) + suave(-0.012, 0.0) * [-0.06, -0.42, -0.1]
+    return np.clip(metal + suave(-0.0015, 0.0015) * (c - metal), 0, 1)
+
+
+RETOQUE = {"escoria": rachar}
 
 
 def assar(alta, baixa, _assar=kit.assar):
@@ -231,6 +261,9 @@ def assar(alta, baixa, _assar=kit.assar):
             fonte = fonte[np.random.default_rng(1).permutation(len(fonte))[:800000]]
             q = fonte[cKDTree(lugar[fonte[:, 0], fonte[:, 1]]).query(lugar[furo], workers=-1)[1]]
             p[furo, :3] = p[q[:, 0], q[:, 1], :3]
+            retoque = RETOQUE.get(alta.name.removesuffix("_alta"))
+            if retoque:
+                p[corpo, :3] = retoque(lugar[corpo], p[corpo, :3])
             i = padrao.distance_transform_edt(~corpo, return_distances=False, return_indices=True)
             p[..., :3] = p[i[0], i[1], :3]
         else:  # relevo pelo avesso sombreia de preto: fica liso
