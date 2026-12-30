@@ -325,7 +325,6 @@ func grava(nome: String, dur: float, quadro: Callable, aquece := 0) -> void:
 		_t = i / FPS
 		_ouvir(true)
 		quadro.call(_t)
-		_ordena_fogo()
 		if i % previa == 0:
 			vp.disable_3d = false
 			await RenderingServer.frame_post_draw
@@ -957,17 +956,6 @@ func t0_sino() -> void:
 		if quadro_em(t, 0.05):
 			main.bell.badalar()
 		olha(b + Vector3(-1.2, 0.7, 8.6 - 0.35 * t), b + Vector3(0, 2.1, 0), 58.0), 20)
-
-
-## As chamas de uma casa saem num desenho só, na ordem em que foram sorteadas: as de trás apareciam por cima das da frente e
-## o fogo ficava cortado na linha do telhado. Aqui, da mais longe para a mais perto da câmera.
-func _ordena_fogo() -> void:
-	var olho := cam.global_position
-	for q in main.incendios.vila:
-		var f = q["fogo"]
-		f._pontos.sort_custom(func(a, b): return (f.global_transform * a[0]).distance_squared_to(olho) > (f.global_transform * b[0]).distance_squared_to(olho))
-		f._pintado = -1.0
-		f.definir(f.forca)
 
 
 ## Verdadeiro só no quadro que passa pelo instante `quando`.
