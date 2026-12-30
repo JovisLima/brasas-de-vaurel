@@ -862,7 +862,7 @@ func t3_brasa() -> void:
 		olha(Vector3(5.6 - 0.2 * t, 1.4, -12.8 - 0.12 * t), Vector3(0.6, 5.3, -21.5), 72.0), 20)
 
 
-## Baldes: a Tia Odete corre do poço e joga a água em quem filma.
+## Baldes: a vila inteira no poço, a Tia Odete dá a volta correndo e joga a água em quem filma.
 func t3_balde() -> void:
 	await sem_colosso()
 	await cena("chuva_cinzas", 0.6)
@@ -872,22 +872,41 @@ func t3_balde() -> void:
 	fogo([6])
 	await espera(3.0)
 	await luz(0.95)
-	var tia: Dictionary = main.moradores.gente[0]
+	var gente: Array = main.moradores.gente
 	var t0 := 0.0
-	while t0 < 16.0:  # até ela vir do poço com o balde cheio
+	while t0 < 30.0:
 		await get_tree().process_frame
 		t0 += get_process_delta_time()
-		_so_a_tia_joga()
-		var q: Dictionary = tia.get("brigada", {})
-		if t0 > 2.0 and String(q.get("fase", "")) == "ao_fogo" and Util.flat_dist(tia["no"].global_position, q["trilha"][-1]) < 3.0:
+		main.incendios.vila[0]["vida"] = main.incendios.BALDES
+		var no_poco: Array = gente.filter(func(q): return String(q.get("brigada", {}).get("fase", "")) == "encher")
+		for q in no_poco:
+			q["brigada"]["t"] = minf(float(q["brigada"]["t"]), 1.0)  # quem chega espera os outros enchendo o balde
+		if no_poco.size() == gente.size():
 			break
-	await grava("3_balde", 3.2, func(t: float):
+	hora(0.95)
+	# quando cada um sai do poço, em segundos de tomada: a Tia, na hora certa para jogar a água aos AGUA s
+	const AGUA := 2.45
+	var sai := {1: 1.4, 2: 0.7, 3: 9.0, 4: 0.9, 5: 0.25}
+	sai[0] = AGUA - 0.6 - _corrida(gente[0])
+	var antes := maxf(0.0, -float(sai[0]))
+	for q in gente:
+		if q.has("brigada"):
+			q["brigada"]["t"] = main.brigada.ENCHER - 0.2 - antes - float(sai[int(q["indice"])])
+	await espera(antes)
+	await grava("3_balde", 3.0, func(t: float):
 		_so_a_tia_joga()
-		var b: Dictionary = tia["brigada"]
+		var b: Dictionary = gente[0]["brigada"]
 		if b["fase"] == "jogar" and float(b["t"]) >= 0.6 and not _marcou("agua"):
 			marca("agua", 1.0)
 		olha(Vector3(0.5, 1.05, 18.25), Vector3(1.15, 1.75, 12.0), 72.0), 12)
 	sem_moradores()
+
+
+## Quantos segundos este morador leva correndo do poço até o lugar dele no fogo.
+func _corrida(q: Dictionary) -> float:
+	var ate: Vector3 = main.brigada._lugar_no_fogo(main.incendios.vila[0], int(q["indice"]))
+	var m = main.moradores
+	return m._comprimento(m._a_estrela(q["no"].global_position, ate)) / float(main.brigada.CORRE.get(String(q["perfil"]), main.brigada.CORRE_ADULTO))
 
 
 ## O fogo não apaga, e quem chega ao foco antes dela espera com o balde na mão.
