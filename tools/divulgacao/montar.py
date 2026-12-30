@@ -239,7 +239,7 @@ def portao(pasta, lingua):
         m.toca(S.entulho(0.35, 6 + 2 * i, 40 + i), g + 0.04, -12 + i * 0.6, sala=0.2)
         m.toca(S.tom(S.som(roncos[i][0]), roncos[i][1]), t + 0.02, -10, sala=0.35)
         v.textos.append(_conta(i + 1, g, t + 2 * B - 0.02))
-        v.textos.append(_nome(nomes[i], t, t + 2 * B))
+        v.textos.append(_nome(nomes[i], t if i else -1.0, t + 2 * B))  # o primeiro já está no quadro que vira capa
 
     # o sétimo
     q = v.tomada("2_cai")
