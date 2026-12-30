@@ -1154,7 +1154,7 @@ func _strike() -> void:
 	tw.tween_property(visual, "scale", Vector3.ONE, 0.08)
 	if kind == "cuspidor" or KINDS[kind].has("cuspe"):
 		if _alive(target):
-			_spit(target.global_position)
+			_spit(_ate_onde_cospe(target))
 		return
 	if bote > 0.0 and _alive(target) and target.is_in_group("players"):
 		var ate: Vector3 = target.global_position - global_position
@@ -1203,6 +1203,18 @@ func kind_fx() -> String:
 
 
 ## Cospe uma bola de brasa em arco; fere quem estiver perto do ponto de queda.
+## Quanto o alvo pode ter recuado durante o preparo e ainda assim o cuspe ir até ele.
+const FOLGA_DO_CUSPE := 4.0
+
+## Onde o cuspe cai. O alvo pode mudar no meio do preparo: ele mirava no portão, o vigia abriu para sair e o alvo passou a
+## ser o Sino, a 30 m. Fora do alcance, a bola cai no fim dele.
+func _ate_onde_cospe(alvo: Node3D) -> Vector3:
+	var de := global_position
+	var ate := alvo.global_position
+	var maximo := reach + float(alvo.hit_radius) + FOLGA_DO_CUSPE
+	return de.lerp(ate, minf(1.0, maximo / maxf(Util.flat_dist(de, ate), 0.01)))
+
+
 func _spit(at: Vector3) -> void:
 	var from := global_position + Vector3(0, 1.1, 0)
 	var land := at + Vector3(0, 0.3, 0)
