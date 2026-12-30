@@ -134,8 +134,7 @@ const TIPOS := {
 	"escoria": {"arquivo": "fen_escoria", "marcha": Vector2(0.455, 0.95), "altura": 1.5, "alt_arq": 0.863, "modo": 0, "olhos": 3, "forca_olhos": 1.0, "contraluz": 0.14, "pesado": true,
 		"brasa": Vector3(0.0, 0.67, -0.17), "brasa_pintada": true, "brasa_osso": "peito", "brasa_luz": 0.12, "chamine": Vector3(-0.036, 0.87, -0.04)},
 	"escorpiao_sal": {"arquivo": "fen_escorpiao_sal", "marcha": Vector2(0.364, 0.75), "altura": 1.3, "alt_arq": 0.676, "modo": 1, "olhos": 0, "forca_olhos": 0.9, "contraluz": 0.14},
-	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "altura": 1.5, "alt_arq": 0.999, "modo": 5,
-		"braco_x0": 2.0, "braco_x1": 2.1, "ritmo": 3.0, "olhos": 1, "forca_olhos": 2.0},
+	"sapo_badalo": {"arquivo": "fen_sapo_badalo", "marcha": Vector2(0.253, 0.551), "altura": 1.5, "alt_arq": 0.736, "modo": 5, "olhos": 1, "forca_olhos": 0.9, "contraluz": 0.14},
 	# Capitão do acampamento (elite)
 	"capitao": {"arquivo": "acp_chefinho", "marcha": Vector2(0.506, 1.216), "altura": 1.9, "alt_arq": 0.988, "modo": 0,
 		"braco_x0": 0.2, "braco_x1": 0.26, "braco_y": 0.3, "ombro": Vector2(0.24, 0.7),
@@ -243,7 +242,7 @@ const CLAREAR_AMIGO := 0.25
 const TRIS := {
 	"ini_enfumado": 7500, "ini_rastejante": 6500, "ini_vulto": 7000, "ini_asa": 5500, "ini_bruto": 7500, "ini_bruto_negro": 7500,
 	"ini_pavio": 6500, "ini_cuspidor": 6000, "ini_lodinho": 6000, "ini_sapinho": 6500, "ini_brumeiro": 7000,
-	"fau_carneiro": 5800, "fen_sapo_badalo": 9900,
+	"fau_carneiro": 5800,
 }
 
 ## Companheiros que andam com o jogador, além dos mascotes ("masc_").
@@ -255,22 +254,20 @@ const AMIGOS := ["cogumelo", "eremita", "fiapo"]
 ## por tipo em quem tem TOMBO. Quem não está aqui já deita certo. Medida e escrita por tools/medir_mortes.py.
 const DEITADO := {
 	"ini_rastejante": 0.446, "ini_cuspidor": 0.214, "ini_bruto": 0.168, "ini_bruto_negro": 0.104, "ini_pavio": 0.066, "ord_abafador": 0.167,
-	"ord_irma_calada": 0.021, "ini_guardiao": 0.155, "sapo_badalo": 0.313, "acp_chefinho": 0.122, "fau_potro": 0.138, "fau_javali": 0.182,
-	"fau_lobo": 0.205, "armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127,
-	"kit_lobo_brasa": 0.193, "kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268,
-	"kit_javali_musgo": 0.251, "kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525, "kit_casco_coral": 0.239, "kit_peixe_homem": 0.120,
-	"aranha_musgo": 0.356, "planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189, "kit_abutre": 0.133,
-	"kit_golem_minerio": 0.151, "kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440,
-	"kit_mosquito": 0.247,
+	"ord_irma_calada": 0.021, "ini_guardiao": 0.155, "acp_chefinho": 0.122, "fau_potro": 0.138, "fau_javali": 0.182, "fau_lobo": 0.205,
+	"armadura_oca": 0.156, "kit_lobo_gelo": 0.161, "kit_javali_gelo": 0.223, "kit_ente_gelo": 0.054, "kit_cervo_gelo": 0.127, "kit_lobo_brasa": 0.193,
+	"kit_javali_brasa": 0.254, "kit_besouro_brasa": 0.427, "kit_ente_brasa": 0.064, "kit_cervo_brasa": 0.165, "kit_lobo_musgo": 0.268, "kit_javali_musgo": 0.251,
+	"kit_cervo_musgo": 0.186, "kit_caranguejo": 0.288, "kit_lagosta": 0.525, "kit_casco_coral": 0.239, "kit_peixe_homem": 0.120, "aranha_musgo": 0.356,
+	"planta_boca": 0.033, "kit_espantalho": 0.101, "kit_vespa": 0.240, "kit_lagarto_gola": 0.189, "kit_abutre": 0.133, "kit_golem_minerio": 0.151,
+	"kit_salamandra": 0.388, "kit_morcego_cinza": 0.130, "kit_marujo_sal": 0.104, "kit_tigre_gelo": 0.204, "kit_jacare_lodo": 0.440, "kit_mosquito": 0.247,
 }
 
-## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela antiga, que se desmancha no fim), o
-## Sapo-Badalo não tem clipe e a planta não murchava; na Aranha é só um acerto para o chão não cortar perna. "gira" = tombo
-## final em graus, para trás (x) e para o lado (y); "achata" = largura e altura finais; "tempo" = de que segundo a que
-## segundo ele cai; "para" = segundo em que o clipe congela (a armadura cai dura). Mudou aqui, rode tools/medir_mortes.py.
+## Quem o clipe não derruba: a Armadura Oca terminava ajoelhada (o clipe é o da Sentinela antiga, que se desmancha no fim) e a
+## planta não murchava; na Aranha é só um acerto para o chão não cortar perna. "gira" = tombo final em graus, para trás (x) e
+## para o lado (y); "achata" = largura e altura finais; "tempo" = de que segundo a que segundo ele cai; "para" = segundo em que
+## o clipe congela (a armadura cai dura). Mudou aqui, rode tools/medir_mortes.py.
 const TOMBO := {
 	"armadura_oca": {"gira": Vector2(75, 12), "tempo": Vector2(0.3, 1.05), "para": 0.5},
-	"sapo_badalo": {"gira": Vector2(112, 16), "tempo": Vector2(0.0, 0.85)},
 	"planta_boca": {"gira": Vector2(-25, 0), "achata": Vector2(1.1, 0.45), "tempo": Vector2(0.5, 1.3)},
 	"aranha_musgo": {"gira": Vector2(0, 25)},
 }

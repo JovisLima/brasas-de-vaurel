@@ -1183,6 +1183,474 @@ FENDAS["fen_escorpiao_sal"] = dict(
         extras_sal, chao={"garra_d": 0.004, "garra_e": 0.004}, fim=deitar_rabo))
 
 
+# ================================================================ Sapo-Badalo
+# Um monte de carne em cima de quatro pernas dobradas. Quem fala é o peso: amassa, estica, cai e treme; o sino balança solto na
+# boca e o badalo bate nele por dentro.
+TRONCO_SAPO = [(0.012, 0.34, 0.33), (0.016, 0.09, 0.4), (0.02, -0.15, 0.47), (0.0, -0.38, 0.6)]  # anca, meio, nuca, focinho
+PATAS_SAPO = {  # ombro, cotovelo, pulso, dedo; quadril, joelho, calcanhar, planta, dedo
+    "1_d": [(0.215, -0.1, 0.4), (0.31, -0.115, 0.25), (0.25, -0.19, 0.07), (0.225, -0.3, 0.015)],
+    "1_e": [(-0.19, -0.1, 0.39), (-0.25, -0.11, 0.25), (-0.212, -0.18, 0.07), (-0.215, -0.3, 0.015)],
+    "2_d": [(0.17, 0.28, 0.31), (0.345, 0.115, 0.265), (0.215, 0.425, 0.165), (0.25, 0.275, 0.05), (0.262, 0.14, 0.012)],
+    "2_e": [(-0.16, 0.26, 0.31), (-0.32, 0.065, 0.265), (-0.21, 0.41, 0.165), (-0.25, 0.245, 0.05), (-0.285, 0.11, 0.012)]}
+SINO_SAPO = [(0.0245, -0.3053, 0.5182), (-0.0084, -0.3834, 0.337), (0.0302, -0.2913, 0.5166), (-0.0035, -0.3713, 0.3309)]  # coroa e boca do sino; argola e bola do badalo
+OLHOS_SAPO = {"d": (0.12, -0.29, 0.645), "e": (-0.085, -0.31, 0.645)}
+
+
+def ossos_da_pata(n):
+    return [f"pata{n}_{x}" for x in "abc"[:len(PATAS_SAPO[n]) - 2]] + [f"pe{n}"]
+
+
+def rig_sapo(m, g):
+    t = TRONCO_SAPO
+    ossos = [RAIZ, osso("quadril", t[0], t[1], "raiz"), osso("peito", t[1], t[2], "quadril", liga=True), osso("cabeca", t[2], t[3], "peito", liga=True),
+             osso("barriga", (0.015, 0.08, 0.32), (0.015, 0.08, 0.14), "quadril"), osso("papo", (0.02, -0.12, 0.3), (0.02, -0.26, 0.26), "peito"),
+             osso("sino", *SINO_SAPO[:2], "cabeca"), osso("badalo", *SINO_SAPO[2:], "sino")]
+    ossos += [osso(f"olho_{l}", p, (p[0], p[1] - 0.03, p[2] + 0.02), "cabeca") for l, p in OLHOS_SAPO.items()]
+    for n, p in PATAS_SAPO.items():
+        nomes = ossos_da_pata(n)
+        ossos += [osso(o, p[i], p[i + 1], nomes[i - 1] if i else "peito" if n[0] == "1" else "quadril", liga=i > 0) for i, o in enumerate(nomes)]
+    return criar_armadura(ossos)
+
+
+def pesar_por_dobras(rede, junto, co, nor, sementes, dobra=6.0):
+    """Peso de cada região a partir de `sementes` {região: vértices que são só dela}: o valor passa de vizinho a vizinho e quase não
+    atravessa uma dobra funda da pele, então a mistura acontece na dobra. Devolve {região: peso de cada vértice}."""
+    import numpy as np
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import splu
+    n = rede.shape[0]
+    um = np.zeros(n, int)
+    um[junto] = np.arange(len(junto))
+    P, N = co[um], np.stack([np.bincount(junto, nor[:, k], n) for k in range(3)], 1)
+    N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+    r = rede.tocoo()
+    i, j, L = np.r_[r.row, r.col], np.r_[r.col, r.row], np.r_[r.data, r.data]
+    e = (P[j] - P[i]) / L[:, None]
+    fundo = np.maximum(0, -((N[j] - N[i]) * e).sum(1))
+    c = np.exp(-dobra * fundo) / L + 1e-6
+    A = coo_matrix((c, (i, j)), (n, n)).tocsr()
+    A = diags(np.asarray(A.sum(1)).ravel() + 1e-9) - A
+    preso, dono = np.zeros(n, bool), {k: np.unique(junto[v]) for k, v in sementes.items()}
+    for v in dono.values():
+        preso[v] = True
+    conta = splu(A[~preso][:, ~preso].tocsc())
+    saida = {}
+    for k, v in dono.items():
+        x = np.zeros(n)
+        x[v] = 1
+        x[~preso] = conta.solve(-(A[~preso][:, preso] @ x[preso]))
+        saida[k] = np.clip(x, 0, 1)[junto]
+    return saida
+
+
+def no_trecho(co, a, b):
+    """(fração ao longo do trecho a-b, distância até ele) de cada ponto."""
+    import numpy as np
+    a, b = np.array(a, float), np.array(b, float)
+    k = (co - a) @ (b - a) / ((b - a) ** 2).sum()
+    return k, np.linalg.norm(co - a - np.clip(k, 0, 1)[:, None] * (b - a), axis=1)
+
+
+def pesar_sapo(m, arm):
+    import numpy as np
+    from scipy.sparse.csgraph import connected_components
+    junto, rede, co = soldada(m)
+    nor = np.array([v.normal[:] for v in m.data.vertices])
+    nomes = [b.name for b in arm.data.bones if b.use_deform]
+    W = {n: np.zeros(len(co)) for n in nomes}
+    peca = connected_components(rede, directed=False)[1][junto]
+    da_peca = lambda p: peca == peca[np.linalg.norm(co - np.array(p), axis=1).argmin()]
+    sino, badalo = da_peca((-0.008, -0.501, 0.397)), da_peca((0.0, -0.377, 0.303))
+    corpo = np.bincount(peca).argmax() == peca
+    x, y, z = co.T
+    sementes = {"tronco": corpo & (((z > 0.44) & (y > -0.22)) | ((np.abs(x - 0.015) < 0.11) & (z > 0.08)) | (y < -0.34) & (z > 0.4))}
+    for n, p in PATAS_SAPO.items():
+        ossos = ossos_da_pata(n)
+        # até onde a semente chega em cada trecho, e a que distância do osso ainda é dele
+        faixa = {"a": (0.45, 0.72, 0.1), "b": (0.3, 0.7, 0.085), "pe": (0.12, 9, 0.2)} if n[0] == "1" else {
+            "a": (0.45, 0.85, 0.085), "b": (0.25, 0.72, 0.095), "c": (0.4, 0.7, 0.08), "pe": (0.12, 9, 0.2)}
+        dist = {o: no_trecho(co, p[i], p[i + 1]) for i, o in enumerate(ossos)}
+        for o in ossos:
+            de, ate, raio = faixa["pe" if o.startswith("pe") else o[-1]]
+            k, d = dist[o]
+            outros = np.min([dist[q][1] for q in ossos if q != o], axis=0)
+            sementes[o] = corpo & (k > de) & (k < ate) & (d < raio) & (d < outros - 0.004) & (np.sign(x) == (1 if n[-1] == "d" else -1)) & ~sementes["tronco"]
+            if o.startswith("pe"):
+                sementes[o] &= z < 0.08  # os dedos passam por baixo da barriga
+    print("SEMENTES", {k: int(v.sum()) for k, v in sementes.items()})
+    pele = np.nonzero(corpo)[0]
+    _, novo = np.unique(junto[pele], return_inverse=True)
+    usa = np.unique(junto[pele])
+    H = pesar_por_dobras(rede[usa][:, usa], novo, co[pele], nor[pele], {k: np.nonzero(v[pele])[0] for k, v in sementes.items()})
+    resto = np.ones(len(co))
+    for o, w in H.items():
+        if o != "tronco":
+            W[o][pele] = w
+            resto[pele] -= w
+    resto = np.maximum(resto, 0)
+    # o tronco: cabeça, peito e anca em faixas largas; barriga, papo e olhos por cima
+    cabeca = passou(co, (0, -0.17, 0.49), (0, -0.86, 0.5), 0.085)
+    frente = passou(co, (0, 0.1, 0.4), (0, -1, 0), 0.17)
+    W["cabeca"] += resto * cabeca
+    W["peito"] += resto * (1 - cabeca) * frente
+    W["quadril"] += resto * (1 - cabeca) * (1 - frente)
+    bar = 0.85 * (1 - passou(co, (0, 0, 0.24), (0, 0, 1), 0.13)) * resto
+    W["barriga"] = bar
+    for n in ("cabeca", "peito", "quadril"):
+        W[n] *= 1 - 0.85 * (1 - passou(co, (0, 0, 0.24), (0, 0, 1), 0.13))
+    pp = 0.9 * suave_(np.clip(1.25 - np.linalg.norm((co - [0.02, -0.25, 0.25]) / [0.2, 0.13, 0.13], axis=1), 0, 1)) * resto
+    for n in ("cabeca", "peito", "quadril", "barriga"):
+        W[n] *= 1 - pp / np.maximum(resto, 1e-6)
+    W["papo"] = pp
+    for l, p in OLHOS_SAPO.items():
+        k = suave_(np.clip(1.6 - np.linalg.norm(co - np.array(p), axis=1) / 0.038, 0, 1)) * resto
+        for n in ("cabeca", "peito"):
+            W[n] *= 1 - k
+        W[f"olho_{l}"] = k
+    for q, n in ((sino, "sino"), (badalo, "badalo")):
+        for o in nomes:
+            W[o][q] = 1.0 if o == n else 0.0
+    W = np.stack([W[n] for n in nomes], 1)
+    for n in nomes:
+        m.vertex_groups.new(name=n)
+    por_pesos(m, W, nomes)
+    m.parent = arm
+    m.modifiers.new("Armature", 'ARMATURE').object = arm
+    return {n: int(k) for n, k in zip(nomes, (W > 0.5).sum(0))}
+
+
+FASES_SAPO = {"2_e": 0.0, "1_e": 0.25, "2_d": 0.5, "1_d": 0.75}  # andando, uma pata por vez
+FASES_PULO = {"1_d": 0.0, "1_e": 0.985, "2_d": 0.87, "2_e": 0.855}
+
+
+def sino_sapo(P, frente=0.0, lado=0.0, bola_frente=0.0, bola_lado=0.0):
+    """O sino para fora da garganta e para o lado d; o badalo, contado do sino."""
+    P.gira("sino", X, -frente).gira("sino", Y, -lado)
+    P.gira("badalo", X, -bola_frente).gira("badalo", Y, -bola_lado)
+
+
+def toque(t, quando, forca=1.0, vezes=5, cai=0.09):
+    """O sino depois da batida: balança depressa e vai parando."""
+    u = t - quando
+    return forca * math.sin(TAU * vezes * u) * math.exp(-u / cai) if u > 0 else 0.0
+
+
+# morto: por onde anda cada pulso e cada tornozelo, contado do corpo {pata: [(momento, lugar)]}, e o giro final do pé
+MOLES_SAPO = {
+    "1_e": ([(0.13, None), (0.24, (-0.42, -0.24, 0.3)), (0.36, (-0.4, -0.3, 0.42)), (0.48, (-0.36, -0.33, 0.16)), (0.6, (-0.43, -0.17, 0.27)), (0.7, (-0.38, -0.28, 0.17)), (0.82, (-0.41, -0.24, 0.23)), (1, (-0.415, -0.23, 0.235))], 0.7),
+    "2_e": ([(0.17, None), (0.28, (-0.42, 0.44, 0.12)), (0.38, (-0.5, 0.5, 0.26)), (0.5, (-0.3, 0.36, 0.05)), (0.6, (-0.45, 0.56, 0.18)), (0.7, (-0.33, 0.4, 0.05)), (0.8, (-0.42, 0.5, 0.13)), (0.87, (-0.38, 0.45, 0.1)), (0.93, (-0.42, 0.5, 0.14)), (1, (-0.42, 0.49, 0.135))], 0.8),
+    "1_d": ([(0.27, None), (0.38, (0.3, -0.3, 0.17)), (0.5, (0.37, -0.31, 0.15)), (0.6, (0.44, -0.2, 0.26)), (0.7, (0.39, -0.28, 0.18)), (0.8, (0.44, -0.22, 0.27)), (1, (0.44, -0.21, 0.285))], 0.7),
+    "2_d": ([(0.29, None), (0.4, (0.3, 0.42, 0.1)), (0.5, (0.36, 0.54, 0.08)), (0.6, (0.33, 0.38, 0.04)), (0.7, (0.45, 0.52, 0.16)), (0.8, (0.4, 0.43, 0.12)), (0.9, (0.46, 0.46, 0.18)), (1, (0.46, 0.46, 0.19))], 0.8)}
+
+
+def trilha(pontos):
+    """Curva que passa pelos pontos [(momento, valor)] sem parar em nenhum e sem passar deles."""
+    from scipy.interpolate import PchipInterpolator
+    f = PchipInterpolator(*zip(*pontos))
+    return lambda t: f(min(max(t, pontos[0][0]), pontos[-1][0]))
+
+
+def membros_moles(esq, pn, poses, moles):
+    """Depois que solta o chão, cada pata segue um caminho contado do corpo, que gira por baixo dela, e o pé fica mole."""
+    n = len(poses) - 1
+    for nome, (pontos, pende) in moles.items():
+        pe = pn.pes[nome]
+        ossos, sola = pe["ossos"], pe["sola"]
+        pai = esq.pai[ossos[0]]
+        solta = math.ceil(pontos[0][0] * n) - 1  # o último quadro com o pé no chão
+        corpo = lambda M: M[pai] @ esq.rep[pai].inverted()
+        M = esq.fk(poses[solta])
+        inicio = corpo(M).inverted() @ esq.ponta(M, ossos[-1])
+        vai = [trilha([(solta / n if p is None else k, (p or inicio)[e]) for k, p in pontos]) for e in range(3)]
+        pe0 = poses[solta][sola][0].copy()
+        for f in range(solta + 1, n + 1):
+            po = poses[f]
+            for o in ossos:
+                po[o][0] = poses[f - 1][o][0].copy()
+            M = esq.fk(po)
+            esq.alcancar(po, M, ossos, corpo(M) @ Vector([float(c(f / n)) for c in vai]), pe["eixos"])
+            po[sola][0] = pe0.slerp(Quaternion(l_eixo(esq, sola, X), pende), suave((f - solta) / (0.25 * n)))
+
+
+def l_eixo(esq, osso, eixo):
+    """Um eixo do mundo, em repouso, nos eixos do osso."""
+    return esq.rep[osso].to_quaternion().inverted() @ Vector(eixo)
+
+
+def no_chao(esq, pele, poses, quais, de, folga=150):
+    """O corpo nunca entra no chão e, a partir de `de`, descansa nele. `folga`: quantos vértices podem passar (as folhas amassadas)."""
+    import numpy as np
+    n, raiz, dz = len(poses) - 1, esq.ordem[0], []
+    for f, po in enumerate(poses):
+        baixo = float(np.partition(pele.alturas(esq.fk(po), quais), folga)[folga])
+        k = suave((f / n - de + 0.1) / 0.1)
+        dz.append(max(0.0, -baixo) * (1 - k) - baixo * k)
+    for f, po in enumerate(poses):
+        perto = [(dz[min(n, max(0, f + d))], math.exp(-0.5 * (d / 1.2) ** 2)) for d in range(-3, 4)]
+        po[raiz][1] = po[raiz][1] + l_arm(esq.arm.pose.bones[raiz], (0, 0, sum(a * b for a, b in perto) / sum(b for _, b in perto)))
+
+
+def sino_solto(esq, poses):
+    """O sino escapa da boca quando o corpo bate de lado, cai, quica e rola em arco, como rola um sino: a boca larga dá a volta em
+    torno da ponta estreita. Dentro dele o badalo cai para onde é baixo."""
+    n = len(poses) - 1
+    coroa, boca = Vector(SINO_SAPO[0]), Vector(SINO_SAPO[1])
+    eixo = (boca - coroa).normalized()
+    raio, fino, comp = 0.127, 0.082, 0.2     # raio na boca e no ombro, e a distância entre eles
+    deita = math.asin((raio - fino) / comp)  # deitado, o eixo aponta um pouco para cima do lado da boca
+    volta = raio / math.sin(deita)           # da ponta do cone até a beira da boca
+    fs = round(0.4 * n)
+    solta, bate, fim = fs / n, 0.57, 0.94
+    M0 = esq.fk(poses[fs])["sino"] @ esq.rep["sino"].inverted()
+    meio = coroa + eixo * 0.1
+    p0, q0 = M0 @ meio, M0.to_quaternion()
+    rola = trilha([(0, 0), (bate, 0.0), (0.65, -0.32), (0.75, -0.66), (0.84, -0.83), (0.9, -0.79), (fim, -0.78), (1, -0.78)])
+    rumo0 = math.atan2(-1.0, 0.1)            # para onde a boca do sino olha ao cair
+
+    def no_piso(t):
+        """(lugar do meio do sino, giro) dele deitado, depois de rolar rola(t) em volta da ponta do cone."""
+        g = float(rola(t))
+        r = rumo0 + g
+        frente = Vector((math.cos(r) * math.cos(deita), math.sin(r) * math.cos(deita), math.sin(deita)))
+        ponta = cai + Vector((-math.cos(rumo0), -math.sin(rumo0), 0)) * volta * math.cos(deita)
+        c = ponta + frente * (volta * math.cos(deita) - comp / 2)
+        q = Quaternion(frente, -g * volta / raio) @ Quaternion(Z, g) @ base
+        return c, q
+    cai = Vector((p0.x - 0.03, p0.y - 0.36, 0.0))  # onde a beira da boca toca o chão
+    f0 = Vector((math.cos(rumo0) * math.cos(deita), math.sin(rumo0) * math.cos(deita), math.sin(deita)))
+    base = (q0 @ eixo).rotation_difference(f0) @ q0
+    alto = no_piso(bate)[0].z
+    for f in range(fs, n + 1):
+        t = f / n
+        c, q = no_piso(max(t, bate))
+        if t < bate:
+            u = (t - solta) / (bate - solta)
+            c = Vector((p0.x + (c.x - p0.x) * u, p0.y + (c.y - p0.y) * (1 - (1 - u) ** 1.6), p0.z + 0.05 * math.sin(math.pi * u) * (1 - u) + (alto - p0.z) * u * u))
+            q = q0.slerp(q if q0.dot(q) >= 0 else -q, suave(u) * 0.6 + 0.4 * u)
+        else:
+            for quando, largo, sobe in ((0.62, 0.05, 0.05), (0.695, 0.025, 0.014)):
+                c.z += sobe * max(0.0, 1 - ((t - quando) / largo) ** 2)
+        W = Matrix.Translation(c) @ q.to_matrix().to_4x4() @ Matrix.Translation(-meio) @ esq.rep["sino"]
+        M = esq.fk(poses[f])
+        B = (M[esq.pai["sino"]] @ esq.loc["sino"]).inverted() @ W
+        poses[f]["sino"][0], poses[f]["sino"][1] = B.to_quaternion(), B.translation.copy()
+    # o badalo: um pêndulo que pende para baixo dentro do sino e bate nas paredes
+    a, v = Vector((0, 0)), Vector((0, 0))
+    q_b = esq.rep["badalo"].to_quaternion()
+    haste = (Vector(SINO_SAPO[3]) - Vector(SINO_SAPO[2])).normalized()
+    lx = haste.orthogonal().normalized()
+    ly = haste.cross(lx)
+    for f in range(0, n + 1):
+        M = esq.fk(poses[f])
+        g = (M["sino"].to_quaternion() @ esq.rep["sino"].to_quaternion().inverted()).inverted() @ Vector((0, 0, -1))
+        for _ in range(8):
+            v += (Vector((g.dot(lx), g.dot(ly))) * 0.045 - v * 0.012)
+            a += v / 8 * 0.5
+            if a.length > 0.33:  # bateu no bronze
+                e = a.normalized()
+                a = e * 0.33
+                v -= e * max(0.0, v.dot(e)) * 1.45
+        gira = Quaternion(haste.cross(lx * a.x + ly * a.y).normalized(), a.length) if a.length > 1e-6 else Quaternion()
+        poses[f]["badalo"][0] = q_b.inverted() @ gira @ q_b
+
+
+def anim_sapo(arm):
+    esq = Esqueleto(arm)
+    pele = Pele(arm, esq)
+    pn = Pernas(esq)
+    for n in PATAS_SAPO:
+        o = ossos_da_pata(n)
+        pn.por(n, o[:-1], {q: (X, Y, Z) for q in o[:-1]}, sola=o[-1])
+    pn.calcar(pele)
+    molas = [Mola(["barriga"], 2.4, 0.22, 0.6), Mola(["cabeca"], 3.2, 0.5, 0.35), Mola(["sino"], 1.7, 0.16, 0.45), Mola(["badalo"], 2.3, 0.1, 0.9)]
+    incha = {}  # clipe -> papo(t), barriga(t)
+
+    def fim(poses, clipe):
+        """O sino não entra na garganta e o badalo não atravessa o bronze; papo e barriga enchem."""
+        rep = {o: esq.rep[o].to_quaternion() for o in ("sino", "badalo")}
+        papo, barriga = incha.get(clipe, (lambda t: 1.0, lambda t: 1.0))
+        for i, po in enumerate(poses):
+            t = i / (len(poses) - 1)
+            for o, (tras, frente, lado) in (("sino", (0.05, 0.6, 0.2)), ("badalo", (0.3, 0.3, 0.3))):
+                q = rep[o] @ po[o][0] @ rep[o].inverted()
+                q = q if q.w >= 0 else -q
+                e = q.axis * q.angle if q.angle > 1e-6 else Vector()
+                macio = lambda v, a, b: (b * math.tanh(v / b) if v > 0 else -a * math.tanh(-v / a))
+                e = Vector((-macio(-e.x, tras, frente), macio(e.y, lado, lado), 0.5 * e.z))
+                po[o][0] = rep[o].inverted() @ (Quaternion(e.normalized(), e.length) if e.length > 1e-6 else Quaternion()) @ rep[o]
+            k, b_ = papo(t), barriga(t)
+            po["papo"].append(Vector((k, k, k)))
+            po["barriga"].append(Vector((b_, 2 - b_, b_)))
+        if clipe == "morrer":
+            membros_moles(esq, pn, poses, MOLES_SAPO)
+            no_chao(esq, pele, poses, pele.de([o for o in esq.ordem if o not in ("sino", "badalo")]), 0.3)
+            sino_solto(esq, poses)
+
+    def clipe(nome, quadros, pose, laco, pes, inchar=None, **k):
+        if inchar:
+            incha[nome] = inchar
+        amostrar_fluido(arm, nome, quadros, pose, laco, pn if pes is not False else None, pes or None, molas, esq, fim=lambda poses: fim(poses, nome), **k)
+
+    # ---- andar: arrasta o peso de um lado para o outro, uma pata por vez
+    ma = Marcha(36, 0.66, 0.1, 0.06, FASES_SAPO)
+
+    def andar(t):
+        P = Pose()
+        P.move("quadril", (-0.02 * onda(t, 1, 0.05), 0, -0.02 + 0.009 * onda(t, 2, 0.1)))
+        P.gira("quadril", Y, 0.045 * onda(t, 1, 0.05)).gira("quadril", Z, -0.05 * math.cos(TAU * (t - 0.4))).gira("quadril", X, 0.018 * onda(t, 2, 0.3))
+        P.gira("peito", Z, -0.075 * math.cos(TAU * (t - 0.1)) + 0.05 * math.cos(TAU * (t - 0.4))).gira("peito", Y, -0.02 * onda(t, 1, 0.12))
+        P.gira("cabeca", Z, 0.06 * math.cos(TAU * (t - 0.1))).gira("cabeca", X, 0.035 * onda(t, 2, 0.05)).gira("cabeca", Y, -0.03 * onda(t, 1, 0.05))
+        P.move("barriga", (0, 0, -0.008 * onda(t, 2, -0.02)))
+        sino_sapo(P, 0.05 + 0.05 * onda(t, 2, 0.25), 0.09 * onda(t, 1, -0.08), 0.12 * onda(t, 2, 0.05), 0.22 * onda(t, 1, -0.22))
+        return P
+
+    def pes_andar(t):
+        r, so = {}, {}
+        for n in ma.fases:
+            d, ar, u, k = ma.pe(n, t)
+            r[n] = d
+            so[n] = (0.35 * suave((k - 0.72) / 0.28) if n[0] == "2" else 0.2 * suave((k - 0.75) / 0.25)) if u is None else (0.35 if n[0] == "2" else 0.2) * (1 - suave(u / 0.6)) + 0.25 * ar
+        return r, so
+    clipe("andar", ma.quadros, andar, True, pes_andar, (lambda t: 1.03 + 0.03 * onda(t, 4), lambda t: 1 + 0.012 * onda(t, 2, 0.1)))
+
+    # ---- correr: o pulo pesado. As mãos caem primeiro, as pernas de trás chegam logo, o corpo amassa e estica
+    mc = Marcha(34, 0.4, 0.125, 0.05, FASES_PULO)
+    alto, solta = 0.1, 0.145 + mc.apoio
+
+    def voo(t):
+        u = (t - solta + 0.02) / (1 - solta + 0.02)
+        return 4 * u * (1 - u) if 0 < u < 1 else 0.0
+
+    def correr(t):
+        P = Pose()
+        v = voo(t)
+        amassa = curva(t, [(0, 0.2), (0.17, 1), (0.28, 0.95), (0.47, -0.4), (solta + 0.04, -0.25), (0.8, 0), (1, 0.2)])
+        empina = curva(t, [(0, 0.8), (0.12, 0.55), (0.3, -0.1), (0.47, -1), (solta + 0.06, -0.95), (0.85, 0.6), (1, 0.8)])
+        P.move("quadril", (0, 0, alto * v - 0.055 * amassa - 0.01))
+        P.gira("quadril", X, 0.2 * empina).gira("quadril", Z, 0.02 * onda(t))
+        P.gira("peito", X, 0.06 * amassa - 0.04 * empina)
+        P.gira("cabeca", X, -0.17 * empina - 0.06 * amassa)
+        P.move("barriga", (0, 0, 0.03 * max(0.0, amassa) - 0.02 * v))
+        sino_sapo(P, 0.05 + 0.3 * pulso(t, 0.1, 0.16) - 0.1 * pulso(t, 0.5, 0.15) + toque(t, 0.1, 0.05, 6, 0.12), 0.0, 0.3 * pulso(t, 0.12, 0.1) - 0.3 * pulso(t, 0.24, 0.1) + 0.2 * pulso(t, 0.7, 0.2), 0.05 * onda(t))
+        return P
+
+    def pes_correr(t):
+        r, so = {}, {}
+        for n in FASES_PULO:
+            d, ar, u, k = mc.pe(n, t)
+            if n[0] == "2":
+                if u is None:  # no fim do apoio o calcanhar sobe e o dedo empurra
+                    so[n] = 0.7 * suave((k - 0.55) / 0.45)
+                else:  # sai esticada para trás e se recolhe antes de cair
+                    d = d + Vector((0, 0.12 * pulso(u, 0.25, 0.35), 0.85 * alto * voo(t)))
+                    so[n] = 0.7 * (1 - suave(u / 0.9)) + 0.45 * pulso(u, 0.3, 0.35)
+            elif u is None:
+                so[n] = 0.3 * suave((k - 0.75) / 0.25)
+            else:
+                d = d + Vector((0, -0.03 * pulso(u, 0.75, 0.3), 0.95 * alto * voo(t)))
+                so[n] = 0.5 * pulso(u, 0.35, 0.4) - 0.3 * pulso(u, 0.9, 0.14)
+            r[n] = d
+        return r, so
+    clipe("correr", mc.quadros, correr, True, pes_correr, (lambda t: 1 + 0.16 * pulso(t, 0.16, 0.16) - 0.05 * pulso(t, 0.5, 0.2), lambda t: 1 + 0.05 * pulso(t, 0.2, 0.18) - 0.03 * pulso(t, 0.6, 0.25)))
+
+    # ---- parado: respira, olha aos arrancos, pisca com o olho para dentro e, uma vez por ciclo, coaxa: o papo enche e empurra o sino
+    coaxa = lambda t: curva(t, [(0.6, 0), (0.7, 1), (0.725, 1.02), (0.76, 0.35), (0.79, 0.75), (0.83, 0), (1, 0)])
+    pisca = lambda t: sum(pulso(t, q, 0.022) for q in (0.14, 0.4, 0.44, 0.76, 0.93))
+
+    def olhos(P, fecha):
+        for l in OLHOS_SAPO:
+            P.move(f"olho_{l}", (0, 0.012 * fecha, -0.024 * fecha))
+
+    def parado(t):
+        P = Pose()
+        olha = curva(t, [(0, 0), (0.12, 0), (0.17, 1), (0.38, 1), (0.43, -0.7), (0.56, -0.7), (0.61, 0), (1, 0)])
+        lado = curva(t, [(0, 0), (0.24, 1), (0.5, -0.8), (0.72, 0), (1, 0)])
+        r, c = onda(t, 4), coaxa(t)
+        P.move("quadril", (0.018 * lado, 0, -0.008 + 0.006 * r - 0.012 * c)).gira("quadril", Y, 0.03 * lado).gira("quadril", X, 0.012 * r)
+        P.gira("peito", X, -0.018 * r - 0.05 * c).gira("peito", Z, 0.05 * olha)
+        P.gira("cabeca", Z, 0.16 * olha).gira("cabeca", Y, -0.07 * olha).gira("cabeca", X, 0.02 * onda(t, 4, -0.2) - 0.07 * c)
+        sino_sapo(P, 0.02 + 0.34 * c + toque(t, 0.765, 0.07, 14, 0.06), 0.05 * onda(t, 2, 0.1) - 0.05 * olha, 0.12 * onda(t, 3) + 0.35 * c - 0.5 * pulso(t, 0.765, 0.03) + toque(t, 0.78, 0.2, 10, 0.07), 0.1 * onda(t, 2, 0.3))
+        olhos(P, min(1.0, pisca(t)))
+        return P
+
+    def pes_parado(t):
+        e = {"1_d": 0.045 * pulso(t, 0.5, 0.04), "1_e": 0.045 * pulso(t, 0.22, 0.04)}
+        return {n: Vector((0, 0, e.get(n, 0))) for n in PATAS_SAPO}, {n: 7 * v for n, v in e.items()}
+    clipe("parado", 140, parado, True, pes_parado, (lambda t: 1.02 + 0.035 * onda(t, 18) * (1 - pulso(t, 0.72, 0.16)) + 0.4 * coaxa(t), lambda t: 1 + 0.02 * onda(t, 4, -0.05)))
+
+    # ---- atacar: agacha, empina com as mãos no alto e despenca com o corpo todo; o sino bate junto
+    BATE = GOLPE + 0.005
+
+    def atacar(t):
+        P = Pose()
+        agacha = pulso(t, 0.1, 0.12)
+        prep = curva(t, [(0.04, 0), (0.2, 0.42), (0.38, 1), (0.45, 1.05), (BATE, 0), (1, 0)])
+        vai = curva(t, [(0.45, 0), (BATE, 1), (0.6, 0.92), (0.72, 0.8), (0.95, 0), (1, 0)])
+        quica = pulso(t, 0.665, 0.07)
+        enche = curva(t, [(0, 0), (0.15, 0.55), (0.3, 1), (0.46, 1), (BATE, 0), (1, 0)])  # o papo cheio empurra o sino para a frente
+        P.move("quadril", (0, 0.05 * agacha + 0.06 * prep - 0.05 * vai, -0.035 * agacha + 0.1 * prep + 0.07 * pulso(t, 0.475, 0.07) - 0.07 * vai + 0.012 * quica))
+        P.gira("quadril", X, 0.05 * agacha - 0.62 * prep + 0.13 * vai - 0.05 * quica)
+        P.gira("peito", X, 0.04 * agacha - 0.16 * prep + 0.05 * vai)
+        P.gira("cabeca", X, 0.05 * agacha + 0.36 * prep - 0.13 * vai + 0.05 * quica)
+        P.move("barriga", (0, -0.02 * prep, -0.03 * prep + 0.045 * vai))
+        sino_sapo(P, 0.02 + 0.12 * agacha + 0.46 * enche + 0.3 * pulso(t, BATE + 0.05, 0.09) + toque(t, BATE + 0.03, 0.13, 9, 0.12), toque(t, BATE + 0.05, 0.06, 7, 0.14),
+                  -0.2 * prep + 0.5 * pulso(t, BATE + 0.02, 0.05) + toque(t, BATE + 0.03, 0.45, 8, 0.14), toque(t, BATE + 0.04, 0.2, 6, 0.14))
+        olhos(P, max(pulso(t, BATE + 0.03, 0.07), 0.7 * agacha))
+        return P
+
+    def pes_atacar(t):
+        r, so = {}, {}
+        for i, l in enumerate("de"):
+            sg = 1 if l == "d" else -1
+            sobe = curva(t, [(0.1, 0), (0.34 + 0.02 * i, 1), (0.45, 1.05), (BATE + 0.005 * i, 0), (1, 0)])
+            vai = curva(t, [(0.44, 0), (BATE, 1), (0.82 + 0.05 * i, 1), (0.92 + 0.05 * i, 0), (1, 0)])
+            r[f"1_{l}"] = Vector((0.03 * sg * sobe + 0.02 * sg * vai, 0.03 * sobe - 0.06 * vai, 0.36 * sobe + 0.03 * pulso(t, 0.87 + 0.05 * i, 0.055)))
+            so[f"1_{l}"] = 0.55 * sobe
+            r[f"2_{l}"] = Vector((0, 0, 0.03 * pulso(t, 0.475, 0.06)))
+            so[f"2_{l}"] = 0.22 * prep_pe(t)
+        return r, so
+    prep_pe = lambda t: curva(t, [(0.15, 0), (0.36, 0.6), (0.48, 1.0), (BATE, 0), (1, 0)])
+    clipe("atacar", 36, atacar, False, pes_atacar, (lambda t: 1 + 0.27 * curva(t, [(0, 0), (0.2, 0.35), (0.42, 1), (0.48, 1), (BATE + 0.02, -0.35), (0.7, 0.1), (1, 0)]),
+                                                    lambda t: 1 + 0.03 * curva(t, [(0, 0), (0.4, -1), (0.5, -1), (BATE + 0.02, 2.4), (0.66, 0.6), (0.72, 1.3), (0.85, 0), (1, 0)])))
+
+    # ---- dano: encolhe para trás, o olho afunda e o sino bate
+    def dano(t):
+        P = Pose()
+        k = curva(t, [(0, 0), (0.18, 1), (0.46, -0.22), (0.72, 0.07), (1, 0)])
+        P.move("quadril", (0.015 * k, 0.05 * k, -0.03 * abs(k))).gira("quadril", X, -0.08 * k).gira("quadril", Y, 0.06 * k)
+        P.gira("peito", Z, 0.07 * k).gira("cabeca", X, -0.13 * k).gira("cabeca", Z, 0.14 * k)
+        sino_sapo(P, 0.28 * max(0.0, k) + toque(t, 0.2, 0.12, 4, 0.2), 0.12 * k, toque(t, 0.12, 0.4, 3, 0.25), -0.2 * k)
+        olhos(P, pulso(t, 0.2, 0.22))
+        return P
+    clipe("dano", 16, dano, False, None, (lambda t: 1 + 0.12 * pulso(t, 0.3, 0.25), lambda t: 1 - 0.02 * pulso(t, 0.2, 0.2) + 0.03 * pulso(t, 0.45, 0.2)))
+
+    # ---- morrer: perde o pé de um lado, rola como um barril até ficar de barriga para cima, e o sino que ele engoliu sai rolando
+    vira = trilha([(0, 0), (0.09, -0.09), (0.15, -0.05), (0.25, 0.4), (0.35, 1.3), (0.43, 1.75), (0.52, 2.3), (0.6, 2.78), (0.68, 2.62), (0.77, 2.72), (0.87, 2.67), (1, 2.68)])
+    anda = trilha([(0, 0), (0.09, -0.02), (0.16, 0), (0.25, 0.06), (0.35, 0.21), (0.43, 0.27), (0.6, 0.37), (0.68, 0.355), (0.77, 0.365), (1, 0.365)])
+
+    def morrer(t):
+        P = Pose()
+        a, golpe = vira(t), pulso(t, 0.09, 0.09)
+        mole = suave((t - 0.3) / 0.4)
+        P.move("quadril", (anda(t), 0.03 * golpe, 0.0)).gira("quadril", X, -0.1 * golpe + 0.03 * mole).gira("quadril", Y, a)
+        P.gira("peito", Y, 0.1 * pulso(t, 0.24, 0.12) - 0.07 * pulso(t, 0.42, 0.12))
+        P.gira("cabeca", X, -0.22 * golpe + 0.1 * pulso(t, 0.42, 0.12) - 0.14 * mole).gira("cabeca", Z, -0.14 * pulso(t, 0.25, 0.14) + 0.12 * mole)
+        P.move("barriga", Vector((math.sin(a), 0, 1 - math.cos(a))) * 0.028)  # a barriga pesa para onde é baixo
+        sino_sapo(P, 0.3 * golpe + 0.45 * pulso(t, 0.36, 0.2), 0.3 * suave((t - 0.18) / 0.2), 0.3 * golpe, 0.3 * suave((t - 0.15) / 0.2))
+        olhos(P, max(pulso(t, 0.1, 0.1), suave((t - 0.4) / 0.12)))
+        return P
+
+    def pes_morrer(t):
+        firme = {"1_e": 0.13, "2_e": 0.17, "1_d": 0.27, "2_d": 0.29}
+        return {n: Vector() if t < firme[n] else None for n in PATAS_SAPO}, {n: 0.0 for n in PATAS_SAPO}
+    clipe("morrer", 66, morrer, False, pes_morrer, (lambda t: 1 + 0.2 * pulso(t, 0.1, 0.1) + 0.15 * pulso(t, 0.36, 0.08) - 0.12 * suave((t - 0.4) / 0.2),
+                                                    lambda t: 1 + 0.045 * pulso(t, 0.375, 0.07) + 0.05 * pulso(t, 0.61, 0.07) - 0.02 * pulso(t, 0.68, 0.06)), cai=False)
+    guardar_velocidade("fen_sapo_badalo", ma, mc)
+
+
+FENDAS["fen_sapo_badalo"] = dict(rig=rig_sapo, pesar=pesar_sapo, anim=anim_sapo, amarra=SINO_SAPO[0])
+
+
 def construir_fenda(nome, origem, destino):
     d = FENDAS[nome]
     m = importar(os.path.join(origem, nome + ".glb"))
@@ -1206,7 +1674,7 @@ def construir_fenda(nome, origem, destino):
     _junto.update(d.get("junto", {}))
     d["anim"](arm)
     exportar(arm, m, os.path.join(destino, nome + ".glb"))
-    amarrar(os.path.join(destino, nome + ".glb"))
+    amarrar(os.path.join(destino, nome + ".glb"), perto=d.get("amarra"))
     print("FENDA", nome, "ossos", len(arm.data.bones), "acoes", [t.name for t in arm.animation_data.nla_tracks], info)
 
 
