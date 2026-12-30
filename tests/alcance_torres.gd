@@ -3,7 +3,7 @@
 ## Uso: godot --headless --path . --fixed-fps 60 res://tests/alcance_torres.tscn   (termina com "ALCANCE OK" ou as falhas)
 ## Com "-- noite": uma noite inteira só com as torres, para comparar o balanceamento (só imprime). Com "-- noite acaba", cada
 ## torre para nos tiros que couberem nela, como era quando a munição comum acabava. A noite sai sem evento; "semente=N" muda
-## o sorteio.
+## o sorteio, "n3" vai para o dia 9 com torres de nível 3 e "torres=4" deixa só uma por portão.
 extends Node
 
 const Util = preload("res://scripts/util.gd")
@@ -68,8 +68,9 @@ func _run() -> void:
 		v.queue_free()
 	main.player.global_position = Vector3(0, main.altura(Vector3.ZERO) + 0.5, 6.0)
 	var portoes := get_tree().get_nodes_in_group("portoes")
+	var meia := "torres=4" in OS.get_cmdline_user_args()
 	for g in portoes:
-		for lado in [-1.0, 1.0]:
+		for lado in ([-1.0] if meia else [-1.0, 1.0]):
 			ver(main.try_build("torre", main.lugar_base_torre(g.dir, lado), g.dir, null, true), "torre na base")
 	if "noite" in OS.get_cmdline_user_args():
 		await _noite(portoes)
@@ -161,11 +162,19 @@ func _noite(portoes: Array) -> void:
 	var acaba := "acaba" in OS.get_cmdline_user_args()
 	var mortos := [0]
 	var t := 0.0
+	var leva: int = main.leva_atual
+	var na_leva := []  # quantos ainda vivos quando chega cada leva
+	var caiu := []  # em que segundo cada portão desabou
 	while main.is_night and main.state == "playing" and t < main.NIGHT_LENGTH + 60.0:
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		contar_tiros()
 		sino = minf(sino, main.bell.health)
+		if main.leva_atual > leva:
+			leva = main.leva_atual
+			na_leva.append(nasceram.size() - mortos[0])
+		if portoes.filter(func(g): return g.health <= 0.0).size() > caiu.size():
+			caiu.append(roundi(t))
 		if acaba:
 			for x in torres():
 				if int(tiros.get(x, 0)) >= x.mun_max():
@@ -178,7 +187,7 @@ func _noite(portoes: Array) -> void:
 			nasceram[e.get_instance_id()] = true
 			e.died.connect(func(_a = null, _b = null, _c = null): mortos[0] += 1)
 		pico = maxi(pico, nasceram.size() - mortos[0])
-	print("NOITE (%d s, %s) nível %d dia %d: nasceram %d, no máximo %d vivos, torres mataram %d, sobraram %d; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino no mínimo %d/%d" % [t, main.state, nivel, main.day, nasceram.size(), pico, mortos[0], main.atacantes().size(),
+	print("NOITE (%d s, %s) nível %d dia %d: nasceram %d, no máximo %d vivos, torres mataram %d, sobraram %d; vivos ao chegar cada leva %s; portões caídos aos %s s; tiros por torre %s; vida dos portões %s; torres de pé %d; Sino no mínimo %d/%d" % [t, main.state, nivel, main.day, nasceram.size(), pico, mortos[0], main.atacantes().size(), na_leva, caiu,
 		torres().map(func(x): return int(tiros.get(x, 0))), portoes.map(func(g): return int(100.0 * maxf(0.0, g.health) / g.max_health)), torres().size(), sino, main.bell.max_health])
 	get_tree().quit()
 

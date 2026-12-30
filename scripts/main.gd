@@ -153,7 +153,8 @@ const NEVOA_DANO := 6.0
 ## e 1 min 30 s): a temporada de 20 noites dura cerca de 3 h. O que rende ou volta sozinho foi esticado junto, para a vila
 ## ganhar por dia o mesmo de antes. Mudou aqui? Rever Game.PRODUTORAS e PRODUTORAS_NIVEL, resource_node.REGROW_TIME,
 ## coleta_chao.VOLTA, coleta_cenario.VOLTA, fauna_viva.RENASCE, montarias.RENASCE (tudo pelo ciclo de dia e noite),
-## drops.TEMPO_INTERVALO, incendios.VILA_INTERVALO, masmorra.TEMPO (pelo dia), pesca.RECEITAS e pistas.HORA (pela noite).
+## drops.TEMPO_INTERVALO, incendios.VILA_INTERVALO, masmorra.TEMPO (pelo dia), pesca.RECEITAS, pistas.HORA e
+## structure.TOWER_INTERVAL (pela noite).
 const DAY_LENGTH := 360.0
 const NIGHT_LENGTH := 180.0
 const FINAL_NIGHT := 20
