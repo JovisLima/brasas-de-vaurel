@@ -21,6 +21,8 @@ const SOMBREADOR := preload("res://scripts/cine_quadro.gdshader")
 const INTEIRA := 26.8
 const QUEIMA_EM := 28.4
 const QUEIMA_S := 1.4
+## Antes disso (s) um toque ainda é do golpe que estava em curso quando a página abriu.
+const CARENCIA := 1.0
 ## Quanto a câmera chega perto do quadro da vez, e quanto demora para ir de um ao outro (s).
 const PERTO := 1.14
 const VIAGEM := 1.1
@@ -113,6 +115,15 @@ static func adiantar() -> void:
 			var caminho: String = PASTA + String(q["arte"]) + camada
 			if ResourceLoader.exists(caminho) and not ResourceLoader.has_cached(caminho):
 				ResourceLoader.load_threaded_request(caminho)
+
+
+## Solta as pinturas que foram pedidas e a página não chegou a usar: sem isso ficam na memória até o jogo fechar.
+static func largar() -> void:
+	for q in QUADROS:
+		for camada in ["_fundo.webp", "_frente.webp"]:
+			var caminho: String = PASTA + String(q["arte"]) + camada
+			if ResourceLoader.load_threaded_get_status(caminho) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				ResourceLoader.load_threaded_get(caminho)
 
 
 static func duracao() -> float:
@@ -444,6 +455,11 @@ func _por_fala(c: Array, tela: Vector2, queima: float) -> void:
 	var lado := 1.0 if ancora.x > 0.5 else -1.0
 	caixa.position = ponto - ancora * caixa.size + Vector2(lado * 22.0 * (1.0 - a), 0)
 	caixa.modulate.a = a
+
+
+## Já está na tela há tempo bastante para um toque ser de quem lê?
+func lida() -> bool:
+	return _t >= CARENCIA
 
 
 ## Vai para o próximo quadro; depois do último, para o fim.

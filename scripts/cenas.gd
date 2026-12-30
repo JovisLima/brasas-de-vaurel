@@ -317,11 +317,13 @@ func _input(event: InputEvent) -> void:
 			cinematica.avancar()
 		return
 	if mosaico.ativo:
-		if event.is_action_pressed("ui_accept") and not event.is_echo():
-			mosaico.avancar()
-		elif event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		# a página abre no meio do jogo: o golpe em curso (Espaço, A) espera um segundo, e no controle só o Start pula
+		if event.is_action_pressed("pause") or (event.is_action_pressed("ui_cancel") and not event is InputEventJoypadButton):
 			mosaico.pular()
-		if not event is InputEventMouseMotion:
+		elif event.is_action_pressed("ui_accept") and not event.is_echo() and mosaico.lida():
+			mosaico.avancar()
+		# só o aperto fica aqui: o LB ou RB solto com a página aberta precisa chegar ao Game
+		if event.is_pressed():
 			get_viewport().set_input_as_handled()
 		return
 	if sem_pular:

@@ -183,7 +183,10 @@ func _convidado() -> void:
 	check(m.espera_grupo and m._filme.get_child_count() == 6 and get_tree().paused, "com os dois jogadores e o mundo parado")
 	await wait(5.0)
 	check(m.ativo and m._t < m.QUEIMA_EM, "a página dele não acaba porque o anfitrião pulou")
-	m.pular()
+	main.ordem.cena._resta = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(m._solta, "no limite de tempo o convidado segue sem esperar a ordem do anfitrião")
 	check(await ate(func(): return not m.ativo, 6.0) >= 0.0 and not get_tree().paused, "os dois viram: ela queima e o jogo volta")
 	check(await ate(func(): return main.ordem.na_luta() != null, 30.0) >= 0.0, "a Irmã Calada chega")
 	var irma = main.ordem.na_luta()

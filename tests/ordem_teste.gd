@@ -55,6 +55,15 @@ func _tecla(acao: String) -> void:
 	await get_tree().process_frame
 
 
+func _botao(b: JoyButton, aperta: bool) -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = b
+	ev.pressed = aperta
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+
+
 ## O mosaico que conta quem ela é, no fim do dia 19: o mundo para, Espaço adianta, Esc pula, e só então anoitece.
 func _cena() -> void:
 	var m = main.cenas.mosaico
@@ -69,8 +78,18 @@ func _cena() -> void:
 	main.day = 19
 	main.inventario.abrir("inventario")
 	main.inventario.fechar()
+	main.modo_foto.abrir()
+	main.modo_foto.congelado = false
+	main.modo_foto._aplicar_congelar()
+	ver(main.modo_foto.ativo and not get_tree().paused, "com o modo foto aberto e o mundo andando")
+	await _botao(JOY_BUTTON_LEFT_SHOULDER, true)
 	main.phase_left = 0.05
 	ver(await ate(func(): return m.ativo, 3.0) >= 0.0, "no fim do dia 19 a página abre")
+	ver(not main.modo_foto.ativo, "e fecha o modo foto")
+	await _tecla("ui_accept")
+	ver(m._t < 1.0, "o golpe que estava em curso não passa o quadro (%.1f s)" % m._t)
+	await _botao(JOY_BUTTON_LEFT_SHOULDER, false)
+	ver(Game._joy_segurados.is_empty(), "o LB solto com a página aberta não fica preso")
 	ver(not main.is_night and o.na_luta() == null, "a noite e ela esperam a cena")
 	ver(not main.hud.visible and main.camera_cena, "sem HUD, e ninguém anda por baixo dela")
 	var onde: Vector3 = p.global_position
@@ -80,6 +99,9 @@ func _cena() -> void:
 	Input.action_release("move_right")
 	ver(get_tree().paused and p.global_position == onde and main.phase_left == falta, "o mundo fica parado")
 	ver(m._filme != null and m._filme.get_child_count() == 5, "o personagem do jogador está no último quadro")
+	await _botao(JOY_BUTTON_B, true)
+	await _botao(JOY_BUTTON_B, false)
+	ver(m._t < 7.0, "o B do controle não pula")
 	await _tecla("ui_accept")
 	ver(m._t >= 7.0 and m._t < 8.0, "Espaço vai para o segundo quadro (%.1f s)" % m._t)
 	await _tecla("inventario")
